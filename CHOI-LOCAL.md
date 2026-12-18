@@ -1,3 +1,5 @@
+> Bản mới tạo Beta 2. Xem CHOI-NHOM.md cho chế độ nhiều máy.
+
 # Chơi trên chính máy chạy máy chủ
 
 1. Giải nén ZIP của nhánh beta-1.1.2, mở thư mục chứa TAO-GOI-LOCAL.bat. Chép ISEKAI-1.1.1-Server-Clean.zip và ISEKAI-1.1.1-Client.mrpack từ [bản gốc](https://github.com/emtun1110/isekai/releases/tag/isekai) vào đây, giữ nguyên tên. Dùng Java 17 x64.

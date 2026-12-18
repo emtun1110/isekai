@@ -7,6 +7,14 @@ import java.time.*;
 import java.time.format.*;
 
 public class Backup {
+    static boolean vpn(String ip){
+        if(!ip.matches("100[.][0-9]{2,3}[.][0-9]{1,3}[.][0-9]{1,3}"))return false;
+        try{
+            var addr=java.net.InetAddress.getByName(ip);
+            int second=addr.getAddress()[1]&255;
+            return addr.getHostAddress().equals(ip)&&second>=64&&second<=127;
+        }catch(Exception e){return false;}
+    }
     public static void main(String[] args) throws Exception {
         Properties cfg=new Properties();
         try(var in=Files.newInputStream(Path.of("server.properties"))){cfg.load(in);}
@@ -15,6 +23,22 @@ public class Backup {
              !"false".equals(cfg.getProperty("online-mode")) ||
              !"false".equals(cfg.getProperty("enable-rcon"))))
             throw new IOException("Local profile requires loopback, offline mode and RCON off");
+        if(args.length>0 && args[0].equals("--team")){
+            String ip=cfg.getProperty("server-ip","");
+            if(!vpn(ip)||!"false".equals(cfg.getProperty("online-mode"))||!"false".equals(cfg.getProperty("enable-rcon")))
+                throw new IOException("Set server-ip to the host Tailscale IPv4 and keep RCON off");
+            Properties users=new Properties();
+            Set<String> names=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+            Set<String> hosts=new HashSet<>();
+            for(String line:Files.readAllLines(Path.of("friends.properties"))){
+                if(line.isBlank()||line.startsWith("#"))continue;
+                String[] a=line.split("=",-1);
+                if(a.length!=2||!a[0].matches("[A-Za-z0-9_]{1,16}")||!vpn(a[1])||!names.add(a[0])||!hosts.add(a[1]))
+                    throw new IOException("Check friends.properties: one unique Name=IP per device");
+                users.setProperty(a[0],a[1]);
+            }
+            if(!users.containsValue(ip))throw new IOException("Add host player to friends.properties");
+        }
         String name=cfg.getProperty("level-name","world");
         Path world=Path.of(name);
         if(world.isAbsolute() || world.getNameCount()!=1 || name.equals(".") || name.equals("..") || name.isBlank() || Files.isSymbolicLink(world))
@@ -31,7 +55,7 @@ public class Backup {
             try{
                 try(var out=new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(tmp)))){
                     out.setLevel(1);
-                    for(Path root:List.of(world,Path.of("config"),Path.of("server.properties"),Path.of("SHA256.txt"),Path.of("whitelist.json"),Path.of("ops.json"),Path.of("banned-players.json"),Path.of("banned-ips.json"))){
+                    for(Path root:List.of(world,Path.of("config"),Path.of("server.properties"),Path.of("SHA256.txt"),Path.of("friends.properties"),Path.of("whitelist.json"),Path.of("ops.json"),Path.of("banned-players.json"),Path.of("banned-ips.json"))){
                         if(Files.notExists(root))continue;
                         try(var walk=Files.walk(root)){
                             var it=walk.iterator();

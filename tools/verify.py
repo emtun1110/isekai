@@ -18,7 +18,7 @@ for line in c.read('overrides/DANH-SACH-MOD.tsv').decode('utf-8-sig').splitlines
  assert len(data)==int(n) and hashlib.sha512(data).hexdigest()==h,p
  checked+=1
 assert checked==58
-assert json.loads(c.read('modrinth.index.json'))['versionId']=='1.1.2-beta.1'
+assert json.loads(c.read('modrinth.index.json'))['versionId']=='1.1.2-beta.2'
 mods=[p for p in s.namelist() if p.startswith('Server/mods/')]
 assert len(mods)==43
 for p in mods:assert s.read(p)==c.read(p.replace('Server/','overrides/'))

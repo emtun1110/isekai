@@ -1,3 +1,5 @@
+> Beta 2 dùng Pack.jar biên dịch kèm vn/isekai/Friends.class. Xem CHOI-NHOM.md và tools/BETA2.md. Các bước dựng lại Pack.jar bên dưới chỉ áp dụng Beta 1.
+
 # ISEKAI 1.1.2 beta 1 • Thử trên bản sao
 
 Bản vá Vạn Bảo ẩn số lô vượt sức chứa túi chính. Vẫn tính theo ô trống, chưa ghép vào chồng dở. Gói máy chủ có sao lưu trước khi mở lại thế giới bằng CHAY-SERVER.bat. Dùng Minecraft 1.20.1, Forge 47.4.28, Java 17 x64. Sổ tay PDF đi kèm vẫn là tài liệu 1.1.1.
