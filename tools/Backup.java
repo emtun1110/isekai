@@ -10,6 +10,11 @@ public class Backup {
     public static void main(String[] args) throws Exception {
         Properties cfg=new Properties();
         try(var in=Files.newInputStream(Path.of("server.properties"))){cfg.load(in);}
+        if(args.length>0 && args[0].equals("--local") &&
+            (!"127.0.0.1".equals(cfg.getProperty("server-ip")) ||
+             !"false".equals(cfg.getProperty("online-mode")) ||
+             !"false".equals(cfg.getProperty("enable-rcon"))))
+            throw new IOException("Local profile requires loopback, offline mode and RCON off");
         String name=cfg.getProperty("level-name","world");
         Path world=Path.of(name);
         if(world.isAbsolute() || world.getNameCount()!=1 || name.equals(".") || name.equals("..") || name.isBlank() || Files.isSymbolicLink(world))
