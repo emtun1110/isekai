@@ -1,0 +1,4 @@
+# Mã bản vá Isekai Beta 3
+Chạy trong một thư mục con mới, với Bash, Python 3 (lệnh python3), curl, sha256sum và Java 17 hoặc 21. Build đã kiểm thử bằng Java 21, đích bytecode Java 17. Chạy bash rebuild.sh để tạo JAR, hoặc bash rebuild.sh packs để tạo cả ba bộ cài trong ../output. Script tải đầu vào theo commit 59689835fde0d2059ac599227163c6a13aa0c575 của emtun1110/isekai, Maven Central và GitHub Releases. Hash gói phát hành được kiểm tra bởi Pack. Không chạy Python với -O.
+
+Patch3.java dùng ASM trên JAR Beta 1, Fast.java là mã chạy trong game. make.py thêm Friends.class nguyên gốc từ Pack.jar Beta 2 và tạo packer mới. Các file nền ngoài sáu class và metadata được giữ nguyên. Đây là source bản vá, không bao gồm toàn bộ source game. Test3 và BackupTest kiểm tra độc lập. verify.py sinh từ repo kiểm tra các gói. Không bao gồm test tự động khởi động Minecraft.

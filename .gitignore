@@ -1,0 +1,11 @@
+/output/
+/work/run/
+/work/j17
+/work/*.jar
+**/classes/
+*.log
+__pycache__/
+/work/Backups/
+/work/test-*/
+/work/Pack.java
+/work/verify.py

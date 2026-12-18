@@ -1,0 +1,7 @@
+set -eu
+cp=$(find ../run/Server/libraries -name '*.jar'|paste -sd:)
+../j17/bin/java -jar ../ecj.jar -17 -proc:none -cp "../run/b3.jar:$cp" -d classes Warm.java
+asm=../asm-9.7.1.jar:../asm-tree-9.7.1.jar:../asm-analysis-9.7.1.jar
+../j17/bin/java -jar ../ecj.jar -17 -proc:none -cp "$asm" -d classes Patch4.java
+../j17/bin/java -cp "classes:$asm" Patch4
+python3 jar.py

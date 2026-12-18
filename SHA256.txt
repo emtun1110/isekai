@@ -1,0 +1,7 @@
+15cadf921293d2d0acd94c4884343799dba648885218e49944a7d21ca1e10b03  CHOI-BETA5.md
+8d499206261545f52e9f3de4771121a346b4a73a9a79ebb9894e85cddd99d8fc  ISEKAI-1.1.2-beta.5-Client.mrpack
+0e62b4f17dff9e3904c71e0dd4a5f5b5c488925fbffdd61d8c9b21e20fc363ef  Isekai-1.1.2-beta.5-Server-local.zip
+0ead5d35e9513f83ce8a254d3315d4bbec0494314fb1ca4db63a1bfb544613ed  Isekai-1.1.2-beta.5-Server-online.zip
+8061238d5e0354e65ad7b8a12376d54853059c4a7e275883d33a01788d3fa931  Isekai-1.1.2-beta.5-Server-team.zip
+771db22f2cd975380ac2ba5cec7624d892cf642e9bac316e11da49b26e84405f  Isekai-1.1.2-beta.5.jar
+8241aea96c6776ba08360344898c182c1fb5c30f1b3ff96828e46dcbcec9eed5  Isekai-Beta5-source.zip

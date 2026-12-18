@@ -1,0 +1,10 @@
+Summary for ../../../output/Beta5/Isekai-1.1.2-beta.5.jar
+Decompiled with CFR 0.152
+
+
+vn.isekai.SmartDesk
+----------------------------
+
+receive(java.lang.String java.util.List<vn.isekai.SmartDesk$Row> long boolean java.lang.String )
+  Could not resolve type clashes
+  Unable to fully structure code

@@ -1,1 +1,22 @@
-# isekai
+# ISEKAI 1.1.2 Beta 5 • Thế Giới Thức Tỉnh
+
+[Tải bản chơi](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.5) · [Hướng dẫn và lệnh](CHOI-BETA5.md)
+
+Minecraft 1.20.1 · Forge 47.4.28 · Java 17
+
+Mỗi người nhập Client.mrpack vào Prism Launcher. Chủ nhóm tải thêm một ZIP server. Chọn Team cho nhóm Tailscale tin cậy, Local để chơi trên máy cá nhân hoặc Online cho máy chủ xác thực tài khoản. Sao lưu world trước khi nâng cấp.
+
+## Dựng lại JAR
+
+Trên Linux cần Bash, Python 3, curl và Java 17 trong PATH. Đặt JAVA_HOME trỏ tới Java 17. Cài Forge server 1.20.1-47.4.28 vào work/run/Server để có thư mục libraries. Từ thư mục gốc chạy
+
+```bash
+ln -s "$JAVA_HOME" work/j17
+bash build.sh
+```
+
+Script tải ECJ và ASM, dựng lần lượt Beta 3, 4 và 5 rồi kiểm tra SHA-256 của output/Isekai-1.1.2-beta.5.jar. Dùng thư mục mới cho mỗi lần dựng.
+
+- work/repo chứa nền Beta 1 và công cụ đóng gói.
+- work chứa bản vá Beta 3. work/v4 và work/v5 chứa mã nguồn, script và hướng dẫn từng bản. Gameplay Beta 5 nằm ở [Star.java](work/v5/Star.java).
+- reference chứa Java dịch ngược từ JAR Beta 5 bằng CFR để tra cứu. Mã gốc của nền Beta 1 không có đầy đủ. Xem summary.txt về giới hạn khi dịch ngược SmartDesk. Bản build dùng JAR nền và các bản vá.
