@@ -293,7 +293,7 @@ final class PactAtlas extends Screen {
   }
   p.rect(0,0,w,h,0x95050b14);
   int x=left,y=top,r=x+width,b=y+height;
-  if(rail>0)sidebars(p,mx,my);
+  if(rail>0)shortcutRail(p);
   frame(p,x,y,width,height,ink);
   p.label(tab==0?"✦ SỔ DỊ GIỚI":tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
@@ -306,9 +306,10 @@ final class PactAtlas extends Screen {
   if(tab==38)headline="Tổng "+days()[2]+" ngày";
   p.label(headline,x+108,y+7,width-138,ice);
   p.label("×",r-16,y+7,12,paper);
-  if(tab==29&&orbitPaint(p))return;
-  if(tab==38){calendar(p,mx,my);return;}
+  if(tab==29&&orbitPaint(p)){rightSidebar(p,mx,my,null);return;}
+  if(tab==38){calendar(p,mx,my);rightSidebar(p,mx,my,null);return;}
   if(choice!=null){
+   rightSidebar(p,mx,my,null);
    p.label(choice.label(),x+12,y+32,width-24,gold);
    int prize=PactInspect.prizeType(choice.cmd());
    if(prize>=0)PactInspect.odds(p,prize,x,y,width,height);
@@ -353,7 +354,7 @@ final class PactAtlas extends Screen {
   p.rect(x+6,y+21,width-12,16,0xff172d40);
   p.label(query.isEmpty()?"⌕  Gõ để tìm • tên hoặc lệnh":query+"_",x+11,y+25,width-24,ice);
   int hover=cursor>=0?cursor:hit(mx,my);
-  if(detail>0&&hover>=0&&hover<shownRows.size())selectedDetails(p,shownRows.get(hover));
+  rightSidebar(p,mx,my,hover>=0&&hover<shownRows.size()?shownRows.get(hover):null);
   if(tab==0&&query.isEmpty()&&cols==3&&shownRows.size()==24&&capacity>=27){
    int mid=x+width/2,cy=y+41+8*24+10;
    p.rect(mid-66,cy,56,1,edge);p.rect(mid+10,cy,56,1,edge);
@@ -580,7 +581,7 @@ final class PactAtlas extends Screen {
   }
   return true;
  }
- void sidebars(PactOverlay p,int mx,int my){
+ void shortcutRail(PactOverlay p){
   int x=left-rail,t=top,step=(height-28)/shortcuts.length;
   frame(p,x,t,rail-3,height,ink);
   p.label("ISEKAI  3.7",x+10,t+8,rail-14,gold);
@@ -592,8 +593,11 @@ final class PactAtlas extends Screen {
    PactGlyph.drawThin(p,a,x+8,y+(step-9)/2,active?gold:ice);
    smallLabel(p,tabs[a],x+23,y+(step-9)/2,rail-32,active?gold:paper);
   }
+ }
+ void rightSidebar(PactOverlay p,int mx,int my,Entry selected){
   if(detail==0)return;
-  x=left+width+3;int mid=x+68;
+  if(selected!=null){selectedDetails(p,selected);return;}
+  int x=left+width+3,t=top,mid=x+68;
   frame(p,x,t,detail-3,height,ink);
   p.label("HỒ SƠ  •  HUD 5.0",x+9,t+9,120,gold);
   p.rect(x+6,t+23,detail-15,74,0xff183244);

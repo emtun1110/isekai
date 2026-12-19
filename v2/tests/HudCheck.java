@@ -9,7 +9,7 @@ import javax.imageio.ImageIO;
 public class HudCheck extends GuiGraphics {
  final BufferedImage image;
  final Graphics2D ctx;
- int count;
+ int count,profilePanel,detailPanel;
  HudCheck(int w,int h){
   image=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);
   ctx=image.createGraphics();ctx.setFont(new java.awt.Font("SansSerif",0,9));
@@ -24,9 +24,39 @@ public class HudCheck extends GuiGraphics {
  }
  public int m_280056_(Font f,String s,int x,int y,int c,boolean shadow){
   if(x<0||y<0||x+f.m_92895_(s)>image.getWidth()||y+10>image.getHeight())throw new AssertionError(s);
+  if(s.startsWith("HỒ SƠ"))profilePanel++;
+  if(s.equals("CHI TIẾT"))detailPanel++;
   ctx.setColor(new Color(c,true));ctx.drawString(s,x,y+8);count++;return 0;
  }
+ static void rightPanel(HudCheck g,PactAtlas a,PactOverlay p,int x,int y,boolean profile,boolean detail){
+  g.profilePanel=0;g.detailPanel=0;
+  a.paint(p,x,y);
+  if(g.profilePanel!=(profile?1:0)||g.detailPanel!=(detail?1:0))
+   throw new AssertionError("Sổ Dị Giới: Hồ sơ="+g.profilePanel+", Chi tiết="+g.detailPanel+", expected="+profile+"/"+detail);
+ }
+ static void checkRightPanel(){
+  for(int width:new int[]{599,600,640,854}){
+   var g=new HudCheck(width,340);
+   var f=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
+   var p=new PactOverlay(g,f);var a=new PactAtlas(null);a.select(0);
+   boolean wide=width>=600;
+   rightPanel(g,a,p,1,1,wide,false);
+   int tested=0;
+   for(int n=0;n<Math.min(a.capacity,a.shownRows.size());n++){
+    var e=a.shownRows.get(n);
+    if(!e.label().contains("Nhiệm vụ")&&!e.label().contains("Tùy chỉnh"))continue;
+    rightPanel(g,a,p,a.left+10+(n%a.cols)*a.cw,a.top+45+(n/a.cols)*24,false,wide);
+    tested++;
+   }
+   if(tested!=2)throw new AssertionError("Missing Nhiệm vụ/Tùy chỉnh fixtures: "+tested);
+   rightPanel(g,a,p,1,1,wide,false);
+   a.cursor=0;
+   rightPanel(g,a,p,1,1,false,wide);
+  }
+  System.out.println("ATLAS RIGHT PANEL PASS");
+ }
  public static void main(String[] args)throws Exception{
+  checkRightPanel();
   if(PactIndex.recipes.size()!=48)throw new AssertionError("recipes");
   for(int i=0;i<5;i++){
    PactWire.receive("%"+i+"1Thưởng");
