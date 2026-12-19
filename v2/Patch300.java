@@ -4,6 +4,73 @@ import org.objectweb.asm.*;
 
 // Extend the pinned legacy classes at their return points. Keep their original logic.
 public class Patch300 implements Opcodes {
+ static void ascent(Path root,String cls)throws Exception{
+  String room="Lvn/isekai/Isekai$Room;", player="Lnet/minecraft/server/level/ServerPlayer;";
+  Path p=root.resolve(NS+cls+".class");
+  ClassReader r=new ClassReader(Files.readAllBytes(p));
+  ClassWriter w=new ClassWriter(r,ClassWriter.COMPUTE_MAXS);
+  int[] total={0};
+  r.accept(new ClassVisitor(ASM9,w){
+   public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){
+    MethodVisitor m=super.visitMethod(a,n,d,s,e);
+    return new MethodVisitor(ASM9,m){
+     boolean party,leech;
+     Label loop;
+     void call(String name,String desc){
+      super.visitMethodInsn(INVOKESTATIC,NS+"PactAscent",name,desc,false);
+      total[0]++;
+     }
+     public void visitJumpInsn(int op,Label label){
+      if(op==GOTO)loop=label;
+      super.visitJumpInsn(op,label);
+     }
+     public void visitLdcInsn(Object v){
+      if("leech".equals(v))leech=true;
+      super.visitLdcInsn(v);
+     }
+     public void visitFieldInsn(int op,String owner,String f,String type){
+      party=f.equals("party")&&owner.equals(NS+"Isekai$Room")&&op==GETFIELD;
+      if(op==PUTFIELD&&((cls.equals("Stage")&&f.equals("waves"))||(cls.equals("Titan$Life")&&f.equals("phases")))){
+       super.visitInsn(POP);
+       super.visitVarInsn(ALOAD,cls.equals("Stage")?0:1);
+       call(f,"("+ST+")I");
+      }
+      if(op==GETSTATIC&&owner.equals(NS+"Titan")&&(f.equals("KING")||f.equals("PHASE")))owner=NS+"PactAscent";
+      super.visitFieldInsn(op,owner,f,type);
+      if(op==PUTFIELD&&f.equals("seconds")&&owner.equals(NS+"Isekai$Room")&&n.equals("tick")){
+       for(int i=3;i<=6;i++)if(i!=4)super.visitVarInsn(ALOAD,i);
+       call("camp","("+ROOM+"Ljava/util/List;)Z");
+       super.visitJumpInsn(IFNE,loop);
+      }
+     }
+     public void visitMethodInsn(int op,String owner,String f,String type,boolean itf){
+      boolean size=party&&f.equals("size")&&(n.equals("wave")||n.equals("spawn")||n.equals("bind"));
+      party=false;
+      if(size){
+       super.visitInsn(POP);
+       super.visitVarInsn(ALOAD,n.equals("bind")?0:1);
+       call("count","("+room+")I");return;
+      }
+      if(f.equals("m_5634_")&&(n.equals("attack")||leech&&n.equals("hurt"))){
+       call("drain","("+player+"F)V");leech=false;return;
+      }
+      if(f.equals("anchor")&&owner.equals(NS+"Titan$Life")){
+       super.visitInsn(DUP2);super.visitInsn(POP);
+       call("skill","(Lvn/isekai/Titan$Life;)V");
+      }
+      super.visitMethodInsn(op,owner,f,type,itf);
+      if(f.equals("delay"))leech=false;
+      if(f.equals("begin")&&owner.equals(NS+"Spire")){
+       super.visitVarInsn(ALOAD,1);call("roll","("+room+")V");
+      }
+     }
+    };
+   }
+  },0);
+  System.out.println(cls+" ascent hooks "+total[0]);
+  if(total[0]!=switch(cls){case "Isekai"->4;case "Titan","Zones"->2;default->1;})throw new IllegalStateException(cls);
+  Files.write(p,w.toByteArray());
+ }
  static final String NS="vn/isekai/", ST="Lvn/isekai/Stage;", ROOM="Lnet/minecraft/server/level/ServerLevel;Lvn/isekai/Isekai$Room;", DESK="Lvn/isekai/SmartDesk;", STR="Ljava/lang/String;";
  static void patch(Path root,String cls,String method,String desc,int opcode,String target,String hook,String signature,int... loads)throws Exception{
   Path p=root.resolve(NS+cls+".class");
@@ -17,7 +84,7 @@ public class Patch300 implements Opcodes {
     return new MethodVisitor(ASM9,m){
      public void visitInsn(int op){
       if(op==opcode){
-       for(int i:loads)super.visitVarInsn(i<0?ILOAD:ALOAD,Math.abs(i));
+       for(int i:loads)super.visitVarInsn(i>100?FLOAD:i<0?ILOAD:ALOAD,i>100?i-100:Math.abs(i));
        super.visitMethodInsn(INVOKESTATIC,NS+target,hook,signature,false);
        count[0]++;
       }
@@ -59,6 +126,9 @@ public class Patch300 implements Opcodes {
  }
  public static void main(String[] args)throws Exception{
   Path root=Path.of(args[0]);
+  for(String cls:new String[]{"Stage","Titan$Life","Titan","Isekai","Star","Zones"})ascent(root,cls);
+  patch(root,"Titan","limit","(Lvn/isekai/Isekai$Room;)I",IRETURN,"PactAscent","limit","(ILvn/isekai/Isekai$Room;)I",0);
+  patch(root,"Sculpt$Shape","boss","(IFFF)V",RETURN,"PactCrown","draw","(Lvn/isekai/Sculpt$Shape;FF)V",0,102,103);
   String summit="PactSummit";
   adapt(root,"Aurora","overlay");
   adapt(root,"Expedition","summon");

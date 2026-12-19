@@ -1,4 +1,23 @@
-# ISEKAI 3.1.0 • Sổ Dị Giới
+# ISEKAI 3.2.0 • Tháp Vọng Tinh
+
+## Tháp Vọng Tinh 3.2
+
+| Tầng | Đợt, gồm cả đợt cuối | Pha nếu có boss |
+|---|---:|---:|
+| 1–25 | 3 | 3 |
+| 26–50 | 5 | 4 |
+| 51–100 | 7 | 5 |
+| 101–200 | 10 | 6 |
+| 201–300 | 15 | 7 |
+| 301–400 | 20 | 8 |
+| 401–499 | 25 | 9 |
+| 500 trở lên | 30 | 10 |
+
+Mỗi 5 tầng gặp một boss ở đợt cuối. Sát thương không vượt qua ranh giới pha. Boss đổi vòng chiêu theo pha. Vương miện, cánh và các mảnh tinh thể thay đổi theo ba ngưỡng hình thái, từ lam sang vàng rồi đỏ. Tinh anh có một trong bốn đặc tính ngẫu nhiên. Hút máu từ chủng tộc, nội tại và kỹ năng liên kết dùng chung tối đa 3 HP trong 20 tick.
+
+Đấu trường chuyển thành trạm nghỉ 8 giây giữa hai đợt. Mở chat, bấm một trong ba lựa chọn hoặc gõ `/khue nghi 1` để hồi 6 HP, `/khue nghi 2` để tăng sức mạnh hoặc `/khue nghi 3` để kháng đòn. Hai hiệu ứng kéo dài khoảng 25 giây sau khi nghỉ. Đợt đầu tính một người. Từ đợt sau, số lượng quái và chỉ số dùng số người còn trong đội đã trực tiếp gây sát thương ở đợt trước, tối thiểu một. Không đổi máu boss giữa trận.
+
+Khi vào trạm nghỉ, người đã gây sát thương được lưu mốc cá nhân. Mỗi người giữ một mốc gần nhất, ngoài chế độ luyện tập. Vào lại đúng tầng và chế độ để đi từ mốc thấp nhất trong đội. Nếu một người chưa có mốc, đội chơi từ đầu. Thời gian chiến đấu trước mốc được cộng khi tính thành tích. Thắng tầng sẽ xóa mốc tương ứng. Nếu thua boss, chơi lại đợt boss từ pha 1.
 
 ## Cập nhật bằng một lần nhấp đúp trên mỗi máy
 
@@ -20,7 +39,7 @@ BAT dùng java.exe trong JAVA_HOME hoặc PATH và PowerShell để mở trình 
 - M → Cửa hàng. Chọn món, nhập 1–64 gói và xem tổng tiền. Từ 5 gói giảm 5%, từ 20 gói giảm 10%, làm tròn tổng lên một xu. Vé không được giảm. Nhấn xác nhận để trả xu. Hàng vào thư, vé cộng vào ví. Chợ Vạn Bảo vẫn dùng giá và quy tắc riêng. Xưởng sao dùng Tinh sa.
 - M → VQMM. Chọn ×1, ×5 hoặc ×10 cho vé thường hoặc cao cấp. Chọn dòng ghi xu để trả 100 hoặc 350 xu mỗi lượt, không dùng số vé có sẵn. Xem giá và tỷ lệ trước khi bấm xác nhận. Mỗi lượt có kết quả, lịch sử, mốc bảo đảm và quà tích lũy riêng.
 - Carry On cho phép bê rương phù hợp bằng cách cúi người và nhấp phải với hai tay trống. Inventory Profiles Next hỗ trợ xếp đồ và hồ sơ túi. TrashSlot thêm ô bỏ đồ. Xem Điều khiển để chỉnh phím nếu trùng. Các thư viện kèm theo gồm Balm, Kotlin for Forge và libIPN.
-- Tháp Vọng Tinh tăng 20% máu boss ở tầng 5 đến 400 so với 3.0.0, giữ lượng máu cũ sau 400. Mỗi boss trong 500 tầng có tên riêng. Số đợt, pha và hút máu chưa đổi.
+- Tháp Vọng Tinh tăng 20% máu boss ở tầng 5 đến 400 so với 3.0.0, giữ lượng máu cũ sau 400. Mỗi boss trong 500 tầng có tên riêng.
 
 
 ## Xưởng sao và HUD
@@ -61,7 +80,7 @@ Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài kho�
 - Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
 - Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.1.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.2.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
 Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2, 2.3.0 hoặc 3.0.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 

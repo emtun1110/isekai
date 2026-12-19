@@ -1,6 +1,6 @@
-# [ISEKAI 3.1.0 • Sổ Dị Giới](v2/PLAY21.md)
+# [ISEKAI 3.2.0 • Tháp Vọng Tinh](v2/PLAY21.md)
 
-[Tải gói cài đặt và BAT cập nhật](https://github.com/emtun1110/isekai/releases/tag/v3.1.0) · [Kiểm thử](v2/TEST-310.md)
+[Tải gói cài đặt và BAT cập nhật](https://github.com/emtun1110/isekai/releases/tag/v3.2.0) · [Kiểm thử](v2/TEST-320.md)
 
 Dừng game và server trước khi chạy BAT. Client đặt cạnh mods, server đặt cạnh CHAY-SERVER.bat. Chủ máy vừa host vừa chơi cập nhật cả hai. Sao lưu world riêng trước khi nâng cấp.
 

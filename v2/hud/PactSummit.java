@@ -73,6 +73,7 @@ final class PactSummit {
  static final String[] warnings={"Rời trục X = 0","Rời trục Z = 0","Ra xa tâm 6 ô","Vào tâm 10 ô","Tránh đường chéo X = Z","Tránh đường chéo X = −Z"};
  static final String[] curses={"slowness","weakness","blindness","slowness","mining_fatigue","weakness"};
  static void pulse(ServerLevel l,Room r,List<ServerPlayer> party){
+  PactAscent.pulse(l,r,party);
   if(r.chief==null||!r.chief.m_6084_()||r.plan.local%10!=5||r.seconds<5||party.isEmpty())return;
   int tick=r.seconds%15,i=theme(r.plan);
   if(tick<5||tick>8)return;

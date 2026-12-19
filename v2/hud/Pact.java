@@ -179,8 +179,8 @@ public class Pact extends SavedData {
    float before=m.m_21223_();
    strike(p,m,power*mult*(b==8&&m.m_21223_()<m.m_21233_()*.35?2:1)+(c>=0&&c!=2?6:0));
    if(m.m_21223_()<before){
-    if(b==15&&k==3)PactFlow.heal(p,p,2);
-    if(linked&&!siphoned&&(b==1||b==16)){PactFlow.heal(p,p,b==1?4:5);siphoned=true;}
+    if(b==15&&k==3)PactAscent.siphon(p,2);
+    if(linked&&!siphoned&&(b==1||b==16)){PactAscent.siphon(p,b==1?4:5);siphoned=true;}
    }
   }
   Isekai.bar(p,fin?ult[j]:linked?"✦ "+PactFlow.bonus[b]:skills[sid(p,i)]+" • "+PactFlow.status(p));
@@ -776,6 +776,7 @@ public class Pact extends SavedData {
   if(op.equals("mua"))return PactStore.buy(p,i,j);
   if(op.equals("quay"))return PactStore.spin(p,i,j);
   if(op.equals("anthu")){Saga.route(p,"tenfollow");return 1;}
+  if(op.equals("nghi"))return PactAscent.pick(p,i);
   if(op.equals("gia"))return PactMarket.bid(p,i,j);
   if(op.equals("nova"))return PactNova.act(p,i);
   if(op.equals("rut")){

@@ -1,0 +1,138 @@
+package vn.isekai;
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.server.level.*;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.eventbus.api.*;
+import net.minecraftforge.fml.common.Mod;
+import vn.isekai.Isekai.Room;
+
+@Mod.EventBusSubscriber(modid="isekai")
+public final class PactAscent {
+ static final int[] ROUNDS={3,5,7,10,15,20,25,30};
+ static int phases(Stage s){
+  int n=s.n;
+  return n<=25?3:n<=50?4:n<=100?5:n<=200?6:n<=300?7:n<=400?8:n<500?9:10;
+ }
+ static int waves(Stage s){return ROUNDS[phases(s)-3];}
+ static int limit(int base,Room r){
+  return r==null?base:base+45*(r.plan.waves-3)+(r.plan.boss?25*(phases(r.plan)-3):0);
+ }
+ static final String[] PHASE={"","Bình minh","Nguyệt triều","Nhật thực","Tinh vỡ","Tận thế","Hư vô","Long nộ","Huyết nguyệt","Thiên phạt","Diệt tinh"};
+ static final int[][] KING={{},{0,1,3},{6,7,8,5},{2,4,9,5},{0,8,2,9,5},{9,2,5,8,0,1},{3,7,4,6},{1,9,6,3,2},{7,0,5,4,8},{8,6,2,1,9,4},{9,3,6,0,4,8,2,5}};
+ static void skill(Titan.Life life){
+  int[] moves=KING[life.phase];
+  life.cast=moves[(life.turn+life.signature)%moves.length];
+ }
+ static final class Run {
+  int rest,last,count=1,form,prior;
+  final Set<UUID> hits=new HashSet<>(),picked=new HashSet<>();
+ }
+ static final Map<Room,Run> runs=new WeakHashMap<>();
+ static int count(Room r){return Math.min(Math.max(1,r.party.size()),runs.computeIfAbsent(r,k->new Run()).count);}
+ static void roll(Room r){
+  if(!r.plan.bossWave(r.phase)&&(r.spire.elite!=0||r.phase%3==2))
+   r.spire.elite=ThreadLocalRandom.current().nextInt(1,5);
+ }
+ @SubscribeEvent(priority=EventPriority.LOWEST)
+ public static void hit(LivingDamageEvent e){
+  if(e.getAmount()<=0||!(e.getSource().m_7639_() instanceof ServerPlayer p))return;
+  var tags=e.getEntity().m_19880_();
+  if(!tags.contains("ik_foe"))return;
+  UUID id=Isekai.id(p);
+  runs.forEach((r,state)->{
+   if(state.rest==0&&r.party.contains(id)&&tags.contains("ik_room_"+r.id))state.hits.add(id);
+  });
+ }
+ static String key(Room r){return r.plan.depth+"/"+r.plan.red+"/"+r.plan.risk;}
+ static int saved(ServerPlayer p,Room r){
+  int n=Pact.n(p,"round320");
+  return !r.training&&key(r).equals(Pact.d(p).m_128461_("floor320"))&&n>0&&n<r.plan.waves?n:0;
+ }
+ static void save(ServerPlayer p,Room r){
+  if(r.training||r.phase>=r.plan.waves||r.phase<=saved(p,r))return;
+  Pact.d(p).m_128359_("floor320",key(r));
+  Pact.set(p,"round320",r.phase);
+  Pact.set(p,"elapsed320",Math.min(1000000,runs.get(r).prior+Math.max(0,r.seconds-31)));
+ }
+ static boolean camp(ServerLevel l,Room r,List<ServerPlayer> players){
+  Run a=runs.computeIfAbsent(r,k->new Run());
+  if(r.phase==0){
+   if(r.seconds==30){
+    int skip=players.stream().mapToInt(p->saved(p,r)).min().orElse(0);
+    if(skip>0){
+     a.last=r.phase=skip;
+     a.count=players.size();
+     a.prior=players.stream().mapToInt(p->Pact.n(p,"elapsed320")).max().orElse(0);
+     for(var p:players)Isekai.say(p,"§bTiếp tục từ đợt "+(skip+1)+"/"+r.plan.waves);
+    }
+   }
+   return false;
+  }
+  if(r.dead<r.expected)return false;
+  if(r.phase>=r.plan.waves){
+   r.seconds+=a.prior;
+   if(!r.training)for(var p:players)if(saved(p,r)>0)Pact.set(p,"round320",0);
+   runs.remove(r);
+   return false;
+  }
+  if(a.last!=r.phase){
+   a.last=r.phase;
+   a.picked.clear();
+   a.rest=9;
+   for(var p:players){
+    if(a.hits.contains(Isekai.id(p)))save(p,r);
+    Isekai.title(p,"§bTrạm nghỉ • "+r.phase+"/"+r.plan.waves);
+    Isekai.cmd(p,"tellraw @s [\"Chọn một  \",{\"text\":\"§a[1 Hồi 6 HP]  \",\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/khue nghi 1\"}},{\"text\":\"§6[2 Sức mạnh]  \",\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/khue nghi 2\"}},{\"text\":\"§b[3 Kháng đòn]\",\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/khue nghi 3\"}}]");
+   }
+  }
+  if(--a.rest>0){
+   r.seconds--;
+   Isekai.at(l,r,"particle minecraft:happy_villager ~ ~4 ~ 4 0.4 4 0 24");
+   for(var p:players)Isekai.bar(p,"§bĐợt "+(r.phase+1)+" sau "+a.rest+"s • /khue nghi 1–3");
+
+   return true;
+  }
+  a.hits.retainAll(r.party);
+  a.count=Math.max(1,a.hits.size());
+  a.hits.clear();
+  return false;
+ }
+ static int pick(ServerPlayer p,int i){
+  if(i<1||i>3)return 0;
+  UUID id=Isekai.id(p);
+  for(var entry:runs.entrySet()){
+   Room r=entry.getKey();
+   Run a=entry.getValue();
+   if(r==null||!r.party.contains(id)||a.rest<=0||!a.picked.add(id))continue;
+   if(i==1)p.m_5634_(6);else Isekai.fx(p,i==2?"strength":"resistance",25+a.rest,0);
+   Isekai.say(p,"§aĐã nhận phúc lợi.");return 1;
+  }
+  return 0;
+ }
+ static void pulse(ServerLevel l,Room r,List<ServerPlayer> party){
+  if(r.chief==null)return;
+  var life=Titan.alive.get(r.chief);
+  if(life==null)return;
+  Run a=runs.computeIfAbsent(r,k->new Run());
+  if(a.form==life.phase)return;
+  a.form=life.phase;
+  String fx=a.form*3<=life.phases?"soul_fire_flame":a.form*3<=life.phases*2?"end_rod":"flame";
+  Isekai.at(l,r,"execute at @e[tag=ik_chief,tag=ik_room_"+r.id+",limit=1] run particle minecraft:"+fx+" ~ ~2 ~ 1.2 1.4 1.2 0.08 90");
+  for(var p:party)Isekai.say(p,"§6✦ "+PHASE[a.form]+" • P"+a.form+"/"+life.phases);
+ }
+ record Heal(long tick,float amount){}
+ static final Map<ServerPlayer,Deque<Heal>> history=new WeakHashMap<>();
+ static float budget(ServerPlayer p,float amount){
+  long now=p.m_9236_().m_46467_();
+  var q=history.computeIfAbsent(p,k->new ArrayDeque<>());
+  while(!q.isEmpty()&&now-q.peek().tick>=20)q.remove();
+  float left=3;
+  for(var h:q)left-=h.amount;
+  float gain=Math.max(0,Math.min(amount,left));
+  if(gain>0)q.add(new Heal(now,gain));
+  return gain;
+ }
+ static void drain(ServerPlayer p,float amount){float n=budget(p,amount);if(n>0)p.m_5634_(n);}
+ static void siphon(ServerPlayer p,float amount){float n=budget(p,amount);if(n>0)PactFlow.heal(p,p,n);}
+}

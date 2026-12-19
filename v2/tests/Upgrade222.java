@@ -13,6 +13,7 @@ public class Upgrade222 {
    var server=event.getServer();
    var p=new ServerPlayer(server,server.m_129783_(),new GameProfile(new UUID(222,1),"Check222")){
     @Override public void m_213846_(net.minecraft.network.chat.Component message){System.out.println("Test chat: "+message.getString());}
+    @Override public void m_5661_(net.minecraft.network.chat.Component message,boolean overlay){System.out.println("Test bar: "+message.getString());}
    };
    var sb=server.m_129896_();
    server.m_129892_().m_230957_(server.m_129893_(),"function i2:load");
@@ -24,6 +25,41 @@ public class Upgrade222 {
     if(Titan.total(st,1)!=Math.round(Titan.solo(st)*(fl<=400?1.2:1.0)))throw new AssertionError("HP "+fl);
    }
    System.out.println("BOSS310 PASS");
+   for(int f=1;f<=500;f++){
+    Stage s=new Stage(java.math.BigInteger.valueOf(f),false,false);
+    int tier=f==500?7:f>400?6:f>300?5:f>200?4:f>100?3:f>50?2:f>25?1:0;
+    if(s.waves!=new int[]{3,5,7,10,15,20,25,30}[tier])throw new AssertionError(f);
+    if(!s.boss)continue;
+    Titan.Life life=new Titan.Life(s,2);
+    if(life.phases!=3+tier)throw new AssertionError(f);
+    for(int phase=1;phase<=life.phases;phase++){
+     if(life.phase!=phase||life.hp!=life.ceiling())throw new AssertionError(f);
+     PactAscent.skill(life);
+     if(life.cast<0||life.cast>9)throw new AssertionError(f);
+     life.take(Integer.MAX_VALUE);
+     if(phase<life.phases&&life.take(200)!=0)throw new AssertionError("lock");
+     life.lock=0;
+    }
+    if(life.hp!=0)throw new AssertionError("last");
+   }
+   var room320=new Isekai.Room(90,new Stage(java.math.BigInteger.valueOf(500),false,false),false);
+   room320.phase=29;
+   room320.party.add(Isekai.id(p));
+   PactAscent.runs.computeIfAbsent(room320,k->new PactAscent.Run()).hits.add(Isekai.id(p));
+   java.util.List<ServerPlayer> team320=java.util.List.of(p);
+   for(int t=0;t<8;t++)if(!PactAscent.camp(server.m_129783_(),room320,team320))throw new AssertionError("camp");
+   if(PactAscent.pick(p,1)!=1||PactAscent.pick(p,1)!=0||PactAscent.camp(server.m_129783_(),room320,team320))throw new AssertionError("gift");
+   room320.phase=0;room320.seconds=30;
+   PactAscent.camp(server.m_129783_(),room320,team320);
+   if(room320.phase!=29)throw new AssertionError("save");
+   room320.phase=30;
+   PactAscent.camp(server.m_129783_(),room320,team320);
+   if(PactAscent.saved(p,room320)!=0)throw new AssertionError("win");
+   if(PactAscent.budget(p,2)!=2||PactAscent.budget(p,4)!=1||PactAscent.budget(p,1)!=0)throw new AssertionError("leech");
+   PactAscent.history.get(p).clear();
+   PactAscent.history.get(p).add(new PactAscent.Heal(p.m_9236_().m_46467_()-20,3));
+   if(PactAscent.budget(p,5)!=3)throw new AssertionError("window");
+   System.out.println("ASCENT320 PASS");
    String data=PactStatus.summary(p);
    if(!data.contains("337 Tinh sa"))throw new AssertionError(data);
    for(int i=1;i<=17;i++)Pact.panel(p,i,true);
@@ -71,6 +107,7 @@ public class Upgrade222 {
    }
    var buyer=new ServerPlayer(server,server.m_129783_(),new GameProfile(new UUID(300,1),"Forge300")){
     @Override public void m_213846_(net.minecraft.network.chat.Component message){}
+    @Override public void m_5661_(net.minecraft.network.chat.Component message,boolean overlay){System.out.println("Test bar: "+message.getString());}
    };
    var scores=server.m_129896_();
    scores.m_83471_("Forge300",scores.m_83477_("i2coin")).m_83402_(14);
