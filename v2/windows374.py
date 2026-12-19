@@ -66,8 +66,8 @@ with tempfile.TemporaryDirectory() as tmp:
             print(result.stdout)
             return result
         assert run(original).returncode==0 and not list(folder.glob(bat.name+'*.bak'))
-        assert run(original,'0'*64).returncode!=0 and bat.read_bytes()==original
-        assert run(launcher('server' if side=='client' else 'client',real)).returncode!=0
+        assert b'Sai SHA-256 cua BAT' in run(original,'0'*64).stdout and bat.read_bytes()==original
+        assert b'Sai loai BAT' in run(launcher('server' if side=='client' else 'client',real)).stdout and bat.read_bytes()==original
         result=run(f'@echo off\r\n::ISEKAI {side} 3.1\r\nexit /b 1\r\n'.encode())
         assert b'Da khoi phuc BAT cu' in result.stdout and bat.read_bytes()==original
         new=launcher(side,real)
