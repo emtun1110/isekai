@@ -4,9 +4,9 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $base = 'https://github.com/emtun1110/isekai/releases/download/v1.1.2-beta.6.5'
 $old = '1.1.2-beta.6.5'
-$new = '2.0.0-rc.2'
+$new = '2.0.0'
 $oldHash = 'd504330f3c5bba47e0e8b1b0438d3dd6e5127b2d0644dd2bb0986c85db95bbfe'
-$newHash = 'a7f819df7410090084756935760c5ab5165327472b4033870d05b1c697b38c88'
+$newHash = '09cfd7b83785a78da6988524005c839ab972e023df8b3d1b5f2a5d8e13e7bd1e'
 $folder = Join-Path $PSScriptRoot ('Isekai-' + $new + '-' + [guid]::NewGuid().ToString('N').Substring(0,6))
 New-Item -ItemType Directory -Path $folder | Out-Null
 function Get-VerifiedPackage($url,$name,$sha) {
@@ -15,7 +15,7 @@ function Get-VerifiedPackage($url,$name,$sha) {
     if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $sha) { throw "SHA256 mismatch $name" }
     return $file
 }
-$mod = Get-VerifiedPackage "https://raw.githubusercontent.com/emtun1110/isekai/isekai-2.0/v2/Isekai-$new.jar" "Isekai-$new.jar" $newHash
+$mod = Get-VerifiedPackage "https://raw.githubusercontent.com/emtun1110/isekai/main/v2/Isekai-$new.jar" "Isekai-$new.jar" $newHash
 function New-IsekaiPack($name,$sha,$prefix,$metadata) {
     $dest = Get-VerifiedPackage "$base/$name" $name.Replace($old,$new) $sha
     $zip = [IO.Compression.ZipFile]::Open($dest,[IO.Compression.ZipArchiveMode]::Update)

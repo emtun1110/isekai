@@ -1,6 +1,6 @@
-# [ISEKAI 2.0 RC 2 • Vân Mây](v2/README.md)
+# [ISEKAI 2.0.0 • Vân Mây](v2/README.md)
 
-[Tải JAR và xem cách cài thử](v2/README.md). Sao lưu world trước khi nâng cấp.
+[Tải JAR 2.0.0](https://raw.githubusercontent.com/emtun1110/isekai/main/v2/Isekai-2.0.0.jar) · [Cài đặt và nâng cấp](v2/README.md) · [Kiểm thử](v2/TEST-2.0.0.md). Sao lưu world trước khi nâng cấp.
 
 # ISEKAI 1.1.2 Beta 6.5 • Tinh bàn Khế Ước
 

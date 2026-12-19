@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 import json,hashlib
 root=Path(__file__).resolve().parent
-jar=root.parent/'output/V2/Isekai-2.0.0-rc.2.jar'
+jar=root.parent/'output/V2/Isekai-2.0.0.jar'
 with ZipFile(jar) as z:
     def fn(name):
         return z.read('data/i2/functions/'+name+'.mcfunction').decode()
@@ -28,4 +28,4 @@ with ZipFile(jar) as z:
             assert 'i2loot:1b' in fn(f'loot/{i}_{j}')
     assert 'i2coin >=' in fn('auction') and 'i2lot =' in fn('auction')
     assert 'i2coin -=' in fn('settle') and 'i2coin -=' not in fn('bid')
-    print('RC 2 package invariants OK')
+    print('2.0.0 package invariants OK')
