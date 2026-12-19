@@ -1,0 +1,23 @@
+name: Host and client 2.0.1
+on:
+  push:
+    branches: [release-host-2.0.1]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: gh release download v2.0.0 -p '*.zip' -p '*.mrpack' -D staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python3 ../v2/host.py
+        working-directory: staging
+      - run: |
+          gh release create v2.0.1 staging/Isekai-2.0.1-Server.zip staging/ISEKAI-2.0.1-Client.mrpack --target "$GITHUB_SHA" --latest --title 'ISEKAI 2.0.1 • Host và Online' --notes-file v2/HOST.md
+        env:
+          GH_TOKEN: ${{ github.token }}
