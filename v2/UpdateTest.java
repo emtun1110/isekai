@@ -8,6 +8,10 @@ class UpdateTest {
   for(String file:args){
    Path archive=Path.of(file),root=Files.createTempDirectory("isekai test ").toRealPath();
    boolean server=file.endsWith(".zip");
+   var releaseName=java.util.regex.Pattern.compile("(?i)ISEKAI-([0-9]+[.][0-9]+[.][0-9]+)-(Client[.]mrpack|Server[.]zip)")
+       .matcher(archive.getFileName().toString());
+   if(!releaseName.matches())throw new AssertionError("Unexpected release archive name: "+archive.getFileName());
+   String expectedVersion=releaseName.group(1);
    String modDir=server?"Server/mods":"mods";
    try{
     Path mods=Files.createDirectories(root.resolve(modDir));
@@ -66,7 +70,7 @@ class UpdateTest {
     Files.createDirectories(mods);
     Files.createFile(mods.resolve("partial"));
     Update.recover(server);
-    if(!"3.7.6".equals(Update.version(root,server))||Files.exists(mods.resolve("partial")))throw new AssertionError();
+    if(!expectedVersion.equals(Update.version(root,server))||Files.exists(mods.resolve("partial")))throw new AssertionError();
     if(!server){
      Files.createFile(root.resolve("CHAY-SERVER.bat"));
      if(Update.version(other,false)==null)throw new AssertionError();
