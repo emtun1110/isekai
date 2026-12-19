@@ -1,4 +1,13 @@
-# ISEKAI 3.2.0 • Tháp Vọng Tinh
+# ISEKAI 3.2.1 • Cứu đồng đội
+
+## Cứu đồng đội trong trận boss 3.2.1
+
+Áp dụng cho đợt cuối của tầng có boss khi đi tổ đội Tháp Vọng Tinh. Solo, luyện tập, các đợt quái trước boss và các chế độ khác giữ luật cũ.
+
+- Khi chịu đòn chí mạng, bạn có 60 giây chờ cứu tại chỗ. Đồng đội đến cột sáng trong bán kính 4 ô, giữ phím cúi người (mặc định Shift) liên tục 3 giây. Nhả phím, ra xa hoặc đổi người cứu sẽ tính lại thời gian giữ. Một người chỉ cứu được một người cùng lúc.
+- Hồi sinh được 35% máu và kháng đòn trong 4 giây. Mỗi lần gục có một cửa sổ cứu mới. Hết thời gian, bạn quan sát trận đấu từ trên cao đến khi đội thắng, thua hoặc hết giờ.
+- Muốn được tính vượt tầng và nhận thưởng, hãy gây sát thương ít nhất một lần trong đợt boss và ở lại đến lúc kết thúc. Đánh quái phụ trong đợt đó cũng được tính. Người chỉ đứng xem, chỉ hồi máu hoặc đã rời phòng sẽ không nhận thưởng.
+- Nếu cả đội gục, trận kết thúc ngay. Vào lại đúng tầng và chế độ để tiếp tục từ mốc chung đã lưu. Đội không tự vào lại trận.
 
 ## Tháp Vọng Tinh 3.2
 
@@ -80,7 +89,7 @@ Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài kho�
 - Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
 - Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.2.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.2.1). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
 Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2, 2.3.0 hoặc 3.0.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 

@@ -60,6 +60,61 @@ public class Upgrade222 {
    PactAscent.history.get(p).add(new PactAscent.Heal(p.m_9236_().m_46467_()-20,3));
    if(PactAscent.budget(p,5)!=3)throw new AssertionError("window");
    System.out.println("ASCENT320 PASS");
+   var tower=Isekai.tower(server);
+   var game=(Isekai)net.minecraftforge.fml.ModList.get().getModContainerById("isekai").orElseThrow().getMod();
+   class Ally extends ServerPlayer {
+    net.minecraft.world.level.GameType mode;
+    Ally(int i){super(server,tower,new GameProfile(new UUID(321,i),"Ally"+i));}
+    @Override public void m_213846_(net.minecraft.network.chat.Component message){}
+    @Override public void m_5661_(net.minecraft.network.chat.Component message,boolean overlay){}
+    @Override public boolean m_143403_(net.minecraft.world.level.GameType value){mode=value;return true;}
+    @Override public void m_9213_(net.minecraft.world.entity.Entity e){}
+   }
+   var fallen=new Ally(1);
+   var ally=new Ally(2);
+   var watcher=new Ally(3);
+   var room321=new Isekai.Room(87,new Stage(java.math.BigInteger.valueOf(5),false,false),false);
+   room321.phase=room321.plan.waves;
+   room321.expected=1;
+   room321.solo=true;
+   if(PactRescue.enabled(room321))throw new AssertionError("solo");
+   room321.solo=false;
+   game.rooms.put(room321.id,room321);
+   var members=new java.util.ArrayList<ServerPlayer>(java.util.List.of(fallen,ally,watcher));
+   for(var member:members){
+    room321.party.add(Isekai.id(member));
+    room321.spire.runs.put(Isekai.id(member),new Atlas.Run(0));
+   }
+   Isekai.set(fallen,"inside",1);
+   var blow=new net.minecraftforge.event.entity.living.LivingDamageEvent(fallen,fallen.m_269291_().m_269333_(ally),10000);
+   game.hurt(blow);
+   if(!blow.isCanceled()||!PactRescue.fallen(fallen)||fallen.mode!=net.minecraft.world.level.GameType.SPECTATOR)throw new AssertionError("down");
+   var rescue=PactRescue.down.get(Isekai.id(fallen));
+   for(int k=0;k<59;k++)if(rescue.advance(Isekai.id(ally)))throw new AssertionError("too soon");
+   rescue.advance(null);
+   for(int k=0;k<60;k++)if(rescue.advance(Isekai.id(ally))!=(k==59))throw new AssertionError("hold");
+   PactRescue.release(fallen);
+   if(fallen.mode!=net.minecraft.world.level.GameType.ADVENTURE||Math.abs(fallen.m_21223_()-fallen.m_21233_()*.35f)>.01)throw new AssertionError("revive");
+   game.hurt(new net.minecraftforge.event.entity.living.LivingDamageEvent(fallen,fallen.m_269291_().m_269333_(ally),10000));
+   rescue=PactRescue.down.get(Isekai.id(fallen));
+   for(int k=0;k<1200;k++)rescue.advance(null);
+   if(rescue.left!=0||rescue.advance(Isekai.id(ally)))throw new AssertionError("timeout");
+   var active=new java.util.ArrayList<>(members);
+   PactRescue.step(tower,room321,active,game);
+   if(active.contains(fallen)||!room321.party.contains(Isekai.id(fallen)))throw new AssertionError("watch");
+   var state=PactAscent.runs.get(room321);
+   state.hits.add(Isekai.id(fallen));state.hits.add(Isekai.id(ally));
+   room321.dead=1;
+   PactRescue.step(tower,room321,members,game);
+   if(!members.equals(java.util.List.of(fallen,ally))||PactRescue.fallen(fallen))throw new AssertionError("finishers");
+   room321.dead=0;
+   for(var member:members){
+    Isekai.set(member,"inside",0);
+    PactRescue.down.put(Isekai.id(member),new PactRescue.Down(room321,member));
+    Pact.set(member,"round320",2);Pact.d(member).m_128359_("floor320",PactAscent.key(room321));
+   }
+   if(!PactRescue.step(tower,room321,members,game)||game.rooms.containsKey(room321.id)||!PactRescue.down.isEmpty()||PactAscent.saved(fallen,room321)!=2)throw new AssertionError("wipe");
+   System.out.println("RESCUE321 PASS");
    String data=PactStatus.summary(p);
    if(!data.contains("337 Tinh sa"))throw new AssertionError(data);
    for(int i=1;i<=17;i++)Pact.panel(p,i,true);

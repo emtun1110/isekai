@@ -15,6 +15,26 @@ public class Patch300 implements Opcodes {
     MethodVisitor m=super.visitMethod(a,n,d,s,e);
     return new MethodVisitor(ASM9,m){
      boolean party,leech;
+     public void visitCode(){
+      super.visitCode();
+      if(!cls.equals("Isekai"))return;
+      if(n.equals("hurt")&&d.equals("(Lnet/minecraftforge/event/entity/living/LivingDamageEvent;)V")){
+       super.visitVarInsn(ALOAD,0);
+       super.visitVarInsn(ALOAD,1);
+       super.visitMethodInsn(INVOKESTATIC,NS+"PactRescue","intercept","(Lvn/isekai/Isekai;Lnet/minecraftforge/event/entity/living/LivingDamageEvent;)Z",false);
+       Label proceed=new Label();
+       super.visitJumpInsn(IFEQ,proceed);
+       super.visitInsn(RETURN);
+       super.visitLabel(proceed);
+       super.visitFrame(F_SAME,0,null,0,null);
+       total[0]++;
+      }
+      if(n.equals("leave")&&d.equals("("+player+")V")){
+       super.visitVarInsn(ALOAD,1);
+       super.visitMethodInsn(INVOKESTATIC,NS+"PactRescue","release","("+player+")V",false);
+       total[0]++;
+      }
+     }
      Label loop;
      void call(String name,String desc){
       super.visitMethodInsn(INVOKESTATIC,NS+"PactAscent",name,desc,false);
@@ -39,7 +59,9 @@ public class Patch300 implements Opcodes {
       super.visitFieldInsn(op,owner,f,type);
       if(op==PUTFIELD&&f.equals("seconds")&&owner.equals(NS+"Isekai$Room")&&n.equals("tick")){
        for(int i=3;i<=6;i++)if(i!=4)super.visitVarInsn(ALOAD,i);
-       call("camp","("+ROOM+"Ljava/util/List;)Z");
+       super.visitVarInsn(ALOAD,0);
+       super.visitMethodInsn(INVOKESTATIC,NS+"PactRescue","step","("+ROOM+"Ljava/util/List;Lvn/isekai/Isekai;)Z",false);
+       total[0]++;
        super.visitJumpInsn(IFNE,loop);
       }
      }
@@ -68,7 +90,7 @@ public class Patch300 implements Opcodes {
    }
   },0);
   System.out.println(cls+" ascent hooks "+total[0]);
-  if(total[0]!=switch(cls){case "Isekai"->4;case "Titan","Zones"->2;default->1;})throw new IllegalStateException(cls);
+  if(total[0]!=switch(cls){case "Isekai"->6;case "Titan","Zones"->2;default->1;})throw new IllegalStateException(cls);
   Files.write(p,w.toByteArray());
  }
  static final String NS="vn/isekai/", ST="Lvn/isekai/Stage;", ROOM="Lnet/minecraft/server/level/ServerLevel;Lvn/isekai/Isekai$Room;", DESK="Lvn/isekai/SmartDesk;", STR="Ljava/lang/String;";
