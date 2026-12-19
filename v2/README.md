@@ -1,0 +1,40 @@
+# ISEKAI 2.0.0 Alpha 1 • Vân Mây
+
+Minecraft 1.20.1 · Forge 47.4.28 · Java 17 · Nền Beta 6.5
+
+[Tải JAR](https://raw.githubusercontent.com/emtun1110/isekai/isekai-2.0/v2/Isekai-2.0.0-alpha.1.jar) · [Tạo gói Windows](https://raw.githubusercontent.com/emtun1110/isekai/isekai-2.0/v2/Tao-goi.ps1)
+
+## Cài thử
+
+1. Tắt game và server. Sao lưu toàn bộ instance và world. Thử trên bản sao hoặc tạo world mới. Khi quay lại 6.5 hãy khôi phục bản sao cũ vì 2.0 có dimension riêng.
+2. Nếu đã cài 6.5, chuyển JAR Isekai cũ ra ngoài mods và đặt JAR mới vào mods trên cả hai phía. Giữ các mod phụ thuộc. Nếu dùng trình khởi động Server Local có kiểm tra SHA, hãy tạo gói mới theo mục dưới vì trình cũ yêu cầu đúng tên và hash 6.5.
+3. Khởi động lại. Mở M, tìm “Kỷ nguyên 2.0” hoặc nhập `/trigger i2` sau một giây. Bấm T để chọn nút trong chat. Mỗi giây xử lý một lựa chọn. Không cần OP.
+4. Chọn Chương I. Câu cá, đào quặng sắt thường hoặc làm bánh mì để nhận hai đơn nghề, sau đó chọn Chương II. Cứ 5 mạng quái nhận 2 tinh sa.
+5. Từ Overworld chọn Đến Vân Mây, Gia nhập tổ tháp, Mở tầng. Đứng gần tâm đảo khi boss chết. Lối ra đưa về gần **0,0 Overworld**, hãy ghi lại tọa độ nhà trước khi đi. Tránh xây tại tâm đấu trường.
+
+## Tạo gói đầy đủ
+
+- Windows có thể lưu Tao-goi.ps1 vào thư mục mới, đọc script rồi chạy bằng PowerShell. Script tải gói chính thức 6.5 và JAR 2.0, kiểm SHA-256 và tạo hai tệp trong thư mục con mới. Chưa thử PowerShell trên Windows.
+- Cách đã thử trên Linux từ gốc repo với Python 3.10+ và Java 17+ là `python3 v2/build.py packs`. Kết quả nằm tại output/V2. Bỏ tham số packs nếu chỉ cần JAR. Chạy `python3 v2/verify.py` sau build để kiểm cú pháp lệnh bằng Minecraft 1.20.1. Không chạy Python với -O.
+- Import mrpack vào trình quản lý hỗ trợ Modrinth. Giải nén Server Local vào thư mục mới. Làm theo trình khởi động và đọc EULA của Minecraft trước khi quyết định chạy server.
+- JAR SHA-256 `bfad0ddfff832cab79d5d81666a49bc8834fed6f7637f926043c196b64c77fe3`.
+
+## Mốc tiến trình
+
+| Hệ thống | Quy tắc Alpha 1 |
+|---|---|
+| Di vật | Gắn với nhân vật. 8 phẩm, +0 đến +20, 3 rune thay nhau, tẩy 4 nội tại. Nội tại hoạt động từ +1. Tổng cấp rèn, chỉ số phẩm 0–7 và số lần chuyển sinh mở hiệu ứng ở 4, 10, 18, 25, 32. |
+| Tháp | Một trận chung, 120 giây. 4 biến thể thường, mỗi tầng 8 của người mở có Thủ vệ. Cần người chơi hạ boss. Thành viên trong 48 khối tăng một tầng riêng. Sau mỗi 5 phút có người online, nếu đội ở đảo và sân trống sẽ gọi Vua bão. Hai boss lớn cho Vân Kiếm theo phẩm di vật. Phân rã sẽ xóa kiếm đang cầm. |
+| Thức tỉnh | Tầng 3 mở ba hướng dùng chung các nghề cũ. Tuyệt kỹ kéo dài 10 giây, hồi 45 giây. Tầng 20 cho chuyển sinh tối đa 10 lần, về tầng 0 và giữ di vật, nghề, kỷ lục. |
+| Linh thú | Ấp Mầm Sao, cần hai sói trong 6 khối và 20 tinh sa để tạo Sói Sao. Tầng 8 mở Thiên Lang. Hiệu ứng lưu riêng với thú 6.5. |
+| Kinh tế | Tạo xưởng tối đa 3 cấp, mỗi cấp cho 1 tinh sa mỗi 5 phút online. Mời một dân làng thợ công cụ. Đấu giá khối ngọc lục bảo 60 giây, mỗi lượt +5. Người dẫn đầu phải online và đủ tiền lúc chốt, nếu không phiên hủy. |
+| Phe | Nhật hoặc Nguyệt chọn một lần. Hiến 3 chiến công được 1 điểm phe và gạch. Sau 3 lần hiến nhận Kháng II. Kết truyện khác phần thưởng theo phe. |
+| Mùa | 56 ngày tích lũy khi có người online. Đặt lại điểm phe và kỷ lục mùa, giữ tầng, kỷ lục trọn đời, trả 10 tinh sa nếu đạt tầng 10 mùa trước. Kỷ lục online liệt kê người đang chơi. |
+
+## Phạm vi thử nghiệm
+
+Bản này dùng scoreboards i2 và hàm dữ liệu trong JAR. Không chỉnh NBT nghề cũ. Không xóa objective hoặc tag i2 khi đang chơi. Tránh dùng chung với pack chiếm namespace i2. Nên thử ở Normal hoặc Hard.
+
+Đã kiểm tra cấu trúc JAR, cú pháp 133 hàm, ZIP, manifest và danh sách SHA server. Cần thử đăng nhập Forge, đi và về dimension, chết và hồi sinh, lưu rồi mở lại world, đánh boss tổ đội và đấu giá hai tài khoản trước khi vận hành. Chưa đo hiệu năng hoặc kiểm chứng nâng world thật.
+
+Các phần còn thiếu gồm hầm ngục sinh phòng, cây nghề riêng, di truyền thú, chợ người chơi, bảo hộ đất, công thành PvP, bang hội tích hợp, bảng xếp hạng sắp thứ tự và bộ trang bị nhiều món. Các con số cân bằng là cấu hình thử nghiệm.

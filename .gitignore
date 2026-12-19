@@ -34,3 +34,6 @@ __pycache__/
 /work/v65/seed/
 /work/v65/check65/
 /work/v65/hud-test/
+
+/work/*-Client.mrpack
+/work/*-Server-local.zip

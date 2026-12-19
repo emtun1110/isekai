@@ -1,3 +1,7 @@
+# [ISEKAI 2.0 Alpha 1 • Vân Mây](v2/README.md)
+
+[Tải JAR và xem cách cài thử](v2/README.md). Sao lưu world trước khi nâng cấp.
+
 # ISEKAI 1.1.2 Beta 6.5 • Tinh bàn Khế Ước
 
 [Tải Client và Server 6.5](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6.5) · [Phím tắt và nâng cấp](CHOI-BETA65.md) · [Mã nguồn và kiểm thử](work/v65)
