@@ -1,6 +1,8 @@
-# [ISEKAI 3.4.2 • Vạn Bảo và thưởng boss](PLAY21.md)
+# [ISEKAI 3.5.0 • Lịch điểm danh](PLAY21.md)
 
-[Tải bản 3.4.2](https://github.com/emtun1110/isekai/releases/tag/v3.4.2) · [Thay đổi](RELEASE-342.md)
+[Tải bản 3.5.0](https://github.com/emtun1110/isekai/releases/tag/v3.5.0) · [Thay đổi](RELEASE-350.md)
+
+Mở **M → Điểm danh** để xem quà tự nhận mỗi ngày, các mốc 1, 3, 7, 15, 30 và danh hiệu tích lũy.
 
 ## Tài liệu lưu trữ cho bản 2.0.0
 

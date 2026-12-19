@@ -53,6 +53,7 @@ final class PactStatus {
      " • MP "+n(p,"mana")+" • XP "+p.f_36078_+" • SP "+spare(p);
   String money=personal(p,"coin")+" Tinh sa • "+Star.get(p,"star")+" ★ • "+Isekai.book(p).coin()+" xu • Thư "+(personal(p,"pending")+personal(p,"mail"));
   String market="Giá "+score(p,"#world","bid")+" • "+score(p,"#world","auction")+"s • Mảnh "+personal(p,"shard")+" • Tầng "+personal(p,"floor");
+  if(!PactAttendance.title(p).isEmpty())who+=" • "+PactAttendance.title(p);
   var effects=new StringJoiner(" • ");
   for(var effect:p.m_21220_())if(effects.length()<120)effects.add(effect.m_19544_().m_19482_().getString()+" "+(effect.m_19557_()+1));
   String battle=combat(p);
@@ -87,7 +88,7 @@ final class PactStatus {
   }
   return "!"+who+"\n"+money+"\n"+market+"\n"+effects+"\n"+(battle.isEmpty()?"\n-1":battle)+
     "\n"+quote+"\n"+PactNova.status(p)+"\n"+(tab==21?PactMarket.mailbox(p):"")+"\n"+
-    (tab==22?PactMarket.history(p):"")+"\n"+gear+"\n"+personal(p,"coin")+"\n"+personal(p,"level")+"\n"+p.m_19879_()+"\n"+luck+"\n"+grade+"\n"+p.m_36324_().m_38702_()+"\n"+p.m_21230_()+"\n"+(tab==36||tab==37?PactAwake.pages(p):"\n")+"\n"+(tab==16?PactKit.compare(p):"")+"\n"+(tab==36?PactAwake.offer(p)+"\n"+PactAwake.token(p):"");
+    (tab==22?PactMarket.history(p):"")+"\n"+gear+"\n"+personal(p,"coin")+"\n"+personal(p,"level")+"\n"+p.m_19879_()+"\n"+luck+"\n"+grade+"\n"+p.m_36324_().m_38702_()+"\n"+p.m_21230_()+"\n"+(tab==36||tab==37?PactAwake.pages(p):"\n")+"\n"+(tab==16?PactKit.compare(p):"")+"\n"+(tab==36?PactAwake.offer(p)+"\n"+PactAwake.token(p):"\n")+"\n"+PactAttendance.profile(p);
  }
  static void send(ServerPlayer p,boolean force){
   if(PactWire.channel==null||p.f_8906_==null)return;

@@ -1,11 +1,11 @@
-name: ISEKAI 3.4.2
+name: ISEKAI 3.5.0
 on:
   push:
-    branches: [publish-five-342]
+    branches: [publish-five-350]
 permissions:
   contents: write
 concurrency:
-  group: isekai-release-342
+  group: isekai-release-350
   cancel-in-progress: false
 jobs:
   release:
@@ -42,17 +42,17 @@ jobs:
           cp work/run/Server/libraries/net/minecraft/server/1.20.1/server-1.20.1.jar work/run/parser-1.20.1.jar
           python3 v2/verify.py
           bash v2/tests/run.sh
-          java -cp "output/check222:output/V2/Isekai-3.4.2.jar" vn.isekai.DailyMarketCheck
-          java -cp "output/check222:output/V2/Isekai-3.4.2.jar" vn.isekai.DailyQuote341Check
+          java -cp "output/check222:output/V2/Isekai-3.5.0.jar" vn.isekai.DailyMarketCheck
+          java -cp "output/check222:output/V2/Isekai-3.5.0.jar" vn.isekai.DailyQuote341Check
           bash v2/test341.sh work/run/Server output/probe.jar
-          python3 v2/pack341.py baseline output/V2/Isekai-3.4.2.jar staging
+          python3 v2/pack341.py baseline output/V2/Isekai-3.5.0.jar staging
           (cd staging; sha256sum -c SHA256.txt)
           mkdir -p output/updater
           java -jar work/ecj.jar -17 -proc:none -d output/updater v2/Update*.java
-          java -cp output/updater UpdateTest staging/ISEKAI-3.4.2-Client.mrpack staging/Isekai-3.4.2-Server.zip
+          java -cp output/updater UpdateTest staging/ISEKAI-3.5.0-Client.mrpack staging/Isekai-3.5.0-Server.zip
       - name: Publish verified client and server
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v3.4.2 staging/Isekai-3.4.2-Server.zip staging/ISEKAI-3.4.2-Client.mrpack staging/CAP-NHAT-CLIENT.bat staging/CAP-NHAT-SERVER.bat staging/SHA256.txt \
-            --target "$GITHUB_SHA" --latest --title 'ISEKAI 3.4.2 • Vạn Bảo và thưởng boss' --notes-file v2/RELEASE-342.md
+          gh release create v3.5.0 staging/Isekai-3.5.0-Server.zip staging/ISEKAI-3.5.0-Client.mrpack staging/CAP-NHAT-CLIENT.bat staging/CAP-NHAT-SERVER.bat staging/SHA256.txt \
+            --target "$GITHUB_SHA" --latest --title 'ISEKAI 3.5.0 • Lịch điểm danh' --notes-file v2/RELEASE-350.md

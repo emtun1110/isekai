@@ -1,6 +1,8 @@
-# [ISEKAI 3.4.2 • Vạn Bảo và thưởng boss](v2/PLAY21.md)
+# [ISEKAI 3.5.0 • Lịch điểm danh](v2/PLAY21.md)
 
-[Tải Client, Server và hai BAT](https://github.com/emtun1110/isekai/releases/tag/v3.4.2) · [Ghi chú phát hành](v2/RELEASE-342.md)
+[Tải Client, Server và hai BAT](https://github.com/emtun1110/isekai/releases/tag/v3.5.0) · [Ghi chú phát hành](v2/RELEASE-350.md)
+
+Mở **M → Điểm danh** để xem quà tự nhận mỗi ngày, các mốc 1, 3, 7, 15, 30 và danh hiệu tích lũy.
 
 Mở M → Tháp Vọng Tinh để xem mốc, bỏ phiếu chơi lại và bật thử thách luyện boss. HUD 5.0 hiển thị pha, cảnh báo đòn và trạng thái đội. Dừng server bằng `stop`, đóng game, sao lưu world rồi cập nhật cả hai bên.
 

@@ -784,6 +784,7 @@ public class Pact extends SavedData {
   if(op.equals("tinh33"))return PactAwake.act(p,i,j);
   if(op.equals("anthu")){Saga.route(p,"tenfollow");return 1;}
   if(op.equals("nghi"))return PactAscent.pick(p,i);
+  if(op.equals("ruongngay"))return PactAttendance.open(p,i,j);
   if(op.equals("gia"))return PactMarket.bid(p,i,j);
   if(op.equals("nova"))return PactNova.act(p,i);
   if(op.equals("rut")){
@@ -902,6 +903,7 @@ public class Pact extends SavedData {
   if(n(p,"tptime")<=time&&data.m_128441_("tp")){data.m_128473_("tptime");data.m_128473_("tp");}
  }
  static void pulse(ServerPlayer p){
+  if(p.m_6084_()&&p.m_19880_().contains("i2ready"))PactAttendance.claim(p,Cycle.day());
   cleanup(p);
   var u=id(p);
   if(!free(p))return;

@@ -167,6 +167,47 @@ final class PactAtlas extends Screen {
  public void m_88315_(GuiGraphics g,int mx,int my,float partial){
   paint(new PactOverlay(g,Minecraft.m_91087_().f_91062_),mx,my);
  }
+ int[] days(){
+  int[] a=new int[9];
+  var info=PactWire.profile;
+  if(info.length>23){
+   String[] parts=info[23].split(",");
+   if(parts.length==9)for(int i=0;i<9;i++)a[i]=Math.max(0,Pact.num(parts[i]));
+  }
+  return a;
+ }
+ void calendar(PactOverlay p,int mx,int my){
+  int[] a=days();
+  int x=left+8,w=width-16,y=top+22,b=top+height;
+  int day=PactAttendance.slot(a[0]),col=w/6,row=(height-92)/5;
+  p.label("Chuỗi "+a[0]+"   •   Kỷ lục "+a[1]+"   •   Vé bù "+a[3],x,y,w,ice);
+  int show=0;
+  for(int i=1;i<=30;i++){
+   int u=x+(i-1)%6*col,v=y+13+(i-1)/6*row;
+   boolean bonus=PactAttendance.bonus(i)>0,hot=mx>=u&&mx<u+col&&my>=v&&my<v+row;
+   if(hot)show=i;
+   p.rect(u,v,col-2,row-1,hot?glow:i<=day?0xff18504f:bonus?0xff513148:0xff222843);
+   if(i==day||bonus)p.rect(u,v,col-2,1,i==day?ice:edge);
+   p.label((bonus?"★ ":"")+i,u+4,v+(row-9)/2,col-7,bonus?gold:i<=day?ice:paper);
+  }
+  int t=b-55;
+  if(show==0){
+   for(int i:new int[]{1,3,7,15,30})if(day<i){show=i;break;}
+   if(show==0)show=1;
+  }
+  int tier=PactAttendance.tier(show);
+  String gift=PactAttendance.bonus(show)==0?"50 xu • 5 Tinh sa • 1 vé":("+"+PactAttendance.bonus(show)+" xu • "+(show==1?"2 vé":PactAttendance.gold(show)+" vé cao")+(tier>0?" • "+PactAttendance.boxes[tier]:""));
+  p.label("Ngày "+show+" • "+gift,x,t,w,gold);
+  for(int i=1;i<=3;i++){
+   int u=x+(i-1)*(w/3),n=a[3+i];
+   p.rect(u,t+13,w/3-2,17,n>0?0xff26556a:glow);
+   p.label(PactAttendance.boxes[i]+" ×"+n,u+4,t+17,w/3-8,n>0?gold:paper);
+  }
+  p.label("‹ Sổ",x,b-16,32,ice);
+  p.label("Thư",x+38,b-16,29,ice);
+  int rank=PactAttendance.rank(a[2],a[7]>0);
+  p.label(rank>0?PactAttendance.titles[rank]:"Mốc danh hiệu • 30 ngày",x+70,b-16,w-70,gold);
+ }
  void paint(PactOverlay p,int mx,int my){
   int w=p.g.m_280182_(),h=p.g.m_280206_();
   update();geometry(w,h);
@@ -183,10 +224,12 @@ final class PactAtlas extends Screen {
   frame(p,x,y,width,height,ink);
   p.label(tab==0?"✦ SỔ DỊ GIỚI":tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.4.2":status):switch(tab){
+  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.5.0":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
+  if(tab==38)headline="Tổng "+days()[2]+" ngày";
   p.label(headline,x+108,y+7,width-138,ice);
   p.label("×",r-16,y+7,12,paper);
+  if(tab==38){calendar(p,mx,my);return;}
   if(choice!=null){
    p.label(choice.label(),x+12,y+32,width-24,gold);
    int prize=PactInspect.prizeType(choice.cmd());
@@ -261,7 +304,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0){
-   p.label(info.length>=4?info[1]:"ISEKAI 3.4.2 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 3.5.0 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(hover>=0&&hover<shownRows.size()){
@@ -372,6 +415,7 @@ final class PactAtlas extends Screen {
    if(index<shortcuts.length)navigate(shortcuts[index]);return true;
   }
   if(button==1){back();return true;}
+  if(tab==38&&button==2)return true;
   if(button==2&&!moving&&choice==null){
    int index=hit(x,y);
    if(index>=0){
@@ -396,6 +440,17 @@ final class PactAtlas extends Screen {
   }
   if(x<left||x>=left+width||y<top||y>=top+height)return true;
   if(y<top+20&&x>=left+width-24){rememberPage();Minecraft.m_91087_().m_91152_(null);return true;}
+  if(tab==38){
+   int offset=x-left-8,b=top+height;
+   if(y>=b-21){if(offset<35)back();else if(offset<70)navigate(21);return true;}
+   if(y>=b-42&&y<b-25&&offset>=0){
+    int i=1+offset/((width-16)/3);
+    var a=days();
+    var c=Minecraft.m_91087_().m_91403_();
+    if(c!=null&&i<=3&&a[i+3]>0)c.m_246623_("khue ruongngay "+i+" "+a[8]);
+   }
+   return true;
+  }
   if(choice!=null){
    if(y>=top+height-32&&y<top+height-8){if(x<left+width/2)back();else submit();}
   }else if(y>=top+height-20){
@@ -418,7 +473,7 @@ final class PactAtlas extends Screen {
  }
  public boolean m_7933_(int key,int scan,int mods){
   if(key==256){back();return true;}
-  if(moving)return true;
+  if(moving||tab==38)return true;
   if(choice==null&&key>=262&&key<=265&&!shownRows.isEmpty()&&capacity>0){
    int delta=key==262?1:key==263?-1:key==264?cols:-cols;
    cursor=clamp(cursor<0?page*capacity:cursor+delta,shownRows.size()-1);
@@ -435,6 +490,7 @@ final class PactAtlas extends Screen {
   return true;
  }
  public boolean m_5534_(char c,int mods){
+  if(tab==38)return true;
   if(!moving&&c>=32&&c!=127&&c!='§'&&!Character.isSurrogate(c)){
    if(choice==null&&query.length()<40){cursor=-1;query+=c;page=0;filter();}
    else if(choice!=null&&pending.isEmpty()&&value.length()<140)value+=c;
@@ -444,7 +500,7 @@ final class PactAtlas extends Screen {
  void sidebars(PactOverlay p,int mx,int my){
   int x=left-rail,t=top,step=(height-28)/shortcuts.length;
   frame(p,x,t,rail-3,height,ink);
-  p.label("ISEKAI  3.3",x+10,t+8,rail-14,gold);
+  p.label("ISEKAI  3.5",x+10,t+8,rail-14,gold);
   for(int i=0;i<shortcuts.length;i++){
    int a=shortcuts[i],y=t+24+i*step;
    boolean active=a==tab;

@@ -16,7 +16,7 @@ final class PactInspect {
   "Xây xưởng để nhận Tinh sa","Kiểm tra giá và vật phẩm","Quản lý điểm sao","Mở chức năng Hội Vọng Tinh",
   "Xem trang bị và hiệu ứng","Theo dõi hoạt động thế giới","Thay đổi HUD trên máy này","Tập hợp đội ở Overworld",
   "Đánh thủ vệ để ghi nhận","Chừa ô trống để nhận thư","Giá có thể đổi trước khi xác nhận","Bấm giữa để bỏ ghim","Các thao tác vừa dùng",
-  "Xưởng • mở sẵn","Xưởng • đỉnh Vân Mây 4","Xưởng • đỉnh Vân Mây 8","Xưởng • đỉnh Vân Mây 16","Vé, tỷ lệ và lịch sử thưởng","Chọn nhóm hàng • thanh toán bằng xu","Thực phẩm và hồi phục","Đi đường và chiến đấu","Vật liệu trang trí","Nguyên liệu chế tạo","Vé không giảm giá","Rèn và tiến hóa • dùng sao","Sưu tầm 6 chiến lợi phẩm • ghim mục tiêu"
+  "Xưởng • mở sẵn","Xưởng • đỉnh Vân Mây 4","Xưởng • đỉnh Vân Mây 8","Xưởng • đỉnh Vân Mây 16","Vé, tỷ lệ và lịch sử thưởng","Chọn nhóm hàng • thanh toán bằng xu","Thực phẩm và hồi phục","Đi đường và chiến đấu","Vật liệu trang trí","Nguyên liệu chế tạo","Vé không giảm giá","Rèn và tiến hóa • dùng sao","Sưu tầm 6 chiến lợi phẩm • ghim mục tiêu","Quà tự nhận mỗi ngày • Xem chuỗi và mở rương"
  };
  static String hint(PactIndex.Entry e){
   if(e.cmd().equals("khue tinh33 17"))return "Cả đội chọn lúc chuẩn bị • giữ mốc nếu thua";

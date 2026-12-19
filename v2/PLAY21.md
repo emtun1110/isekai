@@ -1,8 +1,34 @@
-# ISEKAI 3.4.2 • Vạn Bảo và thưởng boss
+# ISEKAI 3.5.0 • Lịch điểm danh
 
-Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-342.md).
+Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-350.md).
 
-## Vạn Bảo 3.4.2
+## Điểm danh 30 ngày
+
+Mở **M → Điểm danh** để xem lịch, chuỗi hiện tại, kỷ lục, tổng ngày chơi và mở rương. Game tự phát 50 xu, 5 Tinh sa và 1 vé VQMM thường mỗi ngày khi bạn vào chơi hoặc đang online qua 0 giờ Việt Nam. Vé miễn phí đã nhận trong ngày được tính vào phần này. Lịch bắt đầu từ lần chơi đầu sau cập nhật.
+
+| Ngày trong chuỗi | Quà cộng thêm |
+|---|---|
+| 1 | 100 xu và 2 vé thường |
+| 3 | 300 xu và 1 vé cao cấp |
+| 7 | 700 xu, 3 vé cao cấp, rương Hiếm và 1 vé bù nếu còn chỗ |
+| 15 | 1.500 xu, 5 vé cao cấp và rương Sử thi |
+| 30 | 3.000 xu, 10 vé cao cấp, rương Huyền thoại và danh hiệu Tinh Tú Bền Chí |
+
+Sau ngày 30, lịch quay về ô 1 và chuỗi tiếp tục tăng. Mỗi nhân vật bắt đầu với một vé bù và giữ tối đa ba vé. Nếu nghỉ đúng một ngày, game tự dùng một vé để giữ chuỗi và trao quà mốc bị lỡ. Ngày bù không có quà cơ bản và không cộng vào tổng ngày chơi. Nếu hết vé hoặc nghỉ lâu hơn, chuỗi trở về ngày 1, vẫn giữ kỷ lục và tổng ngày chơi.
+
+Mở rương ngoài tháp để nhận vật phẩm qua thư và thêm rương Gỗ, Bạc hoặc Sao tương ứng vào VQMM. Nếu hộp thư đầy, rương vẫn nằm trong lịch.
+
+Danh hiệu vĩnh viễn theo tổng ngày chơi thực tế tự hiển thị ở mốc cao nhất đạt được.
+
+- 60 ngày — Lữ Khách Sao Mai
+- 90 ngày — Sứ Giả Bình Minh
+- 180 ngày — Hộ Thần Ngân Hà
+- 365 ngày — Huyền Thoại Vĩnh Hằng
+
+## Cập nhật
+
+Thoát game, gõ `stop` để dừng server và sao lưu world. Chạy `CAP-NHAT-SERVER.bat` trong thư mục server và `CAP-NHAT-CLIENT.bat` trong thư mục game của từng người. Người vừa host vừa chơi chạy cả hai. Cập nhật đồng bộ trước khi vào lại.
+## Vạn Bảo
 
 - Vào Mây Đào bằng Alt+V, chọn Vạn Bảo → Ưu đãi hôm nay. Cửa hàng giữ đủ 8 món từ ít nhất 4 nhóm sau khi làm tròn giá. Mỗi lô rẻ hơn giá thường ít nhất 1 xu. Đổi danh sách lúc 00:00 giờ Việt Nam.
 
@@ -36,7 +62,7 @@ Cầm một món có độ bền, ra ngoài trận và đóng giao dịch. Bấm
 - Mở một ô khảm với 5 sao. Hồng tăng công, Lam tăng thủ, Lục góp hồi máu. Tự khảm bậc cao nhất đang có. Ghép ba viên cùng màu cùng bậc thành một viên bậc kế, tối đa III. Tháo trả nguyên viên vào sổ.
 - Tiến hóa riêng cho từng thú đã chọn, cần nghề Hội. Xem trước hình dạng và hiệu ứng. Ba bậc giá 10, 20, 30 sao lần lượt cho Tốc độ, Kháng đòn, Hồi phục khi đánh quái, kéo dài 4 giây, hồi 25 giây. Dùng mẫu thú hiện có. Ẩn thú vẫn giữ hiệu ứng hỗ trợ.
 - Kỷ lục tầng 50 và có nghề Khế Ước để chọn nhánh riêng cho nghề hiện tại. Tiên phong tăng 5% công, Hộ vệ tăng 5% thủ, Y sư hồi máu khi đánh quái. Tầng 100 mở nút **Tung chiêu T100** cho Sức mạnh, Kháng đòn hoặc Tái tạo 6 giây, hồi 60 giây. Đổi nhánh ngoài trận.
-- Mở **Nhật ký 3.4.2** để đọc hướng dẫn ngắn trong game.
+- Mở **Nhật ký 3.5.0** để đọc hướng dẫn ngắn trong game.
 
 ## M → Sổ tinh ấn và Trang bị
 
@@ -138,7 +164,7 @@ Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài kho�
 - Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
 - Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.4.2). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.5.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
 Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2, 2.3.0 hoặc 3.0.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 

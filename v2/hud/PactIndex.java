@@ -3,7 +3,7 @@ import java.text.Normalizer;
 import java.util.*;
 
 final class PactIndex {
- static final String[] tabs=("Sổ dị giới|Kỹ năng|Tổ đội|Nhiệm vụ|Bang hội|Boss raid|Đấu trường|Kho • thư|Nhân vật|Tìm đội|Nhật ký|Linh thú|Đảo bang|Giao dịch|Tinh tú|Hội cũ|Trang bị|Thế giới|Tùy chỉnh|Hầm Sao|Tháp Vọng Tinh|Hộp thư|Đấu giá|Yêu thích|Gần đây|I • Ban Mai|II • Lam Triều|III • Nhật Thực|IV • Thiên Đỉnh|VQMM • Rương|Cửa hàng|Nhu yếu phẩm|Thám hiểm|Xây dựng|Nguyên liệu|Vé quay|Thức tỉnh|Sổ tinh ấn").split("[|]");
+ static final String[] tabs=("Sổ dị giới|Kỹ năng|Tổ đội|Nhiệm vụ|Bang hội|Boss raid|Đấu trường|Kho • thư|Nhân vật|Tìm đội|Nhật ký|Linh thú|Đảo bang|Giao dịch|Tinh tú|Hội cũ|Trang bị|Thế giới|Tùy chỉnh|Hầm Sao|Tháp Vọng Tinh|Hộp thư|Đấu giá|Yêu thích|Gần đây|I • Ban Mai|II • Lam Triều|III • Nhật Thực|IV • Thiên Đỉnh|VQMM • Rương|Cửa hàng|Nhu yếu phẩm|Thám hiểm|Xây dựng|Nguyên liệu|Vé quay|Thức tỉnh|Sổ tinh ấn|Điểm danh").split("[|]");
  record Entry(int tab,String cmd,String label,String key){}
  static final List<Entry> all=new ArrayList<>();
  static String fold(String s){
@@ -35,8 +35,9 @@ final class PactIndex {
    add(i<4?31:i<12?32:i<16?33:i<20?34:35,"mua "+i+" #;"+item.label()+" • "+item.price()+" xu");
   }
   add(30,"hoi vb;Vạn Bảo • chợ cũ|@22;Đấu giá|@13;Giao dịch sao|@21;Nhận hàng|@29;Vòng quay");
-  add(29,"hoi vqmm;Vòng quay|hoi vbchance;Tỷ lệ thưởng|hoi vbfree;Vé mỗi ngày|hoi vbticket;Đổi vé|hoi vbopen0;Rương Gỗ|hoi vbopen1;Rương Bạc|hoi vbopen2;Rương Sao|hoi vbh0;Lịch sử");
-  for(int i:new int[]{36,37,8,3,1,2,19,20,30,29,11,21,4,16,17,18,25,26,27,28,5,6,7,9,10,12,13,14,15,22,23,24})add(0,"@"+i+";"+tabs[i]);
+  add(38,"@21;Quà điểm danh trong thư");
+  add(29,"hoi vqmm;Vòng quay|hoi vbchance;Tỷ lệ thưởng|@38;Điểm danh|hoi vbticket;Đổi vé|hoi vbopen0;Rương Gỗ|hoi vbopen1;Rương Bạc|hoi vbopen2;Rương Sao|hoi vbh0;Lịch sử");
+  for(int i:new int[]{38,36,37,8,3,1,2,19,20,30,29,11,21,4,16,17,18,25,26,27,28,5,6,7,9,10,12,13,14,15,22,23,24})add(0,"@"+i+";"+tabs[i]);
   add(11,"tinh33 21 1;Nhánh thú • Sức mạnh|tinh33 21 2;Nhánh thú • Kháng đòn|tinh33 21 3;Nhánh thú • Hồi phục|tinh33 22;Chiêu linh thú • 60s");
   for(int i=1;i<=3;i++)add(16,"tinh33 23 "+i+";Lưu hai tay "+i+"|tinh33 24 "+i+";Đổi hai tay "+i);
   add(20,"nghi 1;Trạm nghỉ • Hồi 6 HP|nghi 2;Trạm nghỉ • Sức mạnh|nghi 3;Trạm nghỉ • Kháng đòn|tinh33 20;Xem mốc tháp|tinh33 17;Bỏ phiếu chơi từ đầu|tinh33 18;Bật/tắt thử thách luyện boss|tinh33 19;Kỷ lục tuần");
@@ -56,10 +57,10 @@ final class PactIndex {
   add(8,"hoso;Hồ sơ|vi;Ví tiền|thuc;Thức tỉnh|an #;Nghề ẩn 1–7|public;Công khai trang bị|ngu;Nghỉ ngơi");
   add(9,"timdoi;Bảng tìm đội|tuyen #;Đăng tin 1–5 • 0 rút|xin ?;Xin vào đội|duyet ?;Duyệt đơn");
   add(10,"ngay;Nhiệm vụ ngày|thanhtuu;Thành tựu|hieu #;Đeo danh hiệu|sukien;Sự kiện thế giới");
-  add(36,"tinh33 0;Xem thông số|tinh33 1;Giám định miễn phí|tinh33 2;Rèn • trượt −1|tinh33 3;Rèn bảo hiểm +5★|tinh33 4;Mở ô khảm 5★|tinh33 6;Tháo và giữ ngọc|tinh33 8;Tiến hóa thú|tinh33 9 1;Tiên phong • Công +5%|tinh33 9 2;Hộ vệ • Thủ +5%|tinh33 9 3;Y sư • Hút máu|tinh33 10;Tung chiêu T100|tinh33 12;Nhật ký 3.4.2");
+  add(36,"tinh33 0;Xem thông số|tinh33 1;Giám định miễn phí|tinh33 2;Rèn • trượt −1|tinh33 3;Rèn bảo hiểm +5★|tinh33 4;Mở ô khảm 5★|tinh33 6;Tháo và giữ ngọc|tinh33 8;Tiến hóa thú|tinh33 9 1;Tiên phong • Công +5%|tinh33 9 2;Hộ vệ • Thủ +5%|tinh33 9 3;Y sư • Hút máu|tinh33 10;Tung chiêu T100|tinh33 12;Nhật ký 3.5.0");
   for(int i=1;i<=3;i++){String c=new String[]{"","Hồng • Công","Lam • Thủ","Lục • Hút máu"}[i];add(36,"tinh33 5 "+i+";Khảm "+c+"|tinh33 7 "+i+";Ghép 3 "+c);}
   for(int i=1;i<=6;i++)add(37,"tinh33 11 "+i+";Ghim boss T"+(i*5)+" + 30n");
-  add(37,"tinh33 13;Tìm ấn boss còn thiếu|tinh33 11 0;Bỏ ghim|tinh33 0;Xem bộ sưu tập|tinh33 12;Nhật ký 3.4.2");
+  add(37,"tinh33 13;Tìm ấn boss còn thiếu|tinh33 11 0;Bỏ ghim|tinh33 0;Xem bộ sưu tập|tinh33 12;Nhật ký 3.5.0");
   add(11,"anthu;Ẩn / hiện thú đi theo|linh #;Chế độ 0–3|goi;Dùng kỹ năng thú|tudong;Tự động|tinhlinh;Tinh linh|tienhoa;Tiến hóa|sao pet;Xem thú|sao pet 1;Nâng thú");
   add(12,"dao;Xem đảo|nhahoi;Vào nhà hội|bang nha;Đặt nhà hội|bang ve;Về nhà hội|vesanh;Về sảnh");
   add(13,"sao doi ?;Giao dịch với|sao ok #;Xác nhận theo mã|sao huy;Hủy giao dịch|sao do 1;Vũ khí|sao do 2;Bùa|sao mua #;Mua món 1–20|vi;Ví tiền");

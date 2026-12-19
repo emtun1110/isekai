@@ -48,6 +48,8 @@ public class HudCheck extends GuiGraphics {
    var a=new PactAtlas(null);
    var pen=new PactOverlay(g,font);
    for(int i=0;i<PactIndex.tabs.length;i++){a.select(i);a.paint(pen,14,52);if(i!=23&&i!=24&&a.shownRows.isEmpty())throw new AssertionError(i);}
+   a.select(38);PactWire.profile=java.util.Arrays.copyOf(PactWire.profile,24);PactWire.profile[23]="15,30,60,2,1,1,0,1,0";a.paint(pen,72,82);
+   if(w==480&&h==290)ImageIO.write(g.image,"png",new File(args[0]+"-calendar.png"));
    PactWire.receive("!Kiếm sĩ Lv4 • HP 20/20 • MP 82\n337 Tinh sa • 85 ★ • 50 xu • Thư 2\nGiá 15 • 20s • Mảnh 3 • Tầng 7\nTốc độ II\n35s • Hầm 2/5 • 4 quái\n77\n42 20\nThể lực 100 • Nộ 20\nThư trống\nDẫn đầu • Nam\nKiếm\n337\n1");
    a.select(0);a.paint(pen,14,52);
    g.ctx.setColor(new Color(68,86,101));g.ctx.fillRect(0,0,w,h);

@@ -350,6 +350,44 @@ public class Upgrade222 {
    if(PactStore.spin(p,2,10)!=1||PactStore.buy(p,21,5)!=1||PactStore.spin(p,1,5)!=1||Realm.get(Shop14.bag(p),"total")!=before+15)throw new AssertionError("spin");
    System.out.println("STORE310 PASS");
    DailyShop341Check.verify(p);
+   {
+    var user=new Ally(35);
+    int day=Cycle.day();
+    var bag=Shop14.bag(user);
+    int sand=PactStatus.personal(user,"coin");
+    var initial=Isekai.book(user).coin();
+    for(int d=0;d<365;d++){
+     if(!PactAttendance.claim(user,day+d)||PactAttendance.claim(user,day+d)||PactAttendance.claim(user,day+d-1))throw new AssertionError("daily duplicate");
+     if(d==0){
+      Luck.menu(user,"vbfree");
+      if(Realm.get(bag,"ticket")!=3)throw new AssertionError("duplicate wheel");
+     }
+     if(d==29){
+      if(!Isekai.book(user).coin().subtract(initial).equals(java.math.BigInteger.valueOf(7100))||
+         Realm.get(bag,"ticket")!=32||Realm.get(bag,"gold")!=19||PactStatus.personal(user,"coin")!=sand+150)throw new AssertionError("30-day payout");
+      if(!PactStatus.summary(user).split("\n",-1)[23].equals("30,30,30,2,1,1,1,1,0"))throw new AssertionError("profile "+PactStatus.summary(user));
+     }
+     if(d==30&&PactAttendance.slot(Pact.n(user,"chain35"))!=1)throw new AssertionError("rollover");
+     int expected=d>=364?5:d>=179?4:d>=89?3:d>=59?2:d>=29?1:0;
+     if(!PactAttendance.title(user).equals(PactAttendance.titles[expected]))throw new AssertionError("title");
+    }
+    int pending=PactStatus.personal(user,"pending");
+    for(int i=1;i<=3;i++){
+     if(PactAttendance.open(user,i,i-1)!=1||PactAttendance.open(user,i,i-1)!=0||Pact.n(user,"chest35"+i)!=11)throw new AssertionError("chest replay");
+    }
+    if(PactStatus.personal(user,"pending")!=pending+6)throw new AssertionError("mailbox");
+    var second=new Ally(36);
+    var b35=Shop14.bag(second);
+    Realm.put(b35,"free",day);Shop14.add(b35,"ticket",1);
+    PactAttendance.claim(second,day);
+    if(Realm.get(b35,"ticket")!=3)throw new AssertionError("migration");
+    PactAttendance.claim(second,day+1);
+    PactAttendance.claim(second,day+3);
+    if(Pact.n(second,"chain35")!=4||Pact.n(second,"days35")!=3||Realm.get(b35,"gold")!=1||Pact.n(second,"pass35")!=0)throw new AssertionError("bridge");
+    PactAttendance.claim(second,day+5);
+    if(Pact.n(second,"chain35")!=1||Pact.n(second,"best35")!=4||Pact.n(second,"days35")!=4)throw new AssertionError("break");
+    System.out.println("ATTEND350 PASS");
+   }
    System.out.println("UPGRADE300 PASS "+data);
   }catch(Throwable t){System.out.println("UPGRADE300 FAIL "+t);t.printStackTrace();}
  }
