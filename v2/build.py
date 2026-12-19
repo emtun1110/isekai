@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='2.0.0-rc.1'
+ver='2.0.0-rc.2'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -101,7 +101,10 @@ resource('i2/dimension/van_may',{'type':'minecraft:overworld','generator':{'type
 here='if dimension '+dim
 arena='@a[tag=i2party,distance=..48,gamemode=!spectator]'
 action(20,'Đến Vân Mây','if dimension minecraft:overworld','execute in '+dim+' run tp @s 0 2 0',msg('Hãy ở trong bán kính 40 khối. Rời đảo sẽ về gần 0,0 Overworld.'))
-action(21,'Về gần 0,0',here,'tag @s remove i2party','execute in minecraft:overworld run spreadplayers 0 0 1 48 false @s')
+action(21,'Về gần 0,0',here,'tag @s remove i2party',fx('slow_falling',0,45),
+       'execute in minecraft:overworld positioned 0 0 0 positioned over motion_blocking run tp @s ~ ~1 ~',
+       'execute at @s if dimension i2:van_may in minecraft:overworld run tp @s 0 318 0',
+       'execute at @s if dimension minecraft:overworld run spreadplayers 0 0 1 48 false @s')
 action(22,'Gia nhập tổ tháp',here+' positioned 0 1 0 if entity @s[distance=..40]','tag @s add i2party',msg('Đã vào đội tháp. Đứng gần tâm đảo để nhận thưởng.'))
 idle='if score #world i2limit matches 0'
 fn('start', 'tag @s add i2party',setv('limit',120,'#world'),run('random'),
@@ -215,8 +218,13 @@ assert 'trigger i2 set 1"' in src
 tmp=out/'index'
 tmp.mkdir(exist_ok=True)
 (tmp/'PactIndex.java').write_text(src)
-subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',str(jar),'-d',str(tmp),str(tmp/'PactIndex.java')],check=True)
-for p in (tmp/'vn/isekai').glob('PactIndex*.class'):
+libraries=Path(os.environ.get('ISEKAI_LIBRARIES',cache/'run/Server/libraries'))
+forge=list(libraries.glob('net/minecraftforge/forge/*/*-server.jar'))
+if len(forge)!=1:
+    raise RuntimeError('Set ISEKAI_LIBRARIES to the Forge 47.4.28 server libraries folder')
+cp=os.pathsep.join(map(str,[jar,*forge,*sorted(libraries.rglob('*.jar'))]))
+subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(tmp),str(tmp/'PactIndex.java'),'TowerDeath.java'],check=True)
+for p in [*(tmp/'vn/isekai').glob('PactIndex*.class'),tmp/'vn/isekai/TowerDeath.class']:
     files[p.relative_to(tmp).as_posix()]=p.read_bytes()
 toml='META-INF/mods.toml'
 files[toml]=files[toml].replace(old.encode(),ver.encode())

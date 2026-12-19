@@ -1,4 +1,4 @@
-# [ISEKAI 2.0 RC 1 • Vân Mây](v2/README.md)
+# [ISEKAI 2.0 RC 2 • Vân Mây](v2/README.md)
 
 [Tải JAR và xem cách cài thử](v2/README.md). Sao lưu world trước khi nâng cấp.
 
