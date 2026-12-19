@@ -1,4 +1,27 @@
-# ISEKAI 3.0.0 • Vọng Tinh
+# ISEKAI 3.1.0 • Sổ Dị Giới
+
+## Cập nhật bằng một lần nhấp đúp trên mỗi máy
+
+Minecraft Java 1.20.1, Forge 47.4.28, Java 17, Windows PowerShell. Giữ nguyên instance riêng của ISEKAI. Dừng server bằng `stop`, đóng Minecraft, sao lưu world và nhân vật trước khi đổi phiên bản.
+
+| Máy | Đặt tệp ở đâu | Cách chạy |
+|---|---|---|
+| Người chơi | CAP-NHAT-CLIENT.bat cùng cấp với thư mục mods của instance | Nhấn đúp sau khi thoát game |
+| Chủ server | CAP-NHAT-SERVER.bat cạnh CHAY-SERVER.bat | Nhấn đúp sau khi server đã dừng |
+
+Chủ máy vừa host vừa chơi chạy cả hai. Bạn chơi cùng chỉ chạy bản client. Mỗi máy cần báo cùng phiên bản trước khi kết nối. Nếu máy chưa có BAT, tải đúng tệp từ [Releases](https://github.com/emtun1110/isekai/releases/latest). Gói cài mới có sẵn BAT. Nếu launcher bỏ qua tệp BAT khi import thì tải tệp riêng. Không chạy trong thư mục Minecraft dùng chung nhiều modpack.
+
+BAT dùng java.exe trong JAVA_HOME hoặc PATH và PowerShell để mở trình cập nhật. Trình cập nhật đọc bản chính thức mới nhất trên GitHub, kiểm tra SHA-256 và thay cả thư mục mods theo đúng gói của mỗi bên. Mod thêm thủ công sẽ chuyển vào ISEKAI-backup-… bên cạnh BAT. Cấu hình cá nhân, server.properties, whitelist, world, saves, phím tắt và thư viện Forge giữ nguyên. Nếu đổi phiên bản Minecraft hoặc Forge, cài instance mới. Nên để trống ít nhất 1 GB. Khi cần khôi phục, đóng game và chép lại các mục từ bản sao lưu tương ứng. Khôi phục world từ bản sao riêng nếu đã chơi trên phiên bản mới.
+
+## Sổ, linh thú và cửa hàng
+
+- M mở Sổ Dị Giới. Dùng cuộn chuột để đổi trang, nhập tên không dấu để tìm, Esc để quay lại. Hạng Vọng Tinh theo kỷ lục gồm F, E, D, C, B, A, S, SS, SSS ở các mốc 0, 10, 30, 60, 100, 150, 200, 300, 500. Thanh thức ăn Minecraft được giữ trong sinh tồn. U bật HUD phụ, Alt + H chuyển kiểu bảng gốc.
+- M → Linh thú → Ẩn / hiện thú đi theo. Nút này thay đổi hiển thị tinh linh. Chế độ kỹ năng và tự động vẫn chọn riêng.
+- M → Cửa hàng. Chọn món, nhập 1–64 gói và xem tổng tiền. Từ 5 gói giảm 5%, từ 20 gói giảm 10%, làm tròn tổng lên một xu. Vé không được giảm. Nhấn xác nhận để trả xu. Hàng vào thư, vé cộng vào ví. Chợ Vạn Bảo vẫn dùng giá và quy tắc riêng. Xưởng sao dùng Tinh sa.
+- M → VQMM. Chọn ×1, ×5 hoặc ×10 cho vé thường hoặc cao cấp. Chọn dòng ghi xu để trả 100 hoặc 350 xu mỗi lượt, không dùng số vé có sẵn. Xem giá và tỷ lệ trước khi bấm xác nhận. Mỗi lượt có kết quả, lịch sử, mốc bảo đảm và quà tích lũy riêng.
+- Carry On cho phép bê rương phù hợp bằng cách cúi người và nhấp phải với hai tay trống. Inventory Profiles Next hỗ trợ xếp đồ và hồ sơ túi. TrashSlot thêm ô bỏ đồ. Xem Điều khiển để chỉnh phím nếu trùng. Các thư viện kèm theo gồm Balm, Kotlin for Forge và libIPN.
+- Tháp Vọng Tinh tăng 20% máu boss ở tầng 5 đến 400 so với 3.0.0, giữ lượng máu cũ sau 400. Mỗi boss trong 500 tầng có tên riêng. Số đợt, pha và hút máu chưa đổi.
+
 
 ## Xưởng sao và HUD
 
@@ -15,7 +38,7 @@ Chọn món để xem phù phép và giá rồi xác nhận. Đầy túi thì xe
 
 ## VQMM và Tháp Vọng Tinh
 
-M → VQMM • Rương. Chọn loại vé hoặc rương để xem tỷ lệ cơ bản. Xác nhận lần cuối ở Hội mới dùng vé hoặc rương. Mốc bảo đảm tối đa 20 lượt thường hoặc 8 lượt cao cấp. Tỷ lệ ở lượt bảo đảm khác tỷ lệ gốc. Xem Lịch sử nếu bỏ qua hiệu ứng.
+M → VQMM • Rương. Chọn loại vé hoặc rương để xem tỷ lệ cơ bản. Quay theo gói dùng vé hoặc xu ngay sau khi xác nhận trong Sổ. Mốc bảo đảm tối đa 20 lượt thường hoặc 8 lượt cao cấp. Tỷ lệ ở lượt bảo đảm khác tỷ lệ gốc. Xem Lịch sử nếu bỏ qua hiệu ứng.
 
 Tầng 5, 15, 25… có cảnh báo mỗi 15 giây khi boss còn sống. Đỏ là vùng nguy hiểm, xanh là an toàn. Di chuyển trước lúc hết ba giây. Tọa độ dưới đây tính từ tâm phòng.
 
@@ -38,18 +61,18 @@ Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài kho�
 - Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
 - Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.0.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.1.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
-Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2 hoặc 2.3.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
+Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2, 2.3.0 hoặc 3.0.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 
-## HUD 3.0
+## HUD 3.1
 
 Nâng đồng bộ hai gói. Giữ nguyên tài khoản, chế độ xác thực, thư mục world đầy đủ gồm cả data, playerdata, dimensions, level.dat và serverconfig. Đảm bảo level-name đúng thư mục đã sao chép. Không ghi đè trực tiếp lên server cũ.
 
-- M mở 24 nhóm, sáu mục đầu là Hầm Sao, Tháp Vân Mây, Hộp thư, Đấu giá, Yêu thích và Gần đây. Gõ tìm không dấu. Nhấn chuột giữa vào nút cố định hoặc nút kỹ năng, raid, sân chơi có mã ổn định để ghim hoặc bỏ ghim. Vạch vàng đánh dấu mục đã ghim. Lịch sử lưu tối đa 24 mẫu lệnh trên máy, không lưu tên hoặc tin nhắn đã nhập. Một số bảng chi tiết vẫn mở trong chat.
+- M mở Sổ Dị Giới. Gõ tìm không dấu. Nhấn chuột giữa vào nút cố định hoặc nút kỹ năng, raid, sân chơi có mã ổn định để ghim hoặc bỏ ghim. Vạch vàng đánh dấu mục đã ghim. Lịch sử lưu tối đa 24 mẫu lệnh trên máy, không lưu tên hoặc tin nhắn đã nhập. Một số bảng chi tiết vẫn mở trong chat.
 - Thanh trên cho biết nghề, cấp, HP, MP, cấp XP Minecraft và điểm kỹ năng. Rời chuột khỏi nút để xem ví và tình trạng phiên đấu giá. Mở Nhân vật để xem hiệu ứng. Thư gồm số phần thưởng và quà đấu giá chờ nhận. Để trống ô để nhận tự động.
 - B mở kho. Chọn Rút ô và nhập số từ 1, tay chính phải trống. Rương và túi tối đa 27, thư 9, kho bang 9–54 theo nâng cấp và quyền. Nút gửi đồ riêng vẫn dùng lệnh cũ với số 0. Từ chối nhập 0 khi rút.
-- K, P, J, G lần lượt mở kỹ năng, đội, nhiệm vụ và bang. U bật HUD. Tùy chỉnh → Kéo vị trí HUD → Esc lưu vị trí tương đối. Kéo lại một lần để chuyển vị trí cũ sang cách lưu mới. Chế độ Fancy có vòng hồi chiêu.
+- K, P, J, G lần lượt mở kỹ năng, đội, nhiệm vụ và bang. U bật HUD. Tùy chỉnh → Kéo vị trí HUD → Esc lưu vị trí tương đối. Kéo lại một lần để chuyển vị trí cũ sang cách lưu mới. Chế độ Hiệu ứng có vòng hồi chiêu.
 - Trong Hầm Sao, thanh trên cùng hiện giây, phòng, số quái gần và tỷ lệ máu của mục tiêu có máu tối đa lớn nhất. Trong Tháp, theo dõi thời gian và cảnh báo tăng tốc hoặc hồi máu tùy loại thủ vệ. Raid Khế Ước có ưu tiên khi hai thanh cùng hoạt động.
 - Yêu cầu /trigger i2 được xét mỗi 2 tick, tương đương 100 ms tại 20 TPS, chưa kể ping. Nhịp đếm giờ và thưởng vẫn là 20 tick. Server xác thực giao dịch khi xử lý. Kiểm tra giá trước khi trả thêm.
 

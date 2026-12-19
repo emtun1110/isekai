@@ -10,7 +10,19 @@ final class PactSummit {
  static final String[] aspects={"Địa Mạch","Hải Triều","Hỏa Ấn","Hư Không","Cát Xoáy","Đào Vũ"};
  static final String[] mobs={"zombie_villager","husk","piglin_brute","wither_skeleton","witch","stray"};
  static int theme(Stage s){return Math.floorMod(s.zone+s.layout*2+(s.red?3:0),6);}
- static String title(String base,Stage s){return s.local%10==5?base+" • "+aspects[theme(s)]:base;}
+ static final String[] names={"Aster","Neris","Kael","Veyra","Iris","Orin","Selka","Doran","Ilva","Ruen","Anka","Soren","Eira","Tavi","Yara","Oryn","Mira","Lior","Fen","Kora"};
+ static final String[] houses={"Sương Lam","Trăng Tàn","Mộc Tinh","Mây Bạc","Tro Hồng","Hắc Nhật","Băng Vực","Thủy Kính","Long Mạch","Thiên Hà"};
+ static int scale(int hp,Stage s){return s.n<=400?(int)Math.round(hp*1.2):hp;}
+ static String title(String base,Stage s){
+  int i=(s.n-1)/5;
+  return names[i%20]+" "+houses[i/20%10]+(i>=200?" "+(1+i/200):"")+" • "+base+(s.local%10==5?" • "+aspects[theme(s)]:"");
+ }
+ static String elite(String cmd,Room r){
+  if(!cmd.contains("ik_elite")||r.spire.elite<=0)return cmd;
+  int i=(r.plan.n*7+r.phase*13)%200;
+  String type=Spire.ELITE[r.spire.elite];
+  return cmd.replace(type,names[i%20]+" "+houses[i/20]+" • "+type);
+ }
  static String kind(String original,Stage s,boolean boss,int slot,int wave){
   if(boss||s.n<10||slot%2==0||(s.local+wave+slot)%3!=0)return original;
   int i=Math.floorMod(s.zone+slot+wave,6);

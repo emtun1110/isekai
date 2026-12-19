@@ -33,12 +33,16 @@ public class HudCheck extends GuiGraphics {
    if(PactWire.palette!=i||!PactWire.rare||!PactWire.prize.equals("Thưởng"))throw new AssertionError("palette");
   }
   PactWire.reveal=0;
+  PactWire.receive("@atlas11");if(PactWire.openTab!=11)throw new AssertionError("pet tab");
+  if(new java.util.HashSet<>(java.util.List.of(PactGlyph.glyphs)).size()!=PactGlyph.glyphs.length)throw new AssertionError("glyphs");
   for(int w:new int[]{240,320,480,640})for(int h:new int[]{170,180,200,210,240,290}){
    var g=new HudCheck(w,h);
    Font font=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
    String[] f="850/1000|88|Thánh Kỵ Sĩ|Trọng Kích|0|Lướt Gió|3|Kiếm Khí|8|Hộ Vệ|12|Vạn Kiếm Quy|45|Hộ tống thương nhân 1/3 · 420s|Ma Vương Thành ◆3 52s|45|↑★Minh · Thánh Kỵ Sĩ|100|↗Nam · Viêm Đế|68|←Linh · Đại Thánh Sứ|82|↓Huy · Ảnh Vương|-12|→Sương · Thần Tiễn|95".split("[|]");
-   new PactOverlay(g,font).draw(f);if(g.count!=25)throw new AssertionError(g.count);
+   PactWire.profile=new String[0];new PactOverlay(g,font).draw(f);if(g.count!=25)throw new AssertionError(g.count);
    ImageIO.write(g.image,"png",new File(args[0]+w+"-"+h+".png"));System.out.println("HUD "+w+" OK");
+   PactWire.receive("!Hạng E • Kiếm sĩ Lv4\n337 Tinh sa • 50 xu\nGiá 10\nTốc độ\n\n-1\n\nThể lực\n\n\n\n337\n1\n10\n\nE\n5\n12");
+   new PactOverlay(g,font).draw(f);
    var a=new PactAtlas(null);
    var pen=new PactOverlay(g,font);
    for(int i=0;i<PactIndex.tabs.length;i++){a.select(i);a.paint(pen,14,52);if(i!=23&&i!=24&&a.shownRows.isEmpty())throw new AssertionError(i);}
@@ -53,7 +57,11 @@ public class HudCheck extends GuiGraphics {
     if(e.cmd().equals("hoi vbopen2")&&h==290)ImageIO.write(g.image,"png",new File(args[0]+"odds"+w+".png"));
     a.back();
    }
-   if(tested.size()!=53)throw new AssertionError(tested);
+   if(tested.size()!=63)throw new AssertionError(tested);
+   a.select(31);
+   a.pick(a.shownRows.get(0));a.value="20";a.submit();
+   if(!a.pending.equals("khue mua 0 20")||PactStore.total(0,20)!=324)throw new AssertionError("cart");
+   a.paint(pen,2,2);a.back();
    a.select(22);
    a.pick(a.shownRows.stream().filter(e->e.cmd().equals("trigger i2 set 51")).findFirst().orElseThrow());
    if(!a.quote.equals("42 20"))throw new AssertionError("quote");

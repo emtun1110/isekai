@@ -9,7 +9,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class PactOverlay {
- static final int bg=0xd0101c2b,gold=0xffffd387,ice=0xff79e2da,paper=0xfff1f4fa;
+ static final int bg=0xe31b1b36,gold=0xffffd387,ice=0xff79e2da,paper=0xfff1f4fa;
  static final int[] peak=new int[5];
  static final String[] buttons=new String[5];
  static String[] previous;
@@ -58,11 +58,24 @@ public final class PactOverlay {
    previous=f;refresh=time;
   }
   rect(x,y,cell*5,39,bg);
-  label("♥ "+f[0],x+3,y+2,cell*2-6,0xffff9189);
-  label("✦ "+f[1],x+cell*2,y+2,cell-1,ice);
-  label(f[2],x+cell*3,y+2,cell*2-2,gold);
-  String[] hp=f[0].split("/");bar(x,y+12,cell*2,Integer.parseInt(hp[0])*100/Math.max(1,Integer.parseInt(hp[1])),0xffec646a);
-  bar(x+cell*2+1,y+12,cell*3-1,Integer.parseInt(f[1]),0xff3eabea);
+  var stats=PactWire.profile;
+  boolean full=stats.length>=18;
+  int food=full?Integer.parseInt(stats[16]):0;
+  rect(x,y,cell*5,1,0xffbf945a);
+  label("♥ "+f[0],x+3,y+2,cell+10,0xffff9189);
+  label("✦ "+f[1],x+cell+12,y+2,cell-8,ice);
+  if(full){
+   label("Đói "+food,x+cell*2+5,y+2,cell-5,food<=6?0xffff7968:gold);
+   label("Giáp "+stats[17],x+cell*3,y+2,cell-2,paper);
+   label("Hạng "+stats[15],x+cell*4,y+2,cell-1,gold);
+  }else label(f[2],x+cell*3,y+2,cell*2-2,gold);
+  String[] hp=f[0].split("/");bar(x,y+12,cell+10,Integer.parseInt(hp[0])*100/Math.max(1,Integer.parseInt(hp[1])),0xffec646a);
+  bar(x+cell+12,y+12,cell-9,Integer.parseInt(f[1]),0xff3eabea);
+  if(full){
+   bar(x+cell*2+5,y+12,cell-7,food*5,0xffffb85b);
+   bar(x+cell*3,y+12,cell-2,Integer.parseInt(stats[17])*5,0xffabbcec);
+   rect(x+4*cell,y+13,cell-2,1,gold);
+  }
   for(int i=0;i<5;i++){
    int a=x+cell*i,t=Integer.parseInt(f[4+2*i]);
    rect(a+1,y+16,cell-2,22,t==0?0xff19504e:0xff223348);
@@ -78,7 +91,7 @@ public final class PactOverlay {
   }
   x=bounds[1][0];y=bounds[1][1]+12;
   String[] info=PactWire.profile;
-  String notice=f[13];
+  String notice=f[13].isBlank()?f[2]:f[13];
   if(info.length>7&&!info[4].isEmpty()&&f[14].isEmpty()&&mode>0)notice=info[7];
   if(System.nanoTime()<PactWire.rewardUntil)notice=PactWire.reward;
   if(PactWire.reveal!=0&&System.nanoTime()-PactWire.reveal<4200000000L&&System.nanoTime()-PactWire.reveal>1500000000L)notice=PactWire.prize;

@@ -3,7 +3,7 @@ import java.text.Normalizer;
 import java.util.*;
 
 final class PactIndex {
- static final String[] tabs=("Tinh bàn|Kỹ năng|Tổ đội|Nhiệm vụ|Bang hội|Boss raid|Đấu trường|Kho • thư|Nhân vật|Tìm đội|Nhật ký|Linh thú|Đảo bang|Giao dịch|Tinh tú|Hội cũ|Trang bị|Thế giới|Tùy chỉnh|Hầm Sao|Tháp Vân Mây|Hộp thư|Đấu giá|Yêu thích|Gần đây|I • Ban Mai|II • Lam Triều|III • Nhật Thực|IV • Thiên Đỉnh|VQMM • Rương").split("[|]");
+ static final String[] tabs=("Sổ dị giới|Kỹ năng|Tổ đội|Nhiệm vụ|Bang hội|Boss raid|Đấu trường|Kho • thư|Nhân vật|Tìm đội|Nhật ký|Linh thú|Đảo bang|Giao dịch|Tinh tú|Hội cũ|Trang bị|Thế giới|Tùy chỉnh|Hầm Sao|Tháp Vân Mây|Hộp thư|Đấu giá|Yêu thích|Gần đây|I • Ban Mai|II • Lam Triều|III • Nhật Thực|IV • Thiên Đỉnh|VQMM • Rương|Cửa hàng|Nhu yếu phẩm|Thám hiểm|Xây dựng|Nguyên liệu|Vé quay").split("[|]");
  record Entry(int tab,String cmd,String label,String key){}
  static final List<Entry> all=new ArrayList<>();
  static String fold(String s){
@@ -25,8 +25,18 @@ final class PactIndex {
  }
  static {
   // RECIPES
-  add(29,"hoi vqmm;Vòng quay|hoi vbchance;Tỷ lệ thưởng|hoi vbfree;Vé mỗi ngày|hoi vbticket;Đổi vé|hoi vbspin0;Thường • mốc 20|hoi vbspin1;Cao cấp • mốc 8|hoi vbopen0;Rương Gỗ|hoi vbopen1;Rương Bạc|hoi vbopen2;Rương Sao|hoi vbh0;Lịch sử");
-  for(int i:new int[]{25,26,27,28,29,19,20,21,22,23,24,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18})add(0,"@"+i+";"+tabs[i]);
+  for(int t=0;t<4;t++)for(int count:new int[]{1,5,10}){
+   String kind=t%2==0?"Thường":"Cao";
+   add(29,"quay "+t+" "+count+";"+kind+" ×"+count+" • "+(t<2?count+" vé":PactStore.total(20+t%2,count)+" xu"));
+  }
+  for(int i=31;i<=35;i++)add(30,"@"+i+";"+tabs[i]);
+  for(int i=0;i<PactStore.goods.length;i++){
+   var item=PactStore.goods[i];
+   add(i<4?31:i<12?32:i<16?33:i<20?34:35,"mua "+i+" #;"+item.label()+" • "+item.price()+" xu");
+  }
+  add(30,"hoi vb;Vạn Bảo • chợ cũ|@22;Đấu giá|@13;Giao dịch sao|@21;Nhận hàng|@29;Vòng quay");
+  add(29,"hoi vqmm;Vòng quay|hoi vbchance;Tỷ lệ thưởng|hoi vbfree;Vé mỗi ngày|hoi vbticket;Đổi vé|hoi vbopen0;Rương Gỗ|hoi vbopen1;Rương Bạc|hoi vbopen2;Rương Sao|hoi vbh0;Lịch sử");
+  for(int i:new int[]{8,3,1,2,19,20,30,29,11,21,4,16,17,18,25,26,27,28,5,6,7,9,10,12,13,14,15,22,23,24})add(0,"@"+i+";"+tabs[i]);
   add(1,"nova 1;Lướt • 35 thể lực|nova 2;Đỡ • 25 thể lực|nova 3;Bùng nộ • 100|nova 4;Cứu trợ • 20 MP");
   add(21,"@7;Thư vật phẩm • gửi và rút|@13;Giao dịch|vi;Ví tiền");
   add(1,"nghe #;Chọn nghề 1–6|chuyen #;Chuyên môn 1–3|hoc #;Học chiêu 1–15|gan #;Gắn chiêu 1–15|bo #;Bộ kỹ năng 1–3|tay;Tẩy điểm • thạch anh tím|dung #;Dùng chiêu 1–16|phim #;Ô nhanh 1–5|ngat;Ngắt tụ lực");
@@ -43,18 +53,20 @@ final class PactIndex {
   add(8,"hoso;Hồ sơ|vi;Ví tiền|thuc;Thức tỉnh|an #;Nghề ẩn 1–7|public;Công khai trang bị|ngu;Nghỉ ngơi");
   add(9,"timdoi;Bảng tìm đội|tuyen #;Đăng tin 1–5 • 0 rút|xin ?;Xin vào đội|duyet ?;Duyệt đơn");
   add(10,"ngay;Nhiệm vụ ngày|thanhtuu;Thành tựu|hieu #;Đeo danh hiệu|sukien;Sự kiện thế giới");
-  add(11,"linh #;Chế độ 0–3|goi;Dùng kỹ năng thú|tudong;Tự động|tinhlinh;Tinh linh|tienhoa;Tiến hóa|sao pet;Xem thú|sao pet 1;Nâng thú");
+  add(11,"anthu;Ẩn / hiện thú đi theo|linh #;Chế độ 0–3|goi;Dùng kỹ năng thú|tudong;Tự động|tinhlinh;Tinh linh|tienhoa;Tiến hóa|sao pet;Xem thú|sao pet 1;Nâng thú");
   add(12,"dao;Xem đảo|nhahoi;Vào nhà hội|bang nha;Đặt nhà hội|bang ve;Về nhà hội|vesanh;Về sảnh");
   add(13,"sao doi ?;Giao dịch với|sao ok #;Xác nhận theo mã|sao huy;Hủy giao dịch|sao do 1;Vũ khí|sao do 2;Bùa|sao mua #;Mua món 1–20|vi;Ví tiền");
   add(14,"sao;Hội sao|sao kho;Kho báu|sao an;Bí mật|sao ten #;Danh hiệu trang 1–3|sao chon #;Đeo 1–30 • 0 tháo|sao bat;Bật tắt cứu hộ|sao cuu;Cứu người");
   add(15,"hoi;Hội Vọng Tinh|hoi hd;Hướng dẫn|hoi hanhtrinh;Hành trình|hoi skill;Kỹ năng cũ|hoi md;Nhật trình đảo|hoi ve;Rút lui|hoi ~;Mã hành động Hội");
-  for(String row:PactLegacy.buttons)add(15,row);
+  for(String row:PactLegacy.buttons)if(!row.startsWith("hoi vb")&&!row.startsWith("hoi vqmm;")&&!row.startsWith("hoi tenfollow;"))add(15,row);
+  for(String row:PactLegacy.buttons)if(row.startsWith("hoi vbx")||row.startsWith("hoi vbuse")||row.startsWith("hoi vbbag;")||row.startsWith("hoi vbcards;"))add(30,row);
   add(16,"luu #;Lưu bộ 1–3|mac #;Mặc bộ 1–3|ren;Rèn giáp bằng sao|so;So sánh giáp|xem ?;Xem trang bị|khoa;Khóa hoặc mở vật phẩm|loc;Lọc đồ");
   add(17,"sukien;Sự kiện hiện tại|sao hoi;Tham gia hội|sao tat;Rời hội|sao boss;Trùm thế giới|sao goi #;Gọi trùm 1–5|sao raid;Phó bản sao|sao mo #;Mở phó bản 1–3|sao vao;Vào phó bản|sao roi;Rời phó bản");
-  add(18,"@mode;Phong cách|@size;Chiều rộng|@alpha;Nền HUD|@move;Kéo vị trí HUD|@reset;Khôi phục bố cục|hud;Bật tắt HUD|numbers;Số sát thương|fps;Giảm hiệu ứng server|menu #;Menu cổ điển 1–17");
+  add(18,"@mode;Phong cách|@size;Chiều rộng|@alpha;Nền HUD|@move;Kéo vị trí HUD|@reset;Khôi phục bố cục|hud;Bật tắt HUD|numbers;Số sát thương|fps;Giảm hiệu ứng server|menu #;Mở nhóm theo mã 1–17");
   for(int i=0;i<4;i++)add(18,"@hide"+i+";Ẩn / hiện "+PactLayout.names[i]);
  }
  static int limit(String op){
+  if(op.matches("mua [0-9]{1,2}"))return 64;
   return switch(op){
    case "nghe"->6;
    case "chuyen","bo","luu","mac","linh","sao mo","sao ten"->3;

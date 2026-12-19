@@ -682,7 +682,13 @@ public class Pact extends SavedData {
   }
  }
  static String pos(ServerPlayer p){return p.m_146903_()+" "+p.m_146904_()+" "+p.m_146907_();}
- static void panel(ServerPlayer p,int page){panel(p,page,false);}
+ static void panel(ServerPlayer p,int page){
+  if(page>=1&&page<=12&&p.f_8906_!=null&&PactWire.channel!=null){
+   PactWire.channel.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(()->p),new PactWire.Book("@atlas"+page));
+   return;
+  }
+  panel(p,page,false);
+ }
  static void panel(ServerPlayer p,int page,boolean atlas){panel(p,page,atlas,0);}
  static void panel(ServerPlayer p,int page,boolean atlas,int request){
   if(Star.srv==null)Star.srv=p.m_20194_();
@@ -767,6 +773,9 @@ public class Pact extends SavedData {
   if(p!=null&&Star.srv==null)Star.srv=p.m_20194_();
   if(!free(p)||raw.length()>160||p.m_5803_()||p.f_36096_!=p.f_36095_)return 0;
   String[] a=(raw.trim()+" - - -").split(" +");String op=a[0];int i=num(a[1]),j=num(a[2]);var q=who(a[1]);var x=p.m_21205_();
+  if(op.equals("mua"))return PactStore.buy(p,i,j);
+  if(op.equals("quay"))return PactStore.spin(p,i,j);
+  if(op.equals("anthu")){Saga.route(p,"tenfollow");return 1;}
   if(op.equals("gia"))return PactMarket.bid(p,i,j);
   if(op.equals("nova"))return PactNova.act(p,i);
   if(op.equals("rut")){
@@ -793,9 +802,9 @@ public class Pact extends SavedData {
   case "sukien":say(p,PactJourney.status(db(p).root));break;
   case "hieu":PactJourney.select(p,i);break;
   case "dao":panel(p,12);break;
-  case "linh":if(i>=0&&i<=3)set(p,"mode64",i);panel(p,11);break;
+  case "linh":if(i>=0&&i<=3){set(p,"mode64",i);say(p,"Chế độ linh thú "+i);}break;
   case "goi":PactHall.trigger(p,true);break;
-  case "tudong":set(p,"auto64",1-n(p,"auto64"));panel(p,11);break;
+  case "tudong":set(p,"auto64",1-n(p,"auto64"));say(p,"Tự động "+(n(p,"auto64")==1?"bật":"tắt"));break;
   case "tinhlinh":Saga.route(p,"tenpet");break;
   case "tienhoa":pet(p,false);break;
   case "nghe":if(i>=1&&i<=6&&n(p,"base")==0){set(p,"base",i);set(p,"mana",100);set(p,"hud",1);}panel(p,1);break;

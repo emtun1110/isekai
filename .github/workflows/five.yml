@@ -1,7 +1,7 @@
-name: ISEKAI 3.0.0
+name: ISEKAI 3.1.0
 on:
   push:
-    branches: [publish-five-300]
+    branches: [publish-five-310]
 permissions:
   contents: write
 jobs:
@@ -11,14 +11,21 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: gh release download v2.0.1 -D staging
+      - run: |
+          gh release download v2.0.1 -D staging
+          mkdir -p work
+          curl --retry 3 -fsSL https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo "97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar" | sha256sum -c -
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: python3 ../v2/pack21.py
+      - run: |
+          python3 ../v2/pack21.py
+          sha256sum -c SHA256.txt
+          java -jar ../work/ecj.jar -17 -proc:none -d verify ../v2/Update*.java
+          java -cp verify UpdateTest *3.1.0*
         working-directory: staging
       - run: |
           cd staging
-          sha256sum -c ../v2/SHA256-300.txt
-          gh release upload v3.0.0 Isekai-3.0.0-Server.zip ISEKAI-3.0.0-Client.mrpack ../v2/SHA256-300.txt
+          gh release create v3.1.0 Isekai-3.1.0-Server.zip ISEKAI-3.1.0-Client.mrpack CAP-NHAT-CLIENT.bat CAP-NHAT-SERVER.bat SHA256.txt --target "$GITHUB_SHA" --latest --title 'ISEKAI 3.1.0 • Sổ Dị Giới' --notes 'Đóng game và gõ stop ở server. Sao lưu trước khi nâng. Cài mới dùng Server.zip và Client.mrpack. Đã có 3.0.0 thì đặt CAP-NHAT-CLIENT.bat cạnh thư mục mods của instance, CAP-NHAT-SERVER.bat cạnh CHAY-SERVER.bat. Chạy từng file bằng Java 17. Mods ngoài gói được chuyển sang bản sao lưu. [Hướng dẫn](https://github.com/emtun1110/isekai/blob/v3.1.0/v2/PLAY21.md)'
         env:
           GH_TOKEN: ${{ github.token }}

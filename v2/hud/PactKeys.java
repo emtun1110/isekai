@@ -22,7 +22,11 @@ public final class PactKeys {
   @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
    if(e.phase!=TickEvent.Phase.END)return;
    var mc=Minecraft.m_91087_();
-   if(mc.f_91073_==null){PactWire.next();PactWire.updated=0;PactWire.profile=new String[0];PactWire.reveal=0;PactWire.rewardUntil=0;PactWire.lines=new String[0];PactWire.motions.clear();return;}
+   if(mc.f_91073_==null){PactWire.openTab=-1;PactWire.next();PactWire.updated=0;PactWire.profile=new String[0];PactWire.reveal=0;PactWire.rewardUntil=0;PactWire.lines=new String[0];PactWire.motions.clear();return;}
+   if(PactWire.openTab>0){
+    int dest=PactWire.openTab;PactWire.openTab=-1;
+    if(mc.f_91080_==null||mc.f_91080_ instanceof PactAtlas)PactAtlas.open(mc,dest);
+   }
    while(!PactWire.motions.isEmpty()){
     var m=PactWire.motions.removeFirst();
     if(net.minecraftforge.fml.ModList.get().isLoaded("bettercombat"))PactMotion.show(mc.f_91073_.m_6815_(m.actor()),m.pose());

@@ -3,6 +3,7 @@ package vn.isekai;
 final class PactInspect {
  static final int[] colors={0xff6ceade,0xff87b7ff,0xffe39cff,0xffffd16a};
  static int prizeType(String command){
+  if(command.startsWith("khue quay "))return Integer.parseInt(command.split(" ")[2])%2;
   return switch(command){
    case "hoi vbspin0"->0;case "hoi vbspin1"->1;
    case "hoi vbopen0"->2;case "hoi vbopen1"->3;case "hoi vbopen2"->4;default->-1;
@@ -15,13 +16,14 @@ final class PactInspect {
   "Xây xưởng để nhận Tinh sa","Kiểm tra giá và vật phẩm","Quản lý điểm sao","Mở chức năng Hội Vọng Tinh",
   "Xem trang bị và hiệu ứng","Theo dõi hoạt động thế giới","Thay đổi HUD trên máy này","Tập hợp đội ở Overworld",
   "Đánh thủ vệ để ghi nhận","Chừa ô trống để nhận thư","Giá có thể đổi trước khi xác nhận","Bấm giữa để bỏ ghim","Các thao tác vừa dùng",
-  "Xưởng • mở sẵn","Xưởng • đỉnh Vân Mây 4","Xưởng • đỉnh Vân Mây 8","Xưởng • đỉnh Vân Mây 16","Vé, tỷ lệ và lịch sử thưởng"
+  "Xưởng • mở sẵn","Xưởng • đỉnh Vân Mây 4","Xưởng • đỉnh Vân Mây 8","Xưởng • đỉnh Vân Mây 16","Vé, tỷ lệ và lịch sử thưởng","Chọn nhóm hàng • thanh toán bằng xu","Thực phẩm và hồi phục","Đi đường và chiến đấu","Vật liệu trang trí","Nguyên liệu chế tạo","Vé không giảm giá"
  };
  static String hint(PactIndex.Entry e){
   if(e.cmd().startsWith("@info"))return "Dữ liệu từ máy chủ";
   if(e.tab()==0)return instructions[Integer.parseInt(e.cmd().substring(1))];
   if(e.cmd().endsWith("?"))return "Nhập tên nhân vật • 1–16 ký tự";
   if(e.cmd().endsWith("# #"))return "Nhập hai số, cách nhau bằng dấu cách";
+  if(e.cmd().startsWith("khue quay "))return "Xem tỷ lệ và xác nhận số lượt";
   if(prizeType(e.cmd())>=0)return "Xem tỷ lệ trước khi dùng 1 vé hoặc rương";
   return e.cmd().startsWith("@")?instructions[e.tab()]:"/"+e.cmd();
  }

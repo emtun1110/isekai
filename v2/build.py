@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='3.0.0'
+ver='3.1.0'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -232,6 +232,8 @@ fn('online',add('turn',1,'#world'),
 exec(compile(Path("five.py").read_text(), "five.py", "exec"))
 exec(compile(Path("rooms.py").read_text(), "rooms.py", "exec"))
 exec(compile(Path("arsenal.py").read_text(), "arsenal.py", "exec"))
+for i,item in enumerate(['bread 8','cooked_beef 8','golden_carrot 4','golden_apple','torch 32','arrow 16','lead 2','name_tag','firework_rocket 8','ender_pearl 2','spyglass','compass','glass 16','lantern 4','cherry_log 16','stone_bricks 32','iron_ingot 4','amethyst_shard 8','redstone 16','lapis_lazuli 8']):
+    mail('shop'+str(i),'minecraft:'+item)
 for key,item in parcels.items():
     obj='q'+key
     extend('load','scoreboard objectives add i2'+obj+' dummy')
@@ -246,7 +248,7 @@ for key,item in parcels.items():
     fn('take/'+key,setv('space',0),'execute store success score @s i2temp run give @s '+item,
        when(check('temp',1),add(obj,-1)),when(check('temp',1),add('pending',-1)),setv('dirty',1,'#world'))
 fn('unpack',*[when(check('space',1)+' '+check('q'+key,'1..'),run('take/'+key)) for key in parcels])
-action(1,'Kỷ nguyên 3.0.0','',msg('VÂN MÂY  •  ISEKAI 3.0.0'),buttons([60,70,80,90]),
+action(1,'Kỷ nguyên 3.1.0','',msg('VÂN MÂY  •  ISEKAI 3.1.0'),buttons([60,70,80,90]),
        stats({'pending':'Thư','mail':'Đấu giá','coin':'Tinh sa','floor':'Tầng','reb':'Luân hồi','best':'Đỉnh','tower':'Mùa'}),
        stats({'plus':'Rèn','rune':'Rune','pet':'Thú','land':'Xưởng','glory':'Chiến công','story':'Chương'}),
        stats({'fish':'Cá','mine':'Sắt','crop':'Bánh','cd':'Hồi chiêu'}),
@@ -269,7 +271,7 @@ cp=os.pathsep.join(map(str,[previous,jar,*libraries.parent.glob('mods/rpglevelin
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(tmp),str(tmp/'PactIndex.java'),'TowerDeath.java','Patch300.java',
     *map(str,sorted(p for p in Path('hud').glob('*.java') if p.stem!='PactIndex')),
     *map(str,sorted((cache/'v65/stubs').glob('*.java')))],check=True)
-legacy=['vn/isekai/'+name+'.class' for name in ('Rift','Zones','Boutique','Luck','SmartDesk')]
+legacy=['vn/isekai/'+name+'.class' for name in ('Rift','Zones','Boutique','Luck','SmartDesk','Titan','Expedition','Aurora')]
 for name in legacy:
     (tmp/name).write_bytes(files[name])
 subprocess.run(['java','-cp',str(tmp)+os.pathsep+cp,'Patch300',str(tmp)],check=True)

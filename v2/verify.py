@@ -20,7 +20,7 @@ with TemporaryDirectory() as tmp:
         z.extractall(tmp,[p for p in z.namelist() if p.endswith('.class')])
     cp=os.pathsep.join([tmp,*jars])
     run(['java','-jar','../work/ecj.jar','-17','-proc:none','-cp',cp,'-d',tmp,'Check.java'],check=True)
-    jar=Path('../output/V2/Isekai-3.0.0.jar').resolve()
+    jar=Path('../output/V2/Isekai-3.1.0.jar').resolve()
     run(['java','-cp',cp,'Check',str(jar)],cwd=tmp,check=True)
 
 # Exercise wraparound at all offsets and long random runs.
@@ -49,7 +49,7 @@ with ZipFile(jar) as z:
     functions={p[len(root):-11]:z.read(p).decode() for p in z.namelist()
                if p.startswith(root) and p.endswith('.mcfunction')}
     posts={k[5:] for k in functions if k.startswith('post/')}
-    assert len(posts)==96
+    assert len(posts)==116
     assert posts=={k[5:] for k in functions if k.startswith('take/')}
     for key in posts:
         assert 'function i2:take/'+key in functions['unpack']
@@ -64,7 +64,7 @@ with ZipFile(jar) as z:
     assert 'i2grace 60' in functions['check_party']
     for end in ['finish','abort']:
         assert 'forceload remove -16 -16 63 15' in functions[end]
-    print('96 mailbox variants, tower eligibility and dungeon cleanup OK')
+    print('116 mailbox variants, tower eligibility and dungeon cleanup OK')
     for i in range(48):
         key='forge'+str(i)
         action=functions['do/'+str(201+i)]

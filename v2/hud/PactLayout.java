@@ -4,7 +4,7 @@ import java.util.Properties;
 import java.io.IOException;
 final class PactLayout {
  static final String[] names={"Thanh chiêu","Nhiệm vụ","Boss","Đội"};
- static final String[] modes={"Lite","Standard","Fancy"};
+ static final String[] modes={"Gọn","Cổ điển","Hiệu ứng"};
  static final Path path=Path.of("config","isekai-hud65.properties");
  static final Properties prefs=new Properties();
  static final int[][] bounds=new int[4][4];
