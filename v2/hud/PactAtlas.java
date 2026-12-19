@@ -121,8 +121,7 @@ final class PactAtlas extends Screen {
   }else{
    int t=wheel;
    shownRows.add(entry(29,"@wheel-1","‹ Đổi vòng"));
-   int loss=t==9?(a.length>=12?Pact.num(a[11]):0):t>=4&&a.length>=11?Pact.num(a[8+Math.min(2,t-4)]):0;
-   shownRows.add(entry(29,"@info36",PactOrbit.names[t]+(t>=4?" • ≤ "+(PactOrbit.cap(t)-loss)+" lượt":"")));
+   shownRows.add(entry(29,"@info36",PactOrbit.names[t]+(t>=4?" • B"+PactOrbit.floor(t)+"–B"+(PactOrbit.floor(t)+PactOrbit.odds(t).length-1):"")));
    for(int n:new int[]{1,5,10})for(int pay=0;pay<2;pay++){
     int m=t+pay*(t<2?2:10);
     String cost=pay==1?PactOrbit.price(t,n)+" xu":n*PactOrbit.tickets(t)+(t==0?" vé thường":" vé cao");
@@ -291,7 +290,7 @@ final class PactAtlas extends Screen {
   frame(p,x,y,width,height,ink);
   p.label(tab==0?"✦ SỔ DỊ GIỚI":tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.7.0":status):switch(tab){
+  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.7.1":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -316,7 +315,7 @@ final class PactAtlas extends Screen {
     int q=value.matches("[0-9]{1,2}")?Integer.parseInt(value):0;
     int cost=PactStore.total(id,q);
     p.label(cost<0?"Nhập số gói từ 1 đến 64":q+" gói × "+PactStore.goods[id].price()+" xu • Tổng "+cost+" xu",x+12,y+48,width-24,ice);
-   }else if(spin)p.label("Mỗi lượt tính riêng mốc bảo đảm",x+12,y+48,width-24,ice);
+   }else if(spin)p.label("Mỗi lượt quay độc lập",x+12,y+48,width-24,ice);
    else p.label(item!=null?item.stats():bid?(quote.isEmpty()?"Chưa có giá • mở lại khi có phiên":"Phiên "+quote.replace(" "," • Giá ")+" Tinh sa"):"/"+(pending.isEmpty()?choice.cmd():pending),x+12,y+48,width-24,ice);
    p.rect(x+9,y+65,width-18,18,glow);
    String hint=choice.cmd().endsWith("?")?"Nhập tên":choice.cmd().endsWith("# #")?"Hai số cách nhau bằng dấu cách":choice.cmd().endsWith("#")?"Nhập số":"Nhập nội dung";
@@ -376,7 +375,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0){
-   p.label(info.length>=4?info[1]:"ISEKAI 3.7.0 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 3.7.1 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(hover>=0&&hover<shownRows.size()){

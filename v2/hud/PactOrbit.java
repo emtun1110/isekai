@@ -6,10 +6,19 @@ import static vn.isekai.Shop14.add;
 import java.util.*;
 
 final class PactOrbit {
+ static int[] extend(int[] a){int[] b=Arrays.copyOf(a,13);b[11]=b[10]+1;b[12]=b[10]+2;return b;}
+ static String[] extend(String[] a){String[] b=Arrays.copyOf(a,12);b[10]="#ff81eb";b[11]="#fff09a";return b;}
+ static String[] titles(String[] a){String[] b=Arrays.copyOf(a,12);b[10]="Thiên Vương";b[11]="Thiên Đế";return b;}
  static final String[] names={"Ngẫu nhiên","Cao cấp","","","Vũ khí","Phụ kiện","Kiếm hội","Cung & Trượng","Tinh thạch","Thiên giới"};
  static final String[] grade={"Thường","Tốt","Hiếm","Sử thi","Huyền thoại","Thần thoại"};
- static final int[] rarity={0,0,1,2,2,3,4,5};
- static final int[] gear={30,25,18,12,8,4,2,1}, festival={20,24,20,15,11,6,3,1};
+ // Equipment weights are per thousand. Cash and ticket modes use identical draws.
+ static final int[] gear={220,190,160,130,100,80,55,35,20,10};
+ static final int[] festival={200,240,200,150,110,60,30,10};
+ static final int[] sky={550,346,60,30,10,3,1};
+ static int rarity(int t,int index){
+  if(t<2)return new int[]{0,0,1,2,2,3,4,5}[index];
+  return Math.min(5,(floor(t)+index-1)/2);
+ }
  static final int[][] pools={{1,2,3,4,5,6,7,8,9},{10,11,12,13},{1,2,3,4,5,6},{7,8,9},{10,11,12,13},{1,2,3,4,5,6,7,8,9,10,11,12,13}};
  static int slot(int now){return (now+25200)/21600;}
  static int offset(int s){return new Random(0x8fac1171L*s).nextInt(7)*900;}
@@ -20,11 +29,11 @@ final class PactOrbit {
  }
  static int left(int now){int s=slot(now),t=(now+25200)%21600-offset(s);return t<0?-t:t<14400?14400-t:21600+offset(s+1)-offset(s)-t;}
  static int type(int mode){return mode<4?mode%2:mode%10;}
- static int tickets(int t){return t==9?5:t>=6?3:t>=4?2:1;}
+ static int tickets(int t){return switch(t){case 9->60;case 6,7,8->t-3;case 4,5->2;default->1;};}
  static int price(int t,int n){return tickets(t)*PactStore.total(t==0?20:21,n);}
- static int floor(int t){return t==9?3:t>=6?2:1;}
- static int[] odds(int t){return t<2?Luck.weights[t]:t>=6?festival:gear;}
- static int cap(int t){return t<2?Luck.guarantee[t]:t>=6?8:12;}
+ static int floor(int t){return t==9?6:t>=6?t-4:1;}
+ static int[] odds(int t){return t<2?Luck.weights[t]:t==9?sky:t>=6?festival:gear;}
+ static String percent(int value){return value%10==0?value/10+"%":value/10+"."+value%10+"%";}
  static int start(ServerPlayer p,int mode,int count,int quoted,int now){
   if(mode<0||mode>19||mode>=10&&mode<=13||count!=1&&count!=5&&count!=10)return 0;
   int t=type(mode);
@@ -39,8 +48,8 @@ final class PactOrbit {
    if(get(b,key)<count*tickets(t)){Isekai.say(p,"§eCần "+count*tickets(t)+" "+Luck.name[Math.min(t,1)]);return 0;}
    add(b,key,-count*tickets(t));
   }
-  for(int i=0;i<count;i++)put(b,"orbitR"+i,Luck.rng.nextInt(100));
-  put(b,"orbitBase",floor(t));put(b,"orbitT",t);put(b,"orbitN",count);put(b,"orbitEnd",now+5);put(b,"orbitShow",0);
+  for(int i=0;i<count;i++)put(b,"orbitR"+i,Luck.rng.nextInt(t<2?100:1000));
+  put(b,"orbitVersion",371);put(b,"orbitBase",floor(t));put(b,"orbitT",t);put(b,"orbitN",count);put(b,"orbitEnd",now+5);put(b,"orbitShow",0);
   PactStatus.send(p,true);
   Isekai.say(p,"§b✦ "+names[t]+" ×"+count+" • Đang quay…");
   return 1;
@@ -54,16 +63,15 @@ final class PactOrbit {
   while(n>0){
    int pos=Realm.slot(p);if(pos<0)break;
    int code=get(b,"drop36"+n);
-   var item=Bazaar.item((code-1)/10,1+(code-1)%10);
+   // Old saves use ten grades per item. New entries are outside that range.
+   var item=code>=1000?Bazaar.item((code-1000)/16,(code-1000)%16):Bazaar.item((code-1)/10,1+(code-1)%10);
    if(item==null||item.m_41619_())break;
    Realm.deliver(p,pos,item);put(b,"stash",--n);
   }
   if(m>n||n>0)Isekai.say(p,"§bĐã nhận "+(m-n)+" món • còn "+n+" trong VQMM.");
   PactStatus.send(p,true);return m-n;
  }
- static int draw(int t,int loss,int roll){
-  return loss>=cap(t)-1?5+Luck.pick(new int[]{65,27,8},roll):Luck.pick(odds(t),roll);
- }
+ static int draw(int t,int roll){return Luck.pick(odds(t),roll);}
  static void tick(ServerPlayer p,int now){
   var b=bag(p);int q=get(b,"orbitN");
   if(q==0)return;
@@ -84,12 +92,12 @@ final class PactOrbit {
     if(hit==1)Dawn.give(p,6);
     label=Luck.wheel[hit];
    }else{
-    String loss="loss"+(t==9?9:Math.min(t,6));
-    hit=draw(t,get(b,loss),roll);
-    put(b,loss,hit>=5?0:get(b,loss)+1);
+    // Finish already paid 3.7.0 orders with the original base probabilities.
+    boolean legacy=get(b,"orbitVersion")!=371;
+    hit=legacy?Luck.pick(t>=6?new int[]{20,24,20,15,11,6,3,1}:new int[]{30,25,18,12,8,4,2,1},roll):draw(t,roll);
     int[] pool=pools[t-4];int id=pool[Luck.rng.nextInt(pool.length)];
     int tier=hit+Math.max(1,get(b,"orbitBase"));
-    add(b,"stash",1);put(b,"drop36"+get(b,"stash"),id*10+tier);
+    add(b,"stash",1);put(b,"drop36"+get(b,"stash"),1000+id*16+tier);
     label=TowerKit.ITEMS[id].name()+" B"+tier;
     add(b,"total",1);
     String bonus=switch(get(b,"total")%30){case 5->"wood";case 10->"gold";case 20->"silver";case 0->"star";default->"";};
@@ -101,7 +109,7 @@ final class PactOrbit {
    Dawn.record(p,line);summary.add(label+Luck.bonus(total));
    if(hit>best){best=hit;highlight=label;}
   }
-  int g=rarity[best];
+  int g=rarity(t,best);
   put(b,"orbitN",0);put(b,"orbitGrade",g);put(b,"orbitBest",highlight);put(b,"orbitShow",now+4);
   Isekai.say(p,"§6"+grade[g]+" §f• "+summary);
   if(p.f_8906_!=null){

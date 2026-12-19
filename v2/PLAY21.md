@@ -1,24 +1,26 @@
-# ISEKAI 3.7.0 • Thiên giới
+# ISEKAI 3.7.1 • Thiên giới
 
-Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-370.md).
+Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-371.md).
 
-## Tinh Luân • Vòng quay may mắn
+## Tinh Luân • Giá vé và tỷ lệ 3.7.1
 
-Vào **M → VQMM • Rương**, chọn vòng và chọn ×1, ×5 hoặc ×10. Xem tỷ lệ trước khi xác nhận. Dòng ghi xu chỉ trừ xu. Dòng ghi vé chỉ dùng loại vé đã chọn.
+Mở **M → VQMM • Rương**. Chọn ×1, ×5 hoặc ×10 rồi xem tỷ lệ và tổng phí trước khi xác nhận. Mỗi lượt quay độc lập. Chuỗi trượt không thay đổi tỷ lệ. Quà tích lũy ở lượt 5, 10, 20 và 30 vẫn giữ nguyên.
 
-| Vòng | Giá mỗi lượt | Bảo đảm |
-|---|---|---|
-| Ngẫu nhiên | 1 vé thường hoặc 150 xu | Thẻ trang bị, rương Bạc hoặc Sao trong 20 lượt |
-| Cao cấp | 1 vé cao cấp hoặc 450 xu | Cùng nhóm quà trong 8 lượt |
-| Vũ khí | 2 vé cao cấp hoặc 900 xu | B1–B8, bảo đảm B6+ trong 12 lượt |
-| Phụ kiện | 2 vé cao cấp hoặc 900 xu | B1–B8, bảo đảm B6+ trong 12 lượt |
-| Sự kiện ★ | 3 vé cao cấp hoặc 1.350 xu | B2–B9, bảo đảm B7+ trong 8 lượt |
-| Thiên giới | 5 vé cao cấp hoặc 2.250 xu | B3–B10, bảo đảm B8+ trong 8 lượt |
+| Vòng | Xu mỗi lượt | Vé thay cho xu | Phần thưởng |
+|---|---:|---|---|
+| Ngẫu nhiên | 300 | 1 thường | Quà hỗn hợp |
+| Cao cấp | 500 | 1 cao cấp | Quà cao cấp |
+| Vũ khí | 1.000 | 2 cao cấp | B1–B10 |
+| Phụ kiện | 1.000 | 2 cao cấp | B1–B10 |
+| Kiếm hội ★ | 1.500 | 3 cao cấp | B2–B9 |
+| Cung & Trượng ★ | 2.000 | 4 cao cấp | B3–B10 |
+| Tinh thạch ★ | 2.500 | 5 cao cấp | B4–B11 |
+| Thiên giới | 30.000 | 60 cao cấp | B6–B12 |
 
-- Thiên giới có cả 13 mẫu vũ khí và phụ kiện. Mỗi lượt có 1% ra B10 ở tỷ lệ gốc và 8% ở lượt bảo đảm. Bộ đếm riêng cho từng vòng thường trực. Màu hiệu ứng thể hiện độ hiếm trong vòng, bậc B trên món đồ thể hiện sức mạnh.
-- Vũ khí có 9 mẫu gồm kiếm, búa, thương, lưỡi hái, cung và trượng. Phụ kiện có 4 mẫu nhẫn và dây chuyền.
-- Cứ mỗi khung 6 giờ tính từ 0 giờ Việt Nam, một vòng mở ngẫu nhiên trong 90 phút đầu và tồn tại 4 giờ. Kiếm hội có 6 vũ khí cận chiến, Cung & Trượng có 3 vũ khí tầm xa, Tinh thạch có 4 phụ kiện. Chủ đề có thể lặp lại. Ba sự kiện dùng chung tiến độ bảo đảm. Đồng hồ trong VQMM báo thời gian còn lại hoặc thời gian chờ mở.
-- Tỷ lệ bậc 1 đến 8 của vòng trang bị thường lần lượt là 30%, 25%, 18%, 12%, 8%, 4%, 2%, 1%. Sự kiện (B2–B9) và Thiên giới (B3–B10) áp dụng 20%, 24%, 20%, 15%, 11%, 6%, 3%, 1%. Ở lượt bảo đảm, tỷ lệ ba bậc cao nhất theo thứ tự tăng dần là 65%, 27%, 8%. Nhận một trong ba bậc này sẽ đặt lại bộ đếm tương ứng.
+- Thiên giới có 13 mẫu. B6 chiếm 55%, B7 34,6%, B8 6%, B9 3%, B10 1%, B11 0,3% và B12 0,1%. B11 và B12 cộng lần lượt 1 và 2 điểm phần trăm chỉ số trong tháp so với B10.
+- Vũ khí có 9 mẫu, phụ kiện có 4 mẫu. Tỷ lệ B1 đến B10 lần lượt là 22%, 19%, 16%, 13%, 10%, 8%, 5,5%, 3,5%, 2% và 1%.
+- Mỗi khung 6 giờ theo giờ Việt Nam chọn ngẫu nhiên một sự kiện ★, mở trong 90 phút đầu và kéo dài 4 giờ. Tỷ lệ từ bậc thấp đến cao là 20%, 24%, 20%, 15%, 11%, 6%, 3% và 1%. Máy chủ từ chối xác nhận cũ khi sự kiện đổi.
+- Giữ số vé, rương và đồ chờ nhận. Lượt trang bị đã thanh toán trước cập nhật dùng bảng tỷ lệ gốc cũ. Cập nhật cả client và server sau khi đóng game, dừng server và sao lưu world.
 - Server trừ phí khi bắt đầu và trao quà sau khoảng 4–5 giây. Hiệu ứng trong M, âm thanh và hạt sáng theo sáu độ hiếm. Quay nhiều lượt sẽ trình diễn món hiếm nhất và gửi toàn bộ kết quả vào chat. Xem 24 lượt gần nhất trong Lịch sử.
 - Đóng menu vẫn được quà. Nếu mất kết nối, server tiếp tục xử lý lượt đã lưu khi bạn trở lại. Lượt bắt đầu hợp lệ vẫn hoàn tất sau khi sự kiện đóng. Túi đầy thì dọn chỗ rồi bấm **Nhận đồ** trong VQMM. Kho tạm giữ tối đa 200 món.
 - Giữ vé, rương, điểm danh và thưởng tích lũy ở lượt 5, 10, 20 và 30.
@@ -83,7 +85,7 @@ Cầm một món có độ bền, ra ngoài trận và đóng giao dịch. Bấm
 - Mở một ô khảm với 5 sao. Hồng tăng công, Lam tăng thủ, Lục góp hồi máu. Tự khảm bậc cao nhất đang có. Ghép ba viên cùng màu cùng bậc thành một viên bậc kế, tối đa III. Tháo trả nguyên viên vào sổ.
 - Tiến hóa riêng cho từng thú đã chọn, cần nghề Hội. Xem trước hình dạng và hiệu ứng. Ba bậc giá 10, 20, 30 sao lần lượt cho Tốc độ, Kháng đòn, Hồi phục khi đánh quái, kéo dài 4 giây, hồi 25 giây. Dùng mẫu thú hiện có. Ẩn thú vẫn giữ hiệu ứng hỗ trợ.
 - Kỷ lục tầng 50 và có nghề Khế Ước để chọn nhánh riêng cho nghề hiện tại. Tiên phong tăng 5% công, Hộ vệ tăng 5% thủ, Y sư hồi máu khi đánh quái. Tầng 100 mở nút **Tung chiêu T100** cho Sức mạnh, Kháng đòn hoặc Tái tạo 6 giây, hồi 60 giây. Đổi nhánh ngoài trận.
-- Mở **Nhật ký 3.7.0** để đọc hướng dẫn ngắn trong game.
+- Mở **Nhật ký 3.7.1** để đọc hướng dẫn ngắn trong game.
 
 ## M → Sổ tinh ấn và Trang bị
 
@@ -142,7 +144,7 @@ BAT dùng java.exe trong JAVA_HOME hoặc PATH và PowerShell để mở trình 
 - M mở Sổ Dị Giới. Dùng cuộn chuột để đổi trang, nhập tên không dấu để tìm, Esc để quay lại. Hạng Vọng Tinh theo kỷ lục gồm F, E, D, C, B, A, S, SS, SSS ở các mốc 0, 10, 30, 60, 100, 150, 200, 300, 500. Thanh thức ăn Minecraft được giữ trong sinh tồn. U bật HUD phụ, Alt + H chuyển kiểu bảng gốc.
 - M → Linh thú → Ẩn / hiện thú đi theo. Nút này thay đổi hiển thị tinh linh. Chế độ kỹ năng và tự động vẫn chọn riêng.
 - M → Cửa hàng. Chọn món, nhập 1–64 gói và xem tổng tiền. Từ 5 gói giảm 5%, từ 20 gói giảm 10%, làm tròn tổng lên một xu. Vé không được giảm. Nhấn xác nhận để trả xu. Hàng vào thư, vé cộng vào ví. Chợ Vạn Bảo vẫn dùng giá và quy tắc riêng. Xưởng sao dùng Tinh sa.
-- M → VQMM. Chọn ×1, ×5 hoặc ×10 cho vé thường hoặc cao cấp. Chọn dòng ghi xu để trả từ 150 đến 2.250 xu mỗi lượt, không dùng số vé có sẵn. Xem giá và tỷ lệ trước khi bấm xác nhận. Mỗi lượt có kết quả, lịch sử, mốc bảo đảm và quà tích lũy riêng.
+- M → VQMM. Chọn ×1, ×5 hoặc ×10 cho vé thường hoặc cao cấp. Chọn dòng ghi xu để trả từ 300 đến 30.000 xu mỗi lượt, không dùng số vé có sẵn. Xem giá và tỷ lệ trước khi bấm xác nhận. Mỗi lượt có kết quả, lịch sử và quà tích lũy riêng.
 - Carry On cho phép bê rương phù hợp bằng cách cúi người và nhấp phải với hai tay trống. Inventory Profiles Next hỗ trợ xếp đồ và hồ sơ túi. TrashSlot thêm ô bỏ đồ. Xem Điều khiển để chỉnh phím nếu trùng. Các thư viện kèm theo gồm Balm, Kotlin for Forge và libIPN.
 - Tháp Vọng Tinh tăng 20% máu boss ở tầng 5 đến 400 so với 3.0.0, giữ lượng máu cũ sau 400. Mỗi boss trong 500 tầng có tên riêng.
 
@@ -162,7 +164,7 @@ Chọn món để xem phù phép và giá rồi xác nhận. Đầy túi thì xe
 
 ## VQMM và Tháp Vọng Tinh
 
-M → VQMM • Rương. Chọn loại vé hoặc rương để xem tỷ lệ cơ bản. Quay theo gói dùng vé hoặc xu ngay sau khi xác nhận trong Sổ. Mốc bảo đảm tối đa 20 lượt thường hoặc 8 lượt cao cấp. Tỷ lệ ở lượt bảo đảm khác tỷ lệ gốc. Xem Lịch sử nếu bỏ qua hiệu ứng.
+M → VQMM • Rương. Chọn loại vé hoặc rương để xem tỷ lệ cơ bản. Quay theo gói dùng vé hoặc xu ngay sau khi xác nhận trong Sổ. Mỗi lượt quay độc lập. Xem Lịch sử nếu bỏ qua hiệu ứng.
 
 Tầng 5, 15, 25… có cảnh báo mỗi 15 giây khi boss còn sống. Đỏ là vùng nguy hiểm, xanh là an toàn. Di chuyển trước lúc hết ba giây. Tọa độ dưới đây tính từ tâm phòng.
 
@@ -185,7 +187,7 @@ Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài kho�
 - Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
 - Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.7.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.7.1). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
 Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2, 2.3.0 hoặc 3.0.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 

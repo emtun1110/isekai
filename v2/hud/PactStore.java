@@ -11,7 +11,7 @@ final class PactStore {
   new Good("Pháo bay ×8",65),new Good("Ngọc Ender ×2",80),new Good("Ống nhòm",90),new Good("La bàn",56),
   new Good("Kính ×16",24),new Good("Đèn lồng ×4",32),new Good("Gỗ anh đào ×16",35),new Good("Gạch đá ×32",28),
   new Good("Sắt ×4",70),new Good("Thạch anh tím ×8",60),new Good("Bụi đỏ ×16",40),new Good("Ngọc lưu ly ×8",48),
-  new Good("Vé thường",150),new Good("Vé cao cấp",450)};
+  new Good("Vé thường",300),new Good("Vé cao cấp",500)};
  static int total(int id,int q){
   if(id<0||id>=goods.length||q<1||q>64)return -1;
   int discount=id>=20?0:q>=20?10:q>=5?5:0;

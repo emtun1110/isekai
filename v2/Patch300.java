@@ -163,8 +163,50 @@ public class Patch300 implements Opcodes {
   if(count[0]!=1)throw new IllegalStateException(cls+" hook "+count[0]);
   Files.write(p,w.toByteArray());
  }
+ // Wheel odds and extended equipment grades
+ static void wheels(Path root,String cls)throws Exception{
+  Path path=root.resolve(NS+cls+".class");
+  var reader=new ClassReader(Files.readAllBytes(path));
+  var writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
+  boolean kit=cls.equals("TowerKit");
+  reader.accept(new ClassVisitor(ASM9,writer){
+   public MethodVisitor visitMethod(int a,String name,String d,String sig,String[] ex){
+    var m=super.visitMethod(a,name,d,sig,ex);
+    if(!kit&&name.equals("draw")&&d.equals("(III)I")){
+     m.visitCode();m.visitVarInsn(ILOAD,0);m.visitVarInsn(ILOAD,2);
+     m.visitMethodInsn(INVOKESTATIC,NS+"PactOrbit","draw","(II)I",false);
+     m.visitInsn(IRETURN);m.visitMaxs(2,3);m.visitEnd();return null;
+    }
+    return new MethodVisitor(ASM9,m){
+     public void visitIntInsn(int op,int value){
+      super.visitIntInsn(op,kit&&name.equals("valid")&&op==BIPUSH&&value==10?12:value);
+     }
+     public void visitFieldInsn(int op,String owner,String field,String type){
+      if(kit&&op==PUTSTATIC&&owner.equals(NS+"TowerKit")&&java.util.Set.of("COLOR","ATK","DEF","JEWEL").contains(field))
+       super.visitMethodInsn(INVOKESTATIC,NS+"PactOrbit","extend","("+type+")"+type,false);
+      super.visitFieldInsn(op,owner,field,type);
+      if(kit&&op==GETSTATIC&&owner.equals(NS+"Rarity")&&field.equals("NAME"))
+       super.visitMethodInsn(INVOKESTATIC,NS+"PactOrbit","titles","("+type+")"+type,false);
+     }
+     public void visitInvokeDynamicInsn(String n,String desc,Handle h,Object... args){
+      if(kit&&name.equals("make")&&args[0] instanceof String s)args[0]=s.replace("/10","/12");
+      if(!kit&&name.equals("panel")&&args[0] instanceof String s&&s.contains("Bảo đảm")){
+       super.visitInsn(POP);super.visitInsn(POP);super.visitLdcInsn("Mỗi lượt quay độc lập");return;
+      }
+      super.visitInvokeDynamicInsn(n,desc,h,args);
+     }
+     public void visitLdcInsn(Object v){
+      if(!kit&&name.equals("odds")&&v instanceof String s&&s.startsWith("Sau 19"))v="Mỗi lượt quay độc lập";
+      super.visitLdcInsn(v);
+     }
+    };
+   }
+  },0);
+  Files.write(path,writer.toByteArray());
+ }
  public static void main(String[] args)throws Exception{
   Path root=Path.of(args[0]);
+  wheels(root,"Luck");wheels(root,"TowerKit");
   for(String cls:new String[]{"Stage","Titan$Life","Titan","Isekai","Star","Zones","Keeper","Menagerie"})ascent(root,cls);
   patch(root,"Titan","limit","(Lvn/isekai/Isekai$Room;)I",IRETURN,"PactAscent","limit","(ILvn/isekai/Isekai$Room;)I",0);
   patch(root,"Sculpt$Shape","boss","(IFFF)V",RETURN,"PactCrown","draw","(Lvn/isekai/Sculpt$Shape;FF)V",0,102,103);

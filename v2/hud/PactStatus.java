@@ -64,8 +64,8 @@ final class PactStatus {
   String luck="";
   if(tab==29){
    var bag=Shop14.bag(p);
-   luck="Vé thường "+Realm.get(bag,"ticket")+" • còn ≤ "+(20-Realm.get(bag,"loss0"))+" lượt"+
-    "|Vé cao "+Realm.get(bag,"gold")+" • còn ≤ "+(8-Realm.get(bag,"loss1"))+" lượt"+
+   luck="Vé thường "+Realm.get(bag,"ticket")+
+    "|Vé cao "+Realm.get(bag,"gold")+
     "|Gỗ "+Realm.get(bag,"wood")+" • Bạc "+Realm.get(bag,"silver")+" • Sao "+Realm.get(bag,"star")+
     "|Mốc "+Realm.get(bag,"total")%30+"/30 • 5 / 10 / 20 / 30";
   }

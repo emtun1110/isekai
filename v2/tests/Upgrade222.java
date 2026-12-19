@@ -286,7 +286,7 @@ public class Upgrade222 {
    if(PactIndex.valid("rut kho",0)||PactIndex.raid(99,9))throw new AssertionError("range");
    if(PactMarket.valid(1,10,2,5,60)||PactMarket.valid(1,10,1,10,60)||PactMarket.valid(1,10,1,5,0)||!PactMarket.valid(1,10,1,5,10))throw new AssertionError("price");
    for(int type=0;type<2;type++){
-    for(int roll=0;roll<100;roll++)if(Luck.draw(type,Luck.guarantee[type]-1,roll)<5)throw new AssertionError("guarantee");
+    for(int roll=0;roll<100;roll++)if(Luck.draw(type,999,roll)!=Luck.pick(Luck.weights[type],roll))throw new AssertionError("guarantee");
     var bag=new net.minecraft.nbt.CompoundTag();
     if(Luck.spin(bag,type,0)!=-1)throw new AssertionError("empty");
     Shop14.add(bag,Luck.key[type],1);
@@ -342,7 +342,7 @@ public class Upgrade222 {
    if(PactStatus.personal(buyer,"coin")!=0||PactStatus.personal(buyer,"pending")!=1||
       PactStatus.personal(buyer,"qforge0")!=1||!PactMarket.mailbox(buyer).contains("Ban Mai"))throw new AssertionError("purchase "+PactStatus.summary(buyer)+" "+PactMarket.mailbox(buyer));
    System.out.println("FORGE300 PASS");
-   Realm.credit(p,5000);
+   Realm.credit(p,8000);
    var wallet=Isekai.book(p).coin();
    if(PactStore.buy(p,0,0)!=0||PactStore.buy(p,0,65)!=0||PactStore.buy(p,0,5)!=1||
       !Isekai.book(p).coin().equals(wallet.subtract(java.math.BigInteger.valueOf(86)))||PactStatus.personal(p,"qshop0")<5)throw new AssertionError("basket");
@@ -357,15 +357,15 @@ public class Upgrade222 {
    if(Realm.get(Shop14.bag(p),"total")!=before+15)throw new AssertionError("duplicate");
    {
     var u36=new Ally(39);var b36=Shop14.bag(u36);
-    Shop14.add(b36,"gold",43);
     int start36=1700000000;start36-= (start36+25200)%21600;
     start36+=PactOrbit.offset(PactOrbit.slot(start36));
     int e=PactOrbit.event(start36),slot=PactOrbit.slot(start36);
-    if(PactOrbit.start(u36,e,1,slot-1,start36)!=0||PactOrbit.start(u36,e,1,slot,start36+14400)!=0||Realm.get(b36,"gold")!=43)throw new AssertionError("expiry");
+    Shop14.add(b36,"gold",40+PactOrbit.tickets(e));
+    if(PactOrbit.start(u36,e,1,slot-1,start36)!=0||PactOrbit.start(u36,e,1,slot,start36+14400)!=0||Realm.get(b36,"gold")!=40+PactOrbit.tickets(e))throw new AssertionError("expiry");
     for(int t=4;t<=9;t++){
-     if(java.util.Arrays.stream(PactOrbit.odds(t)).sum()!=100)throw new AssertionError("odds");
-     for(int r=0;r<100;r++)if(PactOrbit.draw(t,PactOrbit.cap(t)-1,r)<5)throw new AssertionError("pity");
-     for(int id36:PactOrbit.pools[t-4])if(Bazaar.item(id36,7+PactOrbit.floor(t)).m_41619_())throw new AssertionError("invalid gear");
+     if(java.util.Arrays.stream(PactOrbit.odds(t)).sum()!=1000)throw new AssertionError("odds");
+     int[] counts=new int[PactOrbit.odds(t).length];for(int r=0;r<1000;r++)counts[PactOrbit.draw(t,r)]++;if(!java.util.Arrays.equals(counts,PactOrbit.odds(t)))throw new AssertionError("distribution");
+     for(int id36:PactOrbit.pools[t-4])if(Bazaar.item(id36,counts.length-1+PactOrbit.floor(t)).m_41619_())throw new AssertionError("invalid gear");
     }
     for(int mode:new int[]{4,5,e}){
      int time=start36+14399,q36=mode==e?1:10;
@@ -383,22 +383,26 @@ public class Upgrade222 {
     Realm.deliver(restored36,2,net.minecraft.world.item.ItemStack.f_41583_);
     if(PactOrbit.collect(restored36)!=1||PactOrbit.collect(restored36)!=0||Realm.slot(restored36)!=-1)throw new AssertionError("stash duplicate");
     System.out.println("ORBIT360 PASS");
-    int[] prices={150,450,0,0,900,900,1350,1350,1350,2250};
+    int[] prices={300,500,0,0,1000,1000,1500,2000,2500,30000};
     for(int t:new int[]{0,1,4,5,6,7,8,9})for(int q:new int[]{1,5,10})
      if(PactOrbit.price(t,q)!=prices[t]*q)throw new AssertionError("quote "+t);
     var high=new Ally(42);var highBag=Shop14.bag(high);
-    Shop14.add(highBag,"gold",49);
-    if(PactOrbit.start(high,9,10,-1,start36)!=0||Realm.get(highBag,"gold")!=49)throw new AssertionError("short");
-    Realm.credit(high,22500);var cash=Isekai.book(high).coin();
-    if(PactOrbit.start(high,19,10,-1,start36)!=1||!Isekai.book(high).coin().equals(cash.subtract(java.math.BigInteger.valueOf(22500)))||Realm.get(highBag,"gold")!=49)throw new AssertionError("cash price");
+    Shop14.add(highBag,"gold",599);
+    if(PactOrbit.start(high,9,10,-1,start36)!=0||Realm.get(highBag,"gold")!=599)throw new AssertionError("short");
+    Realm.credit(high,300000);var cash=Isekai.book(high).coin();
+    if(PactOrbit.start(high,19,10,-1,start36)!=1||!Isekai.book(high).coin().equals(cash.subtract(java.math.BigInteger.valueOf(300000)))||Realm.get(highBag,"gold")!=599)throw new AssertionError("cash price");
     for(int j=0;j<36;j++)Realm.deliver(high,j,Bazaar.item(1,1));
-    for(int j=0;j<10;j++)Realm.put(highBag,"orbitR"+j,99);
+    for(int j=0;j<10;j++)Realm.put(highBag,"orbitR"+j,999);
     PactOrbit.tick(high,start36+6);
-    if(Realm.get(highBag,"stash")!=10||Realm.get(highBag,"gold")!=50)throw new AssertionError("B10 stored");
-    for(int j=1;j<=10;j++)if(Realm.get(highBag,"drop36"+j)%10!=0)throw new AssertionError("B10");
+    if(Realm.get(highBag,"stash")!=10||Realm.get(highBag,"gold")!=600)throw new AssertionError("B12 stored");
+    for(int j=1;j<=10;j++)if((Realm.get(highBag,"drop36"+j)-1000)%16!=12)throw new AssertionError("B12");
     Realm.deliver(high,0,net.minecraft.world.item.ItemStack.f_41583_);
-    if(PactOrbit.collect(high)!=1||PactOrbit.collect(high)!=0)throw new AssertionError("B10 collect");
+    if(PactOrbit.collect(high)!=1||PactOrbit.collect(high)!=0)throw new AssertionError("B12 collect");
     if(PactOrbit.start(high,9,10,-1,start36+7)!=1||Realm.get(highBag,"gold")!=0)throw new AssertionError("gold price");
+    if(TowerKit.tier(high.m_150109_().m_8020_(0),0,7)!=12)throw new AssertionError("B12 stats");
+    for(int id=1;id<=13;id++)for(int tier=11;tier<=12;tier++)if(TowerKit.tier(Bazaar.item(id,tier),0,7)!=tier)throw new AssertionError("extended tier");
+    var oldWheel=new Ally(49);var oldBag=Shop14.bag(oldWheel);Realm.put(oldBag,"stash",1);Realm.put(oldBag,"drop361",140);
+    if(PactOrbit.collect(oldWheel)!=1||TowerKit.tier(oldWheel.m_150109_().m_8020_(0),0,7)!=10)throw new AssertionError("legacy stash");
     System.out.println("PRICE370 PASS");
    }
    System.out.println("STORE310 PASS");

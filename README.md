@@ -1,6 +1,6 @@
-# [ISEKAI 3.7.0 • Thiên giới](v2/PLAY21.md)
+# [ISEKAI 3.7.1 • Thiên giới](v2/PLAY21.md)
 
-[Tải Client, Server và hai BAT](https://github.com/emtun1110/isekai/releases/tag/v3.7.0) · [Ghi chú phát hành](v2/RELEASE-370.md)
+[Tải Client, Server và hai BAT](https://github.com/emtun1110/isekai/releases/tag/v3.7.1) · [Ghi chú phát hành](v2/RELEASE-371.md)
 
 **M → VQMM • Rương** có vòng vũ khí, phụ kiện và sự kiện ngẫu nhiên kéo dài 4 giờ.
 

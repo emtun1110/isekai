@@ -44,15 +44,15 @@ final class PactInspect {
   int t=type>=5?type-1:type;
   int[] values=type>=5?PactOrbit.odds(t):type<2?Luck.weights[type]:Luck.crates[type-2];
   String[] names=type<2?Luck.wheel:Luck.loot;
-  int c=PactWheel.gem[type>=5?4:type],col=(w-20)/2,step=Math.min(29,(h-92)/4);
-  p.label(type>=5?"B"+(5+PactOrbit.floor(t))+"+ trong "+PactOrbit.cap(t)+" lượt • "+(t>=6&&t<=8?"chung sự kiện":"riêng vòng"):type<2?"Tỷ lệ gốc • bảo đảm sau tối đa "+Luck.guarantee[type]+" lượt":"Tỷ lệ mở 1 rương • không dùng vé",x+10,y+46,w-20,c);
-  for(int i=0;i<8;i++){
+  int c=PactWheel.gem[type>=5?4:type],col=(w-20)/2,step=Math.min(29,(h-92)/((values.length+1)/2));
+  p.label(type>=5||type<2?"Tỷ lệ mỗi lượt • độc lập":"Tỷ lệ mở 1 rương • không dùng vé",x+10,y+46,w-20,c);
+  for(int i=0;i<values.length;i++){
    int a=x+10+(i%2)*col,b=y+60+i/2*step;
-   p.label(type>=5?"B"+(i+PactOrbit.floor(t))+" "+PactOrbit.grade[PactOrbit.rarity[i]]:names[i].replace("Thẻ trang bị bậc ","Giáp B").replace("Thẻ triệu hồi","Triệu hồi"),a,b,col-30,values[i]==0?0xff8194ac:0xffedf4ff);
-   p.label(values[i]+"%",a+col-28,b,27,c);
+   p.label(type>=5?"B"+(i+PactOrbit.floor(t))+" "+PactOrbit.grade[PactOrbit.rarity(t,i)]:names[i].replace("Thẻ trang bị bậc ","Giáp B").replace("Thẻ triệu hồi","Triệu hồi"),a,b,col-30,values[i]==0?0xff8194ac:0xffedf4ff);
+   p.label(type>=5?PactOrbit.percent(values[i]):values[i]+"%",a+col-28,b,27,c);
    if(step>=15){
     p.rect(a,b+10,col-8,2,0xff304460);
-    if(values[i]>0)p.rect(a,b+10,Math.max(1,(col-8)*values[i]/40),2,c);
+    if(values[i]>0)p.rect(a,b+10,Math.max(1,(col-8)*values[i]/(type>=5?550:100)),2,c);
    }
   }
  }
