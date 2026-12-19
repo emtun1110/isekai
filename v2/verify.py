@@ -20,29 +20,28 @@ with TemporaryDirectory() as tmp:
         z.extractall(tmp,[p for p in z.namelist() if p.endswith('.class')])
     cp=os.pathsep.join([tmp,*jars])
     run(['java','-jar','../work/ecj.jar','-17','-proc:none','-cp',cp,'-d',tmp,'Check.java'],check=True)
-    jar=Path('../output/V2/Isekai-2.2.2.jar').resolve()
+    jar=Path('../output/V2/Isekai-2.3.0.jar').resolve()
     run(['java','-cp',cp,'Check',str(jar)],cwd=tmp,check=True)
 
-# Exhaust the actual skip/wrap sequence emitted by rooms.py.
-from itertools import product
+# Exercise wraparound at all offsets and long random runs.
+import random,re
 with ZipFile(jar) as z:
     lines=z.read('data/i2/functions/build.mcfunction').decode().splitlines()
-    themes=[p for p in z.namelist() if p.startswith('data/i2/functions/theme/')]
-    assert len(themes)==12
-    ops=[s for s in lines if s.endswith('i2layout 1') or 'i2layout %=' in s]
-    def pick(seed,first,prior):
-        for line in ops:
-            if '%=' in line:
-                seed %= len(themes)
-            elif seed == (first if 'i2first' in line else prior):
-                seed += 1
-        return seed
-    for prev,a,b,c in product(range(12),repeat=4):
-        x=pick(a,-1,prev)
-        y=pick(b,x,x)
-        z3=pick(c,x,y)
-        assert prev!=x and len({x,y,z3})==3
-    print('20,736 room selections OK')
+    assert len([n for n in z.namelist() if n.startswith('data/i2/functions/theme/')])==30
+    ops=[s.split() for s in lines if s.endswith('i2layout 1') or 'i2layout %=' in s]
+    rng=random.Random(230)
+    prior=-1
+    for _ in range(10000):
+        history=dict.fromkeys(['i2first','i2seen2','i2seen3','i2seen4'],-1)
+        for k in [*history,'i2last']:
+            history['i2prior']=prior
+            seed=rng.randrange(30)
+            for line in ops:
+                if '%=' in line:seed%=30
+                elif seed==history[line[7]]:seed+=1
+            assert 0<=seed<30 and seed not in history.values()
+            prior=history[k]=seed
+    print('50000 layout choices OK')
 
 # Check the packaged command graph, including every variant of named loot.
 with ZipFile(jar) as z:

@@ -1,4 +1,4 @@
-# ISEKAI 2.2.2 • Tinh bàn Hầm Sao
+# ISEKAI 2.3.0 • Tinh bàn Hầm Sao
 
 Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài khoản Minecraft Java hợp lệ, bộ mod tương thích và kết nối được tới server đều có thể tham gia. Giữ thiết lập whitelist hiện tại nếu bạn đang giới hạn nhóm chơi.
 
@@ -7,32 +7,47 @@ Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài kho�
 - Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
 - Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v2.2.2). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v2.3.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
-Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1 hoặc R2, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
+Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2 hoặc 2.2.2, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 
-## Tinh bàn 2.2.2
+## HUD 3.0
 
 Nâng đồng bộ hai gói. Giữ nguyên tài khoản, chế độ xác thực, thư mục world đầy đủ gồm cả data, playerdata, dimensions, level.dat và serverconfig. Đảm bảo level-name đúng thư mục đã sao chép. Không ghi đè trực tiếp lên server cũ.
 
-- M mở 24 nhóm, sáu mục đầu là Hầm Sao, Tháp Vân Mây, Hộp thư, Đấu giá, Yêu thích và Gần đây. Gõ tìm không dấu. Nhấn chuột giữa vào nút cố định để ghim hoặc bỏ ghim. Vạch vàng đánh dấu mục đã ghim. Lịch sử lưu tối đa 24 mẫu lệnh trên máy, không lưu tên hoặc tin nhắn đã nhập. Một số bảng chi tiết vẫn mở trong chat.
+- M mở 24 nhóm, sáu mục đầu là Hầm Sao, Tháp Vân Mây, Hộp thư, Đấu giá, Yêu thích và Gần đây. Gõ tìm không dấu. Nhấn chuột giữa vào nút cố định hoặc nút kỹ năng, raid, sân chơi có mã ổn định để ghim hoặc bỏ ghim. Vạch vàng đánh dấu mục đã ghim. Lịch sử lưu tối đa 24 mẫu lệnh trên máy, không lưu tên hoặc tin nhắn đã nhập. Một số bảng chi tiết vẫn mở trong chat.
 - Thanh trên cho biết nghề, cấp, HP, MP, cấp XP Minecraft và điểm kỹ năng. Rời chuột khỏi nút để xem ví và tình trạng phiên đấu giá. Mở Nhân vật để xem hiệu ứng. Thư gồm số phần thưởng và quà đấu giá chờ nhận. Để trống ô để nhận tự động.
 - B mở kho. Chọn Rút ô và nhập số từ 1, tay chính phải trống. Rương và túi tối đa 27, thư 9, kho bang 9–54 theo nâng cấp và quyền. Nút gửi đồ riêng vẫn dùng lệnh cũ với số 0. Từ chối nhập 0 khi rút.
 - K, P, J, G lần lượt mở kỹ năng, đội, nhiệm vụ và bang. U bật HUD. Tùy chỉnh → Kéo vị trí HUD → Esc lưu vị trí tương đối. Kéo lại một lần để chuyển vị trí cũ sang cách lưu mới. Chế độ Fancy có vòng hồi chiêu.
 - Trong Hầm Sao, thanh trên cùng hiện giây, phòng, số quái gần và tỷ lệ máu của mục tiêu có máu tối đa lớn nhất. Trong Tháp, theo dõi thời gian và cảnh báo tăng tốc hoặc hồi máu tùy loại thủ vệ. Raid Khế Ước có ưu tiên khi hai thanh cùng hoạt động.
 - Yêu cầu /trigger i2 được xét mỗi 2 tick, tương đương 100 ms tại 20 TPS, chưa kể ping. Nhịp đếm giờ và thưởng vẫn là 20 tick. Server xác thực giao dịch khi xử lý. Kiểm tra giá trước khi trả thêm.
 
-## Một lượt cùng nhóm
+### Phím và điều hướng
 
-- Mở M, tìm Hầm Sao hoặc nhập /trigger i2 set 60. Mỗi người ở Overworld bấm Sẵn sàng. Đứng trong 8 khối quanh người bấm Mở hầm. Chơi một mình cũng được. Đợi server phản hồi trước khi bấm tiếp.
-- Server có một lượt chung cho 1–5 người, gồm 3 phòng khác nhau, mỗi phòng 180 giây. Dùng độ khó Normal hoặc Hard. Phòng được tạo lại mỗi lượt, không xây nhà hay cất đồ tại đây.
-- 12 mẫu gồm Điện tro, Hồ băng, Vườn rêu, Mỏ thạch anh, Đầm lầy, Tháp canh, Tổ ong, Phế tích biển, Rừng đỏ, Thư viện cổ, Hẻm bazan và Đền hoàng hôn. Chú ý sàn nóng, băng, mật ong và cát linh hồn. Phòng cuối có thêm một trong ba vệ thần với 80 máu.
-- Thanh phía trên túi đồ hiển thị số phòng, thời gian và trạng thái góp sức. Mỗi phòng tính riêng. Gây sát thương dương cho một quái hầm, dù rất ít, để nhận 3 tinh sa và 1 lần qua phòng khi nhóm dọn xong. Phòng cuối thêm 1 mảnh giáp. Không cần kết liễu. Hồi máu, đứng gần hoặc chỉ để thú đánh không được tính. Nếu đã đánh rồi mất kết nối, điểm vẫn được cộng khi nhóm vượt phòng.
-- Vào lại khi nhóm còn trong lượt cũ sẽ tiếp tục ở phòng hiện tại. Nếu lượt đã đóng hoặc nhóm khác đã mở lượt mới, bạn sẽ về Overworld. Muốn chủ động về gần 0,0 dùng /trigger i2 set 63.
+Dùng ← → ↑ ↓ chọn ô, Enter mở mục hoặc xem lại lệnh, Ctrl + Enter xác nhận. Chuột phải hoặc Esc quay lại trang trước. Dấu × đóng menu và nhớ trang trong phiên chơi. Khi khung GUI rộng từ 480 và cao từ 220 có thanh điều hướng bên trái. Từ 600 có thêm hồ sơ với mô hình nhân vật hướng theo chuột. Giảm GUI Scale nếu thiếu chỗ. Trang Trang bị hiển thị giáp đang mặc. Bấm M → Hộp thư để xem từng loại quà. Dòng xanh lục hiển thị thông tin.
+
+### Chiến đấu trong Hầm Sao và tổ Tháp
+
+| Phím mặc định | Tác dụng |
+|---|---|
+| N | Lướt theo hướng nhìn, tốn 35 thể lực, né 6 tick |
+| L | Đỡ trong 9 tick, tốn 25 thể lực, đỡ thành công tăng 30 nộ và gây suy yếu |
+| O | Dùng 100 nộ để tăng sức mạnh và kháng sát thương trong 8 giây |
+| Y | Tốn 20 MP để hồi tối đa 6 HP cho đồng đội bị thương trong 8 ô, hồi chiêu 6 giây |
+
+Có thể đổi phím trong Controls → Isekai 2.3 hoặc dùng M → Kỹ năng. Né và đỡ áp dụng với đòn của quái hầm và thủ vệ, vẫn cần tránh phép diện rộng. Thể lực hồi 12 mỗi giây. Đánh liên tiếp trong 2,5 giây tăng 4% sát thương mỗi bước, tối đa 16%. Đòn thứ năm làm chậm và suy yếu. Đỡ thành công hoặc thực sự chữa lành cho đồng đội đã góp sức cũng được ghi nhận. Chỉ số chiến đấu tạm thời đặt lại khi đăng xuất.
+
+## Hầm Sao 2.0
+
+1. M → Hầm Sao. Người mở chọn Thường, Khó, Ác mộng, Thần thoại hoặc Vô tận tại Overworld. Mọi người bấm Sẵn sàng, đứng trong 8 ô quanh người mở. Một lượt chung cho 1–5 người. Chọn Normal hoặc Hard.
+2. Đi qua 5 phòng trong 30 mẫu, không trùng trong cùng chuỗi. Mỗi phòng có 180 giây để hạ toàn bộ quái. Máu thủ vệ tăng theo số người ở đầu phòng và độ khó. Sau 90 giây, thủ vệ còn sống gọi thêm viện binh.
+3. Khi thấy cảnh báo đỏ, chạy cách thủ vệ hơn 5 ô trong 3 giây. Hỏa Long Cổ Đại gây khô héo, Nữ Hoàng Băng Giá làm chậm, Ma Vương Hư Không gây tối và tàng hình, Thần Thủ Hộ được kháng sát thương, Chúa Tể Tận Thế tăng tốc và tăng sát thương. Các thủ vệ dùng thực thể Minecraft hiện có.
+4. Sau khi dọn phòng, có 18 giây ở trại. Chọn một trong các phúc lợi hồi máu, sức mạnh, giáp ảo, thương nhân, rương may rủi hoặc giải câu đố chọn ấn. Mua 3 táo vàng giá 5 Tinh sa. Rương có cơ hội cho kim cương. Chọn đúng ấn được 2 Tinh sa. Đọc gợi ý trong chat.
+5. Mỗi người đủ điều kiện nhận 3 / 5 / 7 / 9 Tinh sa theo bốn mức đầu và thêm một mảnh giáp ở phòng 5. Vô tận lặp lại sau phòng 5, mỗi chuỗi tăng 1 Tinh sa mỗi phòng đến tối đa 13 và tăng độ khó tới 20 lần. Đóng góp được tính riêng từng phòng. Dùng Rời Hầm Sao để rút về, mất thưởng phòng đang đánh.
 
 ## Đấu giá
 
-Mở M → Giao dịch. Mỗi lượt trả thêm 5 tinh sa. Giá dẫn đầu được tạm giữ, tự tăng giá chỉ trừ phần chênh lệch. Khi bị vượt giá, bạn nhận lại toàn bộ tiền giữ kể cả khi offline. Sau 60 giây server chạy, người thắng nhận 1 khối ngọc lục bảo. Nếu đang offline hoặc đầy túi, phần thưởng đợi đến khi bạn online và có ô trống.
+Mở M → Đấu giá. Màn hình xác nhận ghi phiên và tổng giá đặt. Nếu giá hoặc phiên thay đổi, chọn lại. Lệnh /trigger i2 set 51 chỉ dẫn đến menu. Nhật ký hiển thị tối đa 8 lần đặt gần nhất của phiên hiện hành, đặt lại khi khởi động lại server. Mỗi lượt trả thêm 5 tinh sa. Giá dẫn đầu được tạm giữ, tự tăng giá chỉ trừ phần chênh lệch. Khi bị vượt giá, bạn nhận lại toàn bộ tiền giữ kể cả khi offline. Sau 60 giây server chạy, người thắng nhận 1 khối ngọc lục bảo. Nếu đang offline hoặc đầy túi, phần thưởng đợi đến khi bạn online và có ô trống.
 
 ## Giáp bộ, nghề và linh thú
 

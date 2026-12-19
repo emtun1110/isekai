@@ -20,14 +20,22 @@ public class PactWire {
  }
  record Book(String data){}
  static volatile String book;
+ static int request;
+ static long updated;
+ static int next(){book=null;return request=request==Integer.MAX_VALUE?1:request+1;}
  static volatile String[] profile={};
  static String reward="";
  static long rewardUntil;
  static void receive(String value){
-  if(!value.startsWith("!")){book=value;return;}
+  if(!value.startsWith("!")){
+   String prefix=request+":";
+   if(value.startsWith(prefix))book=value.substring(prefix.length());
+   return;
+  }
+  updated=System.nanoTime();
   var next=value.substring(1).split("\n",-1);
   if(next.length<5)return;
-  if(profile.length>=2&&!next[1].equals(profile[1])){
+  if(profile.length>11&&next.length>11&&Integer.parseInt(next[11])>Integer.parseInt(profile[11])){
    reward=next[1];rewardUntil=System.nanoTime()+3000000000L;
   }
   profile=next;
@@ -37,7 +45,7 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"1","1"::equals,"1"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"230","230"::equals,"230"::equals);
   channel.registerMessage(2,Book.class,(f,b)->b.m_130072_(f.data,16384),b->new Book(b.m_130136_(16384)),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->receive(f.data));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -71,7 +79,7 @@ public class PactWire {
   return s.toString();
  }
  static void send(ServerPlayer p){
-  if(n(p,"hud")==1)PactStatus.send(p,false);
+  if(n(p,"hud")==1||PactStatus.watching(p))PactStatus.send(p,false);
   if(n(p,"hud")!=1&&!cache.containsKey(id(p)))return;
   if(channel==null||p.f_8906_==null)return;
   String value=snapshot(p);

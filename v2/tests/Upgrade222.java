@@ -18,7 +18,20 @@ public class Upgrade222 {
    if(!data.contains("337 Tinh sa"))throw new AssertionError(data);
    for(int i=1;i<=17;i++)Pact.panel(p,i,true);
    if(PactIndex.valid("rut kho",0)||PactIndex.raid(99,9))throw new AssertionError("range");
-   System.out.println("UPGRADE222 PASS "+data);
-  }catch(Throwable t){System.out.println("UPGRADE222 FAIL "+t);t.printStackTrace();}
+   if(PactMarket.valid(1,10,2,5,60)||PactMarket.valid(1,10,1,10,60)||PactMarket.valid(1,10,1,5,0)||!PactMarket.valid(1,10,1,5,10))throw new AssertionError("price");
+   if(Boolean.getBoolean("testAuction230")){
+    var board=server.m_129896_();
+    board.m_83471_("#world",board.m_83477_("i2auction")).m_83402_(60);
+    board.m_83471_("#world",board.m_83477_("i2lot")).m_83402_(123);
+    board.m_83471_("#world",board.m_83477_("i2bid")).m_83402_(0);
+    board.m_83471_("Check222",board.m_83477_("i2held")).m_83402_(0);
+    if(PactMarket.bid(p,123,5)!=1||PactStatus.personal(p,"coin")!=332)throw new AssertionError("hold");
+    if(PactMarket.bid(p,123,5)!=0||PactStatus.personal(p,"coin")!=332)throw new AssertionError("duplicate");
+    if(PactMarket.bid(p,122,10)!=0||PactStatus.personal(p,"coin")!=332)throw new AssertionError("lot");
+    if(PactMarket.bid(p,123,10)!=1||PactStatus.personal(p,"coin")!=327)throw new AssertionError("increment");
+    System.out.println("AUCTION230 PASS");
+   }
+   System.out.println("UPGRADE230 PASS "+data);
+  }catch(Throwable t){System.out.println("UPGRADE230 FAIL "+t);t.printStackTrace();}
  }
 }

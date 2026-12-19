@@ -1,7 +1,7 @@
-name: ISEKAI 2.2.2
+name: ISEKAI 2.3.0
 on:
   push:
-    branches: [publish-five-222]
+    branches: [publish-five-230]
 permissions:
   contents: write
 jobs:
@@ -18,7 +18,7 @@ jobs:
         working-directory: staging
       - run: |
           cd staging
-          sha256sum -c ../v2/SHA256-222.txt
-          gh release upload v2.2.2 Isekai-2.2.2-Server.zip ISEKAI-2.2.2-Client.mrpack ../v2/SHA256-222.txt
+          sha256sum -c ../v2/SHA256-230.txt
+          gh release upload v2.3.0 Isekai-2.3.0-Server.zip ISEKAI-2.3.0-Client.mrpack ../v2/SHA256-230.txt
         env:
           GH_TOKEN: ${{ github.token }}

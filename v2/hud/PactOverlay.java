@@ -17,11 +17,25 @@ public final class PactOverlay {
  static final int[] newIcon={1,6,17,4,14};
  static int lastW,lastH,lastN,lastSize;
  static final int[] dx={0,2,4,4,4,2,0,-2,-4,-4,-4,-2},dy={-4,-4,-2,0,2,4,4,4,2,0,-2,-4};
+ static final java.util.Map<String,String> clipped=new java.util.HashMap<>();
+ static Font previousFont;
  final GuiGraphics g;final Font font;
  PactOverlay(GuiGraphics g,Font f){this.g=g;font=f;}
  void rect(int x,int y,int w,int h,int c){if(c==bg)c=(c&0xffffff)|((112+alpha*48)<<24);if(w>0)g.m_280509_(x,y,x+w,y+h,c);}
  void label(String s,int x,int y,int w,int color){
-  if(font.m_92895_(s)>w){while(!s.isEmpty()&&font.m_92895_(s+"…")>w)s=s.substring(0,s.length()-1);s+="…";}
+  if(previousFont!=font||clipped.size()>600){clipped.clear();previousFont=font;}
+  String key=w+"|"+s;
+  String cached=clipped.get(key);
+  if(cached==null){
+   cached=s;
+   if(font.m_92895_(s)>w){
+    int l=0,r=s.length();
+    while(l<r){int mid=(l+r+1)/2;if(font.m_92895_(s.substring(0,mid)+"…")>w)r=mid-1;else l=mid;}
+    cached=s.substring(0,l)+"…";
+   }
+   clipped.put(key,cached);
+  }
+  s=cached;
   g.m_280056_(font,s,x,y,color,true);
  }
  void bar(int x,int y,int w,int percent,int c){rect(x,y,w,3,0xff344256);rect(x,y,w*Math.max(0,Math.min(100,percent))/100,3,c);}
@@ -63,15 +77,15 @@ public final class PactOverlay {
   }
   }
   x=bounds[1][0];y=bounds[1][1]+12;
-  if(shown(1)&&!f[13].isEmpty()){rect(x,y-12,cell*5,12,bg);label(f[13],x+3,y-10,cell*5-6,gold);}
-  x=bounds[2][0];y=bounds[2][1];
   String[] info=PactWire.profile;
+  String notice=f[13];
+  if(info.length>7&&!info[4].isEmpty()&&f[14].isEmpty()&&mode>0)notice=info[7];
+  if(System.nanoTime()<PactWire.rewardUntil)notice=PactWire.reward;
+  if(shown(1)&&!notice.isEmpty()){rect(x,y-12,cell*5,12,bg);label(notice,x+3,y-10,cell*5-6,gold);}
+  x=bounds[2][0];y=bounds[2][1];
   if(shown(2)&&info.length>5&&!info[4].isEmpty()&&f[14].isEmpty()){
    rect(x,y,cell*5,16,bg);label(info[4],x+4,y+2,cell*5-6,gold);
-   bar(x,y+12,cell*5,Integer.parseInt(info[5]),0xffda5367);
-  }
-  if(System.nanoTime()<PactWire.rewardUntil){
-   int pos=Math.min(h-14,y+18);rect(x,pos,cell*5,12,bg);label(PactWire.reward,x+3,pos+2,cell*5-6,ice);
+   if(!info[5].equals("-1"))bar(x,y+12,cell*5,Integer.parseInt(info[5]),0xffda5367);
   }
   if(shown(2)&&!f[14].isEmpty()){rect(x,y,cell*5,16,bg);label(f[14],x+4,y+2,cell*5-6,paper);bar(x,y+12,cell*5,Integer.parseInt(f[15]),0xffda5367);}
   if(!shown(3))return;

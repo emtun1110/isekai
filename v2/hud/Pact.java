@@ -683,7 +683,8 @@ public class Pact extends SavedData {
  }
  static String pos(ServerPlayer p){return p.m_146903_()+" "+p.m_146904_()+" "+p.m_146907_();}
  static void panel(ServerPlayer p,int page){panel(p,page,false);}
- static void panel(ServerPlayer p,int page,boolean atlas){
+ static void panel(ServerPlayer p,int page,boolean atlas){panel(p,page,atlas,0);}
+ static void panel(ServerPlayer p,int page,boolean atlas,int request){
   if(Star.srv==null)Star.srv=p.m_20194_();
   Map<Integer,Link> l=new HashMap<>();int j=0;
   for(String s:pages)l.put(j,new Link(s,"menu "+(++j),list("book|player_head|map|bell|diamond_sword|bow|chest|name_tag")[j-1]));
@@ -742,7 +743,7 @@ public class Pact extends SavedData {
    l.put(13,new Link("Hồ sơ • "+role(p),"hoso","experience_bottle"));l.put(15,new Link("HUD bật/tắt","hud","clock"));
   }
   if(atlas){
-   var out=new StringBuilder().append(page).append("\n").append(role(p)).append("  Lv").append(lv(p)).append("   ★ ").append(get(p,"star")).append("   SP ").append(spare(p));
+   var out=new StringBuilder().append(request).append(":").append(page).append("\n").append(role(p)).append("  Lv").append(lv(p)).append("   ★ ").append(get(p,"star")).append("   SP ").append(spare(p));
    for(var entry:new TreeMap<>(l).entrySet()){
     if(entry.getKey()<8)continue;
     var v=entry.getValue();
@@ -766,6 +767,8 @@ public class Pact extends SavedData {
   if(p!=null&&Star.srv==null)Star.srv=p.m_20194_();
   if(!free(p)||raw.length()>160||p.m_5803_()||p.f_36096_!=p.f_36095_)return 0;
   String[] a=(raw.trim()+" - - -").split(" +");String op=a[0];int i=num(a[1]),j=num(a[2]);var q=who(a[1]);var x=p.m_21205_();
+  if(op.equals("gia"))return PactMarket.bid(p,i,j);
+  if(op.equals("nova"))return PactNova.act(p,i);
   if(op.equals("rut")){
    if(!PactIndex.valid("rut "+a[1],j)||!x.m_41619_()){say(p,"Để trống tay và chọn đúng số ô.");return 0;}
    int cap=a[1].equals("kho")?9+15*perk(p,6):PactIndex.limit("rut "+a[1]);
@@ -778,8 +781,8 @@ public class Pact extends SavedData {
      !(a[1].equals("-")&&java.util.Set.of("menu","linh","tuyen","hieu").contains(op))){
    say(p,"Thông số ngoài phạm vi.");return 0;
   }
-  if(op.equals("atlas")){PactStatus.send(p,true);if(i==0)return 1;}
-  if(op.equals("atlas")&&i>=1&&i<=17){panel(p,i,true);return 1;}
+  if(op.equals("atlas")){PactStatus.watch(p,num(a[3]));PactStatus.send(p,true);if(i==0)return 1;}
+  if(op.equals("atlas")&&i>=1&&i<=17){panel(p,i,true,j);return 1;}
   if(op.equals("menu")){panel(p,i);return 1;}
   switch(op){
   case "timdoi":panel(p,9);break;
@@ -915,7 +918,7 @@ public class Pact extends SavedData {
   partyIndex=new HashMap<>();
   try{
    for(var p:all()){var team=team(p,false);if(!team.isEmpty())partyIndex.computeIfAbsent(team,a->new ArrayList<>()).add(p);}
-   for(var p:all())PactWire.send(p);
+   for(var p:all()){PactNova.regen(p);PactWire.send(p);}
   }finally{partyIndex=null;}
   var l=srv.m_129783_();if(bed&&votes*2>all().size()&&l.m_46468_()%24000>12500&&l.m_46468_()%24000<23500){
    l.m_8615_((l.m_46468_()/24000+1)*24000);for(var p:all())set(p,"sleep",0);}
@@ -930,11 +933,11 @@ public class Pact extends SavedData {
    say(p,"§6Hội Mạo Hiểm • /khue • K mở cây kỹ năng");}
  }
  @SubscribeEvent public static void exit6(PlayerEvent.PlayerLoggedOutEvent e){
-  if(e.getEntity() instanceof ServerPlayer p){var u=id(p);PactSearch.clear(u);PactFlow.reset(u);PactWire.cache.remove(u);PactStatus.last.remove(p.m_20148_());PactArt.active.remove(u);remove(pets6.remove(u));remove(escort.remove(u));var r=runs.remove(u);if(r!=null)r.team.remove(u);var g=games.get(u);if(g!=null)g.leave(u);}
+  if(e.getEntity() instanceof ServerPlayer p){var u=id(p);PactSearch.clear(u);PactFlow.reset(u);PactWire.cache.remove(u);PactStatus.last.remove(u);PactStatus.views.remove(u);PactNova.states.remove(u);PactArt.active.remove(u);remove(pets6.remove(u));remove(escort.remove(u));var r=runs.remove(u);if(r!=null)r.team.remove(u);var g=games.get(u);if(g!=null)g.leave(u);}
  }
  @SubscribeEvent public static void stop6(ServerStoppedEvent e){
   PactSearch.ads.clear();PactSearch.requests.clear();
   PactFlow.charging.clear();PactFlow.chains.clear();
-  PactField.villagers.clear();PactField.clerk.clear();PactField.guards.clear();PactWire.cache.clear();PactStatus.last.clear();PactArt.active.clear();PactPark.occupied.clear();PactPark.pending.clear();PactPark.play.clear();popups.clear();runs.clear();games.clear();last.clear();pets6.clear();escort.clear();Arrays.fill(rooms,null);Arrays.fill(built6,false);
+  PactField.villagers.clear();PactField.clerk.clear();PactField.guards.clear();PactWire.cache.clear();PactStatus.last.clear();PactStatus.views.clear();PactStatus.scans.clear();PactNova.states.clear();PactMarket.log.clear();PactMarket.lastLot=-1;PactArt.active.clear();PactPark.occupied.clear();PactPark.pending.clear();PactPark.play.clear();popups.clear();runs.clear();games.clear();last.clear();pets6.clear();escort.clear();Arrays.fill(rooms,null);Arrays.fill(built6,false);
  }
 }

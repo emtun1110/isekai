@@ -20,6 +20,7 @@ final class PactIndex {
  }
  static {
   for(int i:new int[]{19,20,21,22,23,24,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18})add(0,"@"+i+";"+tabs[i]);
+  add(1,"nova 1;Lướt • 35 thể lực|nova 2;Đỡ • 25 thể lực|nova 3;Bùng nộ • 100|nova 4;Cứu trợ • 20 MP");
   add(21,"@7;Thư vật phẩm • gửi và rút|@13;Giao dịch|vi;Ví tiền");
   add(1,"nghe #;Chọn nghề 1–6|chuyen #;Chuyên môn 1–3|hoc #;Học chiêu 1–15|gan #;Gắn chiêu 1–15|bo #;Bộ kỹ năng 1–3|tay;Tẩy điểm • thạch anh tím|dung #;Dùng chiêu 1–16|phim #;Ô nhanh 1–5|ngat;Ngắt tụ lực");
   add(2,"doi tao;Lập đội|doi moi ?;Mời vào đội|doi nhan;Nhận lời|doi huy;Từ chối|doi trao ?;Trao đội trưởng|doi roi;Rời đội|chat ~;Nhắn cho đội|ping;Đánh dấu|tp ?;Xin dịch chuyển|dongy;Đồng ý dịch chuyển|cuuban;Cứu bạn|roll;Xúc xắc|chia xacnhan;Tặng đồ ngẫu nhiên");

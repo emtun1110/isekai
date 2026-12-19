@@ -36,9 +36,19 @@ public class HudCheck extends GuiGraphics {
    var a=new PactAtlas(null);
    var pen=new PactOverlay(g,font);
    for(int i=0;i<25;i++){a.select(i);a.paint(pen,14,52);if(i<23&&a.shownRows.isEmpty())throw new AssertionError(i);}
-   PactWire.receive("!Kiếm sĩ Lv4 • HP 20/20 • MP 82\n337 Tinh sa • 85 ★ • 50 xu • Thư 2\nGiá 15 • 20s • Mảnh 3 • Tầng 7\nTốc độ II\n35s • Hầm 2/3 • 4 quái\n77");
+   PactWire.receive("!Kiếm sĩ Lv4 • HP 20/20 • MP 82\n337 Tinh sa • 85 ★ • 50 xu • Thư 2\nGiá 15 • 20s • Mảnh 3 • Tầng 7\nTốc độ II\n35s • Hầm 2/5 • 4 quái\n77\n42 20\nThể lực 100 • Nộ 20\nThư trống\nDẫn đầu • Nam\nKiếm\n337\n1");
    a.select(0);a.paint(pen,14,52);
    ImageIO.write(g.image,"png",new File(args[0]+"menu"+w+"-"+h+".png"));
+   a.select(22);
+   a.pick(a.shownRows.stream().filter(e->e.cmd().equals("trigger i2 set 51")).findFirst().orElseThrow());
+   if(!a.quote.equals("42 20"))throw new AssertionError("quote");
+   PactWire.profile[6]="42 25";a.submit();if(a.error.isEmpty())throw new AssertionError("price changed");
+   a.select(7);int seq=PactWire.request;
+   PactWire.receive(seq+":7\nKho\nruong\tXem rương");
+   PactWire.receive((seq-1)+":7\nCũ\nkho\tKho");a.update();
+   if(a.live.size()!=1||!a.status.equals("Kho")||a.shownRows.stream().filter(e->e.cmd().equals("khue ruong")).count()!=1)throw new AssertionError("response");
+   a.select(0);a.query="vi";a.filter();
+   if(a.shownRows.stream().map(PactIndex.Entry::cmd).distinct().count()!=a.shownRows.size())throw new AssertionError("duplicate");
    a.query="trao bang";a.filter();if(a.shownRows.isEmpty())throw new AssertionError("search");
    a.pick(a.shownRows.get(0));a.value="Minh";a.submit();if(!a.pending.equals("khue bang trao Minh"))throw new AssertionError(a.pending);a.paint(pen,14,52);
    a.back();a.select(1);PactWire.book="1\nKiếm • 20 SP\nhoc 1\tKiếm khí\nhoc 6\tBăng\nhoc 11\tLửa";a.paint(pen,14,52);if(a.live.size()!=3)throw new AssertionError("book");
@@ -53,6 +63,6 @@ public class HudCheck extends GuiGraphics {
   }
   PactLayout.arrange(640,340,4);PactLayout.move(0,350,301,640,340);PactLayout.arrange(480,240,4);
   if(PactLayout.bounds[0][0]!=190||PactLayout.bounds[0][1]!=201)throw new AssertionError("resize");
-  System.out.println("HUD222 PASS");
+  System.out.println("HUD230 PASS");
  }
 }

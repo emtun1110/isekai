@@ -1,3 +1,9 @@
+# [ISEKAI 2.3.0 • Kỷ Nguyên Tinh Giới](v2/PLAY21.md)
+
+[Tải Client và Server](https://github.com/emtun1110/isekai/releases/tag/v2.3.0) · [Kiểm thử](v2/TEST-230.md) · [Mã nguồn](v2/hud)
+
+Mở M → Hầm Sao để chọn chế độ và tập hợp đội. Cập nhật cả hai gói trên bản sao world sau khi thoát hầm và kết thúc đấu giá.
+
 # [ISEKAI 2.2.2 • Tinh bàn Hầm Sao](v2/PLAY21.md)
 
 [Tải Client và Server 2.2.2](https://github.com/emtun1110/isekai/releases/tag/v2.2.2) · [Mã nguồn HUD](v2/hud)

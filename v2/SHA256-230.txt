@@ -1,0 +1,2 @@
+1a2b3982b6f8bd2f59b9a948694ffb15b749b07ed4e681d0771c6dae62020ddb  ISEKAI-2.3.0-Client.mrpack
+e1fd6b173ee3ba7e888a18bc5bd3fb52e660684f2067543d9278f7af7c9be416  Isekai-2.3.0-Server.zip

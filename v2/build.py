@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='2.2.2'
+ver='2.3.0'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -78,9 +78,8 @@ fn('load',*load,*[add(k,0,'#world') for k in global_keys.split()],add('glory',0,
 tag='minecraft/tags/functions/load'
 resource(tag,{'values':json.loads(files['data/'+tag+'.json'])['values']+['i2:load']})
 fn('init',when('unless score @s i2coin matches -2147483648..2147483647',add('coin',12)),*[add(k,0) for k in keys+['kills','fish','mine','crop','tower']],'tag @s add i2ready',msg('M → Thế giới → Kỷ nguyên 2.0 hoặc /trigger i2.'))
-fn('random','execute store result score @s i2rng run data get entity @s UUID[0]',
-   'scoreboard players operation @s i2temp = #world i2turn',
-   'scoreboard players operation @s i2rng += @s i2temp','scoreboard players operation @s i2rng %= #100 i2rng')
+fn('random','execute summon minecraft:marker run function i2:seed',
+   'scoreboard players operation @s i2rng = #die i2seed','scoreboard players operation @s i2rng %= #100 i2rng')
 # A bound relic occupies a separate slot. Only one tier and rune can be active.
 tiers=['Thường','Tốt','Hiếm','Sử thi','Huyền thoại','Thần thoại','Cổ đại','Khởi nguyên']
 action(2,'Rèn +1 • 6',check('plus','..19'),add('plus',1),stats({'plus':'Cường hóa'}),cost=6,tab=16)
@@ -173,10 +172,12 @@ action(47,'Kết • Lời thề',check('story',2)+' '+check('side','1..')+' '+c
        when(check('side',1),mail('apple','golden_apple 3')),when(check('side',2),mail('pearl','ender_pearl 8')),msg('Đảo đã có người bảo hộ. +25 tinh sa.'),tab=3)
 # Escrow is settled by TowerDeath at tick end, including offline accounts.
 action(50,'Đấu giá • 1 ngọc lục bảo khối','if score #world i2auction matches 0 unless score #world i2close matches 1',setv('auction',60,'#world'),setv('bid',0,'#world'),add('lot',1,'#world'),msg('Đấu giá 1 khối ngọc lục bảo trong 60 giây. Tạm giữ giá đặt, hoàn khi bị vượt. M → Giao dịch.', '@a'),tab=13)
-action(51,'Trả thêm 5','if score #world i2auction matches 1..','scoreboard players operation @s i2temp = #world i2bid',add('temp',5),
+action(51,'Trả thêm 5','',msg('M → Đấu giá → Trả thêm 5 để xác nhận đúng phiên và giá.'))
+fn('quoted_bid',when('if score #world i2auction matches 1..',run('submit_bid')))
+fn('submit_bid','scoreboard players operation @s i2temp = #world i2bid',add('temp',5),
        'scoreboard players operation @s i2temp -= @s i2held',
        when('if score @s i2coin < @s i2temp',msg('Thiếu tinh sa.')),
-       when('if score @s i2coin >= @s i2temp',run('bid')),tab=13)
+       when('if score @s i2coin >= @s i2temp',run('bid')))
 fn('bid','scoreboard players operation @s i2coin -= @s i2temp',add('bid',5,'#world'),
    'scoreboard players operation @s i2held = #world i2bid',setv('close',2,'#world'),
    'tellraw @a '+js([{'selector':'@s'},' trả ',{'score':{'name':'@s','objective':'i2held'}},' tinh sa.']))
@@ -238,7 +239,7 @@ for key,item in parcels.items():
     fn('take/'+key,setv('space',0),'execute store success score @s i2temp run give @s '+item,
        when(check('temp',1),add(obj,-1)),when(check('temp',1),add('pending',-1)),setv('dirty',1,'#world'))
 fn('unpack',*[when(check('space',1)+' '+check('q'+key,'1..'),run('take/'+key)) for key in parcels])
-action(1,'Kỷ nguyên 2.2.2','',msg('VÂN MÂY  •  ISEKAI 2.2.2'),buttons([60,70,80,90]),
+action(1,'Kỷ nguyên 2.3.0','',msg('VÂN MÂY  •  ISEKAI 2.3.0'),buttons([60,70,80,90]),
        stats({'pending':'Thư','mail':'Đấu giá','coin':'Tinh sa','floor':'Tầng','reb':'Luân hồi','best':'Đỉnh','tower':'Mùa'}),
        stats({'plus':'Rèn','rune':'Rune','pet':'Thú','land':'Xưởng','glory':'Chiến công','story':'Chương'}),
        stats({'fish':'Cá','mine':'Sắt','crop':'Bánh','cd':'Hồi chiêu'}),

@@ -47,7 +47,7 @@ public final class TowerDeath {
         if (!p.m_19880_().contains("i2den") || !event.getEntity().m_19880_().contains("i2foe")) return;
         var server = p.m_20194_();
         if (server != null) server.m_129892_().m_230957_(server.m_129893_().m_81329_(p).m_81324_(),
-            "execute at @s if dimension i2:maze if score @s i2run = #den i2run if score @s i2step = #den i2room if score #den i2room matches 1..3 run scoreboard players operation @s i2hit = #den i2room");
+            "execute at @s if dimension i2:maze if score @s i2run = #den i2run if score @s i2step = #den i2room if score #den i2room matches 1..5 run scoreboard players operation @s i2hit = #den i2room");
     }
 
     private static net.minecraft.world.scores.Score score(net.minecraft.server.ServerScoreboard b, String name, String key) {
@@ -87,8 +87,10 @@ public final class TowerDeath {
                     && score(b,name,"hit").m_83400_() == room && score(b,name,"run").m_83400_() == run) {
                 score(b,name,"hit").m_83402_(0);
                 score(b,name,"clears").m_83393_(1);
-                score(b,name,"coin").m_83393_(3);
-                if (room == 3) score(b,name,"shard").m_83393_(1);
+                int level=score(b,"#den","level").m_83400_();
+                int bonus=level==4?Math.min(10,score(b,"#den","wave").m_83400_()):level*2;
+                score(b,name,"coin").m_83393_(3+bonus);
+                if (room == 5) score(b,name,"shard").m_83393_(1);
             }
         }
         score(b,"#world","dirty").m_83402_(1);
@@ -118,13 +120,9 @@ public final class TowerDeath {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
         if (!event.getEntity().m_19880_().contains("i2boss")) return;
-        if (!(event.getSource().m_7639_() instanceof ServerPlayer player)) return;
-        if (player.m_284548_() != event.getEntity().m_9236_()) return;
-        var server = player.m_20194_();
-        if (server == null) return;
-        // i2:win clears the round timer before distributing loot. Both handlers
-        // share that gate and the same player, dimension and arena checks.
-        var source = server.m_129893_().m_81329_(player);
-        server.m_129892_().m_230957_(source, "execute at @s run function i2:slay");
+        var server=event.getEntity().m_20194_();
+        if(server==null||!"i2:van_may".equals(event.getEntity().m_9236_().m_46472_().m_135782_().toString()))return;
+        server.m_129892_().m_230957_(server.m_129893_().m_81324_(),
+           "execute in i2:van_may positioned 0 1 0 if score #world i2limit matches 1.. run function i2:win");
     }
 }
