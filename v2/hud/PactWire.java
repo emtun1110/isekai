@@ -62,7 +62,7 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"321","321"::equals,"321"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"330","330"::equals,"330"::equals);
   channel.registerMessage(2,Book.class,(f,b)->b.m_130072_(f.data,16384),b->new Book(b.m_130136_(16384)),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->receive(f.data));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -84,7 +84,18 @@ public class PactWire {
    s.add(""+(learned?Math.max(0,n(p,"cd"+a)-now()):-1));
   }
   var r=runs.get(id(p));int m=n(p,"mission")-1;
-  s.add(m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"");
+  s.add(n(p,"pin33")>0?PactAwake.goal(p):m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"");
+  var tower=PactEncounter.room(p);
+  if(tower!=null&&tower.chief!=null){
+   s.add(PactEncounter.hud(tower));s.add(""+Math.round(100.0*Titan.hp(tower.chief)/Math.max(1,Titan.max(tower.chief))));
+   for(var uid:tower.party)if(!uid.equals(id(p))){
+    var peer=p.m_20194_().m_6846_().m_11259_(uid);var fallen=PactRescue.down.get(uid);
+    if(peer==null){s.add("Mất kết nối");s.add("0");continue;}
+    s.add((fallen==null?"":fallen.left>0?"✚ "+((fallen.left+19)/20)+"s ":"Xem ")+name(peer));
+    s.add(""+Math.round(100*peer.m_21223_()/peer.m_21233_()));
+   }
+   return s.toString();
+  }
   s.add(r==null?"":r.battle.hud(r));
   s.add(""+(r==null?0:r.type==8?r.gate:r.boss==null?100:Math.round(100*r.boss.m_21223_()/r.boss.m_21233_())));
   for(var q:mates(p))if(q!=p){

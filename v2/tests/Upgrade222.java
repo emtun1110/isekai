@@ -115,6 +115,89 @@ public class Upgrade222 {
    }
    if(!PactRescue.step(tower,room321,members,game)||game.rooms.containsKey(room321.id)||!PactRescue.down.isEmpty()||PactAscent.saved(fallen,room321)!=2)throw new AssertionError("wipe");
    System.out.println("RESCUE321 PASS");
+   var pair=java.util.List.<ServerPlayer>of(new Ally(4),new Ally(5));
+   var testRoom=new Isekai.Room(86,new Stage(java.math.BigInteger.valueOf(105),false,false),false);
+   testRoom.phase=testRoom.plan.waves;testRoom.expected=1;
+   testRoom.chief=new Ally(6);
+   game.rooms.put(testRoom.id,testRoom);
+   var trial=PactAscent.runs.computeIfAbsent(testRoom,k->new PactAscent.Run());
+   for(var member:pair){
+    Isekai.set(member,"inside",1);testRoom.party.add(Isekai.id(member));trial.hits.add(Isekai.id(member));
+   }
+   var alpha330=pair.get(0);var beta330=pair.get(1);var uid=Isekai.id(alpha330);
+   var testLife=new Titan.Life(testRoom.plan,2);Titan.alive.put(testRoom.chief,testLife);
+   var cooldown=new PactRescue.Down(testRoom,alpha330);cooldown.cool=400;
+   for(int k=0;k<400;k++)if(cooldown.advance(Isekai.id(beta330))||cooldown.held>0)throw new AssertionError("cooldown");
+   PactRescue.down.put(uid,cooldown);
+   PactReturn.logout(testRoom,uid,new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(alpha330));
+   PactReturn.drop(testRoom,uid);
+   if(!testRoom.party.contains(uid)||!PactReturn.waiting(testRoom,uid))throw new AssertionError("seat");
+   testLife.phase=3;PactEncounter.track(testRoom,java.util.List.of(beta330));
+   game.retreat.add(uid);
+   if(!PactReturn.resume(game,alpha330)||game.retreat.contains(uid)||PactRescue.down.get(uid)!=cooldown||PactReturn.resume(game,alpha330))throw new AssertionError("resume");
+   PactEncounter.track(testRoom,pair);
+   for(var m:pair)if(PactEncounter.saved(m,testRoom)!=3)throw new AssertionError("phase");
+   var resumed=new Titan.Life(testRoom.plan,2);
+   PactEncounter.apply(resumed,Math.min(PactEncounter.saved(alpha330,testRoom),PactEncounter.saved(beta330,testRoom)),testRoom);
+   if(resumed.phase!=3||resumed.hp!=resumed.ceiling())throw new AssertionError("common phase");
+   PactEncounter.finish(testRoom,pair,true);PactEncounter.finish(testRoom,pair,true);
+   for(var m:pair)if(Pact.n(m,"trophy33_2")!=1||PactEncounter.saved(m,testRoom)!=1)throw new AssertionError("double");
+   PactRescue.down.remove(uid);Titan.alive.remove(testRoom.chief);PactAscent.runs.remove(testRoom);game.rooms.remove(testRoom.id);
+   var expiry=new Isekai.Room(85,testRoom.plan,false);
+   expiry.party.add(uid);
+   PactReturn.away.put(uid,new PactReturn.Seat(expiry,PactReturn.now()+300_000_000_000L,null,10));
+   if(!PactReturn.active(java.util.List.of(expiry)).isEmpty())throw new AssertionError("pause");
+   PactReturn.away.put(uid,new PactReturn.Seat(expiry,PactReturn.now()-1,null,10));
+   if(PactReturn.active(java.util.List.of(expiry)).isEmpty()||!expiry.party.isEmpty())throw new AssertionError("expiry");
+   System.out.println("RETURN330 PASS");
+   var testItem=new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft:diamond_sword")));
+   for(int i=0;i<20;i++)if(!PactAwake.upgrade(testItem,true,0))throw new AssertionError("upgrade");
+   if(PactAwake.upgrade(testItem,false,0)||PactAwake.tier(testItem)!=20)throw new AssertionError("cap");
+   PactAwake.put(testItem,"L",17);
+   if(PactAwake.upgrade(testItem,true,99)||PactAwake.tier(testItem)!=17||PactAwake.value(testItem,"F")!=1)throw new AssertionError("insurance");
+   if(PactAwake.upgrade(testItem,false,99)||PactAwake.tier(testItem)!=16||PactAwake.value(testItem,"F")!=2)throw new AssertionError("pity");
+   if(!PactAwake.pages(alpha330).contains("Tinh Chủ"))throw new AssertionError("pages");
+   var sword=new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft:diamond_sword")));
+   p.m_21008_(net.minecraft.world.InteractionHand.MAIN_HAND,sword);
+   if(!PactAwake.gear(sword))throw new AssertionError("sword");
+   Pact.set(p,PactAwake.key(1,1),3);PactAwake.put(sword,"O",1);
+   if(PactAwake.act(p,7,1)!=1||PactAwake.act(p,5,1)!=1||PactAwake.value(sword,"Q")!=2||PactAwake.act(p,6,0)!=1||Pact.n(p,PactAwake.key(1,2))!=1)throw new AssertionError("socket");
+   PactStatus.watch(p,36);
+   if(!PactStatus.summary(p).split("\n",-1)[21].contains("BH"))throw new AssertionError("offer");
+   if(PactKit.compare(p).split("[|]").length!=3)throw new AssertionError("kit");
+   var inv=p.m_150109_();
+   var boots=new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft:diamond_boots")));
+   inv.m_6836_(36,boots);PactKit.save(p,1);PactKit.save(p,2);
+   inv.m_6836_(36,net.minecraft.world.item.ItemStack.f_41583_);inv.m_6836_(22,boots);
+   Dawn.put(boots,"Lock",1);PactKit.sort(p);
+   if(PactKit.locate(p,1,36)!=22||PactKit.locate(p,2,36)!=22||!PactKit.compare(p).startsWith("1/4"))throw new AssertionError("gear");
+   Pact.gear6(p,1,false);
+   if(inv.m_8020_(36)!=boots||!inv.m_8020_(22).m_41619_())throw new AssertionError("swap");
+   System.out.println("AWAKE330 PASS");
+   for(int groupSize=1;groupSize<=5;groupSize++){
+    var model=new Titan.Life(testRoom.plan,groupSize);
+    int time=0,falls=0,hp=100;
+    while(model.hp>0&&time<5000){
+     time++;
+     if(model.lock>0){model.lock--;continue;}
+     model.take(Math.max(1,model.base/90)*groupSize);
+     if(time%6==0&&(hp-=Math.round(12*PactAwake.incoming(groupSize)))<=0){hp=100;falls++;}
+    }
+    if(model.hp>0)throw new AssertionError("boss");
+    System.out.println("BALANCE330 n="+groupSize+" hp="+model.max+" seconds="+time+" downs="+falls);
+   }
+   var source330=java.nio.file.Path.of("trial222").toAbsolutePath();
+   if(java.nio.file.Files.exists(source330.resolve("level.dat"))){
+    var folder=java.nio.file.Files.createTempDirectory("snapshot").resolve("check330");
+    java.nio.file.Files.createDirectories(folder);
+    java.nio.file.Files.copy(source330.resolve("level.dat"),folder.resolve("level.dat"));
+    for(int k=0;k<6;k++){Thread.sleep(5);if(!Keeper.save(folder))throw new AssertionError("backup");}
+    try(var snapshots=java.nio.file.Files.list(java.nio.file.Path.of("Backups/Live/check330"))){
+     if(snapshots.count()!=5)throw new AssertionError("retention");
+    }
+    if(!Keeper.save(source330))throw new AssertionError("world zip");
+    System.out.println("BACKUP330 PASS");
+   }
    String data=PactStatus.summary(p);
    if(!data.contains("337 Tinh sa"))throw new AssertionError(data);
    for(int i=1;i<=17;i++)Pact.panel(p,i,true);

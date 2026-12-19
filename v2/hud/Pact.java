@@ -471,14 +471,14 @@ public class Pact extends SavedData {
  }
  static void gear6(ServerPlayer p,int i,boolean save){
   if(!idle(p)||i<1||i>3||deals.containsKey(id(p)))return;
+  if(save){PactKit.save(p,i);say(p,"Đã lưu bộ "+i);return;}
   var inv=p.m_150109_();
   for(int k=36;k<40;k++){
-   var x=inv.m_8020_(k);String key="outfit"+i+"."+k;
-   if(save){if(!x.m_41619_()){x.m_41784_().m_128359_("fit6",key);d(p).m_128359_(key,"ok");}continue;}
-   for(int j=0;j<36;j++){
-    var y=inv.m_8020_(j);if(y.m_41783_()==null||!key.equals(y.m_41783_().m_128461_("fit6"))||!(y.m_41720_() instanceof ArmorItem ar)||ar.m_40402_().m_20749_()!=k-36||x.m_41783_()!=null&&x.m_41783_().toString().contains("binding_curse"))continue;
-    inv.m_6836_(k,y);inv.m_6836_(j,x);break;
-   }
+   int j=PactKit.locate(p,i,k);
+   if(j<0||j==k)continue;
+   var x=inv.m_8020_(k);
+   if(x.m_41783_()!=null&&x.m_41783_().toString().contains("binding_curse"))continue;
+   inv.m_6836_(k,inv.m_8020_(j));inv.m_6836_(j,x);
   }
  }
  static final String[] minis=list("Đua thú|Trốn tìm|Câu cá|Parkour|Đấu tay đôi|Bắn cung|Sàn biến mất|Ma sói|Kho báu|Đầu bếp");
@@ -775,6 +775,7 @@ public class Pact extends SavedData {
   String[] a=(raw.trim()+" - - -").split(" +");String op=a[0];int i=num(a[1]),j=num(a[2]);var q=who(a[1]);var x=p.m_21205_();
   if(op.equals("mua"))return PactStore.buy(p,i,j);
   if(op.equals("quay"))return PactStore.spin(p,i,j);
+  if(op.equals("tinh33"))return PactAwake.act(p,i,j);
   if(op.equals("anthu")){Saga.route(p,"tenfollow");return 1;}
   if(op.equals("nghi"))return PactAscent.pick(p,i);
   if(op.equals("gia"))return PactMarket.bid(p,i,j);

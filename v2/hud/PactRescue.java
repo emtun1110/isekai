@@ -18,13 +18,15 @@ public final class PactRescue {
  static final class Down {
   final Room room;
   final double x,y,z;
-  int left=WINDOW,held;
+  int left=WINDOW,held,cool;
   UUID helper;
   Down(Room r,ServerPlayer p){
+   cool=Math.max(0,PactEncounter.stats(r,p).ready-p.m_20194_().m_129921_());
    room=r;x=p.m_20185_();y=p.m_20186_();z=p.m_20189_();
   }
   boolean advance(UUID next){
    if(left<=0)return false;
+   if(cool>0){cool--;next=null;}
    held=next==null?0:next.equals(helper)?held+1:1;
    helper=next;
    left--;
@@ -40,6 +42,7 @@ public final class PactRescue {
   Room r=game.fighting(p);
   if(!enabled(r)||!r.party.contains(Isekai.id(p))||!"isekai:tower".equals(Isekai.dim(p.m_284548_())))return false;
   e.setCanceled(true);
+  PactEncounter.stats(r,p).falls++;
   down.put(Isekai.id(p),new Down(r,p));
   p.m_21153_(1);
   p.m_143403_(GameType.SPECTATOR);
@@ -62,10 +65,10 @@ public final class PactRescue {
   p.m_21153_(Math.max(1,p.m_21233_()*.35f));
   Isekai.fx(p,"resistance",4,4);
  }
- @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){
+ @SubscribeEvent(priority=EventPriority.LOWEST) public static void logout(PlayerEvent.PlayerLoggedOutEvent e){
   if(e.getEntity() instanceof ServerPlayer p)release(p);
  }
- @SubscribeEvent public static void stop(ServerStoppedEvent e){down.clear();}
+ @SubscribeEvent public static void stop(ServerStoppedEvent e){down.clear();PactReturn.away.clear();PactAscent.runs.clear();}
  static boolean canHelp(ServerPlayer q,ServerPlayer p,Down d){
   return q!=null&&q!=p&&q.m_6084_()&&!fallen(q)&&q.m_284548_()==p.m_284548_()
     &&q.f_8941_.m_9290_()==GameType.ADVENTURE&&q.m_6144_()&&q.m_20275_(d.x,d.y,d.z)<=16;
@@ -92,20 +95,22 @@ public final class PactRescue {
    }
    UUID helper=null;
    for(UUID other:d.room.party){
-    if(busy.contains(other)||!canHelp(online.m_11259_(other),p,d))continue;
+    if(d.cool>0||busy.contains(other)||!canHelp(online.m_11259_(other),p,d))continue;
     helper=other;
     if(other.equals(d.helper))break;
    }
    if(helper!=null)busy.add(helper);
    boolean revived=d.advance(helper);
    if(revived){
+    PactEncounter.stats(d.room,p).ready=e.getServer().m_129921_()+400;
+    PactEncounter.stats(d.room,online.m_11259_(helper)).rescues++;
     release(p);
     Isekai.title(p,"§aĐã hồi sinh");
     Isekai.bar(online.m_11259_(helper),"§aĐã cứu "+Pact.name(p));
    }else if(d.left==0){
     Isekai.title(p,"§7Quan sát đồng đội");
    }else if(d.left%5==0){
-    String text="§e"+Pact.name(p)+" • "+((d.left+19)/20)+"s • Giữ Shift "+(d.held*100/HOLD)+"%";
+    String text="§e"+Pact.name(p)+" • "+((d.left+19)/20)+"s • "+(d.cool>0?"Hồi cứu "+((d.cool+19)/20)+"s":"Giữ Shift "+(d.held*100/HOLD)+"%");
     Isekai.cmd(p,"particle minecraft:end_rod ~ ~1.2 ~ 0.15 1 0.15 0.015 22 force");
     Isekai.bar(p,text);
     for(UUID other:d.room.party){
@@ -116,10 +121,14 @@ public final class PactRescue {
   }
  }
  static boolean step(ServerLevel l,Room r,List<ServerPlayer> team,Isekai game){
+  if(r.phase>0&&r.plan.bossWave(r.phase))PactEncounter.track(r,team);
+  if(r.phase>0&&r.plan.bossWave(r.phase)&&r.expected>0&&r.dead>=r.expected&&r.seconds<=Titan.limit(r)&&team.stream().anyMatch(p->!fallen(p)))PactEncounter.finish(r,team,true);
   if(!enabled(r))return PactAscent.camp(l,r,team);
   boolean wipe=team.stream().allMatch(PactRescue::fallen);
   boolean won=r.expected>0&&r.dead>=r.expected;
+  if(wipe&&!won&&r.party.stream().anyMatch(id->PactReturn.waiting(r,id))){r.seconds--;return true;}
   if(wipe||won){
+   if(wipe)PactEncounter.finish(r,team,false);
    var state=PactAscent.runs.get(r);
    for(var p:new ArrayList<>(team)){
     if(wipe||state==null||!state.hits.contains(Isekai.id(p))){

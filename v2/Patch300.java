@@ -14,7 +14,7 @@ public class Patch300 implements Opcodes {
    public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){
     MethodVisitor m=super.visitMethod(a,n,d,s,e);
     return new MethodVisitor(ASM9,m){
-     boolean party,leech;
+     boolean party,leech,roomsField; int roomsCalls;
      public void visitCode(){
       super.visitCode();
       if(!cls.equals("Isekai"))return;
@@ -45,10 +45,12 @@ public class Patch300 implements Opcodes {
       super.visitJumpInsn(op,label);
      }
      public void visitLdcInsn(Object v){
+      if(cls.equals("Keeper")&&n.equals("save")&&Long.valueOf(3L).equals(v)){v=5L;total[0]++;}
       if("leech".equals(v))leech=true;
       super.visitLdcInsn(v);
      }
      public void visitFieldInsn(int op,String owner,String f,String type){
+      roomsField=cls.equals("Isekai")&&n.equals("tick")&&f.equals("rooms");
       party=f.equals("party")&&owner.equals(NS+"Isekai$Room")&&op==GETFIELD;
       if(op==PUTFIELD&&((cls.equals("Stage")&&f.equals("waves"))||(cls.equals("Titan$Life")&&f.equals("phases")))){
        super.visitInsn(POP);
@@ -66,6 +68,18 @@ public class Patch300 implements Opcodes {
       }
      }
      public void visitMethodInsn(int op,String owner,String f,String type,boolean itf){
+      if(roomsField&&f.equals("values")&&++roomsCalls==3){
+       super.visitMethodInsn(op,owner,f,type,itf);
+       super.visitMethodInsn(INVOKESTATIC,NS+"PactReturn","active","(Ljava/util/Collection;)Ljava/util/Collection;",false);
+       total[0]++;return;
+      }
+      if(cls.equals("Isekai")&&owner.equals(NS+"Isekai$Room")&&f.equals("drop")&&(n.equals("logout")||n.equals("tick"))){
+       boolean out=n.equals("logout");
+       if(out)super.visitVarInsn(ALOAD,1);
+       super.visitMethodInsn(INVOKESTATIC,NS+"PactReturn",out?"logout":"drop","("+room+"Ljava/util/UUID;"+(out?"Lnet/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedOutEvent;":"")+")V",false);
+       total[0]++;return;
+      }
+      if(cls.equals("Menagerie")&&n.equals("follow")&&owner.equals(NS+"Eternal")&&f.equals("pet")){owner=NS+"PactAwake";total[0]++;}
       boolean size=party&&f.equals("size")&&(n.equals("wave")||n.equals("spawn")||n.equals("bind"));
       party=false;
       if(size){
@@ -90,7 +104,7 @@ public class Patch300 implements Opcodes {
    }
   },0);
   System.out.println(cls+" ascent hooks "+total[0]);
-  if(total[0]!=switch(cls){case "Isekai"->6;case "Titan","Zones"->2;default->1;})throw new IllegalStateException(cls);
+  if(total[0]!=switch(cls){case "Isekai"->9;case "Titan","Zones"->2;default->1;})throw new IllegalStateException(cls);
   Files.write(p,w.toByteArray());
  }
  static final String NS="vn/isekai/", ST="Lvn/isekai/Stage;", ROOM="Lnet/minecraft/server/level/ServerLevel;Lvn/isekai/Isekai$Room;", DESK="Lvn/isekai/SmartDesk;", STR="Ljava/lang/String;";
@@ -148,13 +162,16 @@ public class Patch300 implements Opcodes {
  }
  public static void main(String[] args)throws Exception{
   Path root=Path.of(args[0]);
-  for(String cls:new String[]{"Stage","Titan$Life","Titan","Isekai","Star","Zones"})ascent(root,cls);
+  for(String cls:new String[]{"Stage","Titan$Life","Titan","Isekai","Star","Zones","Keeper","Menagerie"})ascent(root,cls);
   patch(root,"Titan","limit","(Lvn/isekai/Isekai$Room;)I",IRETURN,"PactAscent","limit","(ILvn/isekai/Isekai$Room;)I",0);
   patch(root,"Sculpt$Shape","boss","(IFFF)V",RETURN,"PactCrown","draw","(Lvn/isekai/Sculpt$Shape;FF)V",0,102,103);
+  String login="Lnet/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedInEvent;";
+  patch(root,"Isekai","login","("+login+")V",RETURN,"PactReturn","login","(Lvn/isekai/Isekai;"+login+")V",0,1);
+  patch(root,"Titan","bind","(Lvn/isekai/Isekai$Room;)V",RETURN,"PactEncounter","restore","(Lvn/isekai/Isekai$Room;)V",0);
   String summit="PactSummit";
   adapt(root,"Aurora","overlay");
   adapt(root,"Expedition","summon");
-  patch(root,"Titan","total","("+ST+"I)I",IRETURN,summit,"scale","(I"+ST+")I",0);
+  patch(root,"Titan","total","("+ST+"I)I",IRETURN,summit,"scale","(I"+ST+"I)I",0,-1);
   patch(root,"Rift","buildRoom","("+ROOM+")V",RETURN,summit,"expand","("+ROOM+")V",0,1);
   patch(root,"Rift","title","("+ST+")"+STR,ARETURN,summit,"title","("+STR+ST+")"+STR,0);
   patch(root,"Zones","mob","("+ST+"ZII)"+STR,ARETURN,summit,"kind","("+STR+ST+"ZII)"+STR,0,-1,-2,-3);

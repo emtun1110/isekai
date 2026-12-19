@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='3.2.1'
+ver='3.3.0'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -200,7 +200,7 @@ for i,t in enumerate(tiers):
         item=f"""minecraft:{sword}{{i2loot:1b,display:{{Name:'{title}'}},Enchantments:[{{id:"minecraft:sharpness",lvl:{1+i//2}s}},{{id:"minecraft:{enchant}",lvl:{1+i//4}s}}]}}"""
         fn(f'loot/{i}_{j}',mail(f'blade{i}_{j}',item))
 fn('loot',run('random'),'scoreboard players operation @s i2rng %= #4 i2rng',*[when(check('tier',i)+' '+check('rng',j),run(f'loot/{i}_{j}')) for i in range(8) for j in range(4)])
-action(55,'Phân rã Vân Kiếm đang cầm','if entity @s[nbt={SelectedItem:{tag:{i2loot:1b}}}]','execute store success score @s i2temp run item replace entity @s weapon.mainhand with minecraft:air',when(check('temp',1),add('coin',10)),when(check('temp',1),msg('Đã phân rã Vân Kiếm. +10 tinh sa.')),tab=16)
+action(55,'Phân rã Vân Kiếm đang cầm','if entity @s[nbt={SelectedItem:{tag:{i2loot:1b}}}] unless entity @s[nbt={SelectedItem:{tag:{dsLock:1}}}]','execute store success score @s i2temp run item replace entity @s weapon.mainhand with minecraft:air',when(check('temp',1),add('coin',10)),when(check('temp',1),msg('Đã phân rã Vân Kiếm. +10 tinh sa.')),tab=16)
 action(54,'Kỷ lục online','','tag @s add i2viewer','execute as @a run tellraw @a[tag=i2viewer] '+js([{'selector':'@s'},' • ',{'score':{'name':'@s','objective':'i2tower'}}]),'tag @s remove i2viewer',tab=3)
 fn('season',add('season',1,'#world'),setv('turn',0,'#world'),setv('glory',0,'#1'),setv('glory',0,'#2'),msg('Mùa mới! Kỷ lục cá nhân được giữ lại.','@a'))
 fn('daily',when(check('tower','10..'),add('coin',10)),setv('tower',0),'scoreboard players operation @s i2season = #world i2season')
@@ -248,7 +248,7 @@ for key,item in parcels.items():
     fn('take/'+key,setv('space',0),'execute store success score @s i2temp run give @s '+item,
        when(check('temp',1),add(obj,-1)),when(check('temp',1),add('pending',-1)),setv('dirty',1,'#world'))
 fn('unpack',*[when(check('space',1)+' '+check('q'+key,'1..'),run('take/'+key)) for key in parcels])
-action(1,'Kỷ nguyên 3.2.1','',msg('VÂN MÂY  •  ISEKAI 3.2.1'),buttons([60,70,80,90]),
+action(1,'Kỷ nguyên 3.3.0','',msg('VÂN MÂY  •  ISEKAI 3.3.0'),buttons([60,70,80,90]),
        stats({'pending':'Thư','mail':'Đấu giá','coin':'Tinh sa','floor':'Tầng','reb':'Luân hồi','best':'Đỉnh','tower':'Mùa'}),
        stats({'plus':'Rèn','rune':'Rune','pet':'Thú','land':'Xưởng','glory':'Chiến công','story':'Chương'}),
        stats({'fish':'Cá','mine':'Sắt','crop':'Bánh','cd':'Hồi chiêu'}),
@@ -259,7 +259,7 @@ entries='\n'.join(f'  all.add(entry({tab},"trigger i2 set {i}","{label}"));' for
 src=src.replace("// RECIPES",forge_rows)
 src=src.replace('  add(1,"nghe',entries+'\n  add(1,"nghe')
 assert 'trigger i2 set 1"' in src
-tmp=out/'index300'
+tmp=out/'classes330'
 tmp.mkdir(exist_ok=True)
 (tmp/'PactIndex.java').write_text(src)
 libraries=Path(os.environ.get('ISEKAI_LIBRARIES',cache/'run/Server/libraries'))
@@ -271,7 +271,7 @@ cp=os.pathsep.join(map(str,[previous,jar,*libraries.parent.glob('mods/rpglevelin
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(tmp),str(tmp/'PactIndex.java'),'TowerDeath.java','Patch300.java',
     *map(str,sorted(p for p in Path('hud').glob('*.java') if p.stem!='PactIndex')),
     *map(str,sorted((cache/'v65/stubs').glob('*.java')))],check=True)
-legacy=['vn/isekai/'+name+'.class' for name in ('Stage','Titan$Life','Sculpt$Shape','Isekai','Star','Rift','Zones','Boutique','Luck','SmartDesk','Titan','Expedition','Aurora')]
+legacy=['vn/isekai/'+name+'.class' for name in ('Stage','Titan$Life','Sculpt$Shape','Isekai','Star','Rift','Zones','Boutique','Luck','SmartDesk','Titan','Expedition','Aurora','Keeper','Menagerie')]
 for name in legacy:
     (tmp/name).write_bytes(files[name])
 subprocess.run(['java','-cp',str(tmp)+os.pathsep+cp,'Patch300',str(tmp)],check=True)

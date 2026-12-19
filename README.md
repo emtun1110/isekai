@@ -1,6 +1,6 @@
-# [ISEKAI 3.2.1 • Cứu đồng đội](v2/PLAY21.md)
+# [ISEKAI 3.3.0 • Kỷ Nguyên Thức Tỉnh](v2/PLAY21.md)
 
-[Tải gói cài đặt và BAT cập nhật](https://github.com/emtun1110/isekai/releases/tag/v3.2.1) · [Kiểm thử](v2/TEST-321.md)
+[Tải gói cài đặt và BAT cập nhật](https://github.com/emtun1110/isekai/releases/tag/v3.3.0) · [Kiểm thử](v2/TEST-330.md)
 
 Dừng game và server trước khi chạy BAT. Client đặt cạnh mods, server đặt cạnh CHAY-SERVER.bat. Chủ máy vừa host vừa chơi cập nhật cả hai. Sao lưu world riêng trước khi nâng cấp.
 

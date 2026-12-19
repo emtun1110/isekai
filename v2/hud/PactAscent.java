@@ -26,6 +26,7 @@ public final class PactAscent {
  }
  static final class Run {
   int rest,last,count=1,form,prior;
+  boolean finished; final Map<UUID,PactEncounter.Stats> stats=new HashMap<>();
   final Set<UUID> hits=new HashSet<>(),picked=new HashSet<>();
  }
  static final Map<Room,Run> runs=new WeakHashMap<>();
@@ -41,7 +42,7 @@ public final class PactAscent {
   if(!tags.contains("ik_foe"))return;
   UUID id=Isekai.id(p);
   runs.forEach((r,state)->{
-   if(state.rest==0&&r.party.contains(id)&&tags.contains("ik_room_"+r.id))state.hits.add(id);
+   if(state.rest==0&&r.party.contains(id)&&tags.contains("ik_room_"+r.id)){state.hits.add(id);if(r.plan.bossWave(r.phase))PactEncounter.stats(r,p).damage+=e.getAmount();}
   });
  }
  static String key(Room r){return r.plan.depth+"/"+r.plan.red+"/"+r.plan.risk;}

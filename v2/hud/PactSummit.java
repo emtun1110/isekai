@@ -12,7 +12,7 @@ final class PactSummit {
  static int theme(Stage s){return Math.floorMod(s.zone+s.layout*2+(s.red?3:0),6);}
  static final String[] names={"Aster","Neris","Kael","Veyra","Iris","Orin","Selka","Doran","Ilva","Ruen","Anka","Soren","Eira","Tavi","Yara","Oryn","Mira","Lior","Fen","Kora"};
  static final String[] houses={"Sương Lam","Trăng Tàn","Mộc Tinh","Mây Bạc","Tro Hồng","Hắc Nhật","Băng Vực","Thủy Kính","Long Mạch","Thiên Hà"};
- static int scale(int hp,Stage s){return s.n<=400?(int)Math.round(hp*1.2):hp;}
+ static int scale(int hp,Stage s,int count){return (int)Math.round(hp*(s.n<=400?1.2:1.0)*(1+0.04*Math.max(0,Math.min(5,count)-2)));}
  static String title(String base,Stage s){
   int i=(s.n-1)/5;
   return names[i%20]+" "+houses[i/20%10]+(i>=200?" "+(1+i/200):"")+" • "+base+(s.local%10==5?" • "+aspects[theme(s)]:"");

@@ -16,9 +16,16 @@ final class PactInspect {
   "Xây xưởng để nhận Tinh sa","Kiểm tra giá và vật phẩm","Quản lý điểm sao","Mở chức năng Hội Vọng Tinh",
   "Xem trang bị và hiệu ứng","Theo dõi hoạt động thế giới","Thay đổi HUD trên máy này","Tập hợp đội ở Overworld",
   "Đánh thủ vệ để ghi nhận","Chừa ô trống để nhận thư","Giá có thể đổi trước khi xác nhận","Bấm giữa để bỏ ghim","Các thao tác vừa dùng",
-  "Xưởng • mở sẵn","Xưởng • đỉnh Vân Mây 4","Xưởng • đỉnh Vân Mây 8","Xưởng • đỉnh Vân Mây 16","Vé, tỷ lệ và lịch sử thưởng","Chọn nhóm hàng • thanh toán bằng xu","Thực phẩm và hồi phục","Đi đường và chiến đấu","Vật liệu trang trí","Nguyên liệu chế tạo","Vé không giảm giá"
+  "Xưởng • mở sẵn","Xưởng • đỉnh Vân Mây 4","Xưởng • đỉnh Vân Mây 8","Xưởng • đỉnh Vân Mây 16","Vé, tỷ lệ và lịch sử thưởng","Chọn nhóm hàng • thanh toán bằng xu","Thực phẩm và hồi phục","Đi đường và chiến đấu","Vật liệu trang trí","Nguyên liệu chế tạo","Vé không giảm giá","Rèn và tiến hóa • dùng sao","Sưu tầm 6 chiến lợi phẩm • ghim mục tiêu"
  };
  static String hint(PactIndex.Entry e){
+  if(e.cmd().startsWith("khue tinh33 9 "))return switch(e.cmd().charAt(e.cmd().length()-1)){
+   case '1'->"T50 công +5% • T100 Sức mạnh 6s";
+   case '2'->"T50 thủ +5% • T100 Kháng đòn 6s";
+   default->"T50 hồi 1 HP/6s • T100 Tái tạo 6s";
+  };
+  if(e.cmd().equals("khue tinh33 3"))return "Trượt giữ cấp • thêm 5 sao • lần sau +10 điểm %";
+  if(e.cmd().equals("khue tinh33 2"))return "Trượt giảm 1 cấp • lần sau +10 điểm %";
   if(e.cmd().startsWith("@info"))return "Dữ liệu từ máy chủ";
   if(e.tab()==0)return instructions[Integer.parseInt(e.cmd().substring(1))];
   if(e.cmd().endsWith("?"))return "Nhập tên nhân vật • 1–16 ký tự";
