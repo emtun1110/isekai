@@ -1,3 +1,9 @@
+# ISEKAI 1.1.2 Beta 6.3 • Nhịp chiến trận
+
+[Tải Client và Server 6.3](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6.3) · [Cách chơi, né boss và nâng world](CHOI-BETA63.md) · [Mã nguồn và build](work/v63)
+
+Liên chiêu 3 ô, 18 hiệu ứng kết chuỗi, 16 cặp nguyên tố, tuyệt kỹ tụ lực, cảnh báo vùng đánh và thống kê Raid. Dùng đồng bộ client và server 6.3. Thử trên bản sao world cũ trước khi chuyển hẳn.
+
 # ISEKAI 1.1.2 Beta 6.2
 
 [Hướng dẫn nâng cấp và thay đổi](CHOI-BETA62.md) · [Dựng bản 6.2 và kiểm thử](work/v62/README.md)
