@@ -405,6 +405,63 @@ public class Upgrade222 {
     var oldWheel=new Ally(49);var oldBag=Shop14.bag(oldWheel);Realm.put(oldBag,"stash",1);Realm.put(oldBag,"drop361",140);
     if(PactOrbit.collect(oldWheel)!=1||TowerKit.tier(oldWheel.m_150109_().m_8020_(0),0,7)!=10)throw new AssertionError("legacy stash");
     System.out.println("PRICE370 PASS");
+   {
+    var owner372=new Ally(101);
+    var inv372=owner372.m_150109_();
+    int initialDust=Isekai.val(owner372,"dsDust"),initialTickets=Constellation.tickets(owner372);
+    for(int tier:new int[]{12,11,1,2,3,4,5,6,7,8,9,10}){
+     var stack=Bazaar.item(1,tier);
+     inv372.m_6836_(0,stack);
+     Artisan.menu(owner372,"zalbumadd",false);
+     Artisan.collect(owner372,stack);
+     if(stack.m_41619_()||Isekai.val(owner372,"dsDust")!=initialDust+Integer.bitCount(PactAlbum.mask(owner372))*2)
+      throw new AssertionError("album duplicate "+tier);
+    }
+    if(PactAlbum.mask(owner372)!=4095||Isekai.val(owner372,"albumStars372")!=3||
+     Constellation.tickets(owner372)!=initialTickets+2)throw new AssertionError("album completion");
+    var recovered=new Ally(102);
+    Isekai.set(recovered,"v7catalog",3071);
+    Isekai.set(recovered,"dsDust",71);
+    PactAlbum.sync(recovered);PactAlbum.sync(recovered);
+    if(Constellation.tickets(recovered)!=2||Isekai.val(recovered,"dsDust")!=71||
+       Isekai.val(recovered,"albumStars372")!=2)throw new AssertionError("repair");
+    var veteran=new Ally(103);
+    Isekai.set(veteran,"v7medals",12);Isekai.set(veteran,"v7catalog",1023);
+    Artisan.collect(veteran,Bazaar.item(1,11));
+    if(Constellation.tickets(veteran)!=0||PactAlbum.mask(veteran)!=2047)throw new AssertionError("classic rewards");
+    for(int tier=11;tier<=12;tier++){
+     for(int id=1;id<=13;id++){
+      var item=Bazaar.item(id,tier);
+      if(!Economy.gear(item)||!Realm.stock(item)||Dawn.stats(item).isEmpty())throw new AssertionError("trade");
+      Temper.write(item,5,0);
+      if(Economy.plus(item)!=5||Dawn.tier(item)!=tier)throw new AssertionError("upgrade");
+     }
+     var item=Bazaar.item(1,tier);inv372.m_6836_(0,item);
+     int dust=Isekai.val(owner372,"dsDust");
+     Dawn.craft(owner372,5,false,null);Dawn.craft(owner372,5,true,Dawn.holds.remove(owner372));
+     if(!item.m_41619_()||Isekai.val(owner372,"dsDust")!=dust+2+2*tier)throw new AssertionError("salvage");
+    }
+    System.out.println("ALBUM372 PASS");
+    long start372=System.nanoTime();
+    for(int member=0;member<5;member++){
+     var first=new Ally(120+member);var wallet372=Shop14.bag(first);
+     Shop14.add(wallet372,"gold",600);
+     if(PactOrbit.start(first,9,10,-1,1700000000)!=1)throw new AssertionError("reserve");
+     var back=new Ally(120+member);
+     Isekai.data(back).m_128365_("vanbao14",wallet372.m_6426_());
+     for(int j=0;j<36;j++)Realm.deliver(back,j,Bazaar.item(1,1));
+     PactOrbit.tick(back,1700000006);
+     Realm.deliver(back,0,net.minecraft.world.item.ItemStack.f_41583_);
+     if(PactOrbit.collect(back)!=1)throw new AssertionError("partial");
+     var again=new Ally(120+member);
+     Isekai.data(again).m_128365_("vanbao14",Shop14.bag(back).m_6426_());
+     var state372=Shop14.bag(again);
+     for(int j=0;j<20000;j++)PactOrbit.tick(again,1700000007+j);
+     if(Realm.get(state372,"total")!=10||Realm.get(state372,"gold")!=1||
+        PactOrbit.collect(again)!=9||PactOrbit.collect(again)!=0)throw new AssertionError("resume");
+    }
+    System.out.println("RESUME372 PASS • 100000 idle calls plus 50 draws in "+(System.nanoTime()-start372)/1000000+" ms");
+   }
    }
    System.out.println("STORE310 PASS");
    DailyShop341Check.verify(p);

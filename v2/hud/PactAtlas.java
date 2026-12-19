@@ -107,8 +107,15 @@ final class PactAtlas extends Screen {
   return id==50||id==51?22:-1;
  }
  int wheel=-1;
- String[] orbit(){return PactWire.profile.length>24?PactWire.profile[24].split(",",-1):new String[0];}
- int clock36(){var a=orbit();return a.length>=11?Pact.num(a[0]):0;}
+ String orbitData="";
+ String[] orbitFields={};
+ String[] orbit(){
+  var profile=PactWire.profile;
+  String data=profile.length>24?profile[24]:"";
+  if(!data.equals(orbitData)){orbitData=data;orbitFields=data.split(",",-1);}
+  return orbitFields;
+ }
+ int clock36(){var a=orbit();return a.length>=8?Pact.num(a[0]):0;}
  void wheels(){
   int now=clock36(),event=now==0?0:PactOrbit.event(now);
   var a=orbit();
@@ -117,7 +124,7 @@ final class PactAtlas extends Screen {
    for(int t:new int[]{event==0?-1:event,0,1,4,5,9}){
     if(t>=0)shownRows.add(entry(29,"@wheel"+t,(t>=6&&t<=8?"★ ":"")+PactOrbit.names[t]+" • "+PactOrbit.price(t,1)+" xu"));
    }
-   shownRows.add(entry(29,"khue nhando36","Nhận đồ • "+(a.length>=11?a[6]:"…")));
+   shownRows.add(entry(29,"khue nhando36","Nhận đồ • "+(a.length>=8?a[6]:"…")));
   }else{
    int t=wheel;
    shownRows.add(entry(29,"@wheel-1","‹ Đổi vòng"));
@@ -131,7 +138,7 @@ final class PactAtlas extends Screen {
  }
  static final int[] lights={0xffd0dde9,0xff76f6ab,0xff6fcfff,0xffcd86ff,0xffffbd52,0xffff6b92};
  boolean orbitPaint(PactOverlay p){
-  var a=orbit();if(a.length<11)return false;
+  var a=orbit();if(a.length<8)return false;
   int now=clock36(),q=Pact.num(a[2]),t=Pact.num(a[3]),g=Pact.num(a[5]);
   boolean spin=q>0;
   if(!spin&&Pact.num(a[4])<=now)return false;
@@ -290,7 +297,7 @@ final class PactAtlas extends Screen {
   frame(p,x,y,width,height,ink);
   p.label(tab==0?"✦ SỔ DỊ GIỚI":tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.7.1":status):switch(tab){
+  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.7.2":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -375,7 +382,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0){
-   p.label(info.length>=4?info[1]:"ISEKAI 3.7.1 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 3.7.2 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(hover>=0&&hover<shownRows.size()){
@@ -490,7 +497,7 @@ final class PactAtlas extends Screen {
    if(index<shortcuts.length)navigate(shortcuts[index]);return true;
   }
   if(button==1){back();return true;}
-  if(tab==29&&orbit().length>=11&&(Pact.num(orbit()[2])>0||Pact.num(orbit()[4])>clock36())&&y>=top+20)return true;
+  if(tab==29&&orbit().length>=8&&(Pact.num(orbit()[2])>0||Pact.num(orbit()[4])>clock36())&&y>=top+20)return true;
   if(tab==38&&button==2)return true;
   if(button==2&&!moving&&choice==null){
    int index=hit(x,y);

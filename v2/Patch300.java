@@ -164,6 +164,37 @@ public class Patch300 implements Opcodes {
   Files.write(p,w.toByteArray());
  }
  // Wheel odds and extended equipment grades
+ static void album(Path root)throws Exception{
+  Path file=root.resolve(NS+"Artisan.class");
+  var reader=new ClassReader(Files.readAllBytes(file));
+  var writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
+  int[] hooks={0};
+  reader.accept(new ClassVisitor(ASM9,writer){
+   public MethodVisitor visitMethod(int a,String name,String d,String sig,String[] ex){
+    var m=super.visitMethod(a,name,d,sig,ex);
+    String player="Lnet/minecraft/server/level/ServerPlayer;";
+    if(name.equals("collect")&&d.equals("("+player+"Lnet/minecraft/world/item/ItemStack;)V")){
+     hooks[0]++;
+     m.visitCode();m.visitVarInsn(ALOAD,0);m.visitVarInsn(ALOAD,1);
+     m.visitMethodInsn(INVOKESTATIC,NS+"PactAlbum","collect",d,false);
+     m.visitInsn(RETURN);m.visitMaxs(2,2);m.visitEnd();return null;
+    }
+    if(!name.equals("menu")||!d.equals("("+player+STR+"Z)V"))return m;
+    hooks[0]++;
+    return new MethodVisitor(ASM9,m){
+     public void visitCode(){
+      super.visitCode();
+      super.visitVarInsn(ALOAD,0);super.visitVarInsn(ALOAD,1);
+      super.visitMethodInsn(INVOKESTATIC,NS+"PactAlbum","menu","("+player+STR+")Z",false);
+      var next=new Label();super.visitJumpInsn(IFEQ,next);super.visitInsn(RETURN);
+      super.visitLabel(next);super.visitFrame(F_SAME,0,null,0,null);
+     }
+    };
+   }
+  },0);
+  if(hooks[0]!=2)throw new IllegalStateException("Artisan album hooks");
+  Files.write(file,writer.toByteArray());
+ }
  static void wheels(Path root,String cls)throws Exception{
   Path path=root.resolve(NS+cls+".class");
   var reader=new ClassReader(Files.readAllBytes(path));
@@ -207,6 +238,7 @@ public class Patch300 implements Opcodes {
  public static void main(String[] args)throws Exception{
   Path root=Path.of(args[0]);
   wheels(root,"Luck");wheels(root,"TowerKit");
+  album(root);
   for(String cls:new String[]{"Stage","Titan$Life","Titan","Isekai","Star","Zones","Keeper","Menagerie"})ascent(root,cls);
   patch(root,"Titan","limit","(Lvn/isekai/Isekai$Room;)I",IRETURN,"PactAscent","limit","(ILvn/isekai/Isekai$Room;)I",0);
   patch(root,"Sculpt$Shape","boss","(IFFF)V",RETURN,"PactCrown","draw","(Lvn/isekai/Sculpt$Shape;FF)V",0,102,103);

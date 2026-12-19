@@ -68,7 +68,7 @@ public class HudCheck extends GuiGraphics {
    int at=1700000000;at-=(at+25200)%21600;at+=7200;
    PactWire.profile=java.util.Arrays.copyOf(PactWire.profile,25);
    PactWire.profile[14]="Vé thường 2|Vé cao 6";
-   PactWire.profile[24]=at+",0,0,0,0,0,0,,0,0,0";
+   PactWire.profile[24]=at+",0,0,0,0,0,0,";
    a.select(29);a.paint(pen,5,5);
    if(w==480&&h==290)ImageIO.write(g.image,"png",new File(args[0]+"-orbit.png"));
    for(var group:new java.util.ArrayList<>(a.shownRows))if(group.cmd().startsWith("@wheel")){
@@ -82,7 +82,7 @@ public class HudCheck extends GuiGraphics {
    }
    if(tested.size()!=87)throw new AssertionError(tested);
    for(int j=-1;j<6;j++){
-    PactWire.profile[24]=at+","+(at+3)+","+(j<0?5:0)+",4,"+(at+3)+","+Math.max(0,j)+",0,Kiếm B8,0,0,0";
+    PactWire.profile[24]=at+","+(at+3)+","+(j<0?5:0)+",4,"+(at+3)+","+Math.max(0,j)+",0,Kiếm B12";
     a.paint(pen,5,5);
     if(w==480&&h==290&&j==5)ImageIO.write(g.image,"png",new File(args[0]+"-reveal.png"));
    }

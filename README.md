@@ -1,6 +1,8 @@
-# [ISEKAI 3.7.1 • Thiên giới](v2/PLAY21.md)
+# [ISEKAI 3.7.2 • Sổ sưu tập B1–B12](v2/PLAY21.md)
 
-[Tải Client, Server và hai BAT](https://github.com/emtun1110/isekai/releases/tag/v3.7.1) · [Ghi chú phát hành](v2/RELEASE-371.md)
+[Tải Client, Server và hai BAT](https://github.com/emtun1110/isekai/releases/tag/v3.7.2) · [Ghi chú phát hành](v2/RELEASE-372.md)
+
+Mở **M → Sổ tinh ấn** để ghi nhận B1–B12 và kiểm tra thành tựu Thiên Vương, Thiên Đế.
 
 **M → VQMM • Rương** có vòng vũ khí, phụ kiện và sự kiện ngẫu nhiên kéo dài 4 giờ.
 

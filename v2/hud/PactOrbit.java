@@ -15,8 +15,10 @@ final class PactOrbit {
  static final int[] gear={2200,1900,1600,1300,1000,800,550,350,200,100};
  static final int[] festival={2000,2400,2000,1500,1100,600,300,100};
  static final int[] sky={6000,3480,300,150,50,15,5};
+ static final int[] regularRarity={0,0,1,2,2,3,4,5};
+ static final String[] captions=new String[10001];
  static int rarity(int t,int index){
-  if(t<2)return new int[]{0,0,1,2,2,3,4,5}[index];
+  if(t<2)return regularRarity[index];
   return Math.min(5,(floor(t)+index-1)/2);
  }
  static final int[][] pools={{1,2,3,4,5,6,7,8,9},{10,11,12,13},{1,2,3,4,5,6},{7,8,9},{10,11,12,13},{1,2,3,4,5,6,7,8,9,10,11,12,13}};
@@ -33,7 +35,7 @@ final class PactOrbit {
  static int price(int t,int n){return tickets(t)*PactStore.total(t==0?20:21,n);}
  static int floor(int t){return t==9?6:t>=6?t-4:1;}
  static int[] odds(int t){return t<2?Luck.weights[t]:t==9?sky:t>=6?festival:gear;}
- static String percent(int value){return java.math.BigDecimal.valueOf(value,2).stripTrailingZeros().toPlainString()+"%";}
+ static String percent(int value){if(captions[value]!=null)return captions[value];return captions[value]=java.math.BigDecimal.valueOf(value,2).stripTrailingZeros().toPlainString()+"%";}
  static int start(ServerPlayer p,int mode,int count,int quoted,int now){
   if(mode<0||mode>19||mode>=10&&mode<=13||count!=1&&count!=5&&count!=10)return 0;
   int t=type(mode);
@@ -56,7 +58,7 @@ final class PactOrbit {
  }
  static String profile(ServerPlayer p){
   var b=bag(p);int now=Star.now();
-  return now+","+get(b,"orbitEnd")+","+get(b,"orbitN")+","+get(b,"orbitT")+","+get(b,"orbitShow")+","+get(b,"orbitGrade")+","+get(b,"stash")+","+str(b,"orbitBest")+","+get(b,"loss4")+","+get(b,"loss5")+","+get(b,"loss6")+","+get(b,"loss9");
+  return now+","+get(b,"orbitEnd")+","+get(b,"orbitN")+","+get(b,"orbitT")+","+get(b,"orbitShow")+","+get(b,"orbitGrade")+","+get(b,"stash")+","+str(b,"orbitBest");
  }
  static int collect(ServerPlayer p){
   var b=bag(p);int n=get(b,"stash"),m=n;

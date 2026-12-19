@@ -782,6 +782,7 @@ public class Pact extends SavedData {
   if(op.equals("mua"))return PactStore.buy(p,i,j);
   if(op.equals("quay"))return PactOrbit.start(p,i,j,num(a[3]),Star.now());
   if(op.equals("nhando36"))return PactOrbit.collect(p);
+  if(op.equals("album372")){PactAlbum.menu(p,i==1?"zalbumadd":"zalbum");return 1;}
   if(op.equals("tinh33"))return PactAwake.act(p,i,j);
   if(op.equals("anthu")){Saga.route(p,"tenfollow");return 1;}
   if(op.equals("nghi"))return PactAscent.pick(p,i);
