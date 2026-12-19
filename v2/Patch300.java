@@ -185,5 +185,7 @@ public class Patch300 implements Opcodes {
   String log="(Lnet/minecraft/server/level/ServerPlayer;"+STR+"Z)V";
   patch(root,"Luck","log",log,RETURN,"PactWire","prize",log,0,1,-2);
   patch(root,"SmartDesk","m_88315_","(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",RETURN,"PactWheel","banner","("+DESK+")V",0);
+  PatchMayDao.applyToBuild(root);
+  PatchDailyShop.applyToBuild(root);
  }
 }

@@ -328,6 +328,7 @@ public class Upgrade222 {
    int before=Realm.get(Shop14.bag(p),"total");
    if(PactStore.spin(p,2,10)!=1||PactStore.buy(p,21,5)!=1||PactStore.spin(p,1,5)!=1||Realm.get(Shop14.bag(p),"total")!=before+15)throw new AssertionError("spin");
    System.out.println("STORE310 PASS");
+   DailyShop341Check.verify(p);
    System.out.println("UPGRADE300 PASS "+data);
   }catch(Throwable t){System.out.println("UPGRADE300 FAIL "+t);t.printStackTrace();}
  }

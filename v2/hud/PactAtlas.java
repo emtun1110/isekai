@@ -20,7 +20,7 @@ final class PactAtlas extends Screen {
  record Location(int tab,int page,String query){}
  final Deque<Location> trail=new ArrayDeque<>();
  static int lastTab,lastPage;
- static final int[] shortcuts={0,8,1,16,2,19,20,21,22,23,24,18};
+ static final int[] shortcuts={0,8,3,1,16,2,19,20,21,22,23,24,18};
  void navigate(int dest){
   if(trail.size()>=24)trail.removeLast();
   trail.push(new Location(tab,page,query));select(dest);
@@ -183,7 +183,7 @@ final class PactAtlas extends Screen {
   frame(p,x,y,width,height,ink);
   p.label(tab==0?"✦ SỔ DỊ GIỚI":tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.4.0":status):switch(tab){
+  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.4.1":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   p.label(headline,x+108,y+7,width-138,ice);
   p.label("×",r-16,y+7,12,paper);
@@ -232,6 +232,7 @@ final class PactAtlas extends Screen {
   p.rect(x+6,y+21,width-12,16,0xff172d40);
   p.label(query.isEmpty()?"⌕  Gõ để tìm • tên hoặc lệnh":query+"_",x+11,y+25,width-24,ice);
   int hover=cursor>=0?cursor:hit(mx,my);
+  if(detail>0&&hover>=0&&hover<shownRows.size())selectedDetails(p,shownRows.get(hover));
   if(tab==0&&query.isEmpty()&&cols==3&&shownRows.size()==24&&capacity>=27){
    int mid=x+width/2,cy=y+41+8*24+10;
    p.rect(mid-66,cy,56,1,edge);p.rect(mid+10,cy,56,1,edge);
@@ -250,20 +251,17 @@ final class PactAtlas extends Screen {
    int tier=e.tab()==0?Integer.parseInt(e.cmd().substring(1)):e.tab();
    int accent=tier>=25&&tier<=28?PactInspect.colors[tier-25]:edge;
    p.rect(a,t,2,21,focus?ice:accent);
-   p.rect(a+6,t+6,10,10,focus?edge:ink);
-   // Each home destination has its own rune. Commands have stable row numbers.
-   if(e.tab()==0)PactGlyph.draw(p,tier,a+6,t+6,focus?gold:id%4==0?ice:id%4==1?0xffffa8cf:gold);
-   else p.label(read?"•":Integer.toString(id+1),a+4,t+6,17,focus?gold:ice);
+   PactGlyph.drawThin(p,tier,a+6,t+6,focus?gold:read?ice:accent);
    if(pinned.contains(e.cmd()))p.rect(a+4,t+18,cw-10,1,gold);
    var recipe=recipes.get(e.cmd());
    if(recipe!=null){
     p.label(recipe.name(),a+20,t+1,cw-26,accent);
     p.label(e.label().substring(recipe.name().length()+3)+" Tinh sa",a+20,t+11,cw-26,paper);
-   }else p.label(label(e),a+20,t+6,cw-26,focus?gold:read?ice:paper);
+   }else smallLabel(p,label(e),a+23,t+7,cw-29,focus?gold:read?ice:paper);
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0){
-   p.label(info.length>=4?info[1]:"ISEKAI 3.4.0 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 3.4.1 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(hover>=0&&hover<shownRows.size()){
@@ -452,7 +450,8 @@ final class PactAtlas extends Screen {
    boolean active=a==tab;
    p.rect(x+4,y,rail-11,step-1,active?glow:0xff162437);
    p.rect(x+4,y,2,step-1,active?ice:edge);
-   p.label(tabs[a],x+9,y+(step-9)/2,rail-18,active?gold:paper);
+   PactGlyph.drawThin(p,a,x+8,y+(step-9)/2,active?gold:ice);
+   smallLabel(p,tabs[a],x+23,y+(step-9)/2,rail-32,active?gold:paper);
   }
   if(detail==0)return;
   x=left+width+3;int mid=x+68;
@@ -473,6 +472,51 @@ final class PactAtlas extends Screen {
     if(!part.isBlank()){p.label(part,x+10,y,detail-22,j==0?paper:j==1?gold:ice);y+=12;}
    }
   }
+ }
+ static void smallLabel(PactOverlay p,String text,int x,int y,int width,int color){
+  final float scale=0.92f;
+  String normalized=java.text.Normalizer.normalize(text,java.text.Normalizer.Form.NFC);
+  String visible=normalized;
+  int available=(int)(width/scale);
+  if(p.font.m_92895_(visible)>available){
+   int stop=visible.length();
+   while(stop>0&&p.font.m_92895_(normalized.substring(0,stop)+"…")>available){
+    stop=normalized.offsetByCodePoints(stop,-1);
+    while(stop>0&&Character.getType(normalized.codePointAt(stop))==Character.NON_SPACING_MARK)stop=normalized.offsetByCodePoints(stop,-1);
+   }
+   visible=normalized.substring(0,stop).stripTrailing()+"…";
+  }
+  var pose=p.g.m_280168_();
+  pose.m_85836_();
+  try{
+   pose.m_85837_(x,y,0);
+   pose.m_85841_(scale,scale,1);
+   p.g.m_280056_(p.font,visible,0,0,color,false);
+  }finally{pose.m_85849_();}
+ }
+ void selectedDetails(PactOverlay p,Entry e){
+  int x=left+width+3,y=top,ww=detail-3;
+  int dest=e.tab()==0?Integer.parseInt(e.cmd().substring(1)):e.tab();
+  frame(p,x,y,ww,height,ink);
+  p.rect(x+7,y+23,ww-14,36,0xff242743);
+  p.label("CHI TIẾT",x+9,y+9,ww-18,gold);
+  PactGlyph.drawThin(p,dest,x+13,y+30,gold);
+  p.label(tabs[dest],x+30,y+30,ww-39,ice);
+  p.label(e.label().equals(tabs[dest])?"Mở nhóm":e.label(),x+13,y+44,ww-24,paper);
+  p.label("THÔNG TIN",x+10,y+70,ww-20,gold);
+  var recipe=recipes.get(e.cmd());
+  String caption=recipe==null?PactInspect.hint(e):recipe.stats()+" • "+recipe.price();
+  if(e.tab()==0&&dest==3)caption="Nhận nhiệm vụ và theo dõi tiến độ tại hội quán.";
+  if(caption.startsWith("/"))caption="Chọn mục để xem cách thao tác.";
+  for(int row=0;row<6&&!caption.isBlank();row++){
+   int n=caption.length();
+   while(n>1&&p.font.m_92895_(caption.substring(0,n))>ww-20)n--;
+   if(n<caption.length()&&row<5){int word=caption.lastIndexOf(' ',n);if(word>0)n=word;}
+   p.label(row==5?caption:caption.substring(0,n),x+10,y+85+12*row,ww-20,paper);
+   caption=caption.substring(n).stripLeading();
+  }
+  p.rect(x+8,y+height-35,ww-16,1,glow);
+  p.label(pinnable(e)?(pinned.contains(e.cmd())?"Bấm giữa để bỏ ghim":"Bấm giữa để ghim"):"Mục chỉ xem",x+10,y+height-23,ww-20,ice);
  }
  static final int[] profileRows={0,1,7,3,2};
 }

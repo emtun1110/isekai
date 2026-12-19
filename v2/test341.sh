@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+server="$(realpath "${1:?Forge test server directory required}")"
+archive="$(realpath "${2:?probe jar required}")"
+grep -qx 'server-ip=127.0.0.1' "$server/server.properties"
+grep -qx 'level-name=qa-341-only' "$server/server.properties"
+cd "$server"
+test ! -e mods/Isekai-3.4.0.jar
+test ! -e mods/Isekai-3.4.1.jar
+probe=mods/Isekai-3.4.1-probe.jar
+cp "$archive" "$probe"
+tmp="$(mktemp -d)"
+mkfifo "$tmp/input"
+exec 3<>"$tmp/input"
+bash run.sh nogui <&3 > "$root/output/forge341.log" 2>&1 &
+pid=$!
+cleanup() {
+  if kill -0 "$pid" 2>/dev/null; then
+    printf 'stop\n' >&3
+    for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+    kill -TERM "$pid" 2>/dev/null || true
+    wait "$pid" || true
+  fi
+  rm -rf "$tmp"
+  rm -f "$probe"
+}
+trap cleanup EXIT
+for _ in $(seq 1 180); do
+  if grep -q 'UPGRADE300 FAIL' "$root/output/forge341.log"; then tail -60 "$root/output/forge341.log"; exit 1; fi
+  if grep -q 'UPGRADE300 PASS' "$root/output/forge341.log"; then
+    for gate in BOSS310 ASCENT320 RESCUE321 RETURN330 CHECKPOINT340 AWAKE330 LUCK300 FORGE300 STORE310 DAILY341; do
+      grep "$gate PASS" "$root/output/forge341.log"
+    done
+    exit 0
+  fi
+  kill -0 "$pid" 2>/dev/null || break
+  sleep 2
+done
+tail -60 "$root/output/forge341.log"
+exit 1
