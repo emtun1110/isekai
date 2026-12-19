@@ -1,0 +1,7 @@
+a57a531faea0e1fb8c5e38956b5e3539241177ad5c10c9e94d572f9d0005a3e7  CHOI-BETA6.md
+4fdb06c4c33b9897e9a925da974ad83ffaf832910eecd581945eb624878e95ff  ISEKAI-1.1.2-beta.6-Client.mrpack
+5a392343b182c500030ccba3a636500ad19175ef56af280dae32ff1da072bd01  Isekai-1.1.2-beta.6.jar
+c7344ce32988b464d64425dc5fc970dfee1707e9186ab99e9b261e5b25f09036  Isekai-1.1.2-beta.6-Server-local.zip
+3b9754f4efeb1dc339c461aea3cebaae330c724e8f370f52894d4f1f4d5de084  Isekai-1.1.2-beta.6-Server-online.zip
+1819dc87606a406b760ebefad5e21651753bd353b9a44e18cb5692c9fce02aec  Isekai-1.1.2-beta.6-Server-team.zip
+a40c8961a560594ccdbe5a278afe51e5636bb17bc68c358ca52cdd2f5a82dcd9  Isekai-Beta6-source.zip

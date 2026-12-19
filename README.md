@@ -1,3 +1,9 @@
+# ISEKAI 1.1.2 Beta 6 • Khế Ước Đồng Hành
+
+[Tải Beta 6 thử nghiệm](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6) · [Hướng dẫn và giới hạn](CHOI-BETA6.md) · [Mã nguồn mới](work/v6)
+
+Dùng bản sao world Beta 5. Gõ `/khue` để bắt đầu. Cần thêm work/run/v5/mods/rpgleveling-1.3.2.jar từ gói server khi build. Xem [hướng dẫn build Beta 6](work/v6/README.md). Thư mục reference chỉ phản ánh Beta 5.
+
 # ISEKAI 1.1.2 Beta 5 • Thế Giới Thức Tỉnh
 
 [Tải bản chơi](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.5) · [Hướng dẫn và lệnh](CHOI-BETA5.md)

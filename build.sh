@@ -8,3 +8,8 @@ cp ../output/Isekai-1.1.2-beta.3.jar run/b3.jar
 cp run/b5.jar ../output/Isekai-1.1.2-beta.5.jar
 cd ../output
 grep 'beta.5.jar$' ../SHA256.txt | sha256sum -c -
+cd ../work/v6
+python3 build.py
+cp ../run/b6.jar ../../output/Isekai-1.1.2-beta.6.jar
+cd ../../output
+grep 'beta.6.jar$' ../SHA256-BETA6.txt | sha256sum -c -
