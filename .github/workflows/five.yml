@@ -30,3 +30,7 @@ jobs:
           gh release create v3.4.0 Isekai-3.4.0-Server.zip ISEKAI-3.4.0-Client.mrpack CAP-NHAT-CLIENT.bat CAP-NHAT-SERVER.bat SHA256.txt --target "$GITHUB_SHA" --latest --title 'ISEKAI 3.4.0 • Kỷ Nguyên Chinh Phục' --notes 'HUD 5.0 • M → Tháp Vọng Tinh. Mốc đợt và pha theo tầng, cứu đội, giữ chỗ 5 phút khi phòng còn mở, luyện boss tuần và chiêu linh thú. [Kiểm thử và giới hạn](https://github.com/emtun1110/isekai/blob/v3.4.0/v2/TEST-340.md). Đóng game và gõ stop ở server. Sao lưu trước khi nâng. Cài mới dùng Server.zip và Client.mrpack. Đã có 3.x thì đặt CAP-NHAT-CLIENT.bat cạnh thư mục mods của instance, CAP-NHAT-SERVER.bat cạnh CHAY-SERVER.bat. Chạy từng file bằng Java 17. Mods ngoài gói được chuyển sang bản sao lưu. [Hướng dẫn](https://github.com/emtun1110/isekai/blob/v3.4.0/v2/PLAY21.md)'
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Prune old releases after publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/retention.py --apply

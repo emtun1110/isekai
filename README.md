@@ -12,31 +12,31 @@ Mở M → Tháp Vọng Tinh để xem mốc, bỏ phiếu chơi lại và bật
 
 # [ISEKAI 3.3.0 • Kỷ Nguyên Thức Tỉnh](v2/PLAY21.md)
 
-[Tải gói cài đặt và BAT cập nhật](https://github.com/emtun1110/isekai/releases/tag/v3.3.0) · [Ghi chú phát hành](v2/TEST-330.md)
+[Mã nguồn v3.3.0](https://github.com/emtun1110/isekai/tree/v3.3.0) · [Ghi chú phát hành](v2/TEST-330.md)
 
 Dừng game và server trước khi chạy BAT. Client đặt cạnh mods, server đặt cạnh CHAY-SERVER.bat. Chủ máy vừa host vừa chơi cập nhật cả hai. Sao lưu world riêng trước khi nâng cấp.
 
 # [ISEKAI 3.0.0 • Vọng Tinh](v2/PLAY21.md)
 
-[Tải Client và Server](https://github.com/emtun1110/isekai/releases/tag/v3.0.0) · [Ghi chú phát hành](v2/TEST-300.md) · [SHA-256](v2/SHA256-300.txt)
+[Mã nguồn v3.0.0](https://github.com/emtun1110/isekai/tree/v3.0.0) · [Ghi chú phát hành](v2/TEST-300.md) · [SHA-256](v2/SHA256-300.txt)
 
 Mở **M** để chọn bốn bậc Xưởng sao hoặc VQMM. Cập nhật cả hai gói và chạy trên bản sao world sau khi dừng server cũ.
 
 # [ISEKAI 2.3.0 • Kỷ Nguyên Tinh Giới](v2/PLAY21.md)
 
-[Tải Client và Server](https://github.com/emtun1110/isekai/releases/tag/v2.3.0) · [Ghi chú phát hành](v2/TEST-230.md) · [Mã nguồn](v2/hud)
+[Mã nguồn v2.3.0](https://github.com/emtun1110/isekai/tree/v2.3.0) · [Ghi chú phát hành](v2/TEST-230.md) · [Mã nguồn](v2/hud)
 
 Mở M → Hầm Sao để chọn chế độ và tập hợp đội. Cập nhật cả hai gói trên bản sao world sau khi thoát hầm và kết thúc đấu giá.
 
 # [ISEKAI 2.2.2 • Tinh bàn Hầm Sao](v2/PLAY21.md)
 
-[Tải Client và Server 2.2.2](https://github.com/emtun1110/isekai/releases/tag/v2.2.2) · [Mã nguồn HUD](v2/hud)
+[Mã nguồn v2.2.2](https://github.com/emtun1110/isekai/tree/v2.2.2) · [Mã nguồn HUD](v2/hud)
 
 Nhấn M để mở 24 nhóm. Bấm chuột giữa để ghim các nút cố định. Nâng cả client và server trên bản sao world.
 
 # [ISEKAI 2.2.1 • Hầm Sao](v2/PLAY21.md)
 
-[Tải Server và Client](https://github.com/emtun1110/isekai/releases/tag/v2.2.1-r2) · Tối đa 5 người, tắt whitelist · Sao lưu trước khi nâng cấp.
+[Mã nguồn v2.2.1-r2](https://github.com/emtun1110/isekai/tree/v2.2.1-r2) · Tối đa 5 người, tắt whitelist · Sao lưu trước khi nâng cấp.
 
 # [ISEKAI 2.0.0 • Vân Mây](v2/README.md)
 
@@ -50,13 +50,13 @@ Nhấn **M** để tìm hành động theo tên có dấu hoặc không dấu. M
 
 # ISEKAI 1.1.2 Beta 6.4 • Hội ngộ Mây Đào
 
-[Tải Client và Server 6.4](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6.4) · [Hướng dẫn chơi và nâng world](CHOI-BETA64.md) · [Mã nguồn và kiểm thử](work/v64)
+[Mã nguồn v1.1.2-beta.6.4](https://github.com/emtun1110/isekai/tree/v1.1.2-beta.6.4) · [Hướng dẫn chơi và nâng world](CHOI-BETA64.md) · [Mã nguồn và kiểm thử](work/v64)
 
 Mở P để tìm đội, J để xem việc ngày, G để xem danh vọng đảo và `/khue linh` để chọn kỹ năng thú. Cả nhóm dùng 6.4. Hãy nâng trên bản sao world 6.3.
 
 # ISEKAI 1.1.2 Beta 6.3 • Nhịp chiến trận
 
-[Tải Client và Server 6.3](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6.3) · [Cách chơi, né boss và nâng world](CHOI-BETA63.md) · [Mã nguồn và build](work/v63)
+[Mã nguồn v1.1.2-beta.6.3](https://github.com/emtun1110/isekai/tree/v1.1.2-beta.6.3) · [Cách chơi, né boss và nâng world](CHOI-BETA63.md) · [Mã nguồn và build](work/v63)
 
 Liên chiêu 3 ô, 18 hiệu ứng kết chuỗi, 16 cặp nguyên tố, tuyệt kỹ tụ lực, cảnh báo vùng đánh và thống kê Raid. Dùng đồng bộ client và server 6.3. Thử trên bản sao world cũ trước khi chuyển hẳn.
 
@@ -68,7 +68,7 @@ Dùng đúng client và server 6.2. Chỉ nâng trên bản sao. Các liên kế
 
 # ISEKAI 1.1.2 Beta 6.1 • Khế Ước Đồng Hành
 
-[Tải bản thử nghiệm](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6.1) · [Cài đặt, nâng world và cách chơi](CHOI-BETA61.md) · [Mã nguồn và build](work/v61)
+[Mã nguồn v1.1.2-beta.6.1](https://github.com/emtun1110/isekai/tree/v1.1.2-beta.6.1) · [Cài đặt, nâng world và cách chơi](CHOI-BETA61.md) · [Mã nguồn và build](work/v61)
 
 Đồng bộ server và client 6.1. Chơi thử trên bản sao world. Dùng K, P, G, J hoặc `/khue`. Tại Mây Đào, dùng `/khue hoiquan`, `/khue nhahoi`, `/khue san 1` đến `/khue san 10`. Các hướng dẫn phiên bản cũ ở bên dưới.
 
@@ -76,13 +76,13 @@ Dùng đúng client và server 6.2. Chỉ nâng trên bản sao. Các liên kế
 
 # ISEKAI 1.1.2 Beta 6 • Khế Ước Đồng Hành
 
-[Tải Beta 6 thử nghiệm](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6) · [Hướng dẫn và giới hạn](CHOI-BETA6.md) · [Mã nguồn mới](work/v6)
+[Mã nguồn v1.1.2-beta.6](https://github.com/emtun1110/isekai/tree/v1.1.2-beta.6) · [Hướng dẫn và giới hạn](CHOI-BETA6.md) · [Mã nguồn mới](work/v6)
 
 Dùng bản sao world Beta 5. Gõ `/khue` để bắt đầu. Cần thêm work/run/v5/mods/rpgleveling-1.3.2.jar từ gói server khi build. Xem [hướng dẫn build Beta 6](work/v6/README.md). Thư mục reference chỉ phản ánh Beta 5.
 
 # ISEKAI 1.1.2 Beta 5 • Thế Giới Thức Tỉnh
 
-[Tải bản chơi](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.5) · [Hướng dẫn và lệnh](CHOI-BETA5.md)
+[Mã nguồn v1.1.2-beta.5](https://github.com/emtun1110/isekai/tree/v1.1.2-beta.5) · [Hướng dẫn và lệnh](CHOI-BETA5.md)
 
 Minecraft 1.20.1 · Forge 47.4.28 · Java 17
 

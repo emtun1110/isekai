@@ -56,3 +56,7 @@ jobs:
         run: |
           gh release create v3.7.2 staging/Isekai-3.7.2-Server.zip staging/ISEKAI-3.7.2-Client.mrpack staging/CAP-NHAT-CLIENT.bat staging/CAP-NHAT-SERVER.bat staging/SHA256.txt \
             --target "$GITHUB_SHA" --latest --title 'ISEKAI 3.7.2 • Sổ sưu tập B1–B12' --notes-file v2/RELEASE-372.md
+      - name: Prune old releases after publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/retention.py --apply
