@@ -187,7 +187,7 @@ public final class Update {
   String pattern="net.minecraft.client.main.Main|forgeclient|forgeserver|win_args.txt|BootstrapLauncher|modlauncher.Launcher|KnotClient";
   if(File.separatorChar=='\\'){
    var check=new ProcessBuilder("powershell.exe","-NoProfile","-NonInteractive","-Command",
-    "$ErrorActionPreference='Stop'; foreach($p in (Get-CimInstance Win32_Process -Filter \"Name='java.exe' OR Name='javaw.exe'\")){if(!$p.CommandLine -or $p.CommandLine -match '"+pattern+"'){exit 2}}").start();
+    "$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'java.exe','javaw.exe' } | ForEach-Object { if(!$_.CommandLine -or $_.CommandLine -match '"+pattern+"'){exit 2} }").inheritIO().start();
    require(check.waitFor(20,java.util.concurrent.TimeUnit.SECONDS)&&check.exitValue()==0,"Hay dong Minecraft, dung server bang stop va kiem tra quyen doc tien trinh");
   }else try(var processes=ProcessHandle.allProcesses()){
    require(processes.noneMatch(p->p.info().command().orElse("").endsWith("/java")&&Pattern.compile(pattern).matcher(p.info().commandLine().orElse("")).find()),"Dong Minecraft va dung server bang stop");
