@@ -1,0 +1,22 @@
+name: ISEKAI 2.1.0
+on:
+  push:
+    branches: [publish-five-210]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: gh release download v2.0.1 -D staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python3 ../v2/pack21.py
+        working-directory: staging
+      - run: |
+          gh release create v2.1.0 staging/Isekai-2.1.0-Server.zip staging/ISEKAI-2.1.0-Client.mrpack --target "$GITHUB_SHA" --latest --title 'ISEKAI 2.1.0 • Hầm Sao' --notes 'Hầm ngẫu nhiên cho 1–5 người, hai bộ giáp, cây tiến hóa 6 nghề và di truyền linh thú. Host dùng localhost, bạn bè dùng mtunz.ddns.net. Sao lưu world và nâng cả hai phía. [Hướng dẫn chơi](https://github.com/emtun1110/isekai/blob/v2.1.0/v2/PLAY21.md)'
+        env:
+          GH_TOKEN: ${{ github.token }}

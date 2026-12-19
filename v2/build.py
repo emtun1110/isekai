@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='2.0.0'
+ver='2.1.0'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -205,7 +205,9 @@ fn('online',add('turn',1,'#world'),
    'execute in '+dim+' positioned 0 1 0 if score #world i2limit matches 1.. run function i2:battle',
    'execute in '+dim+' positioned 0 1 0 if entity '+arena+' if score #world i2limit matches 0 if score #world i2temp matches 0 run function i2:storm',
    'execute as @a[tag=!i2ready] run function i2:init','execute as @a at @s run function i2:player')
-action(1,'Kỷ nguyên 2.0','',msg('VÂN MÂY  •  ISEKAI 2.0'),
+exec(compile(Path("five.py").read_text(), "five.py", "exec"))
+exec(compile(Path("rooms.py").read_text(), "rooms.py", "exec"))
+action(1,'Kỷ nguyên 2.1','',msg('VÂN MÂY  •  ISEKAI 2.1'),buttons([60,70,80,90]),
        stats({'coin':'Tinh sa','floor':'Tầng','reb':'Luân hồi','best':'Đỉnh','tower':'Mùa'}),
        stats({'plus':'Rèn','rune':'Rune','pet':'Thú','land':'Xưởng','glory':'Chiến công','story':'Chương'}),
        stats({'fish':'Cá','mine':'Sắt','crop':'Bánh','cd':'Hồi chiêu'}),
@@ -222,7 +224,8 @@ libraries=Path(os.environ.get('ISEKAI_LIBRARIES',cache/'run/Server/libraries'))
 forge=list(libraries.glob('net/minecraftforge/forge/*/*-server.jar'))
 if len(forge)!=1:
     raise RuntimeError('Set ISEKAI_LIBRARIES to the Forge 47.4.28 server libraries folder')
-cp=os.pathsep.join(map(str,[jar,*forge,*sorted(libraries.rglob('*.jar'))]))
+previous=fetch('Isekai-2.0.0.jar','09cfd7b83785a78da6988524005c839ab972e023df8b3d1b5f2a5d8e13e7bd1e','https://github.com/emtun1110/isekai/releases/download/v2.0.0/Isekai-2.0.0.jar')
+cp=os.pathsep.join(map(str,[previous,jar,*forge,*sorted(libraries.rglob('*.jar'))]))
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(tmp),str(tmp/'PactIndex.java'),'TowerDeath.java'],check=True)
 for p in [*(tmp/'vn/isekai').glob('PactIndex*.class'),tmp/'vn/isekai/TowerDeath.class']:
     files[p.relative_to(tmp).as_posix()]=p.read_bytes()
