@@ -13,7 +13,7 @@ Mở **M → VQMM • Rương**. Chọn ×1, ×5 hoặc ×10 rồi xem tỷ lệ
 | Tinh thạch ★ | 2.500 | 5 cao cấp | B4–B11 |
 | Thiên giới | 30.000 | 60 cao cấp | B6–B12 |
 
-- Thiên giới có 13 mẫu. B6 chiếm 55%, B7 34,6%, B8 6%, B9 3%, B10 1%, B11 0,3% và B12 0,1%. B11 và B12 cộng lần lượt 1 và 2 điểm phần trăm chỉ số trong tháp so với B10.
+- Thiên giới có 13 mẫu. B6 chiếm 60%, B7 34,8%, B8 3%, B9 1,5%, B10 0,5%, B11 0,15% và B12 0,05%. B11 và B12 cộng lần lượt 1 và 2 điểm phần trăm chỉ số trong tháp so với B10.
 - Vũ khí có 9 mẫu, phụ kiện có 4 mẫu. Tỷ lệ B1 đến B10 lần lượt là 22%, 19%, 16%, 13%, 10%, 8%, 5,5%, 3,5%, 2% và 1%.
 - Mỗi khung 6 giờ theo giờ Việt Nam chọn ngẫu nhiên một sự kiện ★, mở trong 90 phút đầu và kéo dài 4 giờ. Tỷ lệ từ bậc thấp đến cao là 20%, 24%, 20%, 15%, 11%, 6%, 3% và 1%. Máy chủ từ chối xác nhận cũ khi sự kiện đổi.
 - Giữ số vé, rương và đồ chờ nhận. Lượt trang bị đã thanh toán trước cập nhật dùng bảng tỷ lệ gốc cũ. Cập nhật cả client và server sau khi đóng game, dừng server và sao lưu world.

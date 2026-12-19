@@ -363,8 +363,9 @@ public class Upgrade222 {
     Shop14.add(b36,"gold",40+PactOrbit.tickets(e));
     if(PactOrbit.start(u36,e,1,slot-1,start36)!=0||PactOrbit.start(u36,e,1,slot,start36+14400)!=0||Realm.get(b36,"gold")!=40+PactOrbit.tickets(e))throw new AssertionError("expiry");
     for(int t=4;t<=9;t++){
-     if(java.util.Arrays.stream(PactOrbit.odds(t)).sum()!=1000)throw new AssertionError("odds");
-     int[] counts=new int[PactOrbit.odds(t).length];for(int r=0;r<1000;r++)counts[PactOrbit.draw(t,r)]++;if(!java.util.Arrays.equals(counts,PactOrbit.odds(t)))throw new AssertionError("distribution");
+     if(java.util.Arrays.stream(PactOrbit.odds(t)).sum()!=10000)throw new AssertionError("odds");
+     int[] counts=new int[PactOrbit.odds(t).length];for(int r=0;r<10000;r++)counts[PactOrbit.draw(t,r)]++;if(!java.util.Arrays.equals(counts,PactOrbit.odds(t)))throw new AssertionError("distribution");
+     if(t==9&&(!java.util.Arrays.equals(counts,new int[]{6000,3480,300,150,50,15,5})||!"0.05%".equals(PactOrbit.percent(5))))throw new AssertionError("sky odds");
      for(int id36:PactOrbit.pools[t-4])if(Bazaar.item(id36,counts.length-1+PactOrbit.floor(t)).m_41619_())throw new AssertionError("invalid gear");
     }
     for(int mode:new int[]{4,5,e}){
@@ -392,7 +393,7 @@ public class Upgrade222 {
     Realm.credit(high,300000);var cash=Isekai.book(high).coin();
     if(PactOrbit.start(high,19,10,-1,start36)!=1||!Isekai.book(high).coin().equals(cash.subtract(java.math.BigInteger.valueOf(300000)))||Realm.get(highBag,"gold")!=599)throw new AssertionError("cash price");
     for(int j=0;j<36;j++)Realm.deliver(high,j,Bazaar.item(1,1));
-    for(int j=0;j<10;j++)Realm.put(highBag,"orbitR"+j,999);
+    for(int j=0;j<10;j++)Realm.put(highBag,"orbitR"+j,9999);
     PactOrbit.tick(high,start36+6);
     if(Realm.get(highBag,"stash")!=10||Realm.get(highBag,"gold")!=600)throw new AssertionError("B12 stored");
     for(int j=1;j<=10;j++)if((Realm.get(highBag,"drop36"+j)-1000)%16!=12)throw new AssertionError("B12");

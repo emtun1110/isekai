@@ -11,10 +11,10 @@ final class PactOrbit {
  static String[] titles(String[] a){String[] b=Arrays.copyOf(a,12);b[10]="Thiên Vương";b[11]="Thiên Đế";return b;}
  static final String[] names={"Ngẫu nhiên","Cao cấp","","","Vũ khí","Phụ kiện","Kiếm hội","Cung & Trượng","Tinh thạch","Thiên giới"};
  static final String[] grade={"Thường","Tốt","Hiếm","Sử thi","Huyền thoại","Thần thoại"};
- // Equipment weights are per thousand. Cash and ticket modes use identical draws.
- static final int[] gear={220,190,160,130,100,80,55,35,20,10};
- static final int[] festival={200,240,200,150,110,60,30,10};
- static final int[] sky={550,346,60,30,10,3,1};
+ // Equipment weights are per ten thousand. Cash and ticket modes use identical draws.
+ static final int[] gear={2200,1900,1600,1300,1000,800,550,350,200,100};
+ static final int[] festival={2000,2400,2000,1500,1100,600,300,100};
+ static final int[] sky={6000,3480,300,150,50,15,5};
  static int rarity(int t,int index){
   if(t<2)return new int[]{0,0,1,2,2,3,4,5}[index];
   return Math.min(5,(floor(t)+index-1)/2);
@@ -33,7 +33,7 @@ final class PactOrbit {
  static int price(int t,int n){return tickets(t)*PactStore.total(t==0?20:21,n);}
  static int floor(int t){return t==9?6:t>=6?t-4:1;}
  static int[] odds(int t){return t<2?Luck.weights[t]:t==9?sky:t>=6?festival:gear;}
- static String percent(int value){return value%10==0?value/10+"%":value/10+"."+value%10+"%";}
+ static String percent(int value){return java.math.BigDecimal.valueOf(value,2).stripTrailingZeros().toPlainString()+"%";}
  static int start(ServerPlayer p,int mode,int count,int quoted,int now){
   if(mode<0||mode>19||mode>=10&&mode<=13||count!=1&&count!=5&&count!=10)return 0;
   int t=type(mode);
@@ -48,7 +48,7 @@ final class PactOrbit {
    if(get(b,key)<count*tickets(t)){Isekai.say(p,"§eCần "+count*tickets(t)+" "+Luck.name[Math.min(t,1)]);return 0;}
    add(b,key,-count*tickets(t));
   }
-  for(int i=0;i<count;i++)put(b,"orbitR"+i,Luck.rng.nextInt(t<2?100:1000));
+  for(int i=0;i<count;i++)put(b,"orbitR"+i,Luck.rng.nextInt(t<2?100:10000));
   put(b,"orbitVersion",371);put(b,"orbitBase",floor(t));put(b,"orbitT",t);put(b,"orbitN",count);put(b,"orbitEnd",now+5);put(b,"orbitShow",0);
   PactStatus.send(p,true);
   Isekai.say(p,"§b✦ "+names[t]+" ×"+count+" • Đang quay…");

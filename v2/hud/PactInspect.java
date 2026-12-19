@@ -52,7 +52,7 @@ final class PactInspect {
    p.label(type>=5?PactOrbit.percent(values[i]):values[i]+"%",a+col-28,b,27,c);
    if(step>=15){
     p.rect(a,b+10,col-8,2,0xff304460);
-    if(values[i]>0)p.rect(a,b+10,Math.max(1,(col-8)*values[i]/(type>=5?550:100)),2,c);
+    if(values[i]>0)p.rect(a,b+10,Math.max(1,(col-8)*values[i]/(type>=5?6000:100)),2,c);
    }
   }
  }
