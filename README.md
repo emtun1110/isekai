@@ -1,3 +1,9 @@
+# ISEKAI 1.1.2 Beta 6.4 • Hội ngộ Mây Đào
+
+[Tải Client và Server 6.4](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6.4) · [Hướng dẫn chơi và nâng world](CHOI-BETA64.md) · [Mã nguồn và kiểm thử](work/v64)
+
+Mở P để tìm đội, J để xem việc ngày, G để xem danh vọng đảo và `/khue linh` để chọn kỹ năng thú. Cả nhóm dùng 6.4. Hãy nâng trên bản sao world 6.3.
+
 # ISEKAI 1.1.2 Beta 6.3 • Nhịp chiến trận
 
 [Tải Client và Server 6.3](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6.3) · [Cách chơi, né boss và nâng world](CHOI-BETA63.md) · [Mã nguồn và build](work/v63)
