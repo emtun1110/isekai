@@ -1,6 +1,10 @@
-# ISEKAI 3.4.0 • Kỷ Nguyên Chinh Phục
+# ISEKAI 3.4.2 • Vạn Bảo và thưởng boss
 
-Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản 3.3.0 cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [kết quả thử nghiệm](TEST-340.md).
+Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-342.md).
+
+## Vạn Bảo 3.4.2
+
+- Vào Mây Đào bằng Alt+V, chọn Vạn Bảo → Ưu đãi hôm nay. Cửa hàng giữ đủ 8 món từ ít nhất 4 nhóm sau khi làm tròn giá. Mỗi lô rẻ hơn giá thường ít nhất 1 xu. Đổi danh sách lúc 00:00 giờ Việt Nam.
 
 ## M → Tháp Vọng Tinh • HUD 5.0
 
@@ -8,7 +12,7 @@ Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao
 - Mốc lưu theo nhân vật, tầng, biến thể và phòng đơn hoặc đội. Mốc 3.3.0 chưa phân biệt đơn và đội nên chuyển sang chế độ đầu tiên dùng tại tầng tương ứng. Thành tích mở tầng vẫn theo nhân vật. Giữ cả thư mục world, đặc biệt `data/isekai_pact6.dat` và `playerdata`.
 - Boss 3 pha có mốc P2, 4 pha có P3, 5–8 pha có P3, P5, P7, 9–10 pha có P4, P7, P10 trong giới hạn pha. Boss trở lại đầu pha, không lưu từng điểm máu. HUD hiển thị phần trăm máu, vạch pha, thời gian và cảnh báo 3 giây cuối khi chuẩn bị tung chiêu. Trước khi có boss, thanh này hiển thị tiến độ đợt.
 - Phòng chính thức đang đánh giữ chỗ tối đa 300 giây, cả đơn và đội. Vào lại bằng cùng tài khoản khi phòng còn hoạt động. Giữ máu, trạng thái gục, quan sát và đóng góp. Khi tất cả vắng mặt, vòng xử lý phòng tạm dừng. Người gục có tổng cộng 30 giây tạm dừng đếm ngược trong mỗi lần gục khi mất mạng. Hồi cứu 20 giây vẫn trôi. Khởi động lại máy chủ mất phòng tạm, có thể mở phòng mới từ mốc đã ghi xuống đĩa.
-- Nếu đội thắng lúc bạn còn được giữ chỗ và đã đóng góp ở đợt boss, đăng nhập lại để tự nhận ấn, chiến lợi phẩm và ngọc. Phần thưởng vượt tầng, xu và EXP theo luật cũ cần có mặt. Vào lại cùng tầng sau khi hết hạn để dùng mốc nếu đội chưa hoàn thành.
+- Nếu bạn đã đóng góp trong đợt boss và đội thắng khi máy chủ còn giữ chỗ cho bạn (tối đa 5 phút), đăng nhập lại cùng tài khoản để nhận chiến lợi phẩm, xu, EXP cơ bản và ánh sao. Mở tầng nếu vừa vượt đúng tầng kế tiếp. Người chơi lại hoặc hỗ trợ nhận mức thưởng hỗ trợ. Không cộng thành tích cá nhân, thưởng tốc độ hay hợp đồng cho người vắng mặt.
 - Tổng kết boss ghi sát thương, DPS ước tính, sát thương nhận, hồi từ chiêu thú cho đội, hồi nhận, cứu và gục. Kỷ lục cá nhân cộng thời gian ở mốc cũ, đồng hồ giới hạn chỉ tính lượt hiện tại.
 
 ### Luyện boss tuần
@@ -32,7 +36,7 @@ Cầm một món có độ bền, ra ngoài trận và đóng giao dịch. Bấm
 - Mở một ô khảm với 5 sao. Hồng tăng công, Lam tăng thủ, Lục góp hồi máu. Tự khảm bậc cao nhất đang có. Ghép ba viên cùng màu cùng bậc thành một viên bậc kế, tối đa III. Tháo trả nguyên viên vào sổ.
 - Tiến hóa riêng cho từng thú đã chọn, cần nghề Hội. Xem trước hình dạng và hiệu ứng. Ba bậc giá 10, 20, 30 sao lần lượt cho Tốc độ, Kháng đòn, Hồi phục khi đánh quái, kéo dài 4 giây, hồi 25 giây. Dùng mẫu thú hiện có. Ẩn thú vẫn giữ hiệu ứng hỗ trợ.
 - Kỷ lục tầng 50 và có nghề Khế Ước để chọn nhánh riêng cho nghề hiện tại. Tiên phong tăng 5% công, Hộ vệ tăng 5% thủ, Y sư hồi máu khi đánh quái. Tầng 100 mở nút **Tung chiêu T100** cho Sức mạnh, Kháng đòn hoặc Tái tạo 6 giây, hồi 60 giây. Đổi nhánh ngoài trận.
-- Mở **Nhật ký 3.4.0** để đọc hướng dẫn ngắn trong game.
+- Mở **Nhật ký 3.4.2** để đọc hướng dẫn ngắn trong game.
 
 ## M → Sổ tinh ấn và Trang bị
 
@@ -134,7 +138,7 @@ Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài kho�
 - Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
 - Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.4.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.4.2). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
 Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2, 2.3.0 hoặc 3.0.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 

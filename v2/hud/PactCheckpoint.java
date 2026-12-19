@@ -48,6 +48,8 @@ final class PactCheckpoint {
  }
  static void mail(ServerPlayer ref,UUID id,Room r,String ticket){
   var t=Realm.child(Pact.world(ref),owner(id));
+  t.m_128405_("red",r.plan.red?1:0);
+  t.m_128405_("risk",r.plan.risk?1:0);
   t.m_128359_("ticket",ticket);t.m_128359_("depth",r.plan.depth.toString());
  }
  static void claim(ServerPlayer p){
@@ -55,11 +57,24 @@ final class PactCheckpoint {
   String ticket=t.m_128461_("ticket");
   if(ticket.isEmpty())return;
   if(!ticket.equals(Pact.d(p).m_128461_("paid34"))){
-   var st=new Stage(new java.math.BigInteger(t.m_128461_("depth")),false,false);
-   PactAwake.loot(p,st);
+   var st=new Stage(new java.math.BigInteger(t.m_128461_("depth")),t.m_128451_("red")==1,t.m_128451_("risk")==1);
+   var book=Isekai.book(p);
+   // A replay earns support rates and can never move a character past a missing floor.
+   boolean next=book.next().equals(st.depth);
+   int relic=Relics.load(p).top();
+   int coins=(int)Math.floor(st.coins(Isekai.val(p,"race")==1)*(1.0+book.income()+Isekai.armor(p,3)*.02));
+   if(relic>=2)coins+=coins/50;
+   if(!next)coins=Math.max(1,coins/4);
+   int xp=next?st.xp():st.xp()/4;
    Pact.d(p).m_128359_("paid34",ticket);
+   if(next){book.advance(st.depth);Isekai.set(p,"gate",0);}
+   book.add("coin",coins);
+   book.add("starlight",next?st.light()+(relic>=5?2:0):2);
+   PactAwake.loot(p,st);
+   Isekai.xp(p,xp);
+   Isekai.say(p,"§a"+(next?"Vượt tầng ":"Hỗ trợ tầng ")+st.depth+" • +"+coins+" xu • +"+xp+" EXP");
    Isekai.say(p,"§bĐội đã thắng khi bạn mất mạng • Đã nhận chiến lợi phẩm boss.");
   }
-  Pact.world(p);t.m_128473_("ticket");t.m_128473_("depth");
+  Pact.world(p);t.m_128473_("ticket");t.m_128473_("depth");t.m_128473_("red");t.m_128473_("risk");
  }
 }

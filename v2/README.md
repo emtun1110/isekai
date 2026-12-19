@@ -1,4 +1,10 @@
-# ISEKAI 2.0.0 • Vân Mây
+# [ISEKAI 3.4.2 • Vạn Bảo và thưởng boss](PLAY21.md)
+
+[Tải bản 3.4.2](https://github.com/emtun1110/isekai/releases/tag/v3.4.2) · [Thay đổi](RELEASE-342.md)
+
+## Tài liệu lưu trữ cho bản 2.0.0
+
+### ISEKAI 2.0.0 • Vân Mây
 
 Minecraft 1.20.1 · Forge 47.4.28 · Java 17 · Nền Beta 6.5
 

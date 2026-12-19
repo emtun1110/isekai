@@ -11,7 +11,7 @@ public class Upgrade222 {
  @SubscribeEvent public static void verify(ServerStartedEvent event){
   try{
    var server=event.getServer();
-   var p=new ServerPlayer(server,server.m_129783_(),new GameProfile(new UUID(222,1),"Check222")){
+   var p=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"Check222")){
     @Override public void m_213846_(net.minecraft.network.chat.Component message){System.out.println("Test chat: "+message.getString());}
     @Override public void m_5661_(net.minecraft.network.chat.Component message,boolean overlay){System.out.println("Test bar: "+message.getString());}
    };
@@ -65,7 +65,7 @@ public class Upgrade222 {
    var game=(Isekai)net.minecraftforge.fml.ModList.get().getModContainerById("isekai").orElseThrow().getMod();
    class Ally extends ServerPlayer {
     net.minecraft.world.level.GameType mode;
-    Ally(int i){super(server,tower,new GameProfile(new UUID(321,i),"Ally"+i));}
+    Ally(int i){super(server,tower,new GameProfile(UUID.randomUUID(),"Ally"+i));}
     @Override public void m_213846_(net.minecraft.network.chat.Component message){}
     @Override public void m_5661_(net.minecraft.network.chat.Component message,boolean overlay){}
     @Override public boolean m_143403_(net.minecraft.world.level.GameType value){mode=value;return true;}
@@ -181,7 +181,28 @@ public class Upgrade222 {
     if(PactRescue.step(tower,rr,team,game)||rr.seconds!=Titan.limit(rr)-5||PactAscent.elapsed(rr)!=Titan.limit(rr)+45||
        PactEncounter.saved(x,rr)!=5||PactAwake.mask(x)!=0)throw new AssertionError("premature win");
     rr.rewarded.add(xid);PactEncounter.commit(x,rr);PactEncounter.commit(x,rr);
-    PactCheckpoint.claim(y);PactCheckpoint.claim(y);
+    var book342=Isekai.book(y);
+    y.f_8906_=new net.minecraft.server.network.ServerGamePacketListenerImpl(server,new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND){
+     @Override public void m_129512_(net.minecraft.network.protocol.Packet<?> packet){}
+    },y);
+    var level342=y.getCapability(com.rpgleveling.player.PlayerLevelProvider.PLAYER_LEVEL).orElseThrow(AssertionError::new);
+    int oldLevel342=level342.getLevel();double oldXp342=level342.getXp();
+    book342.save("floor",java.math.BigInteger.valueOf(104));
+    var before342=book342.coin();
+    PactCheckpoint.claim(y);
+    var after342=book342.coin();
+    int newLevel342=level342.getLevel();double newXp342=level342.getXp();
+    if(newLevel342==oldLevel342&&newXp342==oldXp342)throw new AssertionError("missing XP");
+    if(!book342.depth().equals(rr.plan.depth)||after342.compareTo(before342)<=0)throw new AssertionError("offline progress");
+    PactCheckpoint.claim(y);
+    PactCheckpoint.mail(x,yid,rr,st.ticket);
+    PactCheckpoint.claim(y);
+    if(!book342.coin().equals(after342)||!book342.depth().equals(rr.plan.depth))throw new AssertionError("duplicate credit");
+    if(newLevel342!=level342.getLevel()||newXp342!=level342.getXp())throw new AssertionError("duplicate XP");
+    if(PactReturn.eligible(rr,xid))throw new AssertionError("online mail");
+    PactReturn.away.put(yid,new PactReturn.Seat(rr,PactReturn.now()-1,null,1));
+    if(PactReturn.eligible(rr,yid))throw new AssertionError("expired mail");
+    System.out.println("MAIL342 PASS");
     if(Pact.n(x,"trophy33_2")!=1||Pact.n(y,"trophy33_2")!=1||PactAscent.saved(y,rr)!=0||PactAscent.saved(x,old)!=2)throw new AssertionError("mail");
     var yd=new PactRescue.Down(rr,y);yd.cool=400;
     var seat=new PactReturn.Seat(rr,PactReturn.now()+260_000_000_000L,yd,1);
@@ -304,7 +325,7 @@ public class Upgrade222 {
     if(PactMarket.bid(p,123,10)!=1||PactStatus.personal(p,"coin")!=327)throw new AssertionError("increment");
     System.out.println("AUCTION230 PASS");
    }
-   var buyer=new ServerPlayer(server,server.m_129783_(),new GameProfile(new UUID(300,1),"Forge300")){
+   var buyer=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"Forge300")){
     @Override public void m_213846_(net.minecraft.network.chat.Component message){}
     @Override public void m_5661_(net.minecraft.network.chat.Component message,boolean overlay){System.out.println("Test bar: "+message.getString());}
    };

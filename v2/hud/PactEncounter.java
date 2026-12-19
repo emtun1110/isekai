@@ -113,7 +113,7 @@ public final class PactEncounter {
   }
   if(!a.mailed){
    a.mailed=true;
-   for(var other:r.party)if(a.hits.contains(other)&&PactReturn.waiting(r,other)){
+   for(var other:r.party)if(a.hits.contains(other)&&PactReturn.eligible(r,other)){
     PactCheckpoint.mail(q,other,r,a.ticket);
     PactCheckpoint.clear(q,other,r);
 

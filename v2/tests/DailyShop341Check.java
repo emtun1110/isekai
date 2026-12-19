@@ -9,7 +9,18 @@ final class DailyShop341Check {
     static void verify(ServerPlayer p){
         var t=Instant.now();
         for(int day=0;day<365;day++){
-            var list=PactDailyShop.offers(t.plusSeconds(86400L*day));
+            var now=Instant.parse("2026-12-18T17:00:00Z").plusSeconds(86400L*day);
+            var list=PactDailyShop.offers(now);
+            for(var d:list){
+                var g=Catalog.ALL[d.item().id()];
+                for(int volume=-15;volume<=15;volume++){
+                    int regular=Catalog.cost(g,(int)d.day().toEpochDay(),volume);
+                    for(int lots:new int[]{1,5,10}){
+                        var q=PactDailyQuote.make(d,regular,lots,now).orElseThrow();
+                        if(q.unit()>=regular||q.unit()<=g.sell()||q.total()!=q.unit()*lots)throw new AssertionError("visible deal "+d);
+                    }
+                }
+            }
             if(list.size()!=8 || list.stream().map(d->d.item().id()).distinct().count()!=8 ||
                 list.stream().map(d->d.item().group()).distinct().count()<4)throw new AssertionError("catalog coverage "+day);
         }

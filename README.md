@@ -1,24 +1,24 @@
-# [ISEKAI 3.4.0 • Kỷ Nguyên Chinh Phục](v2/PLAY21.md)
+# [ISEKAI 3.4.2 • Vạn Bảo và thưởng boss](v2/PLAY21.md)
 
-[Tải Client, Server và hai BAT](https://github.com/emtun1110/isekai/releases/tag/v3.4.0) · [Kiểm thử](v2/TEST-340.md)
+[Tải Client, Server và hai BAT](https://github.com/emtun1110/isekai/releases/tag/v3.4.2) · [Ghi chú phát hành](v2/RELEASE-342.md)
 
 Mở M → Tháp Vọng Tinh để xem mốc, bỏ phiếu chơi lại và bật thử thách luyện boss. HUD 5.0 hiển thị pha, cảnh báo đòn và trạng thái đội. Dừng server bằng `stop`, đóng game, sao lưu world rồi cập nhật cả hai bên.
 
 # [ISEKAI 3.3.0 • Kỷ Nguyên Thức Tỉnh](v2/PLAY21.md)
 
-[Tải gói cài đặt và BAT cập nhật](https://github.com/emtun1110/isekai/releases/tag/v3.3.0) · [Kiểm thử](v2/TEST-330.md)
+[Tải gói cài đặt và BAT cập nhật](https://github.com/emtun1110/isekai/releases/tag/v3.3.0) · [Ghi chú phát hành](v2/TEST-330.md)
 
 Dừng game và server trước khi chạy BAT. Client đặt cạnh mods, server đặt cạnh CHAY-SERVER.bat. Chủ máy vừa host vừa chơi cập nhật cả hai. Sao lưu world riêng trước khi nâng cấp.
 
 # [ISEKAI 3.0.0 • Vọng Tinh](v2/PLAY21.md)
 
-[Tải Client và Server](https://github.com/emtun1110/isekai/releases/tag/v3.0.0) · [Kiểm thử](v2/TEST-300.md) · [SHA-256](v2/SHA256-300.txt)
+[Tải Client và Server](https://github.com/emtun1110/isekai/releases/tag/v3.0.0) · [Ghi chú phát hành](v2/TEST-300.md) · [SHA-256](v2/SHA256-300.txt)
 
 Mở **M** để chọn bốn bậc Xưởng sao hoặc VQMM. Cập nhật cả hai gói và chạy trên bản sao world sau khi dừng server cũ.
 
 # [ISEKAI 2.3.0 • Kỷ Nguyên Tinh Giới](v2/PLAY21.md)
 
-[Tải Client và Server](https://github.com/emtun1110/isekai/releases/tag/v2.3.0) · [Kiểm thử](v2/TEST-230.md) · [Mã nguồn](v2/hud)
+[Tải Client và Server](https://github.com/emtun1110/isekai/releases/tag/v2.3.0) · [Ghi chú phát hành](v2/TEST-230.md) · [Mã nguồn](v2/hud)
 
 Mở M → Hầm Sao để chọn chế độ và tập hợp đội. Cập nhật cả hai gói trên bản sao world sau khi thoát hầm và kết thúc đấu giá.
 
@@ -34,7 +34,7 @@ Nhấn M để mở 24 nhóm. Bấm chuột giữa để ghim các nút cố đ�
 
 # [ISEKAI 2.0.0 • Vân Mây](v2/README.md)
 
-[Tải JAR 2.0.0](https://raw.githubusercontent.com/emtun1110/isekai/main/v2/Isekai-2.0.0.jar) · [Cài đặt và nâng cấp](v2/README.md) · [Kiểm thử](v2/TEST-2.0.0.md). Sao lưu world trước khi nâng cấp.
+[Tải JAR 2.0.0](https://raw.githubusercontent.com/emtun1110/isekai/main/v2/Isekai-2.0.0.jar) · [Cài đặt và nâng cấp](v2/README.md) · [Ghi chú phát hành](v2/TEST-2.0.0.md). Sao lưu world trước khi nâng cấp.
 
 # ISEKAI 1.1.2 Beta 6.5 • Tinh bàn Khế Ước
 

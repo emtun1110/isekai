@@ -52,6 +52,10 @@ final class PactReturn {
   });
   return rooms.stream().filter(r->r.party.isEmpty()||!r.party.stream().allMatch(id->waiting(r,id))).toList();
  }
+ static boolean eligible(Room r,UUID id){
+  var s=away.get(id);
+  return s!=null&&s.room==r&&now()-s.until<0;
+ }
  static boolean waiting(Room r,UUID id){Seat s=away.get(id);return s!=null&&s.room==r;}
  static boolean resume(Isekai game,ServerPlayer p){
   UUID id=Isekai.id(p);

@@ -46,7 +46,9 @@ final class PactDailyMarket {
   Collections.shuffle(picks,rng);
   return picks.stream().map(item->{
    int max=highestSafeDiscount(item);
-   int off=MIN_DISCOUNT+rng.nextInt(max-MIN_DISCOUNT+1);
+   // Rounding up must still save at least one coin at the lowest price.
+   int min=Math.max(MIN_DISCOUNT,1+99/item.price());
+   int off=min+rng.nextInt(max-min+1);
    return new Deal(date,item,off,discounted(item.price(),off));
   }).toList();
  }
