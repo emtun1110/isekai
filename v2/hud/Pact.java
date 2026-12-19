@@ -60,6 +60,14 @@ public class Pact extends SavedData {
  secret=list("Long Kỵ Sĩ|Ma Kiếm Sĩ|Anh Hùng|Ma Vương|Thời Không Sư|Huyết Tộc|Thần Hộ Mệnh");
  static int job(ServerPlayer p){return n(p,"job")-1;}
  static String role(ServerPlayer p){return job(p)>=0?(n(p,"awake")>0?asc:jobs)[job(p)]:n(p,"base")>0?base[n(p,"base")-1]:"Tự do";}
+ // The public profile follows the active Journey job. Pact's separate skill-tree
+ // data is a read-only fallback, not migrated or overwritten.
+ static String profileRole(ServerPlayer p){
+  int journey=Isekai.val(p,"job");
+  return journey>0&&journey<Rules.JOB.length?Rules.JOB[journey][Rules.tier(Isekai.val(p,"floor"))]:role(p);
+ }
+ static String profileRank(ServerPlayer p){return Rules.RANK[Rules.rank(Isekai.val(p,"floor"))];}
+
  static String preset(ServerPlayer p){return "s"+n(p,"page")+".";}
  static int rank(ServerPlayer p,int i){return n(p,preset(p)+i);}
  static int spare(ServerPlayer p){int a=Math.min(30,lv(p)/5+1);for(int i=0;i<15;i++)a-=rank(p,i);return a;}

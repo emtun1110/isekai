@@ -50,7 +50,7 @@ final class PactIndex {
    String n=switch(k){case "ruong"->"rương";case "tui"->"túi";case "thu"->"thư";default->"kho bang";};
    add(7,k+";Xem "+n+"|"+k+" 0;Gửi vào "+n+"|"+"rut "+k+" #;Rút ô từ "+n+" 1–"+limit("rut "+k));
   }
-  add(8,"hoso;Hồ sơ|vi;Ví tiền|thuc;Thức tỉnh|an #;Nghề ẩn 1–7|public;Công khai trang bị|ngu;Nghỉ ngơi");
+  add(8,"hoso;Hồ sơ|vi;Ví tiền|thuc;Thức tỉnh|an #;Nghề ẩn|public;Công khai trang bị|ngu;Nghỉ ngơi");
   add(9,"timdoi;Bảng tìm đội|tuyen #;Đăng tin 1–5 • 0 rút|xin ?;Xin vào đội|duyet ?;Duyệt đơn");
   add(10,"ngay;Nhiệm vụ ngày|thanhtuu;Thành tựu|hieu #;Đeo danh hiệu|sukien;Sự kiện thế giới");
   add(36,"tinh33 0;Xem thông số|tinh33 1;Giám định miễn phí|tinh33 2;Rèn • trượt −1|tinh33 3;Rèn bảo hiểm +5★|tinh33 4;Mở ô khảm 5★|tinh33 6;Tháo và giữ ngọc|tinh33 8;Tiến hóa thú|tinh33 9 1;Tiên phong • Công +5%|tinh33 9 2;Hộ vệ • Thủ +5%|tinh33 9 3;Y sư • Hút máu|tinh33 10;Tung chiêu T100|tinh33 12;Nhật ký 3.7.7");

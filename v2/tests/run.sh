@@ -2,7 +2,7 @@ set -eu
 cd "$(dirname "$0")/../.."
 lib=work/run/Server/libraries
 jar=output/V2/Isekai-3.7.7.jar
-cp="$(echo work/run/Server/mods/rpgleveling-*.jar):$jar:output/V2/classes341:$(echo "$lib"/net/minecraftforge/forge/*/*-server.jar):$(find -L "$lib" -name '*.jar'|paste -sd:)"
+cp="$(echo work/run/Server/mods/rpgleveling-*.jar):$(echo work/run/Server/mods/irons_spellbooks-*.jar):$jar:output/V2/classes341:$(echo "$lib"/net/minecraftforge/forge/*/*-server.jar):$(find -L "$lib" -name '*.jar'|paste -sd:)"
 mkdir -p output/check222
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$cp" -d output/check222 v2/tests/*.java
 python3 - <<'PY'

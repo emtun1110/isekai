@@ -267,7 +267,7 @@ forge=list(libraries.glob('net/minecraftforge/forge/*/*-server.jar'))
 if len(forge)!=1:
     raise RuntimeError('Set ISEKAI_LIBRARIES to the Forge 47.4.28 server libraries folder')
 previous=fetch('Isekai-2.0.0.jar','09cfd7b83785a78da6988524005c839ab972e023df8b3d1b5f2a5d8e13e7bd1e','https://github.com/emtun1110/isekai/releases/download/v2.0.0/Isekai-2.0.0.jar')
-cp=os.pathsep.join(map(str,[previous,jar,*libraries.parent.glob('mods/rpgleveling-*.jar'),*forge,*sorted(libraries.rglob('*.jar'))]))
+cp=os.pathsep.join(map(str,[previous,jar,*libraries.parent.glob('mods/rpgleveling-*.jar'),*libraries.parent.glob('mods/irons_spellbooks-*.jar'),*forge,*sorted(libraries.rglob('*.jar'))]))
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(tmp),str(tmp/'PactIndex.java'),'TowerDeath.java','Patch300.java','PatchMayDao.java','PatchDailyShop.java',
     *map(str,sorted(p for p in Path('hud').glob('*.java') if p.stem!='PactIndex')),
     *map(str,sorted((cache/'v65/stubs').glob('*.java')))],check=True)

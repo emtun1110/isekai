@@ -23,9 +23,10 @@ final class PactInspect {
   "Xây xưởng để nhận Tinh sa","Kiểm tra giá và vật phẩm","Quản lý điểm sao","Mở chức năng Hội Vọng Tinh",
   "Xem trang bị và hiệu ứng","Theo dõi hoạt động thế giới","Thay đổi HUD trên máy này","Tập hợp đội ở Overworld",
   "Đánh thủ vệ để ghi nhận","Chừa ô trống để nhận thư","Giá có thể đổi trước khi xác nhận","Bấm giữa để bỏ ghim","Các thao tác vừa dùng",
-  "Xưởng • mở sẵn","Xưởng • đỉnh Vân Mây 4","Xưởng • đỉnh Vân Mây 8","Xưởng • đỉnh Vân Mây 16","Vé, tỷ lệ và lịch sử thưởng","Chọn nhóm hàng • thanh toán bằng xu","Thực phẩm và hồi phục","Đi đường và chiến đấu","Vật liệu trang trí","Nguyên liệu chế tạo","Vé không giảm giá","Rèn và tiến hóa • dùng sao","Sưu tầm 6 chiến lợi phẩm • ghim mục tiêu","Quà tự nhận mỗi ngày • Xem chuỗi và mở rương"
+  "Xưởng • mở sẵn","Xưởng • đỉnh Vân Mây 4","Xưởng • đỉnh Vân Mây 8","Xưởng • đỉnh Vân Mây 16","Vé, tỷ lệ và lịch sử thưởng","Chọn nhóm hàng • thanh toán bằng xu","Thực phẩm và hồi phục","Đi đường và chiến đấu","Vật liệu trang trí","Nguyên liệu chế tạo","Vé không giảm giá","Rèn và tiến hóa • dùng sao","Sưu tầm 6 chiến lợi phẩm • ghim mục tiêu","Bấm để nhận quà ngày • Xem chuỗi và mở rương"
  };
  static String hint(PactIndex.Entry e){
+  if(e.cmd().equals(PactSecretCatalog.COMMAND))return "Xem 7 nghề, hiệu ứng và điều kiện mở khóa";
   if(e.cmd().equals("khue tinh33 17"))return "Cả đội chọn lúc chuẩn bị • giữ mốc nếu thua";
   if(e.cmd().equals("khue tinh33 18"))return "Cả đội bật trước khi luyện • về tâm sau cảnh báo";
   if(e.cmd().equals("khue tinh33 22"))return "Thú tiến hóa • hồi 60s • Y sư hồi cả đội trong 8 ô khi đánh boss";
@@ -43,7 +44,28 @@ final class PactInspect {
   if(e.cmd().endsWith("# #"))return "Nhập hai số, cách nhau bằng dấu cách";
   if(e.cmd().startsWith("khue quay "))return "Xác nhận số lượt và chi phí";
   if(prizeType(e.cmd())>=0)return "Xem tỷ lệ trước khi dùng 1 vé hoặc rương";
-  return e.cmd().startsWith("@")?instructions[e.tab()]:"/"+e.cmd();
+  return switch(e.cmd()){
+   case "khue doi tao"->"Lập đội và mời bạn";
+   case "khue doi nhan"->"Vào đội đã mời bạn";
+   case "khue doi huy"->"Từ chối lời mời đang chờ";
+   case "khue doi roi"->"Rời đội hiện tại";
+   case "khue huy"->"Bỏ nhiệm vụ đang theo dõi";
+   case "khue moi"->"Làm mới danh sách nhiệm vụ";
+   case "khue hoiquan"->"Đến khu nhận nhiệm vụ";
+   case "khue hoso"->"Xem chỉ số nhân vật";
+   case "vi"->"Xem xu, Tinh sa và vé";
+   case "khue public"->"Đổi quyền xem trang bị";
+   case "khue ngu"->"Nghỉ ngơi ngoài giao tranh";
+   case "khue so"->"So sánh với giáp đang mặc";
+   case "khue khoa"->"Khóa hoặc mở món đang cầm";
+   case "@mode"->"Đổi kiểu hiển thị HUD";
+   case "@size"->"Thu nhỏ hoặc phóng to HUD";
+   case "@alpha"->"Chỉnh độ trong của nền";
+   case "@move"->"Kéo bảng đến vị trí mới";
+   case "@reset"->"Đặt lại bố cục HUD";
+   default->e.cmd().endsWith("#")?"Nhập số theo khoảng đã ghi":e.cmd().endsWith("~")?"Nhập nội dung theo yêu cầu":
+    e.tab()>0&&e.tab()<instructions.length?instructions[e.tab()]:"Xem thông tin và thao tác";
+  };
  }
  static void odds(PactOverlay p,int type,int x,int y,int w,int h){
   int t=type>=5?type-1:type;

@@ -25,6 +25,25 @@ public class Upgrade222 {
     if(Titan.total(st,1)!=Math.round(Titan.solo(st)*(fl<=400?1.2:1.0)))throw new AssertionError("HP "+fl);
    }
    System.out.println("BOSS310 PASS");
+   int profileHp=Math.round(p.m_21223_()),profileXp=p.f_36078_;
+   Isekai.set(p,"job",2);Isekai.set(p,"floor",10);
+   var manaData=io.redspace.ironsspellbooks.api.magic.MagicData.getPlayerMagicData(p);
+   manaData.setMana(100);
+   String[] playerProfile=PactStatus.summary(p).split("\n",-1);
+   if(!playerProfile[0].startsWith("!Hạng E • Pháp sư Lv")||!playerProfile[15].equals("E")||
+      !playerProfile[0].contains("HP "+profileHp+"/")||!playerProfile[0].contains("MP 100/")||!playerProfile[0].contains("XP "+profileXp+" •"))
+    throw new AssertionError("Profile must show active journey profession and canonical rank: "+playerProfile[0]);
+   Pact.set(p,"base",4);
+   if(!PactStatus.summary(p).startsWith("!Hạng E • Pháp sư Lv"))throw new AssertionError("Pact branch overrides journey job");
+   Isekai.set(p,"job",0);Isekai.set(p,"floor",30);
+   if(!PactStatus.summary(p).startsWith("!Hạng D • Cung thủ Lv"))throw new AssertionError("Existing Pact job lost");
+   Isekai.book(p).save("floor",java.math.BigInteger.valueOf(39));
+   if(!PactStatus.summary(p).split("\n",-1)[2].contains("Tầng 39"))throw new AssertionError("Must show actual Journey tower progress");
+   manaData.setMana(0);
+   if(!PactStatus.summary(p).split("\n",-1)[0].contains("MP 0/"))throw new AssertionError("Real depleted mana stays zero");
+   Pact.set(p,"base",0);Isekai.book(p).save("floor",java.math.BigInteger.ZERO);
+   if(!PactStatus.summary(p).startsWith("!Hạng F • Tự do Lv"))throw new AssertionError("Missing default");
+   System.out.println("PROFILE IDENTITY PASS");
    for(int f=1;f<=500;f++){
     Stage s=new Stage(java.math.BigInteger.valueOf(f),false,false);
     int tier=f==500?7:f>400?6:f>300?5:f>200?4:f>100?3:f>50?2:f>25?1:0;

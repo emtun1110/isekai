@@ -59,6 +59,88 @@ public class HudCheck extends GuiGraphics {
   }
   System.out.println("ATLAS RIGHT PANEL PASS");
  }
+ static void checkCharacterSummary(){
+  for(int width:new int[]{599,600,854}){
+   var g=new HudCheck(width,340);
+   var f=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
+   var a=new PactAtlas(null);var p=new PactOverlay(g,f);
+   var e=PactIndex.entry(8,"khue an #","Nghề ẩn");
+   a.select(e.tab());a.pick(e);
+   PactWire.profile=new String[]{"Hạng D • Tự do Lv23","107 Tinh sa • 1 ★ • 161 xu • Thư 0","","","","","",""};
+   PactWire.updated=System.nanoTime();
+   a.paint(p,1,1);
+   if(g.text.contains("Nhập số")||g.text.stream().anyMatch(s->s.startsWith("/khue"))||!g.text.contains("Long Kỵ Sĩ"))
+    throw new AssertionError("Expected visual profession list, not command input: "+g.text);
+   if(width>=600){
+    if(g.profilePanel!=1||!g.text.contains("Hạng D")||!g.text.contains("Tự do Lv23")||!g.text.contains("107 Tinh sa")||!g.text.contains("161 xu")
+      ||g.text.contains(PactWire.profile[0])||g.text.contains(PactWire.profile[1]))
+       throw new AssertionError("Character stats must only appear in sidebar: "+g.text);
+   }else if(!g.text.contains(PactWire.profile[0]))
+    throw new AssertionError("Compact window has no sidebar; keep accessible summary");
+   PactWire.profile=java.util.Arrays.copyOf(PactWire.profile,26);
+   java.util.Arrays.fill(PactWire.profile,8,26,"");
+   PactWire.profile[25]="nghean:1:0:1";
+   a.m_6375_(a.left+15,a.top+PactSecretCatalog.START+1,0);
+   g.text.clear();a.paint(p,1,1);
+   if(!g.text.contains("Chọn nghề")||!g.text.contains(PactSecretCatalog.perks[0])||g.text.stream().anyMatch(t->t.startsWith("/khue")))throw new AssertionError("Unlocked visual detail");
+   a.back();
+   if(a.secretSelected!=-1||!a.secrets())throw new AssertionError("Back returns to list");
+   a.m_6375_(a.left+15,a.top+PactSecretCatalog.START+PactSecretCatalog.ROW+1,0);
+   g.text.clear();a.paint(p,1,1);
+   if(!g.text.contains("Chưa thể chọn")||a.secretSelected!=1)throw new AssertionError("Locked selection");
+   a.back();
+   if(width>=600){
+    a.back();a.cursor=0;g.profilePanel=0;g.detailPanel=0;g.text.clear();a.paint(p,1,1);
+    if(g.profilePanel!=1||g.detailPanel!=0||g.text.contains(PactWire.profile[0]))throw new AssertionError("Character hover must retain profile");
+   }
+  }
+  PactWire.profile=new String[0];
+  System.out.println("ATLAS CHARACTER SUMMARY PASS");
+ }
+ static void checkAtlasFriendlyCopy(){
+  var g=new HudCheck(854,340);
+  var f=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
+  var p=new PactOverlay(g,f);var a=new PactAtlas(null);
+  for(int tab:new int[]{0,2,3,8,16,18,29}){
+   a.select(tab);a.paint(p,-1,-1);
+   for(int i=0;i<Math.min(a.capacity,a.shownRows.size());i++){
+    var e=a.shownRows.get(i);
+    if(PactInspect.hint(e).startsWith("/"))throw new AssertionError("Raw command help: "+e.cmd());
+    g.text.clear();a.paint(p,a.left+8+i%a.cols*a.cw,a.top+45+i/a.cols*24);
+    if(g.text.stream().anyMatch(s->s.startsWith("/")))throw new AssertionError("Raw command hover: "+e.cmd());
+   }
+  }
+  PactWire.profile=new String[]{"Hạng D • Pháp sư Lv23","107 Tinh sa • 161 xu","","","","","",""};
+  PactWire.updated=System.nanoTime();
+  a.select(0);g.text.clear();a.paint(p,-1,-1);
+  if(g.text.contains(PactWire.profile[0])||g.text.contains(PactWire.profile[1])||!g.text.contains("Pháp sư Lv23"))
+    throw new AssertionError("Profile should not be duplicated on the homepage");
+  var entry=PactIndex.entry(2,"khue doi moi ?","Mời đồng đội");
+  a.select(2);a.pick(entry);g.text.clear();a.paint(p,-1,-1);
+  if(g.text.stream().anyMatch(s->s.startsWith("/"))||!g.text.contains("Nhập tên"))throw new AssertionError("Input copy");
+  if(a.choice==null||!a.choice.cmd().equals(entry.cmd()))throw new AssertionError("Changed actual action");
+  PactWire.profile=new String[0];
+  System.out.println("ATLAS FRIENDLY COPY PASS");
+ }
+ static void checkAtlasNavigation(){
+  var a=new PactAtlas(null);
+  a.select(8);a.geometry(854,340);a.pick(PactIndex.entry(8,"khue an #","Nghề ẩn"));
+  a.secretSelected=2;
+  int railX=a.left-a.rail+8,railY=a.top+24+2*((a.height-28)/PactAtlas.shortcuts.length)+1;
+  a.m_6375_(railX,railY,0);
+  if(a.tab!=3||a.choice!=null||!a.trail.isEmpty())throw new AssertionError("Rail should switch directly from an open function");
+  a.navigate(1);a.navigate(8);a.pick(PactIndex.entry(8,"khue an #","Nghề ẩn"));
+  a.secretSelected=3;
+  a.m_7933_(256,0,0);
+  if(a.tab!=8||a.choice!=null||a.secretSelected!=-1||!a.trail.isEmpty())
+   throw new AssertionError("First Esc returns directly to current tab");
+  a.m_7933_(256,0,0);
+  if(a.tab!=8||!a.trail.isEmpty())throw new AssertionError("Second Esc must not reopen history");
+  a.select(8);a.geometry(320,240);a.pick(PactIndex.entry(8,"khue an #","Nghề ẩn"));
+  a.m_6375_(a.left+a.width-31,a.top+8,0);
+  if(a.tab!=0||a.choice!=null)throw new AssertionError("Home must be available even on narrow screens");
+  System.out.println("ATLAS NAVIGATION PASS");
+ }
  static void checkAttendanceButton(){
   for(int width:new int[]{240,320,640})for(int height:new int[]{170,240,340}){
    var g=new HudCheck(width,height);
@@ -131,6 +213,9 @@ public class HudCheck extends GuiGraphics {
  }
  public static void main(String[] args)throws Exception{
   checkRightPanel();
+  checkCharacterSummary();
+  checkAtlasFriendlyCopy();
+  checkAtlasNavigation();
   checkAttendanceButton();
   checkOrbitSkip();
   checkAllWheelOdds();
