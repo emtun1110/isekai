@@ -4,7 +4,7 @@ def extend(name,*commands):
     fn(name,*files[key].decode().splitlines(),*commands)
 def op(a,b,t='@s',u='@s'):
     return f'scoreboard players operation {t} i2{a} = {u} i2{b}'
-extra='class path rank ash dew ga gb gc gd child1 child2 gen shard clears room remain layout team prior seed'.split()
+extra='class path rank ash dew ga gb gc gd child1 child2 gen shard clears room remain layout team prior seed held close mail run step hit pay first'.split()
 extend('load',*['scoreboard objectives add i2'+x+' dummy' for x in extra],
        *[add(x,0,'#den') for x in ['room','remain','prior']],setv('seed',3,'#three'),setv('seed',2,'#two'))
 extend('online','execute as @a[tag=!i21] run function i2:setup')

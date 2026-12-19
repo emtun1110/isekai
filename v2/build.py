@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='2.1.1'
+ver='2.2.0'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -163,14 +163,20 @@ action(45,'Chương I • Bức thư',check('story',0),setv('story',1),msg('Ng�
 action(46,'Chương II • Thắp đèn',check('story',1)+' '+check('jobs','2..'),setv('story',2),add('coin',12),'give @s lantern',msg('Ánh đèn hé lộ lối lên Vân Mây. Vượt tầng 8 và chọn Nhật hoặc Nguyệt.'),tab=3)
 action(47,'Kết • Lời thề',check('story',2)+' '+check('side','1..')+' '+check('best','8..'),setv('story',3),add('coin',25),
        when(check('side',1),'give @s golden_apple 3'),when(check('side',2),'give @s ender_pearl 8'),msg('Đảo đã có người bảo hộ. +25 tinh sa.'),tab=3)
-# A single server auction. Collect only on settlement, never debit losing bids.
-action(50,'Đấu giá • 1 ngọc lục bảo khối','if score #world i2auction matches 0',setv('auction',60,'#world'),setv('bid',0,'#world'),add('lot',1,'#world'),msg('Đấu giá 1 khối ngọc lục bảo trong 60 giây. Mỗi lượt +5 tinh sa. M → Giao dịch.', '@a'),tab=13)
+# Escrow is settled by TowerDeath at tick end, including offline accounts.
+action(50,'Đấu giá • 1 ngọc lục bảo khối','if score #world i2auction matches 0 unless score #world i2close matches 1',setv('auction',60,'#world'),setv('bid',0,'#world'),add('lot',1,'#world'),msg('Đấu giá 1 khối ngọc lục bảo trong 60 giây. Tạm giữ giá đặt, hoàn khi bị vượt. M → Giao dịch.', '@a'),tab=13)
 action(51,'Trả thêm 5','if score #world i2auction matches 1..','scoreboard players operation @s i2temp = #world i2bid',add('temp',5),
-       when('if score @s i2coin >= @s i2temp',run('bid')),when('if score @s i2coin < @s i2temp',msg('Thiếu tinh sa.')),tab=13)
-fn('bid',add('bid',5,'#world'),'scoreboard players operation @s i2bid = #world i2bid','scoreboard players operation @s i2lot = #world i2lot',
-   'tellraw @a '+js([{'selector':'@s'},' trả ',{'score':{'name':'@s','objective':'i2bid'}},' tinh sa.']))
-fn('settle','scoreboard players operation @s i2coin -= @s i2bid','give @s emerald_block',msg('Bạn thắng đấu giá!'))
-fn('auction',add('auction',-1,'#world'),'execute if score #world i2auction matches 0 if score #world i2bid matches 1.. as @a if score @s i2lot = #world i2lot if score @s i2bid = #world i2bid if score @s i2coin >= @s i2bid run function i2:settle')
+       'scoreboard players operation @s i2temp -= @s i2held',
+       when('if score @s i2coin < @s i2temp',msg('Thiếu tinh sa.')),
+       when('if score @s i2coin >= @s i2temp',run('bid')),tab=13)
+fn('bid','scoreboard players operation @s i2coin -= @s i2temp',add('bid',5,'#world'),
+   'scoreboard players operation @s i2held = #world i2bid',setv('close',2,'#world'),
+   'tellraw @a '+js([{'selector':'@s'},' trả ',{'score':{'name':'@s','objective':'i2held'}},' tinh sa.']))
+fn('mailbox',setv('temp',0),*[when(f'unless data entity @s Inventory[{{Slot:{i}b}}]',setv('temp',1)) for i in range(36)],when(check('temp',1),run('deliver')))
+fn('deliver','execute store success score @s i2temp run give @s emerald_block',
+   when(check('temp',1),add('mail',-1)),when(check('temp',1),msg('Bạn đã nhận khối ngọc lục bảo thắng đấu giá!')))
+fn('auction',add('auction',-1,'#world'),when('if score #world i2auction matches 0',setv('close',1,'#world')))
+
 action(52,'Đổi 1 kim cương • 15','','give @s diamond',cost=15,tab=13)
 action(53,'Bán 1 kim cương cầm riêng','if entity @s[nbt={SelectedItem:{id:"minecraft:diamond",Count:1b}}] unless data entity @s SelectedItem.tag',
        'execute store success score @s i2temp run item replace entity @s weapon.mainhand with minecraft:air',
@@ -196,18 +202,18 @@ fn('player',when('unless score @s i2season = #world i2season',run('daily')),
    'execute if score @s i2 matches 1.. unless entity @s[gamemode=spectator] run function i2:dispatch',
    'execute unless score @s i2 matches 0 run scoreboard players set @s i2 0','scoreboard players enable @s i2')
 fn('hunt',add('kills',-5),add('coin',2))
-fn('pulse','schedule function i2:pulse 1s replace','execute if entity @a run function i2:online')
+fn('pulse','schedule function i2:pulse 1s replace','execute if score #world i2auction matches 1.. run function i2:auction','execute if entity @a run function i2:online')
 fn('online',add('turn',1,'#world'),
    'execute if score #world i2turn matches 4838400.. run function i2:season',
    'scoreboard players operation #world i2temp = #world i2turn',setv('temp',300,'#300'),'scoreboard players operation #world i2temp %= #300 i2temp',
    'scoreboard players operation #world i2rng = #world i2turn',setv('temp',3,'#3'),'scoreboard players operation #world i2rng %= #3 i2temp',
-   'execute if score #world i2auction matches 1.. run function i2:auction',
+   'execute as @a[scores={i2mail=1..}] if entity @s[gamemode=!spectator] run function i2:mailbox',
    'execute in '+dim+' positioned 0 1 0 if score #world i2limit matches 1.. run function i2:battle',
    'execute in '+dim+' positioned 0 1 0 if entity '+arena+' if score #world i2limit matches 0 if score #world i2temp matches 0 run function i2:storm',
    'execute as @a[tag=!i2ready] run function i2:init','execute as @a at @s run function i2:player')
 exec(compile(Path("five.py").read_text(), "five.py", "exec"))
 exec(compile(Path("rooms.py").read_text(), "rooms.py", "exec"))
-action(1,'Kỷ nguyên 2.1','',msg('VÂN MÂY  •  ISEKAI 2.1'),buttons([60,70,80,90]),
+action(1,'Kỷ nguyên 2.2','',msg('VÂN MÂY  •  ISEKAI 2.2'),buttons([60,70,80,90]),
        stats({'coin':'Tinh sa','floor':'Tầng','reb':'Luân hồi','best':'Đỉnh','tower':'Mùa'}),
        stats({'plus':'Rèn','rune':'Rune','pet':'Thú','land':'Xưởng','glory':'Chiến công','story':'Chương'}),
        stats({'fish':'Cá','mine':'Sắt','crop':'Bánh','cd':'Hồi chiêu'}),

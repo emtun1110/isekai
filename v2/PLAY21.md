@@ -1,16 +1,22 @@
-# ISEKAI 2.1.1 • Hầm Sao
+# ISEKAI 2.2.0 • Hầm Sao
 
 Khi người cuối cùng rời hầm hoặc mất kết nối, server đóng lượt và gỡ giữ tải trong vòng 20 tick. Nếu còn người trong hầm, lượt chơi vẫn tiếp tục.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v2.1.1). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v2.2.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
-Khi nâng cấp từ 2.0.1 hoặc 2.1.0, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
+Khi nâng cấp từ 2.0.1, 2.1.0 hoặc 2.1.1, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 
 ## Một lượt cùng nhóm
 
 - Mở M, tìm Hầm Sao hoặc nhập /trigger i2 set 60. Mỗi người ở Overworld bấm Sẵn sàng. Đứng trong 8 khối quanh người bấm Mở hầm. Chơi một mình cũng được. Mỗi lần bấm cách nhau ít nhất một giây.
-- Cả server dùng chung một lượt tối đa 5 người. Từng phòng có 180 giây. Điện tro có cột nóng, Hồ băng trơn và Vườn rêu có cột gỗ. Mẫu phòng được chọn ngẫu nhiên và đổi sau mỗi trận. Phòng ba thêm Ravager. Dùng độ khó Normal hoặc Hard. Hầm được tạo lại mỗi lượt, không xây nhà hay cất đồ tại đây.
-- Dọn một phòng nhận 3 tinh sa. Dọn phòng cuối nhận thêm một mảnh giáp mỗi người. Hoàn thành hoặc rời hầm sẽ về gần 0,0 Overworld. Nếu cần thoát, dùng /trigger i2 set 63.
+- Server có một lượt chung cho 1–5 người, gồm 3 phòng khác nhau, mỗi phòng 180 giây. Dùng độ khó Normal hoặc Hard. Phòng được tạo lại mỗi lượt, không xây nhà hay cất đồ tại đây.
+- 12 mẫu gồm Điện tro, Hồ băng, Vườn rêu, Mỏ thạch anh, Đầm lầy, Tháp canh, Tổ ong, Phế tích biển, Rừng đỏ, Thư viện cổ, Hẻm bazan và Đền hoàng hôn. Chú ý sàn nóng, băng, mật ong và cát linh hồn. Phòng cuối có thêm một trong ba vệ thần với 80 máu.
+- Thanh phía trên túi đồ hiển thị số phòng, thời gian và trạng thái góp sức. Mỗi phòng tính riêng. Gây sát thương dương cho một quái hầm, dù rất ít, để nhận 3 tinh sa và 1 lần qua phòng khi nhóm dọn xong. Phòng cuối thêm 1 mảnh giáp. Không cần kết liễu. Hồi máu, đứng gần hoặc chỉ để thú đánh không được tính. Nếu đã đánh rồi mất kết nối, điểm vẫn được cộng khi nhóm vượt phòng.
+- Vào lại khi nhóm còn trong lượt cũ sẽ tiếp tục ở phòng hiện tại. Nếu lượt đã đóng hoặc nhóm khác đã mở lượt mới, bạn sẽ về Overworld. Muốn chủ động về gần 0,0 dùng /trigger i2 set 63.
+
+## Đấu giá
+
+Mở M → Giao dịch. Mỗi lượt trả thêm 5 tinh sa. Giá dẫn đầu được tạm giữ, tự tăng giá chỉ trừ phần chênh lệch. Khi bị vượt giá, bạn nhận lại toàn bộ tiền giữ kể cả khi offline. Sau 60 giây server chạy, người thắng nhận 1 khối ngọc lục bảo. Nếu đang offline hoặc đầy túi, phần thưởng đợi đến khi bạn online và có ô trống.
 
 ## Giáp bộ, nghề và linh thú
 
