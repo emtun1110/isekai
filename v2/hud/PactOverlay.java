@@ -81,6 +81,7 @@ public final class PactOverlay {
   String notice=f[13];
   if(info.length>7&&!info[4].isEmpty()&&f[14].isEmpty()&&mode>0)notice=info[7];
   if(System.nanoTime()<PactWire.rewardUntil)notice=PactWire.reward;
+  if(PactWire.reveal!=0&&System.nanoTime()-PactWire.reveal<4200000000L&&System.nanoTime()-PactWire.reveal>1500000000L)notice=PactWire.prize;
   if(shown(1)&&!notice.isEmpty()){rect(x,y-12,cell*5,12,bg);label(notice,x+3,y-10,cell*5-6,gold);}
   x=bounds[2][0];y=bounds[2][1];
   if(shown(2)&&info.length>5&&!info[4].isEmpty()&&f[14].isEmpty()){

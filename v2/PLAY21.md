@@ -1,4 +1,35 @@
-# ISEKAI 2.3.0 • Tinh bàn Hầm Sao
+# ISEKAI 3.0.0 • Vọng Tinh
+
+## Xưởng sao và HUD
+
+Mở M, chọn I Ban Mai, II Lam Triều, III Nhật Thực hoặc IV Thiên Đỉnh. Bấm giữa để ghim đồ hay dùng. Gõ tên không dấu, tên phù phép hoặc mã như `trident` để tìm. Mỗi bậc có kiếm, rìu, cung, nỏ, đinh ba, khiên, bốn mảnh giáp, cuốc và cần câu.
+
+| Bậc | Kỷ lục Vân Mây | Tinh sa |
+|---|---:|---:|
+| Ban Mai | Mở sẵn | 14–20 |
+| Lam Triều | 4 | 36–42 |
+| Nhật Thực | 8 | 68–74 |
+| Thiên Đỉnh | 16 | 120–126 |
+
+Chọn món để xem phù phép và giá rồi xác nhận. Đầy túi thì xem Hộp thư. Để trống một ô túi chính để nhận. Mục Trang bị hiển thị độ bền hiện tại và thông số gốc của đồ xưởng. Để xem phù phép sau khi tự rèn, di chuột lên món trong túi.
+
+## VQMM và Tháp Vọng Tinh
+
+M → VQMM • Rương. Chọn loại vé hoặc rương để xem tỷ lệ cơ bản. Xác nhận lần cuối ở Hội mới dùng vé hoặc rương. Mốc bảo đảm tối đa 20 lượt thường hoặc 8 lượt cao cấp. Tỷ lệ ở lượt bảo đảm khác tỷ lệ gốc. Xem Lịch sử nếu bỏ qua hiệu ứng.
+
+Tầng 5, 15, 25… có cảnh báo mỗi 15 giây khi boss còn sống. Đỏ là vùng nguy hiểm, xanh là an toàn. Di chuyển trước lúc hết ba giây. Tọa độ dưới đây tính từ tâm phòng.
+
+| Dấu ấn | Cách né |
+|---|---|
+| Địa Mạch | Cách đường X = 0 ít nhất 3 ô |
+| Hải Triều | Cách đường Z = 0 ít nhất 3 ô |
+| Hỏa Ấn | Ra cách tâm ít nhất 6 ô |
+| Hư Không | Ở trong bán kính 10 ô |
+| Cát Xoáy | Tránh dải chéo X = Z |
+| Đào Vũ | Tránh dải chéo X = −Z |
+
+## Cài đặt và nội dung cũ
+
 
 Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài khoản Minecraft Java hợp lệ, bộ mod tương thích và kết nối được tới server đều có thể tham gia. Giữ thiết lập whitelist hiện tại nếu bạn đang giới hạn nhóm chơi.
 
@@ -7,9 +38,9 @@ Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài kho�
 - Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
 - Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v2.3.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.0.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
-Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2 hoặc 2.2.2, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
+Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2 hoặc 2.3.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 
 ## HUD 3.0
 

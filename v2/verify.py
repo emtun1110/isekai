@@ -20,7 +20,7 @@ with TemporaryDirectory() as tmp:
         z.extractall(tmp,[p for p in z.namelist() if p.endswith('.class')])
     cp=os.pathsep.join([tmp,*jars])
     run(['java','-jar','../work/ecj.jar','-17','-proc:none','-cp',cp,'-d',tmp,'Check.java'],check=True)
-    jar=Path('../output/V2/Isekai-2.3.0.jar').resolve()
+    jar=Path('../output/V2/Isekai-3.0.0.jar').resolve()
     run(['java','-cp',cp,'Check',str(jar)],cwd=tmp,check=True)
 
 # Exercise wraparound at all offsets and long random runs.
@@ -49,7 +49,7 @@ with ZipFile(jar) as z:
     functions={p[len(root):-11]:z.read(p).decode() for p in z.namelist()
                if p.startswith(root) and p.endswith('.mcfunction')}
     posts={k[5:] for k in functions if k.startswith('post/')}
-    assert len(posts)==48
+    assert len(posts)==96
     assert posts=={k[5:] for k in functions if k.startswith('take/')}
     for key in posts:
         assert 'function i2:take/'+key in functions['unpack']
@@ -64,4 +64,16 @@ with ZipFile(jar) as z:
     assert 'i2grace 60' in functions['check_party']
     for end in ['finish','abort']:
         assert 'forceload remove -16 -16 63 15' in functions[end]
-    print('48 mailbox variants, tower eligibility and dungeon cleanup OK')
+    print('96 mailbox variants, tower eligibility and dungeon cleanup OK')
+    for i in range(48):
+        key='forge'+str(i)
+        action=functions['do/'+str(201+i)]
+        check=functions['try/'+str(201+i)]
+        price=[14,36,68,120][i//12]+3*(i%3)
+        assert f'i2coin matches {price}..' in check
+        if i>=12:
+            assert f'i2best matches {[0,4,8,16][i//12]}..' in check
+        assert 'store success score @s i2ok run scoreboard players add @s i2q'+key in functions['post/'+key]
+        assert action.index('function i2:post/'+key)<action.index('if score @s i2ok matches 1 run scoreboard players remove @s i2coin '+str(price))
+        assert 'ik300:'+str(i+1)+',' in functions['take/'+key]
+    print('48 forge recipes, gates, debit order and delivery IDs OK')

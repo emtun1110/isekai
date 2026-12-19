@@ -27,6 +27,12 @@ public class HudCheck extends GuiGraphics {
   ctx.setColor(new Color(c,true));ctx.drawString(s,x,y+8);count++;return 0;
  }
  public static void main(String[] args)throws Exception{
+  if(PactIndex.recipes.size()!=48)throw new AssertionError("recipes");
+  for(int i=0;i<5;i++){
+   PactWire.receive("%"+i+"1Thưởng");
+   if(PactWire.palette!=i||!PactWire.rare||!PactWire.prize.equals("Thưởng"))throw new AssertionError("palette");
+  }
+  PactWire.reveal=0;
   for(int w:new int[]{240,320,480,640})for(int h:new int[]{170,180,200,210,240,290}){
    var g=new HudCheck(w,h);
    Font font=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
@@ -35,10 +41,19 @@ public class HudCheck extends GuiGraphics {
    ImageIO.write(g.image,"png",new File(args[0]+w+"-"+h+".png"));System.out.println("HUD "+w+" OK");
    var a=new PactAtlas(null);
    var pen=new PactOverlay(g,font);
-   for(int i=0;i<25;i++){a.select(i);a.paint(pen,14,52);if(i<23&&a.shownRows.isEmpty())throw new AssertionError(i);}
+   for(int i=0;i<PactIndex.tabs.length;i++){a.select(i);a.paint(pen,14,52);if(i!=23&&i!=24&&a.shownRows.isEmpty())throw new AssertionError(i);}
    PactWire.receive("!Kiếm sĩ Lv4 • HP 20/20 • MP 82\n337 Tinh sa • 85 ★ • 50 xu • Thư 2\nGiá 15 • 20s • Mảnh 3 • Tầng 7\nTốc độ II\n35s • Hầm 2/5 • 4 quái\n77\n42 20\nThể lực 100 • Nộ 20\nThư trống\nDẫn đầu • Nam\nKiếm\n337\n1");
    a.select(0);a.paint(pen,14,52);
    ImageIO.write(g.image,"png",new File(args[0]+"menu"+w+"-"+h+".png"));
+   var tested=new java.util.HashSet<String>();
+   for(var e:PactIndex.all)if(PactIndex.recipes.containsKey(e.cmd())||PactInspect.prizeType(e.cmd())>=0){
+    a.select(e.tab());a.pick(e);
+    if(!e.cmd().equals(a.pending))throw new AssertionError("confirmation "+e.cmd());
+    a.paint(pen,5,5);tested.add(e.cmd());
+    if(e.cmd().equals("hoi vbopen2")&&h==290)ImageIO.write(g.image,"png",new File(args[0]+"odds"+w+".png"));
+    a.back();
+   }
+   if(tested.size()!=53)throw new AssertionError(tested);
    a.select(22);
    a.pick(a.shownRows.stream().filter(e->e.cmd().equals("trigger i2 set 51")).findFirst().orElseThrow());
    if(!a.quote.equals("42 20"))throw new AssertionError("quote");
@@ -63,6 +78,6 @@ public class HudCheck extends GuiGraphics {
   }
   PactLayout.arrange(640,340,4);PactLayout.move(0,350,301,640,340);PactLayout.arrange(480,240,4);
   if(PactLayout.bounds[0][0]!=190||PactLayout.bounds[0][1]!=201)throw new AssertionError("resize");
-  System.out.println("HUD230 PASS");
+  System.out.println("HUD300 PASS");
  }
 }

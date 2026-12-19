@@ -15,14 +15,14 @@ public final class PactKeys {
  }
  @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){
   String[] labels={"Kỹ năng","Nhiệm vụ","Tổ đội","Bang hội","Bật/tắt HUD","Kho","Chiêu 1","Chiêu 2","Chiêu 3","Chiêu 4","Tuyệt kỹ","Đánh dấu","Tinh bàn","Lướt","Đỡ","Bùng nộ","Cứu trợ"};
-  for(int i=0;i<keys.length;i++)e.register(keys[i]=new KeyMapping("Khế Ước • "+labels[i],"KJPGUBZXCVRHMNLOY".charAt(i),"Isekai 2.3"));
+  for(int i=0;i<keys.length;i++)e.register(keys[i]=new KeyMapping("Khế Ước • "+labels[i],"KJPGUBZXCVRHMNLOY".charAt(i),"Isekai 3.0"));
  }
  @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
  public static final class Listen {
   @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
    if(e.phase!=TickEvent.Phase.END)return;
    var mc=Minecraft.m_91087_();
-   if(mc.f_91073_==null){PactWire.next();PactWire.updated=0;PactWire.profile=new String[0];PactWire.rewardUntil=0;PactWire.lines=new String[0];PactWire.motions.clear();return;}
+   if(mc.f_91073_==null){PactWire.next();PactWire.updated=0;PactWire.profile=new String[0];PactWire.reveal=0;PactWire.rewardUntil=0;PactWire.lines=new String[0];PactWire.motions.clear();return;}
    while(!PactWire.motions.isEmpty()){
     var m=PactWire.motions.removeFirst();
     if(net.minecraftforge.fml.ModList.get().isLoaded("bettercombat"))PactMotion.show(mc.f_91073_.m_6815_(m.actor()),m.pose());

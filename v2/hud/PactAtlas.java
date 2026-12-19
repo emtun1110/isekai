@@ -64,7 +64,7 @@ final class PactAtlas extends Screen {
   if(PactWire.profile.length>0&&System.nanoTime()-PactWire.updated>11000000000L)PactWire.profile=new String[0];
   if(profileSeen!=PactWire.profile){
    profileSeen=PactWire.profile;
-   if(tab==21||tab==22||tab==16||tab==8)filter();
+   if(tab==21||tab==22||tab==16||tab==8||tab==29)filter();
   }
   String book=PactWire.book;
   if(book==null)return;
@@ -98,6 +98,7 @@ final class PactAtlas extends Screen {
  static int section(Entry e){
   if(!e.cmd().startsWith("trigger i2 set "))return -1;
   int id=Integer.parseInt(e.cmd().substring(15));
+  if(id>=201)return -1;
   if((id>=60&&id<=64)||id>=95)return 19;
   if(id>=20&&id<=23)return 20;
   if(id==1)return 21;
@@ -106,7 +107,7 @@ final class PactAtlas extends Screen {
  void filter(){
   shownRows.clear();
   String k=fold(query.trim());
-  if(k.isEmpty()&&tab>=23){
+  if(k.isEmpty()&&(tab==23||tab==24)){
    for(String cmd:saved(tab==23?"favorites":"recent")){
     if(!keyOf(cmd).equals(cmd)){
      String[] fields=cmd.split("~",3);
@@ -120,7 +121,7 @@ final class PactAtlas extends Screen {
   }
   var seen=new HashSet<String>();
   var info=PactWire.profile;
-  int slot=tab==21?8:tab==22?9:tab==16||tab==8?10:-1;
+  int slot=tab==29?14:tab==21?8:tab==22?9:tab==16||tab==8?10:-1;
   if(slot>=0&&info.length>slot&&!info[slot].isBlank()){
    int i=0;
    for(String line:info[slot].split("[|]")){
@@ -175,22 +176,31 @@ final class PactAtlas extends Screen {
   frame(p,x,y,width,height,ink);
   p.label(tab==0?"✦ TINH BÀN":tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=info.length<4?(status.isEmpty()?"ISEKAI 2.3.0":status):switch(tab){
-   case 21->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
+  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.0.0":status):switch(tab){
+   case 25,26,27,28,21->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   p.label(headline,x+108,y+7,width-138,ice);
   p.label("×",r-16,y+7,12,paper);
   if(choice!=null){
    p.label(choice.label(),x+12,y+32,width-24,gold);
+   int prize=PactInspect.prizeType(choice.cmd());
+   if(prize>=0)PactInspect.odds(p,prize,x,y,width,height);
+   else{
    boolean bid=choice.cmd().equals("trigger i2 set 51");
-   p.label(bid?(quote.isEmpty()?"Chưa có giá • mở lại khi có phiên":"Phiên "+quote.replace(" "," • Giá ")+" Tinh sa"):"/"+(pending.isEmpty()?choice.cmd():pending),x+12,y+48,width-24,ice);
+   var item=recipes.get(choice.cmd());
+   p.label(item!=null?item.stats():bid?(quote.isEmpty()?"Chưa có giá • mở lại khi có phiên":"Phiên "+quote.replace(" "," • Giá ")+" Tinh sa"):"/"+(pending.isEmpty()?choice.cmd():pending),x+12,y+48,width-24,ice);
    p.rect(x+9,y+65,width-18,18,glow);
    String hint=choice.cmd().endsWith("?")?"Nhập tên":choice.cmd().endsWith("# #")?"Hai số cách nhau bằng dấu cách":choice.cmd().endsWith("#")?"Nhập số":"Nhập nội dung";
    String input=value;
    while(input.length()>1&&p.font.m_92895_(input+"_")>width-28)input=input.substring(1);
-   String warn=choice.cmd().startsWith("khue rut ")?"Rút đồ • để trống tay chính":choice.cmd().equals("trigger i2 set 63")?"Mất thưởng phòng hiện tại":choice.cmd().equals("trigger i2 set 51")?"Giữ số tiền bằng giá hiện tại + 5":"Kiểm tra trước khi thực hiện";
+   String warn=item!=null?item.price():choice.cmd().startsWith("khue rut ")?"Rút đồ • để trống tay chính":choice.cmd().equals("trigger i2 set 63")?"Mất thưởng phòng hiện tại":choice.cmd().equals("trigger i2 set 51")?"Giữ số tiền bằng giá hiện tại + 5":"Kiểm tra trước khi thực hiện";
    p.label(!pending.isEmpty()?warn:value.isEmpty()?hint:input+"_",x+14,y+70,width-28,paper);
    p.label(bid&&!quote.equals(price())?"Giá đã đổi • chọn lại":error,x+12,y+88,width-24,0xffff8981);
    if(info.length>=4&&height>=158)p.label(info[1],x+12,y+104,width-24,ice);
+   if(item!=null&&height>=183){
+    p.label("Phôi • "+item.base().replace('_',' '),x+12,y+120,width-24,gold);
+    p.label("Nhận qua thư • chừa 1 ô trống",x+12,y+134,width-24,paper);
+   }
+   }
    frame(p,x+8,b-32,width/2-12,24,glow);frame(p,x+width/2+4,b-32,width/2-12,24,0xff482934);
    p.label("‹ Quay lại",x+16,b-24,width/2-24,paper);
    p.label(pending.isEmpty()?"Tiếp tục ›":"Xác nhận",x+width/2+12,b-24,width/2-24,gold);return;
@@ -198,7 +208,7 @@ final class PactAtlas extends Screen {
   p.rect(x+6,y+21,width-12,16,0xff172d40);
   p.label(query.isEmpty()?"⌕  Gõ để tìm • tên hoặc lệnh":query+"_",x+11,y+25,width-24,ice);
   int hover=cursor>=0?cursor:hit(mx,my);
-  if(tab==0&&query.isEmpty()&&cols==3&&capacity>=27){
+  if(tab==0&&query.isEmpty()&&cols==3&&shownRows.size()==24&&capacity>=27){
    int mid=x+width/2,cy=y+41+8*24+10;
    p.rect(mid-66,cy,56,1,edge);p.rect(mid+10,cy,56,1,edge);
    PactSigil.draw(p,0,mid-3,cy-3,gold);
@@ -212,17 +222,23 @@ final class PactAtlas extends Screen {
    if(node&&k>=3)p.rect(a+cw/2,t-4,1,5,gold);
    boolean read=e.cmd().startsWith("@info");
    p.rect(a,t,cw-3,21,focus?glow:read?0xff112f31:node?0xff273347:0xff192b40);
-   p.rect(a,t,2,21,focus?ice:edge);
+   int tier=e.tab()==0?Integer.parseInt(e.cmd().substring(1)):e.tab();
+   int accent=tier>=25&&tier<=28?PactInspect.colors[tier-25]:edge;
+   p.rect(a,t,2,21,focus?ice:accent);
    p.rect(a+6,t+6,10,10,focus?edge:ink);
-   int symbol=e.tab()==0?Integer.parseInt(e.cmd().substring(1)):e.tab();
-   if(symbol>18)symbol=switch(symbol){case 19->5;case 20->4;case 21->7;case 22->13;case 23->14;default->10;};
+   int symbol=tier;
+   if(symbol>18)symbol=switch(symbol){case 19->5;case 20->4;case 21->7;case 22->13;case 23,29->14;case 25,26,27,28->16;default->10;};
    PactSigil.draw(p,node?14:symbol,a+8,t+7,focus?ice:gold);
    if(pinned.contains(e.cmd()))p.rect(a+4,t+18,cw-10,1,gold);
-   p.label(label(e),a+20,t+6,cw-26,focus?gold:read?ice:paper);
+   var recipe=recipes.get(e.cmd());
+   if(recipe!=null){
+    p.label(recipe.name(),a+20,t+1,cw-26,accent);
+    p.label(e.label().substring(recipe.name().length()+3)+" Tinh sa",a+20,t+11,cw-26,paper);
+   }else p.label(label(e),a+20,t+6,cw-26,focus?gold:read?ice:paper);
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0){
-   p.label(info.length>=4?info[1]:"ISEKAI 2.3.0 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 3.0.0 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(hover>=0&&hover<shownRows.size()){
@@ -242,7 +258,8 @@ final class PactAtlas extends Screen {
     p.rect(x+3,t-2,width-6,b-30-t,ink);
     for(String line:wrapped){p.label(line,x+8,t,width-16,gold);t+=11;}
    }else p.label(e.label(),x+8,b-42,width-16,gold);
-   String hint=switch(e.cmd()){
+   var item=recipes.get(e.cmd());
+   String hint=item!=null?item.stats():switch(e.cmd()){
     case "trigger i2 set 100","trigger i2 set 101","trigger i2 set 102","trigger i2 set 106","trigger i2 set 107"->"Chỉ chọn một lần trong 18s nghỉ";
     case "trigger i2 set 103","trigger i2 set 104","trigger i2 set 105"->"Đọc câu đố trong chat • đúng ấn +2 Tinh sa";
     case "trigger i2 set 95","trigger i2 set 96","trigger i2 set 97","trigger i2 set 98","trigger i2 set 99"->"Chọn ở Overworld trước khi mở hầm";
@@ -251,7 +268,7 @@ final class PactAtlas extends Screen {
     case "trigger i2 set 51"->"Giá dẫn đầu + 5 Tinh sa • giữ tiền tới khi kết thúc";
     case "trigger i2 set 23"->"Vân Mây • trong 40 ô • đánh trúng thủ vệ";
     case "trigger i2 set 1"->"Trống ô túi chính để tự nhận thư";
-    default->e.cmd().startsWith("@info")?"Thông tin server":e.cmd().startsWith("@")?"Bấm giữa để ghim hoặc bỏ ghim":"/"+e.cmd();
+    default->PactInspect.hint(e);
    };
    p.label(hint,x+8,b-31,width-16,ice);
   }
@@ -296,6 +313,9 @@ final class PactAtlas extends Screen {
   var mc=Minecraft.m_91087_();String cmd=pending;
   if(pinnable(choice)&&!saved("recent").stream().findFirst().orElse("").equals(choice.cmd()))remember("recent",stored(choice),false);
   pending="";choice=null;
+  if((cmd.startsWith("hoi vb")||cmd.equals("hoi vqmm"))&&HudLink.current!=null&&SmartDesk.valid(cmd.substring(4))){
+   SmartDesk.journal(cmd.substring(4));return;
+  }
   mc.m_91152_(null);
   if(mc.m_91403_()!=null)mc.m_91403_().m_246623_(cmd);
  }
@@ -387,7 +407,7 @@ final class PactAtlas extends Screen {
  void sidebars(PactOverlay p,int mx,int my){
   int x=left-rail,t=top,step=(height-28)/shortcuts.length;
   frame(p,x,t,rail-3,height,ink);
-  p.label("ISEKAI  2.3",x+10,t+8,rail-14,gold);
+  p.label("ISEKAI  3.0",x+10,t+8,rail-14,gold);
   for(int i=0;i<shortcuts.length;i++){
    int a=shortcuts[i],y=t+24+i*step;
    boolean active=a==tab;
@@ -398,7 +418,7 @@ final class PactAtlas extends Screen {
   if(detail==0)return;
   x=left+width+3;int mid=x+68;
   frame(p,x,t,detail-3,height,ink);
-  p.label("HỒ SƠ  •  HUD 3.0",x+9,t+9,120,gold);
+  p.label("HỒ SƠ  •  HUD 4.0",x+9,t+9,120,gold);
   p.rect(x+6,t+23,detail-15,74,0xff183244);
   p.rect(x+23,t+91,90,1,edge);
   var info=PactWire.profile;

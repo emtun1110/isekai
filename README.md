@@ -1,3 +1,9 @@
+# [ISEKAI 3.0.0 • Vọng Tinh](v2/PLAY21.md)
+
+[Tải Client và Server](https://github.com/emtun1110/isekai/releases/tag/v3.0.0) · [Kiểm thử](v2/TEST-300.md) · [SHA-256](v2/SHA256-300.txt)
+
+Mở **M** để chọn bốn bậc Xưởng sao hoặc VQMM. Cập nhật cả hai gói và chạy trên bản sao world sau khi dừng server cũ.
+
 # [ISEKAI 2.3.0 • Kỷ Nguyên Tinh Giới](v2/PLAY21.md)
 
 [Tải Client và Server](https://github.com/emtun1110/isekai/releases/tag/v2.3.0) · [Kiểm thử](v2/TEST-230.md) · [Mã nguồn](v2/hud)

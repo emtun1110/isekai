@@ -59,13 +59,34 @@ final class PactStatus {
   int bid=score(p,"#world","bid");
   String quote=score(p,"#world","auction")>0?score(p,"#world","lot")+" "+(bid+5):"";
   StringJoiner gear=new StringJoiner("|");
-  if(tab==8||tab==16)for(var item:p.m_6168_())if(!item.m_41619_()){
+  String luck="";
+  if(tab==29){
+   var bag=Shop14.bag(p);
+   luck="Vé thường "+Realm.get(bag,"ticket")+" • còn ≤ "+(20-Realm.get(bag,"loss0"))+" lượt"+
+    "|Vé cao "+Realm.get(bag,"gold")+" • còn ≤ "+(8-Realm.get(bag,"loss1"))+" lượt"+
+    "|Gỗ "+Realm.get(bag,"wood")+" • Bạc "+Realm.get(bag,"silver")+" • Sao "+Realm.get(bag,"star")+
+    "|Mốc "+Realm.get(bag,"total")%30+"/30 • 5 / 10 / 20 / 30";
+  }
+  if(tab==8||tab==16){
+   var worn=new ArrayList<net.minecraft.world.item.ItemStack>();
+   worn.add(p.m_21205_());worn.add(p.m_21206_());p.m_6168_().forEach(worn::add);
+   String[] slots={"Tay chính","Tay phụ","Chân","Quần","Ngực","Đầu"};
+   for(int i=0;i<Math.min(slots.length,worn.size());i++){
+   var item=worn.get(i);
+   if(item.m_41619_())continue;
    String text=item.m_41786_().getString().replaceAll("[\\r\\n|]"," ");
-   gear.add(text.substring(0,Math.min(100,text.length())));
+   int max=item.m_41776_();
+   gear.add(slots[i]+" • "+text.substring(0,Math.min(80,text.length()))+(max>0?" • Bền "+(max-item.m_41773_())+"/"+max:""));
+   if(item.m_41783_()!=null){
+    int id=item.m_41783_().m_128451_("ik300");
+    var recipe=PactIndex.recipes.get("trigger i2 set "+(200+id));
+    if(recipe!=null)gear.add("Gốc • "+recipe.stats());
+   }
+   }
   }
   return "!"+who+"\n"+money+"\n"+market+"\n"+effects+"\n"+(battle.isEmpty()?"\n-1":battle)+
     "\n"+quote+"\n"+PactNova.status(p)+"\n"+(tab==21?PactMarket.mailbox(p):"")+"\n"+
-    (tab==22?PactMarket.history(p):"")+"\n"+gear+"\n"+personal(p,"coin")+"\n"+personal(p,"level")+"\n"+p.m_19879_();
+    (tab==22?PactMarket.history(p):"")+"\n"+gear+"\n"+personal(p,"coin")+"\n"+personal(p,"level")+"\n"+p.m_19879_()+"\n"+luck;
  }
  static void send(ServerPlayer p,boolean force){
   if(PactWire.channel==null||p.f_8906_==null)return;

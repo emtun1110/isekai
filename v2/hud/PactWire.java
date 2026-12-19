@@ -26,7 +26,22 @@ public class PactWire {
  static volatile String[] profile={};
  static String reward="";
  static long rewardUntil;
+ static String prize="";
+ static long reveal;
+ static int palette;
+ static boolean rare;
+ static void prize(ServerPlayer player,String text,boolean rare){
+  if(player.f_8906_==null||channel==null)return;
+  int type=text.contains(" cao • ")?1:0;
+  for(int i=0;i<3;i++)if(text.startsWith(Luck.name[5+i]))type=i+2;
+  if(type<2&&!text.startsWith("#"))return;
+  channel.send(PacketDistributor.PLAYER.with(()->player),new Book("%"+type+(rare?"1":"0")+text));
+ }
  static void receive(String value){
+  if(value.startsWith("%")&&value.length()>3&&value.charAt(1)>='0'&&value.charAt(1)<='4'){
+   palette=value.charAt(1)-48;rare=value.charAt(2)=='1';prize=value.substring(3);reveal=System.nanoTime();
+   return;
+  }
   if(!value.startsWith("!")){
    String prefix=request+":";
    if(value.startsWith(prefix))book=value.substring(prefix.length());
@@ -45,7 +60,7 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"230","230"::equals,"230"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"300","300"::equals,"300"::equals);
   channel.registerMessage(2,Book.class,(f,b)->b.m_130072_(f.data,16384),b->new Book(b.m_130136_(16384)),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->receive(f.data));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_CLIENT));

@@ -3,13 +3,13 @@ import java.text.Normalizer;
 import java.util.*;
 
 final class PactIndex {
- static final String[] tabs=("Tinh bàn|Kỹ năng|Tổ đội|Nhiệm vụ|Bang hội|Boss raid|Đấu trường|Kho • thư|Nhân vật|Tìm đội|Nhật ký|Linh thú|Đảo bang|Giao dịch|Tinh tú|Hội cũ|Trang bị|Thế giới|Tùy chỉnh|Hầm Sao|Tháp Vân Mây|Hộp thư|Đấu giá|Yêu thích|Gần đây").split("[|]");
+ static final String[] tabs=("Tinh bàn|Kỹ năng|Tổ đội|Nhiệm vụ|Bang hội|Boss raid|Đấu trường|Kho • thư|Nhân vật|Tìm đội|Nhật ký|Linh thú|Đảo bang|Giao dịch|Tinh tú|Hội cũ|Trang bị|Thế giới|Tùy chỉnh|Hầm Sao|Tháp Vân Mây|Hộp thư|Đấu giá|Yêu thích|Gần đây|I • Ban Mai|II • Lam Triều|III • Nhật Thực|IV • Thiên Đỉnh|VQMM • Rương").split("[|]");
  record Entry(int tab,String cmd,String label,String key){}
  static final List<Entry> all=new ArrayList<>();
  static String fold(String s){
   return Normalizer.normalize(s.toLowerCase(Locale.ROOT),Normalizer.Form.NFD).replaceAll("\\p{M}","").replace('đ','d');
  }
- static Entry entry(int tab,String cmd,String label){return new Entry(tab,cmd,label,fold(label+" "+cmd));}
+ static Entry entry(int tab,String cmd,String label){return new Entry(tab,cmd,label,fold(label+" "+cmd+" "+recipes.getOrDefault(cmd,new Recipe("","","","")).stats()+" "+(recipes.containsKey(cmd)?recipes.get(cmd).base():"")));}
  static void add(int tab,String rows){
   for(String row:rows.split("[|]")){
    String[] a=row.split(";",2);
@@ -18,8 +18,15 @@ final class PactIndex {
    all.add(entry(tab,cmd,a[1]));
   }
  }
+ record Recipe(String name,String stats,String price,String base){}
+ static final Map<String,Recipe> recipes=new LinkedHashMap<>();
+ static void forge(String name,String stats,String price,String base){
+  recipes.put("trigger i2 set "+(201+recipes.size()),new Recipe(name,stats,price,base));
+ }
  static {
-  for(int i:new int[]{19,20,21,22,23,24,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18})add(0,"@"+i+";"+tabs[i]);
+  // RECIPES
+  add(29,"hoi vqmm;Vòng quay|hoi vbchance;Tỷ lệ thưởng|hoi vbfree;Vé mỗi ngày|hoi vbticket;Đổi vé|hoi vbspin0;Thường • mốc 20|hoi vbspin1;Cao cấp • mốc 8|hoi vbopen0;Rương Gỗ|hoi vbopen1;Rương Bạc|hoi vbopen2;Rương Sao|hoi vbh0;Lịch sử");
+  for(int i:new int[]{25,26,27,28,29,19,20,21,22,23,24,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18})add(0,"@"+i+";"+tabs[i]);
   add(1,"nova 1;Lướt • 35 thể lực|nova 2;Đỡ • 25 thể lực|nova 3;Bùng nộ • 100|nova 4;Cứu trợ • 20 MP");
   add(21,"@7;Thư vật phẩm • gửi và rút|@13;Giao dịch|vi;Ví tiền");
   add(1,"nghe #;Chọn nghề 1–6|chuyen #;Chuyên môn 1–3|hoc #;Học chiêu 1–15|gan #;Gắn chiêu 1–15|bo #;Bộ kỹ năng 1–3|tay;Tẩy điểm • thạch anh tím|dung #;Dùng chiêu 1–16|phim #;Ô nhanh 1–5|ngat;Ngắt tụ lực");
