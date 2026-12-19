@@ -1,0 +1,3 @@
+set -e
+cp=$(find ../run/Server/libraries -name '*.jar'|paste -sd:)
+../j17/bin/java -jar ../ecj.jar -17 -encoding UTF-8 -proc:none -warn:none -cp "../run/b6.jar:../run/v5/mods/rpgleveling-1.3.2.jar:$cp" -d classes *.java stubs/*.java

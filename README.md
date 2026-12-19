@@ -1,3 +1,11 @@
+# ISEKAI 1.1.2 Beta 6.1 • Khế Ước Đồng Hành
+
+[Tải bản thử nghiệm](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6.1) · [Cài đặt, nâng world và cách chơi](CHOI-BETA61.md) · [Mã nguồn và build](work/v61)
+
+Đồng bộ server và client 6.1. Chơi thử trên bản sao world. Dùng K, P, G, J hoặc `/khue`. Tại Mây Đào, dùng `/khue hoiquan`, `/khue nhahoi`, `/khue san 1` đến `/khue san 10`. Các hướng dẫn phiên bản cũ ở bên dưới.
+
+![Bố cục HUD minh họa bằng Java2D](docs/hud-beta61.png)
+
 # ISEKAI 1.1.2 Beta 6 • Khế Ước Đồng Hành
 
 [Tải Beta 6 thử nghiệm](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6) · [Hướng dẫn và giới hạn](CHOI-BETA6.md) · [Mã nguồn mới](work/v6)
