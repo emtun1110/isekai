@@ -39,7 +39,9 @@ public class HudCheck extends GuiGraphics {
    var g=new HudCheck(w,h);
    Font font=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
    String[] f="850/1000|88|Thánh Kỵ Sĩ|Trọng Kích|0|Lướt Gió|3|Kiếm Khí|8|Hộ Vệ|12|Vạn Kiếm Quy|45|Hộ tống thương nhân 1/3 · 420s|Ma Vương Thành ◆3 52s|45|↑★Minh · Thánh Kỵ Sĩ|100|↗Nam · Viêm Đế|68|←Linh · Đại Thánh Sứ|82|↓Huy · Ảnh Vương|-12|→Sương · Thần Tiễn|95".split("[|]");
-   PactWire.profile=new String[0];new PactOverlay(g,font).draw(f);if(g.count!=25)throw new AssertionError(g.count);
+   PactWire.profile=new String[0];new PactOverlay(g,font).draw(f);if(g.count!=26)throw new AssertionError(g.count);
+   g.ctx.setColor(new Color(68,86,101));g.ctx.fillRect(0,0,w,h);
+   f[14]="⚠ P10/10 • 2s Thiên thạch";f[16]="⌛ 299s Nam";f[17]="0";f[18]="↗14m Linh";f[19]="-58";new PactOverlay(g,font).draw(f);
    ImageIO.write(g.image,"png",new File(args[0]+w+"-"+h+".png"));System.out.println("HUD "+w+" OK");
    PactWire.receive("!Hạng E • Kiếm sĩ Lv4\n337 Tinh sa • 50 xu\nGiá 10\nTốc độ\n\n-1\n\nThể lực\n\n\n\n337\n1\n10\n\nE\n5\n12");
    new PactOverlay(g,font).draw(f);
@@ -48,12 +50,16 @@ public class HudCheck extends GuiGraphics {
    for(int i=0;i<PactIndex.tabs.length;i++){a.select(i);a.paint(pen,14,52);if(i!=23&&i!=24&&a.shownRows.isEmpty())throw new AssertionError(i);}
    PactWire.receive("!Kiếm sĩ Lv4 • HP 20/20 • MP 82\n337 Tinh sa • 85 ★ • 50 xu • Thư 2\nGiá 15 • 20s • Mảnh 3 • Tầng 7\nTốc độ II\n35s • Hầm 2/5 • 4 quái\n77\n42 20\nThể lực 100 • Nộ 20\nThư trống\nDẫn đầu • Nam\nKiếm\n337\n1");
    a.select(0);a.paint(pen,14,52);
+   g.ctx.setColor(new Color(68,86,101));g.ctx.fillRect(0,0,w,h);
+   f[14]="⚠ P10/10 • 2s Thiên thạch";f[16]="⌛ 299s Nam";f[17]="0";f[18]="↗14m Linh";f[19]="-58";new PactOverlay(g,font).draw(f);
    ImageIO.write(g.image,"png",new File(args[0]+"menu"+w+"-"+h+".png"));
    var tested=new java.util.HashSet<String>();
    for(var e:PactIndex.all)if(PactIndex.recipes.containsKey(e.cmd())||PactInspect.prizeType(e.cmd())>=0){
     a.select(e.tab());a.pick(e);
     if(!e.cmd().equals(a.pending))throw new AssertionError("confirmation "+e.cmd());
     a.paint(pen,5,5);tested.add(e.cmd());
+   g.ctx.setColor(new Color(68,86,101));g.ctx.fillRect(0,0,w,h);
+   f[14]="⚠ P10/10 • 2s Thiên thạch";f[16]="⌛ 299s Nam";f[17]="0";f[18]="↗14m Linh";f[19]="-58";new PactOverlay(g,font).draw(f);
     if(e.cmd().equals("hoi vbopen2")&&h==290)ImageIO.write(g.image,"png",new File(args[0]+"odds"+w+".png"));
     a.back();
    }
@@ -66,6 +72,9 @@ public class HudCheck extends GuiGraphics {
    a.pick(a.shownRows.stream().filter(e->e.cmd().equals("trigger i2 set 51")).findFirst().orElseThrow());
    if(!a.quote.equals("42 20"))throw new AssertionError("quote");
    PactWire.profile[6]="42 25";a.submit();if(a.error.isEmpty())throw new AssertionError("price changed");
+   PactWire.profile=java.util.Arrays.copyOf(PactWire.profile,23);PactWire.profile[18]="";PactWire.profile[22]="334";a.select(36);
+   a.pick(a.shownRows.stream().filter(e->e.cmd().equals("khue tinh33 3")).findFirst().orElseThrow());
+   PactWire.profile[22]="335";a.submit();if(a.error.isEmpty())throw new AssertionError("item changed");
    a.select(7);int seq=PactWire.request;
    PactWire.receive(seq+":7\nKho\nruong\tXem rương");
    PactWire.receive((seq-1)+":7\nCũ\nkho\tKho");a.update();

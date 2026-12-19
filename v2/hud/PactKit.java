@@ -21,7 +21,7 @@ final class PactKit {
   var inv=p.m_150109_();
   for(int slot=36;slot<40;slot++){
    var current=inv.m_8020_(slot);
-   if(current.m_41619_())continue;
+
    for(int j=0;j<36;j++){
     var prev=inv.m_8020_(j);
     if(!matches(prev,set,slot))continue;
@@ -29,7 +29,7 @@ final class PactKit {
     tag.m_128473_("kit33_"+set);
     if(tag.m_128461_("fit6").equals("outfit"+set+"."+slot))tag.m_128473_("fit6");
    }
-   current.m_41784_().m_128405_("kit33_"+set,slot);
+   if(!current.m_41619_())current.m_41784_().m_128405_("kit33_"+set,slot);
   }
  }
  static String compare(ServerPlayer p){
@@ -46,6 +46,34 @@ final class PactKit {
    text.add(count+"/4 • Giáp "+(armor>=0?"+":"")+armor+" • Rèn "+(diff>=0?"+":"")+diff);
   }
   return text.toString();
+ }
+ static void hands(ServerPlayer p,int set,boolean save){
+  var inv=p.m_150109_();
+  int main=-1;
+  for(int i=0;i<9;i++)if(inv.m_8020_(i)==p.m_21205_()&&!p.m_21205_().m_41619_())main=i;
+  if(main<0){Isekai.say(p,"Cầm một món ở tay chính trước.");return;}
+  String key="hands34_"+set;
+  if(save){
+   for(int i=0;i<=40;i++){
+    var x=inv.m_8020_(i);
+    if(x.m_41783_()!=null)x.m_41783_().m_128473_(key);
+    if((i==main||i==40)&&!x.m_41619_())x.m_41784_().m_128405_(key,i==main?1:2);
+   }
+   Isekai.say(p,"Đã lưu hai tay • bộ "+set);return;
+  }
+  int changed=0;
+  for(int role=1;role<=2;role++){
+   int dst=role==1?main:40;
+   for(int i=0;i<=40;i++){
+    if(i>=36&&i<40)continue;
+    var next=inv.m_8020_(i);
+    if(next.m_41783_()==null||next.m_41783_().m_128451_(key)!=role)continue;
+    var current=inv.m_8020_(dst);
+    if(i!=dst){inv.m_6836_(dst,next);inv.m_6836_(i,current);}
+    changed++;break;
+   }
+  }
+  Isekai.say(p,"Bộ "+set+" • tìm thấy "+changed+"/2 món cầm tay.");
  }
  static int category(ItemStack x){
   if(x.m_41619_())return 9;

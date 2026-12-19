@@ -26,7 +26,10 @@ public final class PactAscent {
  }
  static final class Run {
   int rest,last,count=1,form,prior;
-  boolean finished; final Map<UUID,PactEncounter.Stats> stats=new HashMap<>();
+  boolean finished,victory,mailed,preview,restart;
+  int bossStart,week,size,members;
+  final Set<UUID> votes=new HashSet<>(),paid=new HashSet<>();
+  final String ticket=UUID.randomUUID().toString(); final Map<UUID,PactEncounter.Stats> stats=new HashMap<>();
   final Set<UUID> hits=new HashSet<>(),picked=new HashSet<>();
  }
  static final Map<Room,Run> runs=new WeakHashMap<>();
@@ -37,6 +40,11 @@ public final class PactAscent {
  }
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void hit(LivingDamageEvent e){
+  if(e.getEntity() instanceof ServerPlayer target&&e.getAmount()>0){
+   var room=PactEncounter.room(target);
+   if(room!=null&&room.plan.bossWave(room.phase)&&!PactRescue.fallen(target))
+    PactEncounter.stats(room,target).taken+=Math.min(e.getAmount(),target.m_21223_());
+  }
   if(e.getAmount()<=0||!(e.getSource().m_7639_() instanceof ServerPlayer p))return;
   var tags=e.getEntity().m_19880_();
   if(!tags.contains("ik_foe"))return;
@@ -46,41 +54,52 @@ public final class PactAscent {
   });
  }
  static String key(Room r){return r.plan.depth+"/"+r.plan.red+"/"+r.plan.risk;}
+ static int elapsed(Room r){
+  var a=runs.get(r);
+  return r.seconds+(a==null?0:a.prior);
+ }
  static int saved(ServerPlayer p,Room r){
-  int n=Pact.n(p,"round320");
-  return !r.training&&key(r).equals(Pact.d(p).m_128461_("floor320"))&&n>0&&n<r.plan.waves?n:0;
+  int n=PactCheckpoint.value(p,r,"round");
+  return n>0&&n<r.plan.waves?n:0;
  }
  static void save(ServerPlayer p,Room r){
   if(r.training||r.phase>=r.plan.waves||r.phase<=saved(p,r))return;
-  Pact.d(p).m_128359_("floor320",key(r));
-  Pact.set(p,"round320",r.phase);
-  Pact.set(p,"elapsed320",Math.min(1000000,runs.get(r).prior+Math.max(0,r.seconds-31)));
+  PactCheckpoint.migrate(p,r);
+  PactCheckpoint.save(p,Isekai.id(p),r,r.phase,1);
  }
  static boolean camp(ServerLevel l,Room r,List<ServerPlayer> players){
   Run a=runs.computeIfAbsent(r,k->new Run());
   if(r.phase==0){
+   if(!a.preview||a.members!=players.size()){
+    a.members=players.size();
+    a.preview=true;
+    for(var p:players){
+     PactCheckpoint.migrate(p,r);
+     if(saved(p,r)>0)Isekai.say(p,"§bMốc cá nhân • Đợt "+(saved(p,r)+1)+" • P"+PactEncounter.saved(p,r)+" • /khue tinh33 17 để chơi lại từ đầu");
+    }
+   }
    if(r.seconds==30){
+    a.restart=!r.party.isEmpty()&&a.votes.containsAll(r.party);
+    if(a.restart)for(var p:players)Isekai.say(p,"§6Cả đội chọn xuất phát từ đầu.");
+    PactChallenge.start(r,players,a);
     int skip=players.stream().mapToInt(p->saved(p,r)).min().orElse(0);
-    if(skip>0){
+    if(skip>0&&!a.restart){
      a.last=r.phase=skip;
      a.count=players.size();
-     a.prior=players.stream().mapToInt(p->Pact.n(p,"elapsed320")).max().orElse(0);
+     a.prior=players.stream().mapToInt(p->Math.max(0,Math.min(1000000,PactCheckpoint.value(p,r,"elapsed")))).max().orElse(0);
      for(var p:players)Isekai.say(p,"§bTiếp tục từ đợt "+(skip+1)+"/"+r.plan.waves);
     }
    }
    return false;
   }
   if(r.dead<r.expected)return false;
-  if(r.phase>=r.plan.waves){
-   r.seconds+=a.prior;
-   if(!r.training)for(var p:players)if(saved(p,r)>0)Pact.set(p,"round320",0);
-   runs.remove(r);
-   return false;
-  }
+  if(r.phase>=r.plan.waves)return false;
   if(a.last!=r.phase){
    a.last=r.phase;
    a.picked.clear();
    a.rest=9;
+   if(!r.training&&!players.isEmpty())for(var id:r.party)
+    if(a.hits.contains(id)&&PactReturn.waiting(r,id))PactCheckpoint.save(players.get(0),id,r,r.phase,1);
    for(var p:players){
     if(a.hits.contains(Isekai.id(p)))save(p,r);
     Isekai.title(p,"§bTrạm nghỉ • "+r.phase+"/"+r.plan.waves);

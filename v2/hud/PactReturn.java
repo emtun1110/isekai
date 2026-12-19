@@ -6,26 +6,46 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import vn.isekai.Isekai.Room;
 
 final class PactReturn {
- record Seat(Room room,long until,PactRescue.Down down,float hp){}
+ record Seat(Room room,long until,PactRescue.Down down,float hp,String name,int phase){
+  Seat(Room room,long until,PactRescue.Down down,float hp){this(room,until,down,hp,"?",1);}
+  int seconds(){return Math.max(0,(int)((until-now()+999999999L)/1000000000L));}
+  void age(){
+   if(down==null)return;
+   int ticks=(300-seconds())*20;
+   int diff=Math.max(0,ticks-down.offline);
+   int grace=Math.min(diff,down.grace);down.grace-=grace;
+   down.left=Math.max(0,down.left-diff+grace);
+   down.cool=Math.max(0,down.cool-diff);
+   down.offline=ticks;
+  }
+ }
+ static int phase(Room r,UUID id){Seat s=away.get(id);return s!=null&&s.room==r?s.phase:1;}
+ static boolean fighter(Room r,UUID id){
+  var s=away.get(id);return s!=null&&s.room==r&&s.down==null&&now()<s.until;
+ }
  static final Map<UUID,Seat> away=new HashMap<>();
  static long now(){return System.nanoTime();}
  static void logout(Room r,UUID id,PlayerEvent.PlayerLoggedOutEvent e){
   if(!r.party.contains(id))return;
-  if(r.training||r.solo||r.phase==0||!(e.getEntity() instanceof ServerPlayer p)||!p.m_6084_()||Isekai.val(p,"inside")!=1){
+  if(r.training||r.phase==0||!(e.getEntity() instanceof ServerPlayer p)||!p.m_6084_()||Isekai.val(p,"inside")!=1){
    r.drop(id);return;
   }
+  PactCheckpoint.migrate(p,r);
+  for(var other:PactRescue.down.values())if(id.equals(other.helper)){other.helper=null;other.held=0;}
   var d=PactRescue.down.remove(id);
-  if(d!=null){d.helper=null;d.held=0;}
-  away.put(id,new Seat(r,now()+300_000_000_000L,d,p.m_21223_()));
+  if(d!=null){d.helper=null;d.held=0;d.offline=0;}
+  away.put(id,new Seat(r,now()+300_000_000_000L,d,p.m_21223_(),Pact.name(p),PactEncounter.saved(p,r)));
  }
  static void drop(Room r,UUID id){
   Seat s=away.get(id);
   if(s==null||s.room!=r)r.drop(id);
  }
  static Collection<Room> active(Collection<Room> rooms){
+  PactAscent.runs.keySet().removeIf(r->!rooms.contains(r));
   if(away.isEmpty())return rooms;
   away.entrySet().removeIf(entry->{
    Seat s=entry.getValue();
+   s.age();
    if(!rooms.contains(s.room))return true;
    if(now()-s.until>=0){s.room.drop(entry.getKey());return true;}
    return false;
@@ -40,6 +60,7 @@ final class PactReturn {
   if(now()-s.until>=0||Isekai.val(p,"inside")!=1||p.m_284548_()!=Isekai.tower(p.m_20194_())){
    s.room.drop(id);return false;
   }
+  s.age();
   game.retreat.remove(id);
   if(s.down!=null)PactRescue.down.put(id,s.down);
   p.m_21153_(Math.min(s.hp,p.m_21233_()));
@@ -47,6 +68,7 @@ final class PactReturn {
   return true;
  }
  static void login(Isekai game,PlayerEvent.PlayerLoggedInEvent e){
+  if(e.getEntity() instanceof ServerPlayer q)PactCheckpoint.claim(q);
   if(e.getEntity() instanceof ServerPlayer p&&resume(game,p))Isekai.say(p,"§bĐã trở lại phòng • giữ trạng thái trước khi mất mạng.");
  }
 }

@@ -1,3 +1,9 @@
+# [ISEKAI 3.4.0 • Kỷ Nguyên Chinh Phục](v2/PLAY21.md)
+
+[Tải Client, Server và hai BAT](https://github.com/emtun1110/isekai/releases/tag/v3.4.0) · [Kiểm thử](v2/TEST-340.md)
+
+Mở M → Tháp Vọng Tinh để xem mốc, bỏ phiếu chơi lại và bật thử thách luyện boss. HUD 5.0 hiển thị pha, cảnh báo đòn và trạng thái đội. Dừng server bằng `stop`, đóng game, sao lưu world rồi cập nhật cả hai bên.
+
 # [ISEKAI 3.3.0 • Kỷ Nguyên Thức Tỉnh](v2/PLAY21.md)
 
 [Tải gói cài đặt và BAT cập nhật](https://github.com/emtun1110/isekai/releases/tag/v3.3.0) · [Kiểm thử](v2/TEST-330.md)

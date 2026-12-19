@@ -50,6 +50,9 @@ public class Patch300 implements Opcodes {
       super.visitLdcInsn(v);
      }
      public void visitFieldInsn(int op,String owner,String f,String type){
+      if(op==GETFIELD&&cls.equals("Isekai")&&n.equals("win")&&owner.equals(NS+"Isekai$Room")&&f.equals("seconds")){
+       call("elapsed","("+room+")I");return;
+      }
       roomsField=cls.equals("Isekai")&&n.equals("tick")&&f.equals("rooms");
       party=f.equals("party")&&owner.equals(NS+"Isekai$Room")&&op==GETFIELD;
       if(op==PUTFIELD&&((cls.equals("Stage")&&f.equals("waves"))||(cls.equals("Titan$Life")&&f.equals("phases")))){
@@ -104,7 +107,7 @@ public class Patch300 implements Opcodes {
    }
   },0);
   System.out.println(cls+" ascent hooks "+total[0]);
-  if(total[0]!=switch(cls){case "Isekai"->9;case "Titan","Zones"->2;default->1;})throw new IllegalStateException(cls);
+  if(total[0]!=switch(cls){case "Isekai"->11;case "Titan","Zones"->2;default->1;})throw new IllegalStateException(cls);
   Files.write(p,w.toByteArray());
  }
  static final String NS="vn/isekai/", ST="Lvn/isekai/Stage;", ROOM="Lnet/minecraft/server/level/ServerLevel;Lvn/isekai/Isekai$Room;", DESK="Lvn/isekai/SmartDesk;", STR="Ljava/lang/String;";
@@ -166,6 +169,8 @@ public class Patch300 implements Opcodes {
   patch(root,"Titan","limit","(Lvn/isekai/Isekai$Room;)I",IRETURN,"PactAscent","limit","(ILvn/isekai/Isekai$Room;)I",0);
   patch(root,"Sculpt$Shape","boss","(IFFF)V",RETURN,"PactCrown","draw","(Lvn/isekai/Sculpt$Shape;FF)V",0,102,103);
   String login="Lnet/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedInEvent;";
+  String finish="(Lnet/minecraft/server/level/ServerPlayer;Lvn/isekai/Isekai$Room;)V";
+  patch(root,"Isekai","win",finish,RETURN,"PactEncounter","commit",finish,1,2);
   patch(root,"Isekai","login","("+login+")V",RETURN,"PactReturn","login","(Lvn/isekai/Isekai;"+login+")V",0,1);
   patch(root,"Titan","bind","(Lvn/isekai/Isekai$Room;)V",RETURN,"PactEncounter","restore","(Lvn/isekai/Isekai$Room;)V",0);
   String summit="PactSummit";

@@ -39,12 +39,13 @@ public final class PactAwake {
   int i=n(p,"pin33")-1;
   return i<0||i>=6?"":trophy(i)+" • tầng "+(5+i*5)+" + 30n";
  }
- static void loot(ServerPlayer p,Isekai.Room r){
-  int i=Boss13.family(r.plan.depth),color=i%3+1;
-  String seal="seal33_"+r.plan.depth;
+ static void loot(ServerPlayer p,Isekai.Room r){loot(p,r.plan);}
+ static void loot(ServerPlayer p,Stage stage){
+  int i=Boss13.family(stage.depth),color=i%3+1;
+  String seal="seal33_"+stage.depth;
   if(n(p,seal)==0){
    set(p,seal,1);
-   say(p,"§dẤn "+Rift.title(r.plan).split(" • ")[0]+" • T"+r.plan.depth);
+   say(p,"§dẤn "+Rift.title(stage).split(" • ")[0]+" • T"+stage.depth);
    int next=Math.max(1,n(p,"nextSeal33"));
    while(next<20000000&&n(p,"seal33_"+(next*5))>0)next++;
    set(p,"nextSeal33",next);
@@ -76,6 +77,8 @@ public final class PactAwake {
   for(int i=1;i<=3;i++)lines.add(GEM[i]+" I/II/III • "+n(p,key(i,1))+"/"+n(p,key(i,2))+"/"+n(p,key(i,3)));
   lines.add(Artisan.label(Eternal.pet(p))+" • "+QUALITY[rank]+" • "+BOON[rank]);
   if(rank<3)lines.add("→ "+Artisan.label((Eternal.pet(p)+3*(rank+1))%14)+" • "+QUALITY[rank+1]+" • "+BOON[rank+1]+" • "+(10+rank*10)+"★");
+  int path=n(p,"petPath34_"+Eternal.pet(p));
+  if(rank>0&&path>0&&path<4)lines.add("Linh thú • "+PATH[path]+" • "+Math.max(0,n(p,"petReady34")-Star.now())+"s");
   lines.add(role(p)+" • "+PATH[branch(p)]).add("Tầng 50 chọn nhánh • 100 mở chiêu");
   lines.add(mask(p)==63?"Tinh Chủ • +3% công":"Tinh Chủ • "+Integer.bitCount(mask(p))+"/6");
   for(int i=0;i<6;i++)lines.add((n(p,"pin33")==i+1?"★ ":"")+trophy(i)+" ×"+n(p,"trophy33_"+i)+" • T"+(i*5+5)+" + 30n");
@@ -93,10 +96,56 @@ public final class PactAwake {
  static int act(ServerPlayer p,int op,int arg){
   var x=p.m_21205_();
   if(op==0){for(String line:view(p).split("[|]"))say(p,line);return 1;}
-  if(op==12){say(p,"§63.3.0 • M → Thức tỉnh • giám định, rèn, ngọc, tiến hóa, nhánh nghề và bộ sưu tập. Boss có mốc pha, hồi cứu 20s và giữ chỗ 5 phút khi phòng còn mở.");return 1;}
+  if(op==12){say(p,"§63.4.0 • M → Tháp Vọng Tinh • Mốc đợt và pha, thử thách tuần, HUD 5.0, hồi cứu 20s và giữ chỗ 5 phút khi phòng còn mở.");return 1;}
   if(op==11&&arg>=0&&arg<=6){set(p,"pin33",arg);say(p,arg==0?"Đã bỏ ghim":goal(p));return 1;}
   if(op==10)return cast(p);
+  if(op==22){
+   int path=n(p,"petPath34_"+Eternal.pet(p));
+   if(path<1||path>3||rank(p)<1||PactRescue.fallen(p)||p.m_5833_())return fail(p,"Chọn nhánh cho thú đã tiến hóa trước.");
+   int wait=n(p,"petReady34")-Star.now();
+   if(wait>0)return fail(p,"Linh thú còn hồi "+wait+"s");
+   set(p,"petReady34",Star.now()+60);
+   String fx=new String[]{"","strength","resistance","regeneration"}[path];
+   Isekai.fx(p,fx,2+rank(p),0);
+   var r=PactEncounter.room(p);
+   if(path==3&&r!=null&&r.plan.bossWave(r.phase)){
+    for(var id:r.party){
+     var ally=p.m_20194_().m_6846_().m_11259_(id);
+     if(ally==null||ally==p||PactRescue.fallen(ally)||!ally.m_6084_()||!Star.near(p,ally,8))continue;
+     float hp=ally.m_21223_();
+     ally.m_5634_(2*rank(p));
+     float gain=ally.m_21223_()-hp;
+     if(gain>0){
+      PactEncounter.stats(r,p).given+=gain;
+      PactAscent.runs.get(r).hits.add(Isekai.id(p));
+     }
+    }
+   }
+   return 1;
+  }
+  if(op==18||op==19)return PactChallenge.show(p,op==18);
+  if(op==20){
+   var room=PactEncounter.room(p);
+   if(room==null)return fail(p,"Hãy vào phòng tháp để xem mốc.");
+   say(p,"T"+room.plan.depth+" • Đợt "+(PactAscent.saved(p,room)+1)+" • P"+PactEncounter.saved(p,room)+" • "+PactCheckpoint.value(p,room,"elapsed")+"s");
+   return 1;
+  }
+  if(op==17){
+   var r=PactEncounter.room(p);
+   if(r==null||r.phase!=0||r.training)return fail(p,"Chỉ chọn khi đang chuẩn bị trong tháp.");
+   var a=PactAscent.runs.get(r);
+   if(!a.votes.add(Isekai.id(p)))a.votes.remove(Isekai.id(p));
+   say(p,"Chơi lại từ đầu • "+a.votes.size()+"/"+r.party.size()+" phiếu • cần cả đội, bấm lại để hủy.");
+   return 1;
+  }
   if(!idle(p)||Star.deals.containsKey(id(p))||p.m_5833_())return fail(p,"Chỉ thao tác ngoài trận và giao dịch.");
+  if(op==21&&arg>=1&&arg<=3){
+   if(rank(p)==0)return fail(p,"Tiến hóa thú trước.");
+   set(p,"petPath34_"+Eternal.pet(p),arg);say(p,"Linh thú • "+PATH[arg]);return 1;
+  }
+  if((op==23||op==24)&&arg>=1&&arg<=3){
+   PactKit.hands(p,arg,op==23);return 1;
+  }
   if(op==16){set(p,"pick33",1-n(p,"pick33"));say(p,"Hút đồ "+(n(p,"pick33")==1?"bật":"tắt"));return 1;}
   if(op==14){PactKit.sort(p);say(p,"Đã xếp túi • giữ thanh nhanh và món khóa");return 1;}
   if(op==15){set(p,"sort33",1-n(p,"sort33"));say(p,"Tự xếp "+(n(p,"sort33")==1?"bật":"tắt"));return 1;}
@@ -107,6 +156,11 @@ public final class PactAwake {
     say(p,(n(p,"seal33_"+f)>0?"§a✓ ":"§7○ ")+"Ấn "+Rift.title(st).split(" • ")[0]+" • T"+f);
    }
    return 1;
+  }
+  if(op==2||op==3||op==8){
+   int token=token(p);
+   if(arg!=token)return fail(p,"Xác nhận đúng món và giá • /khue tinh33 "+op+" "+token+" • "+offer(p));
+   quotes.remove(p);
   }
   if(op==8){
    int t=rank(p);
@@ -163,6 +217,18 @@ public final class PactAwake {
  @SubscribeEvent public static void picked(net.minecraftforge.event.entity.player.PlayerEvent.ItemPickupEvent e){
   if(e.getEntity() instanceof ServerPlayer p&&n(p,"sort33")==1&&!p.m_5833_()&&p.f_36096_==p.f_36095_&&!Star.deals.containsKey(id(p)))PactKit.sort(p);
  }
+ record Quote(ItemStack item,String state,int token){}
+ static final Map<ServerPlayer,Quote> quotes=new WeakHashMap<>();
+ static int token(ServerPlayer p){
+  var x=p.m_21205_();
+  String state=String.valueOf(x.m_41783_())+"/"+Eternal.pet(p)+"/"+rank(p);
+  var old=quotes.get(p);
+  if(old==null||old.item!=x||!old.state.equals(state)){
+   old=new Quote(x,state,ThreadLocalRandom.current().nextInt(1,Integer.MAX_VALUE));
+   quotes.put(p,old);
+  }
+  return old.token;
+ }
  static String offer(ServerPlayer p){
   var x=p.m_21205_();int l=tier(x),t=rank(p);
   return (!gear(x)?"Cầm trang bị có độ bền":l==20?"Đã tối đa":"+"+(l+1)+" • "+chance(l,value(x,"F"))+"% • "+cost(l)+"★ / "+(cost(l)+5)+"★ BH")
@@ -188,7 +254,7 @@ public final class PactAwake {
    e.setAmount(e.getAmount()*(1+Math.min(45,a)*.01f));
    if(heal>0&&n(p,"mend33")<=Star.now()){set(p,"mend33",Star.now()+6);PactAscent.drain(p,Math.min(3,heal*.2f));}
    int rank=rank(p);
-   if(rank>0&&n(p,"boon33")<=Star.now()&&Saga.num(p,"hideSpirit")==0){
+   if(rank>0&&n(p,"boon33")<=Star.now()){
     set(p,"boon33",Star.now()+25);Isekai.fx(p,new String[]{"","speed","resistance","regeneration"}[rank],4,0);
    }
   }else if(e.getSource().m_7639_() instanceof Mob&&e.getEntity() instanceof ServerPlayer p){

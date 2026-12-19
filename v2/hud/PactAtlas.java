@@ -183,7 +183,7 @@ final class PactAtlas extends Screen {
   frame(p,x,y,width,height,ink);
   p.label(tab==0?"✦ SỔ DỊ GIỚI":tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.3.0":status):switch(tab){
+  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.4.0":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   p.label(headline,x+108,y+7,width-138,ice);
   p.label("×",r-16,y+7,12,paper);
@@ -263,7 +263,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0){
-   p.label(info.length>=4?info[1]:"ISEKAI 3.3.0 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 3.4.0 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(hover>=0&&hover<shownRows.size()){
@@ -322,6 +322,7 @@ final class PactAtlas extends Screen {
   if(cmd.matches("khue menu ([1-9]|1[012])")){navigate(Integer.parseInt(cmd.substring(10)));return;}
   choice=e;value="";error="";pending=Objects.toString(resolve(cmd,""),"");
   if(cmd.equals("trigger i2 set 51"))quote=price();
+  if(cmd.matches("khue tinh33 [238]"))quote=PactWire.profile.length>22?PactWire.profile[22]:"";
   if(cmd.equals("khue anthu")||quick(cmd)||cmd.startsWith("khue nova "))submit();
  }
  void submit(){
@@ -333,6 +334,11 @@ final class PactAtlas extends Screen {
      error="Nhập số từ "+(valid(op,0)?0:1)+" đến "+limit(op);
     }return;}
    pending=cmd;error="";return;
+  }
+  if(pending.matches("khue tinh33 [238]")){
+   var profile=PactWire.profile;
+   if(profile.length<=22||quote.isEmpty()||!quote.equals(profile[22])){error="Mở lại Thức tỉnh và chọn lại món";return;}
+   pending+=" "+quote;
   }
   if(pending.equals("trigger i2 set 51")){
    if(quote.isEmpty()||!quote.equals(price())){error="Phiên hoặc giá đã đổi • chọn lại";return;}
@@ -451,7 +457,7 @@ final class PactAtlas extends Screen {
   if(detail==0)return;
   x=left+width+3;int mid=x+68;
   frame(p,x,t,detail-3,height,ink);
-  p.label("HỒ SƠ  •  HẠNG",x+9,t+9,120,gold);
+  p.label("HỒ SƠ  •  HUD 5.0",x+9,t+9,120,gold);
   p.rect(x+6,t+23,detail-15,74,0xff183244);
   p.rect(x+23,t+91,90,1,edge);
   var info=PactWire.profile;

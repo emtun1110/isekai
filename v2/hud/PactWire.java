@@ -62,7 +62,7 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"330","330"::equals,"330"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"340","340"::equals,"340"::equals);
   channel.registerMessage(2,Book.class,(f,b)->b.m_130072_(f.data,16384),b->new Book(b.m_130136_(16384)),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->receive(f.data));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -86,11 +86,27 @@ public class PactWire {
   var r=runs.get(id(p));int m=n(p,"mission")-1;
   s.add(n(p,"pin33")>0?PactAwake.goal(p):m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"");
   var tower=PactEncounter.room(p);
-  if(tower!=null&&tower.chief!=null){
+  if(tower!=null){
+   var run=PactAscent.runs.get(tower);
+   if(tower.chief==null){
+    s.add(tower.phase==0?"T"+tower.plan.depth+" • Chuẩn bị "+Math.max(0,30-tower.seconds)+"s • P"+PactEncounter.saved(p,tower):
+     "T"+tower.plan.depth+" • Đợt "+tower.phase+"/"+tower.plan.waves+(run.rest>0?" • Nghỉ "+run.rest+"s":" • "+Math.max(0,tower.expected-tower.dead)+" quái"));
+    s.add(""+Math.min(100,100*tower.phase/tower.plan.waves));
+   }else{
    s.add(PactEncounter.hud(tower));s.add(""+Math.round(100.0*Titan.hp(tower.chief)/Math.max(1,Titan.max(tower.chief))));
+   }
    for(var uid:tower.party)if(!uid.equals(id(p))){
     var peer=p.m_20194_().m_6846_().m_11259_(uid);var fallen=PactRescue.down.get(uid);
-    if(peer==null){s.add("Mất kết nối");s.add("0");continue;}
+    if(peer==null){
+     var seat=PactReturn.away.get(uid);
+     s.add(seat==null?"Mất kết nối":"⌛ "+seat.seconds()+"s "+seat.name());s.add("0");continue;
+    }
+    if(fallen!=null&&fallen.left>0){
+     double a=Math.atan2(fallen.z-p.m_20189_(),fallen.x-p.m_20185_())-Math.toRadians(p.m_146908_()+90);
+     String arrow=""+"↑↗→↘↓↙←↖".charAt(Math.floorMod((int)Math.round(a*4/Math.PI),8));
+     s.add(arrow+Math.round(Math.sqrt(p.m_20275_(fallen.x,fallen.y,fallen.z)))+"m "+name(peer));
+     s.add("-"+((fallen.left+19)/20));continue;
+    }
     s.add((fallen==null?"":fallen.left>0?"✚ "+((fallen.left+19)/20)+"s ":"Xem ")+name(peer));
     s.add(""+Math.round(100*peer.m_21223_()/peer.m_21233_()));
    }

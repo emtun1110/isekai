@@ -18,7 +18,7 @@ public final class PactRescue {
  static final class Down {
   final Room room;
   final double x,y,z;
-  int left=WINDOW,held,cool;
+  int left=WINDOW,held,cool,offline,grace=600,need=HOLD;
   UUID helper;
   Down(Room r,ServerPlayer p){
    cool=Math.max(0,PactEncounter.stats(r,p).ready-p.m_20194_().m_129921_());
@@ -30,7 +30,7 @@ public final class PactRescue {
    held=next==null?0:next.equals(helper)?held+1:1;
    helper=next;
    left--;
-   return held>=HOLD;
+   return held>=need;
   }
  }
  static boolean enabled(Room r){return r!=null&&!r.solo&&!r.training&&r.plan.bossWave(r.phase);}
@@ -42,6 +42,7 @@ public final class PactRescue {
   Room r=game.fighting(p);
   if(!enabled(r)||!r.party.contains(Isekai.id(p))||!"isekai:tower".equals(Isekai.dim(p.m_284548_())))return false;
   e.setCanceled(true);
+  PactEncounter.stats(r,p).taken+=p.m_21223_();
   PactEncounter.stats(r,p).falls++;
   down.put(Isekai.id(p),new Down(r,p));
   p.m_21153_(1);
@@ -100,17 +101,24 @@ public final class PactRescue {
     if(other.equals(d.helper))break;
    }
    if(helper!=null)busy.add(helper);
+   var rescuer=helper==null?null:online.m_11259_(helper);
+   d.need=rescuer!=null&&support(rescuer)?40:HOLD;
    boolean revived=d.advance(helper);
+   if(d.left==300||d.left==200||d.left==100)for(var uid:d.room.party){
+    var q=online.m_11259_(uid);
+    if(q!=null)Isekai.say(q,"§c✚ "+Pact.name(p)+" • còn "+d.left/20+"s");
+   }
    if(revived){
     PactEncounter.stats(d.room,p).ready=e.getServer().m_129921_()+400;
     PactEncounter.stats(d.room,online.m_11259_(helper)).rescues++;
+    PactAscent.runs.get(d.room).hits.add(helper);
     release(p);
     Isekai.title(p,"§aĐã hồi sinh");
     Isekai.bar(online.m_11259_(helper),"§aĐã cứu "+Pact.name(p));
    }else if(d.left==0){
     Isekai.title(p,"§7Quan sát đồng đội");
    }else if(d.left%5==0){
-    String text="§e"+Pact.name(p)+" • "+((d.left+19)/20)+"s • "+(d.cool>0?"Hồi cứu "+((d.cool+19)/20)+"s":"Giữ Shift "+(d.held*100/HOLD)+"%");
+    String text="§e"+Pact.name(p)+" • "+((d.left+19)/20)+"s • "+(d.cool>0?"Hồi cứu "+((d.cool+19)/20)+"s":(rescuer==null?"Giữ Shift":Pact.name(rescuer))+" ["+"■".repeat(d.held*10/d.need)+"·".repeat(10-d.held*10/d.need)+"] "+d.held*100/d.need+"%");
     Isekai.cmd(p,"particle minecraft:end_rod ~ ~1.2 ~ 0.15 1 0.15 0.015 22 force");
     Isekai.bar(p,text);
     for(UUID other:d.room.party){
@@ -120,19 +128,28 @@ public final class PactRescue {
    }
   }
  }
+ static boolean support(ServerPlayer p){
+  int job=Pact.job(p);
+  return job>=12&&job<=14||job<0&&Pact.n(p,"base")==5||PactAwake.branch(p)==3;
+ }
  static boolean step(ServerLevel l,Room r,List<ServerPlayer> team,Isekai game){
+  if(r.phase>0&&r.seconds>Titan.limit(r)){
+   PactEncounter.finish(r,team,false);
+   return false;
+  }
   if(r.phase>0&&r.plan.bossWave(r.phase))PactEncounter.track(r,team);
   if(r.phase>0&&r.plan.bossWave(r.phase)&&r.expected>0&&r.dead>=r.expected&&r.seconds<=Titan.limit(r)&&team.stream().anyMatch(p->!fallen(p)))PactEncounter.finish(r,team,true);
+  if(r.training)PactChallenge.pulse(r,team);
   if(!enabled(r))return PactAscent.camp(l,r,team);
   boolean wipe=team.stream().allMatch(PactRescue::fallen);
   boolean won=r.expected>0&&r.dead>=r.expected;
-  if(wipe&&!won&&r.party.stream().anyMatch(id->PactReturn.waiting(r,id))){r.seconds--;return true;}
+  if(wipe&&!won&&r.party.stream().anyMatch(id->PactReturn.fighter(r,id))){r.seconds--;return true;}
   if(wipe||won){
    if(wipe)PactEncounter.finish(r,team,false);
    var state=PactAscent.runs.get(r);
    for(var p:new ArrayList<>(team)){
     if(wipe||state==null||!state.hits.contains(Isekai.id(p))){
-     Isekai.say(p,wipe?"§cCả đội đã gục • Vào lại từ mốc đã lưu.":"§7Chưa gây sát thương trong đợt boss • Không nhận thưởng.");
+     Isekai.say(p,wipe?"§cCả đội đã gục • Vào lại từ mốc đã lưu.":"§7Chưa gây sát thương, hồi hỗ trợ hoặc cứu người trong đợt boss • Không nhận thưởng.");
      game.leave(p);
      team.remove(p);
     }else release(p);

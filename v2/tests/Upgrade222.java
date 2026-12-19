@@ -54,6 +54,7 @@ public class Upgrade222 {
    if(room320.phase!=29)throw new AssertionError("save");
    room320.phase=30;
    PactAscent.camp(server.m_129783_(),room320,team320);
+   room320.rewarded.add(Isekai.id(p));PactEncounter.commit(p,room320);
    if(PactAscent.saved(p,room320)!=0)throw new AssertionError("win");
    if(PactAscent.budget(p,2)!=2||PactAscent.budget(p,4)!=1||PactAscent.budget(p,1)!=0)throw new AssertionError("leech");
    PactAscent.history.get(p).clear();
@@ -141,6 +142,7 @@ public class Upgrade222 {
    PactEncounter.apply(resumed,Math.min(PactEncounter.saved(alpha330,testRoom),PactEncounter.saved(beta330,testRoom)),testRoom);
    if(resumed.phase!=3||resumed.hp!=resumed.ceiling())throw new AssertionError("common phase");
    PactEncounter.finish(testRoom,pair,true);PactEncounter.finish(testRoom,pair,true);
+   for(var m:pair){testRoom.rewarded.add(Isekai.id(m));PactEncounter.commit(m,testRoom);PactEncounter.commit(m,testRoom);}
    for(var m:pair)if(Pact.n(m,"trophy33_2")!=1||PactEncounter.saved(m,testRoom)!=1)throw new AssertionError("double");
    PactRescue.down.remove(uid);Titan.alive.remove(testRoom.chief);PactAscent.runs.remove(testRoom);game.rooms.remove(testRoom.id);
    var expiry=new Isekai.Room(85,testRoom.plan,false);
@@ -150,6 +152,61 @@ public class Upgrade222 {
    PactReturn.away.put(uid,new PactReturn.Seat(expiry,PactReturn.now()-1,null,10));
    if(PactReturn.active(java.util.List.of(expiry)).isEmpty()||!expiry.party.isEmpty())throw new AssertionError("expiry");
    System.out.println("RETURN330 PASS");
+   {
+    var x=new Ally(7);var y=new Ally(8);
+    var rr=new Isekai.Room(82,new Stage(java.math.BigInteger.valueOf(105),false,false),false);
+    rr.phase=rr.plan.waves;rr.expected=1;rr.dead=0;
+    rr.seconds=Titan.limit(rr)-5;
+    var st=new PactAscent.Run();st.prior=50;
+    var xid=Isekai.id(x);var yid=Isekai.id(y);
+    rr.party.add(xid);rr.party.add(yid);st.hits.addAll(rr.party);PactAscent.runs.put(rr,st);
+    Pact.set(x,"round320",rr.phase-1);Pact.d(x).m_128359_("floor320",PactAscent.key(rr));
+    Pact.set(x,"phase330",3);Pact.d(x).m_128359_("boss330",PactAscent.key(rr));
+    PactCheckpoint.migrate(x,rr);
+    if(PactEncounter.saved(x,rr)!=3||PactAscent.saved(x,rr)!=rr.phase-1)throw new AssertionError("legacy");
+    rr.solo=true;
+    if(PactEncounter.saved(x,rr)!=1||PactAscent.saved(x,rr)!=0)throw new AssertionError("solo");
+    rr.solo=false;
+    var old=new Isekai.Room(83,new Stage(java.math.BigInteger.valueOf(55),false,false),false);
+    old.phase=2;PactAscent.runs.put(old,new PactAscent.Run());PactAscent.save(x,old);
+    if(PactAscent.saved(x,old)!=2||PactEncounter.saved(x,rr)!=3)throw new AssertionError("floor");
+    rr.chief=new Ally(9);
+    var boss=new Titan.Life(rr.plan,2);boss.phase=5;Titan.alive.put(rr.chief,boss);
+    var team=new java.util.ArrayList<ServerPlayer>();team.add(x);
+    Isekai.set(y,"inside",1);
+    PactReturn.logout(rr,yid,new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(y));
+    PactEncounter.track(rr,team);
+    if(PactEncounter.saved(y,rr)!=5||!PactReturn.fighter(rr,yid))throw new AssertionError("offline phase");
+    rr.dead=1;
+    if(PactRescue.step(tower,rr,team,game)||rr.seconds!=Titan.limit(rr)-5||PactAscent.elapsed(rr)!=Titan.limit(rr)+45||
+       PactEncounter.saved(x,rr)!=5||PactAwake.mask(x)!=0)throw new AssertionError("premature win");
+    rr.rewarded.add(xid);PactEncounter.commit(x,rr);PactEncounter.commit(x,rr);
+    PactCheckpoint.claim(y);PactCheckpoint.claim(y);
+    if(Pact.n(x,"trophy33_2")!=1||Pact.n(y,"trophy33_2")!=1||PactAscent.saved(y,rr)!=0||PactAscent.saved(x,old)!=2)throw new AssertionError("mail");
+    var yd=new PactRescue.Down(rr,y);yd.cool=400;
+    var seat=new PactReturn.Seat(rr,PactReturn.now()+260_000_000_000L,yd,1);
+    seat.age();seat.age();
+    if(yd.left!=1000||yd.cool!=0)throw new AssertionError("grace");
+    yd.offline=0;new PactReturn.Seat(rr,PactReturn.now()+290_000_000_000L,yd,1).age();if(yd.left!=800)throw new AssertionError("repeated grace");
+    yd.left=0;PactReturn.away.put(yid,seat);
+    if(PactReturn.fighter(rr,yid))throw new AssertionError("observer");
+    rr.seconds=Titan.limit(rr)+1;
+    var late=new PactAscent.Run();late.hits.add(xid);PactAscent.runs.put(rr,late);
+    if(PactRescue.step(tower,rr,team,game)||late.victory)throw new AssertionError("timeout");
+    rr.seconds=60;rr.dead=0;
+    PactRescue.down.put(xid,new PactRescue.Down(rr,x));game.rooms.put(rr.id,rr);
+    if(!PactRescue.step(tower,rr,team,game)||game.rooms.containsKey(rr.id))throw new AssertionError("frozen wipe");
+    PactReturn.away.remove(yid);Titan.alive.remove(rr.chief);PactAscent.runs.remove(old);
+    if(PactEncounter.checkpoint(3,3)!=2||PactEncounter.checkpoint(4,4)!=3||PactEncounter.checkpoint(9,9)!=7||PactEncounter.checkpoint(10,10)!=10)throw new AssertionError("anchor");
+    var fast=new PactRescue.Down(rr,y);fast.need=40;
+    for(int i=1;i<=40;i++)if(fast.advance(xid)!=(i==40))throw new AssertionError("support");
+    var practice=new Isekai.Room(81,rr.plan,true);practice.seconds=180;
+    var run=new PactAscent.Run();run.hits.add(xid);
+    Pact.set(x,"weekly34",1);PactChallenge.start(practice,java.util.List.of(x),run);
+    PactChallenge.win(x,practice,run);PactChallenge.win(x,practice,run);
+    if(run.week==0||Pact.n(x,PactAwake.key(run.week%3+1,2))!=1)throw new AssertionError("week");
+    System.out.println("CHECKPOINT340 PASS");
+   }
    var testItem=new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft:diamond_sword")));
    for(int i=0;i<20;i++)if(!PactAwake.upgrade(testItem,true,0))throw new AssertionError("upgrade");
    if(PactAwake.upgrade(testItem,false,0)||PactAwake.tier(testItem)!=20)throw new AssertionError("cap");
@@ -173,6 +230,10 @@ public class Upgrade222 {
    if(PactKit.locate(p,1,36)!=22||PactKit.locate(p,2,36)!=22||!PactKit.compare(p).startsWith("1/4"))throw new AssertionError("gear");
    Pact.gear6(p,1,false);
    if(inv.m_8020_(36)!=boots||!inv.m_8020_(22).m_41619_())throw new AssertionError("swap");
+   inv.m_6836_(36,net.minecraft.world.item.ItemStack.f_41583_);inv.m_6836_(22,boots);PactKit.save(p,1);
+   if(PactKit.locate(p,1,36)!=-1||PactKit.locate(p,2,36)!=22)throw new AssertionError("empty slot");
+   int token=PactAwake.token(p);PactKit.hands(p,1,true);
+   if(token==PactAwake.token(p))throw new AssertionError("stale quote");
    System.out.println("AWAKE330 PASS");
    for(int groupSize=1;groupSize<=5;groupSize++){
     var model=new Titan.Life(testRoom.plan,groupSize);

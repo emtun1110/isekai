@@ -1,12 +1,26 @@
-# ISEKAI 3.3.0 • Kỷ Nguyên Thức Tỉnh
+# ISEKAI 3.4.0 • Kỷ Nguyên Chinh Phục
 
-Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản 3.2.1 cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [kết quả thử nghiệm](TEST-330.md).
+Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản 3.3.0 cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [kết quả thử nghiệm](TEST-340.md).
 
-## Tháp Vọng Tinh
+## M → Tháp Vọng Tinh • HUD 5.0
 
-- Trong đợt chính thức đã bắt đầu của tổ đội, giữ chỗ tối đa 5 phút khi ngắt kết nối. Vào lại bằng cùng tài khoản khi phòng còn hoạt động để giữ máu, trạng thái gục hoặc quan sát và đóng góp. Khi tất cả mất mạng, vòng xử lý đợt tạm dừng. Nếu vẫn còn người đánh, trận có thể kết thúc trước lúc bạn quay lại. Không trao thưởng cho người còn ngoại tuyến lúc kết thúc. Khởi động lại server xóa chỗ tạm giữ.
-- Mốc pha áp dụng cho boss từ 5 pha trở lên, ngoài luyện tập. Lưu đầu pha 3, 5, 7 đối với boss 5–8 pha, đầu pha 4, 7, 10 đối với boss 9–10 pha, trong giới hạn số pha. Cần tham chiến. Vào lại cùng tầng và chế độ, lấy mốc thấp nhất trong đội. Nếu có thành viên chưa có mốc thì bắt đầu pha 1. Mốc đợt quái vẫn hoạt động riêng.
-- Sau khi được cứu, cùng người đó phải chờ 20 giây tính từ lần hồi sinh trước mới bắt đầu được cứu tiếp. Đồng hồ chờ cứu 60 giây vẫn chạy. HUD hiện pha, đòn và giây trước khi đánh, tình trạng gục cạnh tên. Tổng kết gồm sát thương ghi nhận, hồi máu nhận được, số lần cứu và số lần gục.
+- Trong phòng chuẩn bị, **Xem mốc tháp** hiển thị đợt, pha cá nhân và thời gian tích lũy. Tự tiếp tục từ mốc thấp nhất của đội. Chọn **Bỏ phiếu chơi từ đầu** hoặc gõ `/khue tinh33 17` trước giờ vào trận. Bấm lần nữa để hủy. Phải đủ phiếu của người đang trong phòng. Mốc cao hơn vẫn giữ nếu thua.
+- Mốc lưu theo nhân vật, tầng, biến thể và phòng đơn hoặc đội. Mốc 3.3.0 chưa phân biệt đơn và đội nên chuyển sang chế độ đầu tiên dùng tại tầng tương ứng. Thành tích mở tầng vẫn theo nhân vật. Giữ cả thư mục world, đặc biệt `data/isekai_pact6.dat` và `playerdata`.
+- Boss 3 pha có mốc P2, 4 pha có P3, 5–8 pha có P3, P5, P7, 9–10 pha có P4, P7, P10 trong giới hạn pha. Boss trở lại đầu pha, không lưu từng điểm máu. HUD hiển thị phần trăm máu, vạch pha, thời gian và cảnh báo 3 giây cuối khi chuẩn bị tung chiêu. Trước khi có boss, thanh này hiển thị tiến độ đợt.
+- Phòng chính thức đang đánh giữ chỗ tối đa 300 giây, cả đơn và đội. Vào lại bằng cùng tài khoản khi phòng còn hoạt động. Giữ máu, trạng thái gục, quan sát và đóng góp. Khi tất cả vắng mặt, vòng xử lý phòng tạm dừng. Người gục có tổng cộng 30 giây tạm dừng đếm ngược trong mỗi lần gục khi mất mạng. Hồi cứu 20 giây vẫn trôi. Khởi động lại máy chủ mất phòng tạm, có thể mở phòng mới từ mốc đã ghi xuống đĩa.
+- Nếu đội thắng lúc bạn còn được giữ chỗ và đã đóng góp ở đợt boss, đăng nhập lại để tự nhận ấn, chiến lợi phẩm và ngọc. Phần thưởng vượt tầng, xu và EXP theo luật cũ cần có mặt. Vào lại cùng tầng sau khi hết hạn để dùng mốc nếu đội chưa hoàn thành.
+- Tổng kết boss ghi sát thương, DPS ước tính, sát thương nhận, hồi từ chiêu thú cho đội, hồi nhận, cứu và gục. Kỷ lục cá nhân cộng thời gian ở mốc cũ, đồng hồ giới hạn chỉ tính lượt hiện tại.
+
+### Luyện boss tuần
+
+Cả đội chọn **Bật/tắt thử thách luyện boss** trước khi mở phòng luyện. Mỗi 18 giây, đứng cách tâm tối đa 5 ô khi hết cảnh báo để tránh làm chậm, bóng tối hoặc suy yếu trong 5 giây. Hiệu ứng luân phiên mỗi thứ Hai theo UTC. Người tham gia có đóng góp đợt boss thắng nhận một ngọc bậc II mỗi tuần. Không thay đổi mốc tháp chính. **Kỷ lục tuần** hiển thị thành tích luyện cao nhất theo tầng rồi đến thời gian cho các nhóm đơn, đôi và 3–5. Cũng hiển thị kỷ lục cứu, hồi và số trận không gục của tháp chính.
+
+### Linh thú và trang bị
+
+- **M → Linh thú** cho phép chọn Sức mạnh, Kháng đòn hoặc Hồi phục cho từng thú tiến hóa. Kích hoạt chiêu bằng menu hoặc `/khue tinh33 22`. Hiệu ứng kéo dài 3–5 giây theo bậc, hồi 60 giây. Hồi phục còn hồi 2–6 HP cho đồng đội trong 8 ô khi đang đánh boss tháp.
+- **M → Trang bị** lưu ba cặp tay chính và phụ riêng với giáp. Cầm một món ở tay chính khi lưu và đổi. Chỉ đổi những món tìm thấy trong túi hoặc hai tay. Lưu lại bộ giáp với ô trống xóa dấu cũ của ô đó trên đồ mang theo.
+- Khi xác nhận rèn hay tiến hóa, nếu đã đổi món hoặc giá, mở lại **Thức tỉnh** để lấy báo giá mới. Qua lệnh chat, làm theo mã xác nhận máy chủ gửi.
+
 - So với 3.2.1, HP boss tăng 4%, 8%, 12% tương ứng nhóm 3, 4, 5 người được tính khi tạo boss. Giảm 10% sát thương trực tiếp từ boss khi đánh một mình và 4% khi đánh đôi. Không áp dụng cho mọi nguồn sát thương môi trường.
 
 ## M → Thức tỉnh
@@ -16,9 +30,9 @@ Cầm một món có độ bền, ra ngoài trận và đóng giao dịch. Bấm
 - Giám định miễn phí một lần mỗi món. Ngẫu nhiên Cuồng nộ, Hộ mệnh hoặc Sinh lực với chỉ số 1–5. Lần lượt tăng sát thương, giảm sát thương hoặc góp vào hồi máu khi đánh quái.
 - Nâng đến +20. Từ cấp L, giá là L+2 sao, cơ hội cơ bản 100−4L phần trăm. Trượt thường giảm 1 cấp. Thêm 5 sao bảo hiểm để giữ cấp. Mỗi lần trượt cộng 10 điểm phần trăm cho lần sau, tối đa 100%. Thành công đặt lại chuỗi. Mỗi cấp tay chính tăng 1% công, mỗi 4 cấp trên mỗi mảnh giáp tăng 1% thủ. Tổng tăng công của hệ mới giới hạn 45%, giảm sát thương 30% trong PvE.
 - Mở một ô khảm với 5 sao. Hồng tăng công, Lam tăng thủ, Lục góp hồi máu. Tự khảm bậc cao nhất đang có. Ghép ba viên cùng màu cùng bậc thành một viên bậc kế, tối đa III. Tháo trả nguyên viên vào sổ.
-- Tiến hóa riêng cho từng thú đã chọn, cần nghề Hội. Xem trước hình dạng và hiệu ứng. Ba bậc giá 10, 20, 30 sao lần lượt cho Tốc độ, Kháng đòn, Hồi phục khi đánh quái, kéo dài 4 giây, hồi 25 giây. Dùng mẫu thú hiện có. Ẩn thú sẽ ngừng hỗ trợ này.
+- Tiến hóa riêng cho từng thú đã chọn, cần nghề Hội. Xem trước hình dạng và hiệu ứng. Ba bậc giá 10, 20, 30 sao lần lượt cho Tốc độ, Kháng đòn, Hồi phục khi đánh quái, kéo dài 4 giây, hồi 25 giây. Dùng mẫu thú hiện có. Ẩn thú vẫn giữ hiệu ứng hỗ trợ.
 - Kỷ lục tầng 50 và có nghề Khế Ước để chọn nhánh riêng cho nghề hiện tại. Tiên phong tăng 5% công, Hộ vệ tăng 5% thủ, Y sư hồi máu khi đánh quái. Tầng 100 mở nút **Tung chiêu T100** cho Sức mạnh, Kháng đòn hoặc Tái tạo 6 giây, hồi 60 giây. Đổi nhánh ngoài trận.
-- Mở **Nhật ký 3.3.0** để đọc hướng dẫn ngắn trong game.
+- Mở **Nhật ký 3.4.0** để đọc hướng dẫn ngắn trong game.
 
 ## M → Sổ tinh ấn và Trang bị
 
@@ -35,10 +49,10 @@ Khi có người chơi, server định kỳ lưu và nén world vào `Backups/Li
 
 Áp dụng cho đợt cuối của tầng có boss khi đi tổ đội Tháp Vọng Tinh. Solo, luyện tập, các đợt quái trước boss và các chế độ khác giữ luật cũ.
 
-- Khi chịu đòn chí mạng, bạn có 60 giây chờ cứu tại chỗ. Đồng đội đến cột sáng trong bán kính 4 ô, giữ phím cúi người (mặc định Shift) liên tục 3 giây. Nhả phím, ra xa hoặc đổi người cứu sẽ tính lại thời gian giữ. Một người chỉ cứu được một người cùng lúc.
+- Khi chịu đòn chí mạng, bạn có 60 giây chờ cứu tại chỗ. Đồng đội đến cột sáng trong bán kính 4 ô, giữ phím cúi người (mặc định Shift) liên tục 3 giây, hoặc 2 giây với nghề hỗ trợ hay nhánh Y sư. Nhả phím, ra xa hoặc đổi người cứu sẽ tính lại thời gian giữ. Một người chỉ cứu được một người cùng lúc.
 - Hồi sinh được 35% máu và kháng đòn trong 4 giây. Mỗi lần gục có một cửa sổ cứu mới. Hết thời gian, bạn quan sát trận đấu từ trên cao đến khi đội thắng, thua hoặc hết giờ.
-- Muốn được tính vượt tầng và nhận thưởng, hãy gây sát thương ít nhất một lần trong đợt boss và ở lại đến lúc kết thúc. Đánh quái phụ trong đợt đó cũng được tính. Người chỉ đứng xem, chỉ hồi máu hoặc đã rời phòng sẽ không nhận thưởng.
-- Nếu cả đội gục và không còn chỗ giữ tạm, trận kết thúc. Vào lại đúng tầng và chế độ để tiếp tục từ mốc chung đã lưu. Đội không tự vào lại trận.
+- Muốn được tính vượt tầng và nhận thưởng, hãy gây sát thương, cứu thành công hoặc hồi HP thực cho đồng đội bằng chiêu thú trong đợt boss và ở lại đến lúc kết thúc. Đánh quái phụ trong đợt đó cũng được tính. Người chỉ đứng xem, chỉ tự hồi máu hoặc đã rời phòng sẽ không nhận thưởng.
+- Nếu cả đội gục và không còn người có thể chiến đấu đang được giữ chỗ, trận kết thúc. Vào lại đúng tầng và chế độ để tiếp tục từ mốc chung đã lưu. Đội không tự vào lại trận.
 
 ## Tháp Vọng Tinh 3.2
 
@@ -57,7 +71,7 @@ Mỗi 5 tầng gặp một boss ở đợt cuối. Sát thương không vượt 
 
 Đấu trường chuyển thành trạm nghỉ 8 giây giữa hai đợt. Mở chat, bấm một trong ba lựa chọn hoặc gõ `/khue nghi 1` để hồi 6 HP, `/khue nghi 2` để tăng sức mạnh hoặc `/khue nghi 3` để kháng đòn. Hai hiệu ứng kéo dài khoảng 25 giây sau khi nghỉ. Đợt đầu tính một người. Từ đợt sau, số lượng quái và chỉ số dùng số người còn trong đội đã trực tiếp gây sát thương ở đợt trước, tối thiểu một. Không đổi máu boss giữa trận.
 
-Khi vào trạm nghỉ, người đã gây sát thương được lưu mốc cá nhân. Mỗi người giữ một mốc gần nhất, ngoài chế độ luyện tập. Vào lại đúng tầng và chế độ để đi từ mốc thấp nhất trong đội. Nếu một người chưa có mốc, đội chơi từ đầu. Thời gian chiến đấu trước mốc được cộng khi tính thành tích. Thắng tầng sẽ xóa mốc tương ứng. Nếu thua boss, chơi lại đợt boss từ pha 1.
+Khi vào trạm nghỉ, người đã gây sát thương được lưu mốc cá nhân. Mỗi người giữ mốc riêng theo tầng và chế độ, ngoài chế độ luyện tập. Vào lại đúng tầng và chế độ để đi từ mốc thấp nhất trong đội. Nếu một người chưa có mốc, đội chơi từ đầu. Thời gian chiến đấu trước mốc được cộng khi tính thành tích. Thắng tầng sẽ xóa mốc tương ứng. Nếu thua boss, chơi lại từ pha chung đã lưu.
 
 ## Cập nhật bằng một lần nhấp đúp trên mỗi máy
 
@@ -120,7 +134,7 @@ Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài kho�
 - Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
 - Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.3.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.4.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
 Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2, 2.3.0 hoặc 3.0.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 

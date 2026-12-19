@@ -769,9 +769,15 @@ public class Pact extends SavedData {
  }
  static int num(String s){try{return Integer.parseInt(s);}catch(Exception e){return -1;}}
  static ServerPlayer who(String s){return all().stream().filter(q->name(q).equalsIgnoreCase(s)).findFirst().orElse(null);}
+ static boolean towerAction(ServerPlayer p,String raw){
+  if(!p.m_6084_()||PactRescue.fallen(p)||Isekai.val(p,"inside")!=1||PactEncounter.room(p)==null)return false;
+  if(p.f_8941_.m_9290_()!=net.minecraft.world.level.GameType.ADVENTURE||!"isekai:tower".equals(Isekai.dim(p.m_284548_())))return false;
+  return raw.matches("nghi [1-3]|tinh33 (10|17|19|20|22)|hud");
+ }
  static int action(ServerPlayer p,String raw){
   if(p!=null&&Star.srv==null)Star.srv=p.m_20194_();
-  if(!free(p)||raw.length()>160||p.m_5803_()||p.f_36096_!=p.f_36095_)return 0;
+  if(p==null||raw.length()>160||p.m_5803_()||p.f_36096_!=p.f_36095_)return 0;
+  if(!free(p)&&!towerAction(p,raw))return 0;
   String[] a=(raw.trim()+" - - -").split(" +");String op=a[0];int i=num(a[1]),j=num(a[2]);var q=who(a[1]);var x=p.m_21205_();
   if(op.equals("mua"))return PactStore.buy(p,i,j);
   if(op.equals("quay"))return PactStore.spin(p,i,j);

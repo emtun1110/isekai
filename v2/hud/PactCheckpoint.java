@@ -1,0 +1,65 @@
+package vn.isekai;
+
+import java.util.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import vn.isekai.Isekai.Room;
+
+// The world owns the record, including while its owner is disconnected.
+final class PactCheckpoint {
+ static String key(Room r){return PactAscent.key(r)+(r.solo?"/solo":"/team");}
+ static String owner(UUID id){return "ascent34/"+id;}
+ static CompoundTag read(ServerPlayer p,UUID id,Room r){
+  return Pact.db(p).root.m_128469_(owner(id)).m_128469_(key(r));
+ }
+ static CompoundTag write(ServerPlayer p,UUID id,Room r){
+  return Realm.child(Realm.child(Pact.world(p),owner(id)),key(r));
+ }
+ static int value(ServerPlayer p,Room r,String field){
+  if(r.training)return 0;
+  var t=read(p,Isekai.id(p),r);
+  if(t.m_128441_("round"))return t.m_128451_(field);
+  boolean boss=field.equals("phase");
+  return PactAscent.key(r).equals(Pact.d(p).m_128461_(boss?"boss330":"floor320"))?
+    Pact.n(p,field+(boss?"330":"320")):0;
+ }
+ static void migrate(ServerPlayer p,Room r){
+  if(r.training)return;
+  String k=PactAscent.key(r);
+  boolean wave=k.equals(Pact.d(p).m_128461_("floor320"));
+  boolean boss=k.equals(Pact.d(p).m_128461_("boss330"));
+  if(!wave&&!boss)return;
+  int round=PactAscent.saved(p,r),phase=PactEncounter.saved(p,r),time=value(p,r,"elapsed");
+  var t=write(p,Isekai.id(p),r);
+  t.m_128405_("round",round);t.m_128405_("phase",phase);t.m_128405_("elapsed",time);
+  if(wave)Pact.d(p).m_128473_("floor320");
+  if(boss)Pact.d(p).m_128473_("boss330");
+ }
+ static void save(ServerPlayer ref,UUID id,Room r,int round,int phase){
+  var old=read(ref,id,r);
+  if(round<=old.m_128451_("round")&&phase<=Math.max(1,old.m_128451_("phase")))return;
+  var t=write(ref,id,r);
+  t.m_128405_("round",Math.max(round,t.m_128451_("round")));
+  t.m_128405_("phase",Math.max(phase,t.m_128451_("phase")));
+  t.m_128405_("elapsed",Math.min(1000000,Math.max(0,PactAscent.elapsed(r)-31)));
+ }
+ static void clear(ServerPlayer ref,UUID id,Room r){
+  Realm.child(Pact.world(ref),owner(id)).m_128473_(key(r));
+ }
+ static void mail(ServerPlayer ref,UUID id,Room r,String ticket){
+  var t=Realm.child(Pact.world(ref),owner(id));
+  t.m_128359_("ticket",ticket);t.m_128359_("depth",r.plan.depth.toString());
+ }
+ static void claim(ServerPlayer p){
+  var t=Pact.db(p).root.m_128469_(owner(Isekai.id(p)));
+  String ticket=t.m_128461_("ticket");
+  if(ticket.isEmpty())return;
+  if(!ticket.equals(Pact.d(p).m_128461_("paid34"))){
+   var st=new Stage(new java.math.BigInteger(t.m_128461_("depth")),false,false);
+   PactAwake.loot(p,st);
+   Pact.d(p).m_128359_("paid34",ticket);
+   Isekai.say(p,"§bĐội đã thắng khi bạn mất mạng • Đã nhận chiến lợi phẩm boss.");
+  }
+  Pact.world(p);t.m_128473_("ticket");t.m_128473_("depth");
+ }
+}

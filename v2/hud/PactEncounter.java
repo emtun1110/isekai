@@ -10,7 +10,7 @@ import vn.isekai.Isekai.Room;
 public final class PactEncounter {
  static final class Stats {
   int falls,rescues,ready;
-  double damage,healed;
+  double damage,healed,given,taken;
  }
  static Stats stats(Room r,ServerPlayer p){
   return PactAscent.runs.computeIfAbsent(r,k->new PactAscent.Run()).stats.computeIfAbsent(Isekai.id(p),k->new Stats());
@@ -29,20 +29,22 @@ public final class PactEncounter {
  }
  static int checkpoint(int phase,int phases){
   int interval=phases>=9?3:2;
-  return phases<5?1:1+(phase-1)/interval*interval;
+  return phases==3?Math.min(2,phase):1+(phase-1)/interval*interval;
  }
  static int saved(ServerPlayer p,Room r){
-  int at=Pact.n(p,"phase330");
-  return PactAscent.key(r).equals(Pact.d(p).m_128461_("boss330"))&&at>=1&&at<=PactAscent.phases(r.plan)?at:1;
+  int at=PactCheckpoint.value(p,r,"phase");
+  return at>=1&&at<=PactAscent.phases(r.plan)?at:1;
  }
  static void restore(Room r){
   if(r.training||r.chief==null||!r.plan.bossWave(r.phase)||r.party.isEmpty())return;
+  var run=PactAscent.runs.get(r);
+  if(run!=null&&run.restart)return;
   var life=Titan.alive.get(r.chief);
   if(life==null)return;
   int phase=life.phases;
   for(var id:r.party){
    var p=r.chief.m_20194_().m_6846_().m_11259_(id);
-   phase=Math.min(phase,p==null?1:saved(p,r));
+   phase=Math.min(phase,p==null?PactReturn.phase(r,id):saved(p,r));
   }
   apply(life,phase,r);
  }
@@ -56,29 +58,65 @@ public final class PactEncounter {
   var a=PactAscent.runs.computeIfAbsent(r,k->new PactAscent.Run());
   var life=r.chief==null?null:Titan.alive.get(r.chief);
   if(life==null||r.training)return;
+  if(a.bossStart==0)a.bossStart=r.seconds;
   int at=checkpoint(life.phase,life.phases);
+  if(at>1&&!players.isEmpty())for(var id:r.party)
+   if(a.hits.contains(id)&&PactReturn.waiting(r,id))PactCheckpoint.save(players.get(0),id,r,r.plan.waves-1,at);
   for(var p:players)if(a.hits.contains(Isekai.id(p))&&at>saved(p,r)){
-   Pact.d(p).m_128359_("boss330",PactAscent.key(r));
-   Pact.set(p,"phase330",at);
+   PactCheckpoint.migrate(p,r);
+   PactCheckpoint.save(p,Isekai.id(p),r,r.plan.waves-1,at);
    Isekai.say(p,"§aĐã lưu pha "+at+" • Khi vào lại lấy mốc thấp nhất đội");
   }
  }
  static String hud(Room r){
   var life=r.chief==null?null:Titan.alive.get(r.chief);
   if(life==null)return "";
-  return "P"+life.phase+"/"+life.phases+" • "+(life.cast>=0?life.left+"s "+Titan.MOVE[life.cast]:"Còn "+Math.max(0,Titan.limit(r)-r.seconds)+"s");
+  return (life.cast>=0&&life.left<=3?"⚠ ":"")+"P"+life.phase+"/"+life.phases+" • "+(life.cast>=0?life.left+"s "+Titan.MOVE[life.cast]:PactAscent.PHASE[life.phase]+" • "+Math.max(0,Titan.limit(r)-r.seconds)+"s");
  }
  static void finish(Room r,List<ServerPlayer> team,boolean won){
   var a=PactAscent.runs.get(r);
   if(a==null||a.finished||r.training||!r.plan.bossWave(r.phase))return;
-  a.finished=true;
+  a.finished=true;a.victory=won;
   for(var q:team){
    var s=stats(r,q);
-   String line=Pact.name(q)+" • ST "+Math.round(s.damage)+" • Hồi nhận "+Math.round(s.healed)+" • Cứu "+s.rescues+" • Gục "+s.falls;
+   String line=Pact.name(q)+" • ST "+Math.round(s.damage)+" • DPS "+Math.round(s.damage/Math.max(1,r.seconds-a.bossStart+1))+" • Chịu "+Math.round(s.taken)+" • Hồi cho đội "+Math.round(s.given)+" • Hồi nhận "+Math.round(s.healed)+" • Cứu "+s.rescues+" • Gục "+s.falls;
    for(var p:team)Isekai.say(p,line);
-   if(won&&a.hits.contains(Isekai.id(q))){
-    if(saved(q,r)>1)Pact.set(q,"phase330",0);
-    PactAwake.loot(q,r);
+  }
+ }
+ static void record(net.minecraft.nbt.CompoundTag board,ServerPlayer p,String key,int score){
+  if(score<=board.m_128451_(key))return;
+  board.m_128405_(key,score);board.m_128359_(key+"name",Pact.name(p));
+ }
+ static void commit(ServerPlayer q,Room r){
+  var a=PactAscent.runs.get(r);
+  UUID id=Isekai.id(q);
+  if(a==null||!r.rewarded.contains(id)||!a.paid.add(id))return;
+  if(r.training){PactChallenge.win(q,r,a);return;}
+  PactCheckpoint.migrate(q,r);
+  PactCheckpoint.clear(q,id,r);
+  if(!r.plan.bossWave(r.phase)||!a.victory)return;
+  if(a.hits.contains(id)){
+   PactAwake.loot(q,r.plan);
+   var s=stats(r,q);
+   String group=PactChallenge.group(r.finishers);
+   int duration=Math.max(1,PactAscent.elapsed(r)-30);
+   String key="best34/"+group+"/"+PactAscent.key(r);
+   int best=Pact.n(q,key);
+   if(best==0||duration<best)Pact.set(q,key,duration);
+   if(s.falls==0)Pact.inc(q,"clean34"+group,1);
+   Pact.inc(q,"rescues34",s.rescues);
+   var board=Realm.child(Pact.world(q),"records34/"+group);
+   record(board,q,"Cứu",s.rescues);
+   record(board,q,"Hồi",(int)Math.round(s.given));
+   record(board,q,"Sạch",Pact.n(q,"clean34"+group));
+   Isekai.say(q,"§6"+group+" • "+duration+"s • Tốt nhất "+Pact.n(q,key)+"s • Không gục "+Pact.n(q,"clean34"+group)+" • Cứu "+Pact.n(q,"rescues34"));
+  }
+  if(!a.mailed){
+   a.mailed=true;
+   for(var other:r.party)if(a.hits.contains(other)&&PactReturn.waiting(r,other)){
+    PactCheckpoint.mail(q,other,r,a.ticket);
+    PactCheckpoint.clear(q,other,r);
+
    }
   }
  }

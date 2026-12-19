@@ -19,6 +19,9 @@ final class PactInspect {
   "Xưởng • mở sẵn","Xưởng • đỉnh Vân Mây 4","Xưởng • đỉnh Vân Mây 8","Xưởng • đỉnh Vân Mây 16","Vé, tỷ lệ và lịch sử thưởng","Chọn nhóm hàng • thanh toán bằng xu","Thực phẩm và hồi phục","Đi đường và chiến đấu","Vật liệu trang trí","Nguyên liệu chế tạo","Vé không giảm giá","Rèn và tiến hóa • dùng sao","Sưu tầm 6 chiến lợi phẩm • ghim mục tiêu"
  };
  static String hint(PactIndex.Entry e){
+  if(e.cmd().equals("khue tinh33 17"))return "Cả đội chọn lúc chuẩn bị • giữ mốc nếu thua";
+  if(e.cmd().equals("khue tinh33 18"))return "Cả đội bật trước khi luyện • về tâm sau cảnh báo";
+  if(e.cmd().equals("khue tinh33 22"))return "Thú tiến hóa • hồi 60s • Y sư hồi cả đội trong 8 ô khi đánh boss";
   if(e.cmd().startsWith("khue tinh33 9 "))return switch(e.cmd().charAt(e.cmd().length()-1)){
    case '1'->"T50 công +5% • T100 Sức mạnh 6s";
    case '2'->"T50 thủ +5% • T100 Kháng đòn 6s";

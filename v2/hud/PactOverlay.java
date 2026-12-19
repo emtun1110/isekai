@@ -101,19 +101,41 @@ public final class PactOverlay {
    rect(x,y,cell*5,16,bg);label(info[4],x+4,y+2,cell*5-6,gold);
    if(!info[5].equals("-1"))bar(x,y+12,cell*5,Integer.parseInt(info[5]),0xffda5367);
   }
-  if(shown(2)&&!f[14].isEmpty()){rect(x,y,cell*5,16,bg);label(f[14],x+4,y+2,cell*5-6,paper);bar(x,y+12,cell*5,Integer.parseInt(f[15]),0xffda5367);}
+  if(shown(2)&&!f[14].isEmpty()){rect(x,y,cell*5,16,bg);boolean urgent=f[14].startsWith("⚠");
+   int accent=urgent?(System.nanoTime()/250000000L%2==0?0xffff524d:gold):0xffda5367;
+   label(f[14],x+4,y+2,cell*5-35,urgent?accent:paper);
+   label(f[15]+"%",x+cell*5-30,y+2,29,ice);
+   bar(x,y+12,cell*5,Integer.parseInt(f[15]),accent);
+   if(f[14].startsWith("P")||urgent){
+    int start=urgent?3:1,slash=f[14].indexOf('/'),end=f[14].indexOf(' ');
+    if(urgent)end=f[14].indexOf(' ',start);
+    if(slash>start&&end>slash+1&&end<=9){
+     int phase=0,total=0;
+     for(int i=start;i<end;i++){
+      int digit=f[14].charAt(i)-48;
+      if(i==slash)continue;
+      if(digit<0||digit>9){total=0;break;}
+      if(i<slash)phase=10*phase+digit;else total=10*total+digit;
+     }
+     if(total>=phase&&phase>0&&total<=10){
+      int segment=cell*5/total;
+      for(int i=0;i<total;i++)rect(x+i*segment,y,segment-1,1,i<phase?gold:0xff52627a);
+     }
+    }
+   }}
   if(!shown(3))return;
   boolean compact=22+members*17>h-103;
   int width=Math.min(152,w/2-6),height=compact?15:17;
 
   int top=bounds[3][1];
+  boolean tower=f[14].startsWith("⚠ P")||f[14].startsWith("P")&&f[14].contains("/");
   for(int i=16;i+1<f.length;i+=2){
    int slot=(i-16)/2;
    int left=compact&&slot%2==1?bounds[3][0]+bounds[3][2]-width:bounds[3][0];
    int row=top+(compact?slot/2:slot)*height;
    int t=Integer.parseInt(f[i+1]);rect(left,row,width,height-1,bg);
    label(f[i],left+3,row+1,width-33,paper);label(t<0?-t+"s":t+"%",left+width-27,row+1,27,t<0?0xffff655e:ice);
-   bar(left+2,row+height-5,width-4,t<0?-t*100/15:t,t<0?0xffff655e:ice);
+   bar(left+2,row+height-5,width-4,t<0?-t*100/(tower?60:15):t,t<0?0xffff655e:ice);
   }
  }
  @SubscribeEvent public static void render(RenderGuiEvent.Post e){
