@@ -1,0 +1,34 @@
+name: Verify and upload Beta 6.4
+on:
+  push:
+    branches: [publish-beta64]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Fetch official 6.3 packs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p work/run/base63
+          gh release download v1.1.2-beta.6.3 -D base -p '*.mrpack' -p '*Server-*.zip' -p '*.jar'
+          cp base/*.jar work/run/b63.jar
+          cp base/*.mrpack work/run/base63/client.mrpack
+          for mode in local team online; do cp base/*Server-$mode.zip work/run/base63/$mode.zip; done
+          cp delivery/*.jar work/run/b64.jar
+      - name: Repack and verify files against the tested builds
+        run: |
+          cd work/v64
+          python3 release.py ../../delivery
+          cd ../../delivery
+          sha256sum -c SHA256.txt
+      - name: Upload packages to draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v1.1.2-beta.6.4 delivery/*

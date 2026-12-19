@@ -1,0 +1,8 @@
+8f697d79a93496732b25309805d82d4d84ef5ccbe9637dc9bc392b27c4f7e0cd  CHOI-BETA64.md
+c30d3cde58a78fea744e83af3e35ade458044367e2d8bf58d9787bf129d097c3  ISEKAI-1.1.2-beta.6.4-Client.mrpack
+40b661e5f06b94c19a93ee663d4cae59853956071cc79edaac31d4f0796cd44e  Isekai-1.1.2-beta.6.4-Server-local.zip
+2f9dd52bbf42808c56475d044dada2e6364fa1e480781d7283557d60dbfd5b2e  Isekai-1.1.2-beta.6.4-Server-online.zip
+443116611b202e5a4b575f0bdb168a31cd78d73d9cf7d5f13c2cba7ceadddea6  Isekai-1.1.2-beta.6.4-Server-team.zip
+c4d61926fcb9825c2137397b16307e0e6156626e2e2a703045394ab30dac90fa  Isekai-1.1.2-beta.6.4.jar
+dec5024d27961e375b46d0ae3b59a49ef2e0b91ba84a425e2b912e55a3e5aa0c  Isekai-Beta6.4-source.zip
+abc2bd194b6a8c82473ed4d9f4ab5a0897ef7a5612f3b9d8fec3d3c1e2055453  KIEM-THU.md
