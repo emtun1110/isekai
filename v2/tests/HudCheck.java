@@ -80,7 +80,7 @@ public class HudCheck extends GuiGraphics {
     }
     a.back();
    }
-   if(tested.size()!=81)throw new AssertionError(tested);
+   if(tested.size()!=87)throw new AssertionError(tested);
    for(int j=-1;j<6;j++){
     PactWire.profile[24]=at+","+(at+3)+","+(j<0?5:0)+",4,"+(at+3)+","+Math.max(0,j)+",0,Kiếm B8,0,0,0";
     a.paint(pen,5,5);

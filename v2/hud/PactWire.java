@@ -62,7 +62,7 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"360","360"::equals,"360"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"370","370"::equals,"370"::equals);
   channel.registerMessage(2,Book.class,(f,b)->b.m_130072_(f.data,16384),b->new Book(b.m_130136_(16384)),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->receive(f.data));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_CLIENT));

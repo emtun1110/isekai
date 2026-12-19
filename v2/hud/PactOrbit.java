@@ -6,11 +6,11 @@ import static vn.isekai.Shop14.add;
 import java.util.*;
 
 final class PactOrbit {
- static final String[] names={"Ngẫu nhiên","Cao cấp","","","Vũ khí","Phụ kiện","Kiếm hội","Cung & Trượng","Tinh thạch"};
+ static final String[] names={"Ngẫu nhiên","Cao cấp","","","Vũ khí","Phụ kiện","Kiếm hội","Cung & Trượng","Tinh thạch","Thiên giới"};
  static final String[] grade={"Thường","Tốt","Hiếm","Sử thi","Huyền thoại","Thần thoại"};
  static final int[] rarity={0,0,1,2,2,3,4,5};
  static final int[] gear={30,25,18,12,8,4,2,1}, festival={20,24,20,15,11,6,3,1};
- static final int[][] pools={{1,2,3,4,5,6,7,8,9},{10,11,12,13},{1,2,3,4,5,6},{7,8,9},{10,11,12,13}};
+ static final int[][] pools={{1,2,3,4,5,6,7,8,9},{10,11,12,13},{1,2,3,4,5,6},{7,8,9},{10,11,12,13},{1,2,3,4,5,6,7,8,9,10,11,12,13}};
  static int slot(int now){return (now+25200)/21600;}
  static int offset(int s){return new Random(0x8fac1171L*s).nextInt(7)*900;}
  static int event(int now){
@@ -20,38 +20,41 @@ final class PactOrbit {
  }
  static int left(int now){int s=slot(now),t=(now+25200)%21600-offset(s);return t<0?-t:t<14400?14400-t:21600+offset(s+1)-offset(s)-t;}
  static int type(int mode){return mode<4?mode%2:mode%10;}
+ static int tickets(int t){return t==9?5:t>=6?3:t>=4?2:1;}
+ static int price(int t,int n){return tickets(t)*PactStore.total(t==0?20:21,n);}
+ static int floor(int t){return t==9?3:t>=6?2:1;}
  static int[] odds(int t){return t<2?Luck.weights[t]:t>=6?festival:gear;}
  static int cap(int t){return t<2?Luck.guarantee[t]:t>=6?8:12;}
  static int start(ServerPlayer p,int mode,int count,int quoted,int now){
-  if(mode<0||mode>18||mode>=9&&mode<=13||count!=1&&count!=5&&count!=10)return 0;
+  if(mode<0||mode>19||mode>=10&&mode<=13||count!=1&&count!=5&&count!=10)return 0;
   int t=type(mode);
   var b=bag(p);
   if(get(b,"orbitN")!=0){Isekai.say(p,"§eĐang quay • vui lòng đợi kết quả.");return 0;}
-  if(t>=6&&(quoted!=slot(now)||event(now)!=t)){Isekai.say(p,"§eSự kiện đã đổi • mở lại VQMM.");return 0;}
+  if(t>=6&&t<=8&&(quoted!=slot(now)||event(now)!=t)){Isekai.say(p,"§eSự kiện đã đổi • mở lại VQMM.");return 0;}
   if(t>=4&&get(b,"stash")+count>200){Isekai.say(p,"§eHãy nhận trang bị trong VQMM trước.");return 0;}
   String key=Luck.key[Math.min(t,1)];
   if(mode==2||mode==3||mode>=14){
-   if(!Shop14.pay(p,PactStore.total(20+Math.min(t,1),count)))return 0;
+   if(!Shop14.pay(p,price(t,count)))return 0;
   }else{
-   if(get(b,key)<count){Isekai.say(p,"§eCần "+count+" "+Luck.name[Math.min(t,1)]);return 0;}
-   add(b,key,-count);
+   if(get(b,key)<count*tickets(t)){Isekai.say(p,"§eCần "+count*tickets(t)+" "+Luck.name[Math.min(t,1)]);return 0;}
+   add(b,key,-count*tickets(t));
   }
   for(int i=0;i<count;i++)put(b,"orbitR"+i,Luck.rng.nextInt(100));
-  put(b,"orbitT",t);put(b,"orbitN",count);put(b,"orbitEnd",now+5);put(b,"orbitShow",0);
+  put(b,"orbitBase",floor(t));put(b,"orbitT",t);put(b,"orbitN",count);put(b,"orbitEnd",now+5);put(b,"orbitShow",0);
   PactStatus.send(p,true);
   Isekai.say(p,"§b✦ "+names[t]+" ×"+count+" • Đang quay…");
   return 1;
  }
  static String profile(ServerPlayer p){
   var b=bag(p);int now=Star.now();
-  return now+","+get(b,"orbitEnd")+","+get(b,"orbitN")+","+get(b,"orbitT")+","+get(b,"orbitShow")+","+get(b,"orbitGrade")+","+get(b,"stash")+","+str(b,"orbitBest")+","+get(b,"loss4")+","+get(b,"loss5")+","+get(b,"loss6");
+  return now+","+get(b,"orbitEnd")+","+get(b,"orbitN")+","+get(b,"orbitT")+","+get(b,"orbitShow")+","+get(b,"orbitGrade")+","+get(b,"stash")+","+str(b,"orbitBest")+","+get(b,"loss4")+","+get(b,"loss5")+","+get(b,"loss6")+","+get(b,"loss9");
  }
  static int collect(ServerPlayer p){
   var b=bag(p);int n=get(b,"stash"),m=n;
   while(n>0){
    int pos=Realm.slot(p);if(pos<0)break;
    int code=get(b,"drop36"+n);
-   var item=Bazaar.item(code/10,code%10);
+   var item=Bazaar.item((code-1)/10,1+(code-1)%10);
    if(item==null||item.m_41619_())break;
    Realm.deliver(p,pos,item);put(b,"stash",--n);
   }
@@ -81,12 +84,13 @@ final class PactOrbit {
     if(hit==1)Dawn.give(p,6);
     label=Luck.wheel[hit];
    }else{
-    String loss="loss"+Math.min(t,6);
+    String loss="loss"+(t==9?9:Math.min(t,6));
     hit=draw(t,get(b,loss),roll);
     put(b,loss,hit>=5?0:get(b,loss)+1);
     int[] pool=pools[t-4];int id=pool[Luck.rng.nextInt(pool.length)];
-    add(b,"stash",1);put(b,"drop36"+get(b,"stash"),id*10+hit+1);
-    label=TowerKit.ITEMS[id].name()+" B"+(hit+1);
+    int tier=hit+Math.max(1,get(b,"orbitBase"));
+    add(b,"stash",1);put(b,"drop36"+get(b,"stash"),id*10+tier);
+    label=TowerKit.ITEMS[id].name()+" B"+tier;
     add(b,"total",1);
     String bonus=switch(get(b,"total")%30){case 5->"wood";case 10->"gold";case 20->"silver";case 0->"star";default->"";};
     if(!bonus.isEmpty())add(b,bonus,1);

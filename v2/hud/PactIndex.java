@@ -53,10 +53,10 @@ final class PactIndex {
   add(8,"hoso;Hồ sơ|vi;Ví tiền|thuc;Thức tỉnh|an #;Nghề ẩn 1–7|public;Công khai trang bị|ngu;Nghỉ ngơi");
   add(9,"timdoi;Bảng tìm đội|tuyen #;Đăng tin 1–5 • 0 rút|xin ?;Xin vào đội|duyet ?;Duyệt đơn");
   add(10,"ngay;Nhiệm vụ ngày|thanhtuu;Thành tựu|hieu #;Đeo danh hiệu|sukien;Sự kiện thế giới");
-  add(36,"tinh33 0;Xem thông số|tinh33 1;Giám định miễn phí|tinh33 2;Rèn • trượt −1|tinh33 3;Rèn bảo hiểm +5★|tinh33 4;Mở ô khảm 5★|tinh33 6;Tháo và giữ ngọc|tinh33 8;Tiến hóa thú|tinh33 9 1;Tiên phong • Công +5%|tinh33 9 2;Hộ vệ • Thủ +5%|tinh33 9 3;Y sư • Hút máu|tinh33 10;Tung chiêu T100|tinh33 12;Nhật ký 3.6.0");
+  add(36,"tinh33 0;Xem thông số|tinh33 1;Giám định miễn phí|tinh33 2;Rèn • trượt −1|tinh33 3;Rèn bảo hiểm +5★|tinh33 4;Mở ô khảm 5★|tinh33 6;Tháo và giữ ngọc|tinh33 8;Tiến hóa thú|tinh33 9 1;Tiên phong • Công +5%|tinh33 9 2;Hộ vệ • Thủ +5%|tinh33 9 3;Y sư • Hút máu|tinh33 10;Tung chiêu T100|tinh33 12;Nhật ký 3.7.0");
   for(int i=1;i<=3;i++){String c=new String[]{"","Hồng • Công","Lam • Thủ","Lục • Hút máu"}[i];add(36,"tinh33 5 "+i+";Khảm "+c+"|tinh33 7 "+i+";Ghép 3 "+c);}
   for(int i=1;i<=6;i++)add(37,"tinh33 11 "+i+";Ghim boss T"+(i*5)+" + 30n");
-  add(37,"tinh33 13;Tìm ấn boss còn thiếu|tinh33 11 0;Bỏ ghim|tinh33 0;Xem bộ sưu tập|tinh33 12;Nhật ký 3.6.0");
+  add(37,"tinh33 13;Tìm ấn boss còn thiếu|tinh33 11 0;Bỏ ghim|tinh33 0;Xem bộ sưu tập|tinh33 12;Nhật ký 3.7.0");
   add(11,"anthu;Ẩn / hiện thú đi theo|linh #;Chế độ 0–3|goi;Dùng kỹ năng thú|tudong;Tự động|tinhlinh;Tinh linh|tienhoa;Tiến hóa|sao pet;Xem thú|sao pet 1;Nâng thú");
   add(12,"dao;Xem đảo|nhahoi;Vào nhà hội|bang nha;Đặt nhà hội|bang ve;Về nhà hội|vesanh;Về sảnh");
   add(13,"sao doi ?;Giao dịch với|sao ok #;Xác nhận theo mã|sao huy;Hủy giao dịch|sao do 1;Vũ khí|sao do 2;Bùa|sao mua #;Mua món 1–20|vi;Ví tiền");

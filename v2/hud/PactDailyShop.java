@@ -33,6 +33,17 @@ final class PactDailyShop {
         Isekai.btn(p,"Ưu đãi hôm nay","vbdaily");
     }
     static void menu(ServerPlayer p,String action){
+        if(action.equals("vbticket")){
+            var wallet=Shop14.bag(p);
+            Realm.msg(p,"Vé thường "+Realm.get(wallet,"ticket")+" • Vé cao "+Realm.get(wallet,"gold")+" • "+Isekai.book(p).coin()+" xu");
+            Isekai.btn(p,Realm.get(wallet,"free")==Cycle.day()?"Đã nhận":"Vé ngày","vbfree",PactStore.total(20,1)+" xu / vé","vbtk0",PactStore.total(21,1)+" xu / vé cao","vbtk1","VQMM","vqmm");
+            return;
+        }
+        if(action.matches("vbtk[01]")){
+            int id=20+action.charAt(4)-48;
+            Shop14.ask(p,PactStore.goods[id].label()+" • "+PactStore.total(id,1)+" xu","vbticket",u->PactStore.buy(u,id,1));
+            return;
+        }
         if(action.matches("vbspin[01]")){PactStore.spin(p,action.charAt(6)-48,1);return;}
         if(!action.startsWith("vbdaily")){Luck.menu(p,action);return;}
         var now=Instant.now();

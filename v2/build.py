@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='3.6.0'
+ver='3.7.0'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -248,7 +248,7 @@ for key,item in parcels.items():
     fn('take/'+key,setv('space',0),'execute store success score @s i2temp run give @s '+item,
        when(check('temp',1),add(obj,-1)),when(check('temp',1),add('pending',-1)),setv('dirty',1,'#world'))
 fn('unpack',*[when(check('space',1)+' '+check('q'+key,'1..'),run('take/'+key)) for key in parcels])
-action(1,'Kỷ nguyên 3.6.0','',msg('VÂN MÂY  •  ISEKAI 3.6.0'),buttons([60,70,80,90]),
+action(1,'Kỷ nguyên 3.7.0','',msg('VÂN MÂY  •  ISEKAI 3.7.0'),buttons([60,70,80,90]),
        stats({'pending':'Thư','mail':'Đấu giá','coin':'Tinh sa','floor':'Tầng','reb':'Luân hồi','best':'Đỉnh','tower':'Mùa'}),
        stats({'plus':'Rèn','rune':'Rune','pet':'Thú','land':'Xưởng','glory':'Chiến công','story':'Chương'}),
        stats({'fish':'Cá','mine':'Sắt','crop':'Bánh','cd':'Hồi chiêu'}),
@@ -285,7 +285,12 @@ for name,data in files.items():
     if name.endswith('.mcfunction') and name.startswith('data/i2/'):
         for ref in re.findall(r'function i2:([a-z0-9_/]+)',data.decode()):
             assert f'data/i2/functions/{ref}.mcfunction' in files,ref
-new=out/f'Isekai-{ver}.jar'
+# Keep the legacy ticket card captions in sync with PactStore.
+cards='vn/isekai/Cards.class'
+for src,dst in [(b'100 xu',b'150 xu'),(b'350 xu',b'450 xu')]:
+    assert src in files[cards]
+    files[cards]=files[cards].replace(src,dst)
+new=out/f'Isekai-{ver}.jar' 
 with zipfile.ZipFile(new,'w') as z:
     for k,v in files.items():
         z.writestr(zipfile.ZipInfo(k),v,zipfile.ZIP_DEFLATED)

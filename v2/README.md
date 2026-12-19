@@ -1,6 +1,6 @@
-# [ISEKAI 3.6.0 • Tinh Luân](PLAY21.md)
+# [ISEKAI 3.7.0 • Thiên giới](PLAY21.md)
 
-[Tải bản 3.6.0](https://github.com/emtun1110/isekai/releases/tag/v3.6.0) · [Thay đổi](RELEASE-360.md)
+[Tải bản 3.7.0](https://github.com/emtun1110/isekai/releases/tag/v3.7.0) · [Thay đổi](RELEASE-370.md)
 
 **M → VQMM • Rương** có vòng vũ khí, phụ kiện và sự kiện ngẫu nhiên kéo dài 4 giờ.
 
