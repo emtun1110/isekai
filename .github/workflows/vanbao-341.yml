@@ -1,11 +1,11 @@
-name: ISEKAI 3.7.4
+name: ISEKAI 3.7.5
 on:
   push:
-    branches: [publish-five-374]
+    branches: [publish-five-375]
 permissions:
   contents: write
 concurrency:
-  group: isekai-release-374
+  group: isekai-release-375
   cancel-in-progress: false
 jobs:
   windows:
@@ -23,7 +23,7 @@ jobs:
           export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
           curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
           echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
-          python v2/windows374.py
+          python v2/windows375.py
   release:
     needs: windows
     runs-on: ubuntu-latest
@@ -59,21 +59,37 @@ jobs:
           cp work/run/Server/libraries/net/minecraft/server/1.20.1/server-1.20.1.jar work/run/parser-1.20.1.jar
           python3 v2/verify.py
           bash v2/tests/run.sh
-          java -cp "output/check222:output/V2/Isekai-3.7.4.jar" vn.isekai.DailyMarketCheck
-          java -cp "output/check222:output/V2/Isekai-3.7.4.jar" vn.isekai.DailyQuote341Check
+          java -cp "output/check222:output/V2/Isekai-3.7.5.jar" vn.isekai.DailyMarketCheck
+          java -cp "output/check222:output/V2/Isekai-3.7.5.jar" vn.isekai.DailyQuote341Check
           bash v2/test341.sh work/run/Server output/probe.jar
-          python3 v2/pack341.py baseline output/V2/Isekai-3.7.4.jar staging
+          python3 v2/pack341.py baseline output/V2/Isekai-3.7.5.jar staging
           (cd staging; sha256sum -c SHA256.txt)
           mkdir -p output/updater
           java -jar work/ecj.jar -17 -proc:none -d output/updater v2/Update*.java
-          java -cp output/updater UpdateTest staging/ISEKAI-3.7.4-Client.mrpack staging/Isekai-3.7.4-Server.zip
+          java -cp output/updater UpdateTest staging/ISEKAI-3.7.5-Client.mrpack staging/Isekai-3.7.5-Server.zip
       - name: Publish verified client and server
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v3.7.4 staging/Isekai-3.7.4-Server.zip staging/ISEKAI-3.7.4-Client.mrpack staging/CAP-NHAT-CLIENT.bat staging/CAP-NHAT-SERVER.bat staging/SHA256.txt \
-            --target "$GITHUB_SHA" --latest --title 'ISEKAI 3.7.4 • Smart Updater 3.0' --notes-file v2/RELEASE-374.md
+          gh release create v3.7.5 staging/Isekai-3.7.5-Server.zip staging/ISEKAI-3.7.5-Client.mrpack staging/CAP-NHAT-CLIENT.bat staging/CAP-NHAT-SERVER.bat staging/SHA256.txt \
+            --target "$GITHUB_SHA" --latest --title 'ISEKAI 3.7.5 • Smart Updater 3.1' --notes-file v2/RELEASE-375.md
       - name: Prune old releases after publication
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/retention.py --apply
+  live-upgrade:
+    needs: release
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Upgrade real public 3.7.4 clients and servers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python v2/live375.py

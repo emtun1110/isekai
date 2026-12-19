@@ -18,6 +18,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 root = base/f'{side} pack {i}'
                 game = root/'Server' if side=='SERVER' else root
                 (game/'mods').mkdir(parents=True)
+                if side=='CLIENT': (root/'DANH-SACH-MOD.tsv').touch()
                 if side=='SERVER':
                     (root/'CHAY-SERVER.bat').touch()
                 with zipfile.ZipFile(game/'mods/Isekai-3.7.2.jar','w') as z:
@@ -40,7 +41,7 @@ from updater import launcher, compile_updater
 repo = Path(__file__).resolve().parents[1]
 source = (repo/'v2/Update.java').read_text(encoding='utf-8')
 source = source[:source.index(' static String latestTag')] + '''
- static String latestTag(){return "v3.7.4";}
+ static String latestTag(){return "v3.7.5";}
  static String manifest(String dir)throws Exception{return Files.readString(Path.of("manifest"));}
  static void fetchBat(String url,Path dest)throws Exception{
    Files.copy(Path.of("candidate"),dest,StandardCopyOption.REPLACE_EXISTING);
@@ -60,7 +61,8 @@ with tempfile.TemporaryDirectory() as tmp:
         def run(candidate, digest=None):
             (folder/'candidate').write_bytes(candidate)
             digest=digest or hashlib.sha256(candidate).hexdigest()
-            (folder/'manifest').write_text(f'{digest}  CAP-NHAT-{side.upper()}.bat\n')
+            pack='Isekai-3.7.5-Server.zip' if side=='server' else 'ISEKAI-3.7.5-Client.mrpack'
+            (folder/'manifest').write_text(f'{digest}  CAP-NHAT-{side.upper()}.bat\n{digest}  {pack}\n')
             result=subprocess.run(['cmd.exe','/d','/c',bat.name],cwd=folder,input=b'\r\n\r\nX\r\n',
                 stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=150)
             print(result.stdout)
@@ -70,8 +72,9 @@ with tempfile.TemporaryDirectory() as tmp:
         assert b'Sai loai BAT' in run(launcher('server' if side=='client' else 'client',real)).stdout and bat.read_bytes()==original
         result=run(f'@echo off\r\n::ISEKAI {side} 3.1\r\nexit /b 1\r\n'.encode())
         assert b'Da khoi phuc BAT cu' in result.stdout and bat.read_bytes()==original
-        new=launcher(side,real)
+        assert b'Tu choi ha Updater' in run(original.replace(b'3.1',b'3.0')).stdout
+        new=original+b':: next build\r\n'
         result=run(new)
-        assert result.returncode==0 and result.stdout.count(b'ISEKAI Smart Updater 3.0')==2
+        assert result.returncode==0 and result.stdout.count(b'ISEKAI Smart Updater 3.1')==2
         assert b'Dang tim ISEKAI' in result.stdout and bat.read_bytes()==new
-        assert next(folder.glob(bat.name+'*.bak')).read_bytes()==original
+        assert any(p.read_bytes()==original for p in (Path.home()/'.isekai/backups'/side).glob('updater-*.bak'))

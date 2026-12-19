@@ -3,6 +3,8 @@ import java.util.*;
 import java.util.zip.ZipFile;
 class UpdateTest {
  public static void main(String[] args)throws Exception{
+  Path home=Files.createTempDirectory("updater-test");
+  System.setProperty("user.home",home.toString());
   for(String file:args){
    Path archive=Path.of(file),root=Files.createTempDirectory("isekai test ").toRealPath();
    boolean server=file.endsWith(".zip");
@@ -13,7 +15,6 @@ class UpdateTest {
     Path save=Files.createDirectories(root.resolve(server?"Server/world":"saves/World")).resolve("level.dat");
     Files.writeString(save,"unchanged");
     Files.writeString(root.resolve(server?"Server/server.properties":"options.txt"),"local");
-    if(server)Files.createDirectories(root.resolve("Server/backup"));
     try{Update.apply(root,server,archive,"bad");throw new AssertionError();}catch(java.io.IOException expected){}
     if(!Files.exists(mods.resolve("stale.jar")))throw new AssertionError();
     String sum=Update.hash(archive);
@@ -39,6 +40,7 @@ class UpdateTest {
     Update.inspect(found,other,false);
     if(found.size()!=1)throw new AssertionError();
     Files.delete(fake.resolve("Isekai-fake.jar"));
+    Files.createFile(other.resolve("DANH-SACH-MOD.tsv"));
     try(var jars=Files.list(mods)){
      Path jar=jars.filter(p->p.getFileName().toString().startsWith("Isekai-")).findFirst().orElseThrow();
      Files.copy(jar,fake.resolve(jar.getFileName()));
@@ -58,8 +60,24 @@ class UpdateTest {
      var backups=paths.filter(p->p.getFileName().toString().startsWith("ISEKAI-backup")).toList();
      if(backups.size()!=1||!Files.exists(backups.get(0).resolve(modDir+"/stale.jar")))throw new AssertionError();
     }
+    Path interrupted=Files.createTempDirectory(root,"ISEKAI-backup-");
+    Update.record(interrupted,server);
+    Update.swap(mods,interrupted.resolve(modDir));
+    Files.createDirectories(mods);
+    Files.createFile(mods.resolve("partial"));
+    Update.recover(server);
+    if(!"3.7.5".equals(Update.version(root,server))||Files.exists(mods.resolve("partial")))throw new AssertionError();
+    if(!server){
+     Files.createFile(root.resolve("CHAY-SERVER.bat"));
+     if(Update.version(other,false)==null)throw new AssertionError();
+    }
     if(!Files.readString(save).equals("unchanged")||!Files.readString(root.resolve(server?"Server/server.properties":"options.txt")).equals("local"))throw new AssertionError();
    }finally{Update.clean(root);}
   }
+  Path history=Files.createDirectories(home.resolve("history"));
+  for(int n=0;n<7;n++)Files.createTempFile(history,"updater-",".bak");
+  Update.trim(history);
+  try(var list=Files.list(history)){if(list.count()!=3)throw new AssertionError();}
+  Update.clean(home);
  }
 }

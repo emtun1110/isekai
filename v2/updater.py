@@ -13,10 +13,10 @@ def compile_updater():
 
 def launcher(side, payload):
     header = r'''@echo off
-::ISEKAI SIDE 3.0
+::ISEKAI SIDE 3.1
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
-title ISEKAI Smart Updater 3.0 - SIDE
+title ISEKAI Smart Updater 3.1 - SIDE
 echo Dong Minecraft va dung server bang stop truoc khi cap nhat.
 set "J=java.exe"
 if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "J=%JAVA_HOME%\bin\java.exe"
