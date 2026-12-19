@@ -1,0 +1,4 @@
+set -eu
+cp=$(echo ../run/Server/libraries/net/minecraftforge/forge/*/*-server.jar):$(find ../run/Server/libraries -name '*.jar'|paste -sd:)
+../j17/bin/java -jar ../ecj.jar -17 -proc:none -warn:none -cp "classes:$cp" -d hud-test tests/HudCheck.java
+../j17/bin/java -Djava.awt.headless=true -cp "hud-test:classes:$cp" vn.isekai.HudCheck hud-test/layout

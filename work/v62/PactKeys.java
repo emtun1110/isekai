@@ -1,0 +1,34 @@
+package vn.isekai;
+import net.minecraft.client.*;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+@Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
+public final class PactKeys {
+ static final String[] actions={"menu 1","menu 3","menu 2","menu 4","hud","menu 7","phim 1","phim 2","phim 3","phim 4","phim 5","ping"};
+ static final KeyMapping[] keys=new KeyMapping[actions.length];
+ static String binding(int index){
+  var key=keys[6+index];
+  return key==null?String.valueOf("ZXCVR".charAt(index)):key.m_90863_().getString();
+ }
+ @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){
+  String[] labels={"Kỹ năng","Nhiệm vụ","Tổ đội","Bang hội","Bật/tắt HUD","Kho","Chiêu 1","Chiêu 2","Chiêu 3","Chiêu 4","Tuyệt kỹ","Đánh dấu"};
+  for(int i=0;i<keys.length;i++)e.register(keys[i]=new KeyMapping("Khế Ước • "+labels[i],"KJPGUBZXCVRH".charAt(i),"Isekai Beta 6"));
+ }
+ @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
+ public static final class Listen {
+  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
+   if(e.phase!=TickEvent.Phase.END)return;
+   var mc=Minecraft.m_91087_();
+   if(mc.f_91073_==null){PactWire.lines=new String[0];PactWire.motions.clear();return;}
+   while(!PactWire.motions.isEmpty()){
+    var m=PactWire.motions.removeFirst();
+    if(net.minecraftforge.fml.ModList.get().isLoaded("bettercombat"))PactMotion.show(mc.f_91073_.m_6815_(m.actor()),m.pose());
+   }
+   for(int i=0;i<keys.length;i++)if(keys[i]!=null&&keys[i].m_90859_()&&mc.f_91080_==null&&mc.m_91403_()!=null&&!net.minecraft.client.gui.screens.Screen.m_96639_())
+    mc.m_91403_().m_246623_("khue "+actions[i]);
+  }
+ }
+}

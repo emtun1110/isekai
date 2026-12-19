@@ -1,0 +1,48 @@
+package vn.isekai;
+import static vn.isekai.Pact.*;
+import static vn.isekai.Star.*;
+import java.util.*;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+
+final class PactGuide {
+ static final String[] icons=list("iron_sword|iron_axe|shield|fire_charge|packed_ice|ender_pearl|phantom_membrane|spider_eye|shears|bow|bone|spectral_arrow|glowstone_dust|note_block|prismarine_shard|skeleton_skull|blaze_powder|heart_of_the_sea");
+ static final String[] effects=list("Kiếm khí • phá giáp ở hàng 4|Mạnh lên khi mất máu|Bảo vệ đội, khiêu khích từ hàng 3|Thiêu đốt nhiều mục tiêu|Làm chậm diện rộng|Dịch chuyển, hút hoặc sét|Ẩn thân và đột kích|Gây độc diện rộng|Kết liễu dưới 35% máu|Tầm xa 22 ô|Gọi sói, làm chậm bằng bẫy|Tên nguyên tố|Hồi phục đồng đội|Cường hóa đồng đội|Giảm sát thương cho đội|Gọi hồn và hút máu|Đổi máu lấy sức mạnh|Nước, sét, gió, lửa");
+ static void tip(ItemStack x,String text){
+  var info=x.m_41698_("display");var lore=info.m_128437_("Lore",8);
+  lore.add(StringTag.m_129297_(Component.Serializer.m_130703_(Component.m_237113_("§7"+text))));
+  info.m_128365_("Lore",lore);
+ }
+ static void explain(ServerPlayer p,ItemStack x,String action){
+  var parts=action.split(" ");if(parts.length!=2)return;
+  int i=num(parts[1])-1;
+  if(parts[0].equals("hoc")&&i>=0&&i<15&&n(p,"base")>0){
+   int b=sid(p,i)/5,k=i%5;
+   tip(x,jobs[b]+" → "+asc[b]);tip(x,effects[b]);
+   if(k==4)tip(x,list("Sát thương +2.5% mỗi bậc|Sát thương +1% mỗi bậc|Giảm sát thương quái 3% mỗi bậc")[i/5]);
+   else {
+    tip(x,"MP "+(8+k*3)+" • Hồi "+(3+k*3)+"s • "+(k==0?"Khởi đầu":"Cần "+skills[sid(p,i-1)]));
+    if(k==3)tip(x,"Chuyên môn "+jobs[b]);
+   }
+   tip(x,rank(p,i)==3?"Đã tối đa":ready(p,i)?"Nhấn để nâng • 1 điểm":"Chưa đạt điều kiện");
+  }
+  if(parts[0].equals("nv")&&i>=0&&i<30){
+   int k=i%10;tip(x,PactField.desc(i));
+   tip(x,k==3?"B • 2–4 người • 15 phút":k==1?"A • 3–5 người • 20 phút":k==0?"S • 4–6 người • 30 phút":"2–6 người • 30 phút");
+   tip(x,((k==3?350:600)*(1+i/10))+" xu + "+(5+i/10)+" ★"+(k==0?" + rương huyền thoại":k==1?" + rương hiếm":""));
+   tip(x,"Đội trưởng nhấn để nhận");
+  }
+ }
+ static void offer(ServerPlayer p){
+  if(!idle(p)||deals.containsKey(id(p))||locked(p.m_21205_())||p.m_21205_().m_41619_())return;
+  var a=mates(p).stream().filter(q->close(p,q)&&idle(q)&&!deals.containsKey(id(q))&&q.m_21205_().m_41619_()).toList();
+  if(a.isEmpty()){say(p,"Đồng đội cần để trống tay chính.");return;}
+  var winner=a.get(rand(a.size()));
+  var item=p.m_21205_();String label=item.m_41786_().getString();
+  p.m_21008_(InteractionHand.MAIN_HAND,ItemStack.f_41583_);winner.m_21008_(InteractionHand.MAIN_HAND,item);
+  tell(p,"🎲 "+name(winner)+" nhận "+label+" từ "+name(p));
+ }
+}

@@ -1,3 +1,9 @@
+# ISEKAI 1.1.2 Beta 6.2
+
+[Hướng dẫn nâng cấp và thay đổi](CHOI-BETA62.md) · [Dựng bản 6.2 và kiểm thử](work/v62/README.md)
+
+Dùng đúng client và server 6.2. Chỉ nâng trên bản sao. Các liên kết phát hành bên dưới dành cho phiên bản cũ.
+
 # ISEKAI 1.1.2 Beta 6.1 • Khế Ước Đồng Hành
 
 [Tải bản thử nghiệm](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6.1) · [Cài đặt, nâng world và cách chơi](CHOI-BETA61.md) · [Mã nguồn và build](work/v61)
