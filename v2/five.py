@@ -7,8 +7,9 @@ def op(a,b,t='@s',u='@s'):
 extra='class path rank ash dew ga gb gc gd child1 child2 gen shard clears room remain layout team prior seed'.split()
 extend('load',*['scoreboard objectives add i2'+x+' dummy' for x in extra],
        *[add(x,0,'#den') for x in ['room','remain','prior']],setv('seed',3,'#three'),setv('seed',2,'#two'))
-extend('online','execute as @a[tag=!i21] run function i2:setup',
-       'execute in i2:maze positioned 0 5 0 if score #den i2room matches 1.. run function i2:clock')
+extend('online','execute as @a[tag=!i21] run function i2:setup')
+# Room cleanup must keep running even when all players disconnect.
+extend('pulse','execute if score #den i2room matches 1.. in i2:maze positioned 0 5 0 run function i2:check_party')
 fn('setup',*[add(x,0) for x in extra if x!='class'],'tag @s add i21')
 fn('dice','execute summon minecraft:marker run function i2:seed')
 fn('seed','execute store result score #die i2seed run data get entity @s UUID[1]','kill @s')

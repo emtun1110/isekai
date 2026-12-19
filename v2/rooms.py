@@ -40,10 +40,11 @@ for i,(title,wall,pillar,mob,coords) in enumerate([
        *[f'fill ~{x} ~ ~{z} ~{x} ~4 ~{z} {pillar}' for x,z in coords],
        f'summon {mob} ~ ~ ~4 {{Tags:["i2foe"],PersistenceRequired:1b}}',
        msg(title+' • Hạ hết quái trong 180 giây. Không để đồ ở đây.',players))
+fn('check_party',when('unless entity '+players,run('abort')),
+   when(room('1..')+' if entity '+players,run('clock')))
 fn('clock',add('remain',-1,'#den'),
    'execute if score #den i2remain matches 183..198 if loaded -9 5 -9 if loaded 57 5 9 if loaded 24 5 0 run function i2:build',
    'execute if score #den i2remain matches 182 run function i2:abort',
-   'execute unless entity '+players+' run function i2:abort',
    'execute if score #den i2remain matches ..0 run function i2:abort',
    'execute if score #den i2remain matches 1..180 if score #den i2room matches 1.. unless entity @e[tag=i2foe,distance=..90] run function i2:clear')
 fn('clear','execute as '+players+' run function i2:prize',add('room',1,'#den'),
@@ -55,4 +56,4 @@ extend('player','execute at @s unless dimension i2:maze if entity @s[tag=i2den] 
        'execute at @s if dimension i2:maze unless entity @s[tag=i2den] run function i2:leave',
        'execute at @s if dimension i2:maze if entity @s[tag=i2den] if score #den i2room matches 0 run function i2:leave')
 for end in ['finish','abort']:
-    extend(end,'forceload remove -16 -16 63 15')
+    extend(end,setv('remain',0,'#den'),setv('team',0,'#den'),'forceload remove -16 -16 63 15')

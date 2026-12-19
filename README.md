@@ -1,6 +1,6 @@
-# [ISEKAI 2.1.0 • Hầm Sao](v2/PLAY21.md)
+# [ISEKAI 2.1.1 • Hầm Sao](v2/PLAY21.md)
 
-[Tải Server và Client](https://github.com/emtun1110/isekai/releases/tag/v2.1.0) · Dành cho 1–5 người · Sao lưu trước khi nâng cấp.
+[Tải Server và Client](https://github.com/emtun1110/isekai/releases/tag/v2.1.1) · Dành cho 1–5 người · Sao lưu trước khi nâng cấp.
 
 # [ISEKAI 2.0.0 • Vân Mây](v2/README.md)
 
