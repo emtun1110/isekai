@@ -1,0 +1,74 @@
+name: Publish ISEKAI 2.0.0
+on:
+  push:
+    branches: [release-v2.0.0]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'emtun1110/isekai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2eab7b2313b31b9040009569c0602970c319c18a
+          persist-credentials: false
+      - name: Package and verify
+        run: |
+          cat > v2/package_release.py <<'PY'
+          from pathlib import Path
+          import hashlib, json, subprocess, sys, urllib.request, zipfile, re, os
+          os.chdir(Path(__file__).resolve().parent)
+          cache=Path('../work')
+          out=Path('../output/V2')
+          out.mkdir(exist_ok=True,parents=True)
+          old='1.1.2-beta.6.5'
+          ver='2.0.0'
+          base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
+          def fetch(name,digest,url=None):
+              path=cache/name
+              if not path.exists():
+                  urllib.request.urlretrieve(url or base+name,path)
+              if hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
+                  raise ValueError(name)
+              return path
+          jar=fetch(f'Isekai-{old}.jar','d504330f3c5bba47e0e8b1b0438d3dd6e5127b2d0644dd2bb0986c85db95bbfe')
+          new=out/'Isekai-2.0.0.jar'
+          new.write_bytes(Path(new.name).read_bytes())
+          assert hashlib.sha256(new.read_bytes()).hexdigest()=='09cfd7b83785a78da6988524005c839ab972e023df8b3d1b5f2a5d8e13e7bd1e'
+          if 'packs' in sys.argv:
+              oldhash=hashlib.sha256(jar.read_bytes()).hexdigest().encode()
+              newhash=hashlib.sha256(new.read_bytes()).hexdigest().encode()
+              for name,digest in [(f'ISEKAI-{old}-Client.mrpack','bd56bb3abd0a8b33ce0a74c86ca147a8bc4bec75bbf764a600d3e95258765e03'),(f'Isekai-{old}-Server-local.zip','556fe3e95546b967f4f4b6354284ca90728832a9a53ccba19cc59f3c2b69b2b2')]:
+                  dest=out/name.replace(old,ver)
+                  count=0
+                  with zipfile.ZipFile(fetch(name,digest)) as orig, zipfile.ZipFile(dest,'w') as z:
+                      for k in orig.namelist():
+                          data=orig.read(k)
+                          if k.endswith('/'+jar.name):
+                              assert data==jar.read_bytes()
+                              data=new.read_bytes()
+                              k=k.replace(old,ver)
+                              count+=1
+                          elif k.endswith(('.bat','.sh','.txt')) or k=='modrinth.index.json':
+                              data=data.replace(old.encode(),ver.encode()).replace(oldhash,newhash)
+                          z.writestr(k,data,zipfile.ZIP_DEFLATED)
+                  with zipfile.ZipFile(dest) as z:
+                      assert count==1 and z.testzip() is None
+                      if name.endswith('.zip'):
+                          for line in z.read('Server/SHA256.txt').decode().splitlines():
+                              h,path=line.split('  ',1)
+                              assert hashlib.sha256(z.read('Server/'+path)).hexdigest()==h,path
+                      else:
+                          assert json.loads(z.read('modrinth.index.json'))['versionId']==ver
+                  print(dest,hashlib.sha256(dest.read_bytes()).hexdigest())
+          PY
+          python3 v2/package_release.py packs
+          cd output/V2
+          sha256sum *.jar *.zip *.mrpack > SHA256.txt
+      - name: Publish verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.0.0 output/V2/* --target 2eab7b2313b31b9040009569c0602970c319c18a --latest --title 'ISEKAI 2.0.0 • Vân Mây' --notes 'Minecraft 1.20.1 · Forge 47.4.28 · Java 17. Import Client.mrpack hoặc giải nén Server-local.zip vào thư mục mới. Sao lưu world trước khi nâng cấp. Server Local chỉ dành cho máy cục bộ. [Hướng dẫn](https://github.com/emtun1110/isekai/blob/v2.0.0/v2/README.md) · [Kiểm thử](https://github.com/emtun1110/isekai/blob/v2.0.0/v2/TEST-2.0.0.md)'
