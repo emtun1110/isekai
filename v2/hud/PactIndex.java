@@ -25,10 +25,6 @@ final class PactIndex {
  }
  static {
   // RECIPES
-  for(int t=0;t<4;t++)for(int count:new int[]{1,5,10}){
-   String kind=t%2==0?"Thường":"Cao";
-   add(29,"quay "+t+" "+count+";"+kind+" ×"+count+" • "+(t<2?count+" vé":PactStore.total(20+t%2,count)+" xu"));
-  }
   for(int i=31;i<=35;i++)add(30,"@"+i+";"+tabs[i]);
   for(int i=0;i<PactStore.goods.length;i++){
    var item=PactStore.goods[i];
@@ -36,7 +32,7 @@ final class PactIndex {
   }
   add(30,"hoi vb;Vạn Bảo • chợ cũ|@22;Đấu giá|@13;Giao dịch sao|@21;Nhận hàng|@29;Vòng quay");
   add(38,"@21;Quà điểm danh trong thư");
-  add(29,"hoi vqmm;Vòng quay|hoi vbchance;Tỷ lệ thưởng|@38;Điểm danh|hoi vbticket;Đổi vé|hoi vbopen0;Rương Gỗ|hoi vbopen1;Rương Bạc|hoi vbopen2;Rương Sao|hoi vbh0;Lịch sử");
+  add(29,"hoi vbbag;Kho quà|hoi vbchance;Tỷ lệ thưởng|@38;Điểm danh|hoi vbticket;Đổi vé|hoi vbopen0;Rương Gỗ|hoi vbopen1;Rương Bạc|hoi vbopen2;Rương Sao|hoi vbh0;Lịch sử");
   for(int i:new int[]{38,36,37,8,3,1,2,19,20,30,29,11,21,4,16,17,18,25,26,27,28,5,6,7,9,10,12,13,14,15,22,23,24})add(0,"@"+i+";"+tabs[i]);
   add(11,"tinh33 21 1;Nhánh thú • Sức mạnh|tinh33 21 2;Nhánh thú • Kháng đòn|tinh33 21 3;Nhánh thú • Hồi phục|tinh33 22;Chiêu linh thú • 60s");
   for(int i=1;i<=3;i++)add(16,"tinh33 23 "+i+";Lưu hai tay "+i+"|tinh33 24 "+i+";Đổi hai tay "+i);
@@ -57,10 +53,10 @@ final class PactIndex {
   add(8,"hoso;Hồ sơ|vi;Ví tiền|thuc;Thức tỉnh|an #;Nghề ẩn 1–7|public;Công khai trang bị|ngu;Nghỉ ngơi");
   add(9,"timdoi;Bảng tìm đội|tuyen #;Đăng tin 1–5 • 0 rút|xin ?;Xin vào đội|duyet ?;Duyệt đơn");
   add(10,"ngay;Nhiệm vụ ngày|thanhtuu;Thành tựu|hieu #;Đeo danh hiệu|sukien;Sự kiện thế giới");
-  add(36,"tinh33 0;Xem thông số|tinh33 1;Giám định miễn phí|tinh33 2;Rèn • trượt −1|tinh33 3;Rèn bảo hiểm +5★|tinh33 4;Mở ô khảm 5★|tinh33 6;Tháo và giữ ngọc|tinh33 8;Tiến hóa thú|tinh33 9 1;Tiên phong • Công +5%|tinh33 9 2;Hộ vệ • Thủ +5%|tinh33 9 3;Y sư • Hút máu|tinh33 10;Tung chiêu T100|tinh33 12;Nhật ký 3.5.0");
+  add(36,"tinh33 0;Xem thông số|tinh33 1;Giám định miễn phí|tinh33 2;Rèn • trượt −1|tinh33 3;Rèn bảo hiểm +5★|tinh33 4;Mở ô khảm 5★|tinh33 6;Tháo và giữ ngọc|tinh33 8;Tiến hóa thú|tinh33 9 1;Tiên phong • Công +5%|tinh33 9 2;Hộ vệ • Thủ +5%|tinh33 9 3;Y sư • Hút máu|tinh33 10;Tung chiêu T100|tinh33 12;Nhật ký 3.6.0");
   for(int i=1;i<=3;i++){String c=new String[]{"","Hồng • Công","Lam • Thủ","Lục • Hút máu"}[i];add(36,"tinh33 5 "+i+";Khảm "+c+"|tinh33 7 "+i+";Ghép 3 "+c);}
   for(int i=1;i<=6;i++)add(37,"tinh33 11 "+i+";Ghim boss T"+(i*5)+" + 30n");
-  add(37,"tinh33 13;Tìm ấn boss còn thiếu|tinh33 11 0;Bỏ ghim|tinh33 0;Xem bộ sưu tập|tinh33 12;Nhật ký 3.5.0");
+  add(37,"tinh33 13;Tìm ấn boss còn thiếu|tinh33 11 0;Bỏ ghim|tinh33 0;Xem bộ sưu tập|tinh33 12;Nhật ký 3.6.0");
   add(11,"anthu;Ẩn / hiện thú đi theo|linh #;Chế độ 0–3|goi;Dùng kỹ năng thú|tudong;Tự động|tinhlinh;Tinh linh|tienhoa;Tiến hóa|sao pet;Xem thú|sao pet 1;Nâng thú");
   add(12,"dao;Xem đảo|nhahoi;Vào nhà hội|bang nha;Đặt nhà hội|bang ve;Về nhà hội|vesanh;Về sảnh");
   add(13,"sao doi ?;Giao dịch với|sao ok #;Xác nhận theo mã|sao huy;Hủy giao dịch|sao do 1;Vũ khí|sao do 2;Bùa|sao mua #;Mua món 1–20|vi;Ví tiền");

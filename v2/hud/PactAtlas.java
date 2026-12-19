@@ -56,7 +56,7 @@ final class PactAtlas extends Screen {
  }
  public boolean m_7043_(){return false;}
  void select(int n){
-  cursor=-1;quote="";status="";tab=n;page=0;query="";live.clear();choice=null;pending="";value="";error="";
+  wheel=-1;cursor=-1;quote="";status="";tab=n;page=0;query="";live.clear();choice=null;pending="";value="";error="";
   filter();refresh();
  }
  void update(){
@@ -106,6 +106,72 @@ final class PactAtlas extends Screen {
   if(id==1)return 21;
   return id==50||id==51?22:-1;
  }
+ int wheel=-1;
+ String[] orbit(){return PactWire.profile.length>24?PactWire.profile[24].split(",",-1):new String[0];}
+ int clock36(){var a=orbit();return a.length>=11?Pact.num(a[0]):0;}
+ void wheels(){
+  int now=clock36(),event=now==0?0:PactOrbit.event(now);
+  var a=orbit();
+  if(wheel>=6&&event!=wheel)wheel=-1;
+  if(wheel<0){
+   for(int t:new int[]{event==0?-1:event,0,1,4,5}){
+    if(t>=0)shownRows.add(entry(29,"@wheel"+t,(t>=6?"★ ":"")+PactOrbit.names[t]));
+   }
+   shownRows.add(entry(29,"khue nhando36","Nhận đồ • "+(a.length>=11?a[6]:"…")));
+  }else{
+   int t=wheel;
+   shownRows.add(entry(29,"@wheel-1","‹ Đổi vòng"));
+   int loss=t>=4&&a.length>=11?Pact.num(a[8+Math.min(2,t-4)]):0;
+   shownRows.add(entry(29,"@info36",PactOrbit.names[t]+(t>=4?" • ≤ "+(PactOrbit.cap(t)-loss)+" lượt":"")));
+   for(int n:new int[]{1,5,10})for(int pay=0;pay<2;pay++){
+    int m=t+pay*(t<2?2:10);
+    String cost=pay==1?PactStore.total(t==0?20:21,n)+" xu":n+(t==0?" vé thường":" vé cao");
+    shownRows.add(entry(29,"khue quay "+m+" "+n+(t>=6?" "+PactOrbit.slot(now):""),"×"+n+" • "+cost));
+   }
+  }
+ }
+ static final int[] lights={0xffd0dde9,0xff76f6ab,0xff6fcfff,0xffcd86ff,0xffffbd52,0xffff6b92};
+ boolean orbitPaint(PactOverlay p){
+  var a=orbit();if(a.length<11)return false;
+  int now=clock36(),q=Pact.num(a[2]),t=Pact.num(a[3]),g=Pact.num(a[5]);
+  boolean spin=q>0;
+  if(!spin&&Pact.num(a[4])<=now)return false;
+  int cx=left+width/2,cy=top+height/2+3,r=Math.min(64,(height-86)/2);
+  int c=spin?ice:lights[g];
+  double seconds=Math.max(0,(System.nanoTime()-PactWire.updated)/1e9);
+  double u=spin?Math.min(1,Math.max(0,1-(Pact.num(a[1])-now-seconds)/5)):Math.min(1,(now+4-Pact.num(a[4])+seconds)/4);
+  double angle=spin?Math.PI*10*(1-Math.pow(1-u,3)):u*2;
+  p.label(PactOrbit.names[t]+(spin?" ×"+q:" • "+PactOrbit.grade[g]),left+12,top+25,width-24,c);
+  for(int ring=0;ring<(spin?2:1+g/2);ring++){
+   int radius=r-ring*7;
+   for(int i=0;i<48;i++){
+    double d=i*Math.PI/24+angle*(ring%2==0?1:-1);
+    int x=cx+(int)(radius*Math.cos(d)),y=cy+(int)(radius*Math.sin(d));
+    int size=i%6==0?4:1;
+    p.rect(x-size/2,y-size/2,size,size,i%6==0?gold:c);
+   }
+  }
+  if(!spin)for(int i=0;i<8+g*6;i++){
+   double d=i*2.4+u,dist=(.2+(u*3+i*.73)%1)*r;
+   p.rect(cx+(int)(dist*Math.cos(d)),cy+(int)(dist*Math.sin(d)),2,2,i%2==0?c:gold);
+  }
+  int size=Math.max(2,r/14);
+  String[] art=spin?new String[]{"....+....","...+#+...","...+#+...","..+###+..","+##@@@##+","..+###+..","...+#+...","...+#+...","....+...."}:
+   t==4||t==6||t==7?new String[]{"......+@@",".....+@#+","....+@#+.","...+@#+..","+++@#+...","..+#+....","..+#++...","+#..+....","++..+...."}:
+   t>=4?new String[]{"...+++...","..+@@#+..","..+###+..",".+++#+++.","+...+...+","+#.....#+",".+#...#+.","..+#.#+..","...+++..."}:
+   new String[]{".........",".+++++++.","+##@@@##+","+#######+","++++@++++","+#.+@+.#+","+#.....#+","+++++++++","........."};
+  for(int i=0;i<9;i++)for(int j=0;j<9;j++){
+   char pixel=art[i].charAt(j);
+   if(pixel!='.')p.rect(cx+(j-4)*size-size/2,cy+(i-4)*size-size/2,size,size,pixel=='@'?paper:pixel=='+'?gold:c);
+  }
+  if(spin)for(int i=0;i<12;i++){
+   double theta=angle-i*.077;int d=1+(12-i)/3;
+   p.rect(cx+(int)(r*Math.cos(theta))-d/2,cy+(int)(r*Math.sin(theta))-d/2,d,d,i<3?paper:c);
+  }
+  p.label(spin?"Đang quay…":a[7]+" • Xem chat để biết đủ quà",left+10,top+height-28,width-20,c);
+  p.rect(left+8,top+height-12,(int)((width-16)*(spin?u:1-u)),2,c);
+  return true;
+ }
  void filter(){
   shownRows.clear();
   String k=fold(query.trim());
@@ -123,6 +189,7 @@ final class PactAtlas extends Screen {
   }
   var seen=new HashSet<String>();
   var info=PactWire.profile;
+  if(tab==29&&k.isEmpty())wheels();
   int slot=tab==36?18:tab==37?19:tab==29?14:tab==21?8:tab==22?9:tab==16||tab==8?10:-1;
   if(slot>=0&&info.length>slot&&!info[slot].isBlank()){
    int i=0;
@@ -224,11 +291,16 @@ final class PactAtlas extends Screen {
   frame(p,x,y,width,height,ink);
   p.label(tab==0?"✦ SỔ DỊ GIỚI":tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.5.0":status):switch(tab){
+  String headline=info.length<4?(status.isEmpty()?"ISEKAI 3.6.0":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
+  if(tab==29&&clock36()>0){
+   int time=clock36(),left36=PactOrbit.left(time);
+   headline=(PactOrbit.event(time)>0?"Còn ":"Mở sau ")+left36/3600+"h "+left36/60%60+"m "+left36%60+"s";
+  }
   if(tab==38)headline="Tổng "+days()[2]+" ngày";
   p.label(headline,x+108,y+7,width-138,ice);
   p.label("×",r-16,y+7,12,paper);
+  if(tab==29&&orbitPaint(p))return;
   if(tab==38){calendar(p,mx,my);return;}
   if(choice!=null){
    p.label(choice.label(),x+12,y+32,width-24,gold);
@@ -291,7 +363,7 @@ final class PactAtlas extends Screen {
    boolean read=e.cmd().startsWith("@info");
    p.rect(a,t,cw-3,21,focus?gold:0xff4e4f72);
    p.rect(a+1,t+1,cw-5,19,focus?glow:read?0xff112f31:node?0xff273347:0xff1b203c);
-   int tier=e.tab()==0?Integer.parseInt(e.cmd().substring(1)):e.tab();
+   int tier=e.tab()==0?Integer.parseInt(e.cmd().substring(1)):e.cmd().startsWith("@wheel")?switch(Pact.num(e.cmd().substring(6))){case 0->29;case 1->14;case 4->1;case 5->34;default->36;}:e.tab();
    int accent=tier>=25&&tier<=28?PactInspect.colors[tier-25]:edge;
    p.rect(a,t,2,21,focus?ice:accent);
    PactGlyph.drawThin(p,tier,a+6,t+6,focus?gold:read?ice:accent);
@@ -300,11 +372,11 @@ final class PactAtlas extends Screen {
    if(recipe!=null){
     p.label(recipe.name(),a+20,t+1,cw-26,accent);
     p.label(e.label().substring(recipe.name().length()+3)+" Tinh sa",a+20,t+11,cw-26,paper);
-   }else smallLabel(p,label(e),a+23,t+7,cw-29,focus?gold:read?ice:paper);
+   }else if(tab==29)p.label(label(e),a+20,t+7,cw-25,focus?gold:read?ice:paper);else smallLabel(p,label(e),a+23,t+7,cw-29,focus?gold:read?ice:paper);
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0){
-   p.label(info.length>=4?info[1]:"ISEKAI 3.5.0 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 3.6.0 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(hover>=0&&hover<shownRows.size()){
@@ -348,6 +420,7 @@ final class PactAtlas extends Screen {
  }
  void pick(Entry e){
   String cmd=e.cmd();
+  if(cmd.startsWith("@wheel")){wheel=Pact.num(cmd.substring(6));cursor=-1;page=0;filter();return;}
   if(cmd.startsWith("@info"))return;
   if(cmd.startsWith("@")){
    switch(cmd){
@@ -361,7 +434,9 @@ final class PactAtlas extends Screen {
    PactOverlay.lastW=0;save();return;
   }
   if(cmd.matches("khue menu ([1-9]|1[012])")){navigate(Integer.parseInt(cmd.substring(10)));return;}
-  choice=e;value="";error="";pending=Objects.toString(resolve(cmd,""),"");
+  choice=e;
+  if(cmd.startsWith("khue quay "))choice=entry(29,cmd,PactOrbit.names[PactOrbit.type(Pact.num(cmd.split(" ")[2]))]+" "+e.label());
+  value="";error="";pending=Objects.toString(resolve(cmd,""),"");
   if(cmd.equals("trigger i2 set 51"))quote=price();
   if(cmd.matches("khue tinh33 [238]"))quote=PactWire.profile.length>22?PactWire.profile[22]:"";
   if(cmd.equals("khue anthu")||quick(cmd)||cmd.startsWith("khue nova "))submit();
@@ -392,7 +467,7 @@ final class PactAtlas extends Screen {
   if((cmd.startsWith("hoi vb")||cmd.equals("hoi vqmm"))&&HudLink.current!=null&&SmartDesk.valid(cmd.substring(4))){
    SmartDesk.journal(cmd.substring(4));return;
   }
-  if(cmd.startsWith("khue mua ")||cmd.startsWith("khue quay ")||cmd.equals("khue anthu")||cmd.equals("khue tudong")||cmd.startsWith("khue linh ")){
+  if(cmd.equals("khue nhando36")||cmd.startsWith("khue mua ")||cmd.startsWith("khue quay ")||cmd.equals("khue anthu")||cmd.equals("khue tudong")||cmd.startsWith("khue linh ")){
    if(mc.m_91403_()!=null)mc.m_91403_().m_246623_(cmd);
    refreshAt=System.nanoTime()+500000000L;return;
   }
@@ -403,6 +478,7 @@ final class PactAtlas extends Screen {
   if(moving){moving=false;lastW=0;save();}
   else if(choice!=null){choice=null;pending="";}
   else if(!query.isEmpty()){query="";page=0;filter();}
+  else if(tab==29&&wheel>=0){wheel=-1;page=0;filter();}
   else if(!trail.isEmpty()){
    var loc=trail.pop();select(loc.tab());query=loc.query();filter();page=loc.page();
   }else if(tab!=0){rememberPage();select(0);}
@@ -415,6 +491,7 @@ final class PactAtlas extends Screen {
    if(index<shortcuts.length)navigate(shortcuts[index]);return true;
   }
   if(button==1){back();return true;}
+  if(tab==29&&orbit().length>=11&&(Pact.num(orbit()[2])>0||Pact.num(orbit()[4])>clock36())&&y>=top+20)return true;
   if(tab==38&&button==2)return true;
   if(button==2&&!moving&&choice==null){
    int index=hit(x,y);
@@ -500,7 +577,7 @@ final class PactAtlas extends Screen {
  void sidebars(PactOverlay p,int mx,int my){
   int x=left-rail,t=top,step=(height-28)/shortcuts.length;
   frame(p,x,t,rail-3,height,ink);
-  p.label("ISEKAI  3.5",x+10,t+8,rail-14,gold);
+  p.label("ISEKAI  3.6",x+10,t+8,rail-14,gold);
   for(int i=0;i<shortcuts.length;i++){
    int a=shortcuts[i],y=t+24+i*step;
    boolean active=a==tab;

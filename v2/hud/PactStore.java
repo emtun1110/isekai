@@ -32,27 +32,5 @@ final class PactStore {
   say(p,goods[id].label+" • "+q+" gói • −"+cost+" xu • "+(id<20?"Nhận qua thư":"Đã cộng vé"));
   send(p,true);return 1;
  }
- static int spin(ServerPlayer p,int mode,int q){
-  if(mode<0||mode>3||q!=1&&q!=5&&q!=10)return 0;
-  var bag=Shop14.bag(p);int t=mode%2;
-  String key=Luck.key[t];
-  if(mode>=2){
-   if(Realm.get(bag,key)>1000000-q||!Shop14.pay(p,total(20+t,q)))return 0;
-   Shop14.add(bag,key,q);
-  }
-  if(Realm.get(bag,key)<q){say(p,"Cần đủ "+q+" vé trước khi quay.");return 0;}
-  int[] results=new int[8];
-  for(int i=0;i<q;i++){
-   int hit=Luck.spin(bag,t,Luck.rng.nextInt(100));
-   if(hit<0)break;
-   results[hit]++;
-   if(hit==0)Realm.credit(p,40);
-   if(hit==1)Dawn.give(p,6);
-   int n=Realm.get(bag,"total");
-   Luck.log(p,"#"+n+(t==0?" thường • ":" cao • ")+Luck.wheel[hit]+Luck.bonus(n),hit>=5);
-  }
-  var summary=new StringJoiner(" • ");
-  for(int i=0;i<8;i++)if(results[i]>0)summary.add(Luck.wheel[i]+" ×"+results[i]);
-  say(p,"Quay ×"+q+" • "+summary);send(p,true);return 1;
- }
+ static int spin(ServerPlayer p,int mode,int q){return PactOrbit.start(p,mode,q,-1,Star.now());}
 }

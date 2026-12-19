@@ -1,0 +1,111 @@
+package vn.isekai;
+import net.minecraft.server.level.ServerPlayer;
+import static vn.isekai.Realm.*;
+import static vn.isekai.Shop14.bag;
+import static vn.isekai.Shop14.add;
+import java.util.*;
+
+final class PactOrbit {
+ static final String[] names={"Ngẫu nhiên","Cao cấp","","","Vũ khí","Phụ kiện","Kiếm hội","Cung & Trượng","Tinh thạch"};
+ static final String[] grade={"Thường","Tốt","Hiếm","Sử thi","Huyền thoại","Thần thoại"};
+ static final int[] rarity={0,0,1,2,2,3,4,5};
+ static final int[] gear={30,25,18,12,8,4,2,1}, festival={20,24,20,15,11,6,3,1};
+ static final int[][] pools={{1,2,3,4,5,6,7,8,9},{10,11,12,13},{1,2,3,4,5,6},{7,8,9},{10,11,12,13}};
+ static int slot(int now){return (now+25200)/21600;}
+ static int offset(int s){return new Random(0x8fac1171L*s).nextInt(7)*900;}
+ static int event(int now){
+  int s=slot(now);
+  int elapsed=(now+25200)%21600-offset(s);if(elapsed<0||elapsed>=14400)return 0;
+  return 6+new Random(0x7aef6b34L*s).nextInt(3);
+ }
+ static int left(int now){int s=slot(now),t=(now+25200)%21600-offset(s);return t<0?-t:t<14400?14400-t:21600+offset(s+1)-offset(s)-t;}
+ static int type(int mode){return mode<4?mode%2:mode%10;}
+ static int[] odds(int t){return t<2?Luck.weights[t]:t>=6?festival:gear;}
+ static int cap(int t){return t<2?Luck.guarantee[t]:t>=6?8:12;}
+ static int start(ServerPlayer p,int mode,int count,int quoted,int now){
+  if(mode<0||mode>18||mode>=9&&mode<=13||count!=1&&count!=5&&count!=10)return 0;
+  int t=type(mode);
+  var b=bag(p);
+  if(get(b,"orbitN")!=0){Isekai.say(p,"§eĐang quay • vui lòng đợi kết quả.");return 0;}
+  if(t>=6&&(quoted!=slot(now)||event(now)!=t)){Isekai.say(p,"§eSự kiện đã đổi • mở lại VQMM.");return 0;}
+  if(t>=4&&get(b,"stash")+count>200){Isekai.say(p,"§eHãy nhận trang bị trong VQMM trước.");return 0;}
+  String key=Luck.key[Math.min(t,1)];
+  if(mode==2||mode==3||mode>=14){
+   if(!Shop14.pay(p,PactStore.total(20+Math.min(t,1),count)))return 0;
+  }else{
+   if(get(b,key)<count){Isekai.say(p,"§eCần "+count+" "+Luck.name[Math.min(t,1)]);return 0;}
+   add(b,key,-count);
+  }
+  for(int i=0;i<count;i++)put(b,"orbitR"+i,Luck.rng.nextInt(100));
+  put(b,"orbitT",t);put(b,"orbitN",count);put(b,"orbitEnd",now+5);put(b,"orbitShow",0);
+  PactStatus.send(p,true);
+  Isekai.say(p,"§b✦ "+names[t]+" ×"+count+" • Đang quay…");
+  return 1;
+ }
+ static String profile(ServerPlayer p){
+  var b=bag(p);int now=Star.now();
+  return now+","+get(b,"orbitEnd")+","+get(b,"orbitN")+","+get(b,"orbitT")+","+get(b,"orbitShow")+","+get(b,"orbitGrade")+","+get(b,"stash")+","+str(b,"orbitBest")+","+get(b,"loss4")+","+get(b,"loss5")+","+get(b,"loss6");
+ }
+ static int collect(ServerPlayer p){
+  var b=bag(p);int n=get(b,"stash"),m=n;
+  while(n>0){
+   int pos=Realm.slot(p);if(pos<0)break;
+   int code=get(b,"drop36"+n);
+   var item=Bazaar.item(code/10,code%10);
+   if(item==null||item.m_41619_())break;
+   Realm.deliver(p,pos,item);put(b,"stash",--n);
+  }
+  if(m>n||n>0)Isekai.say(p,"§bĐã nhận "+(m-n)+" món • còn "+n+" trong VQMM.");
+  PactStatus.send(p,true);return m-n;
+ }
+ static int draw(int t,int loss,int roll){
+  return loss>=cap(t)-1?5+Luck.pick(new int[]{65,27,8},roll):Luck.pick(odds(t),roll);
+ }
+ static void tick(ServerPlayer p,int now){
+  var b=bag(p);int q=get(b,"orbitN");
+  if(q==0)return;
+  int left=get(b,"orbitEnd")-now;
+  if(left>0){
+   if(p.f_8906_!=null)Isekai.cmd(p,"playsound minecraft:block.note_block.chime player @s ~ ~ ~ 0.4 "+(1.8-left*.2));
+   return;
+  }
+  int t=get(b,"orbitT"),best=-1;String highlight="";
+  var summary=new StringJoiner(" • ");
+  for(int i=0;i<q;i++){
+   int roll=get(b,"orbitR"+i),hit;
+   String label;
+   if(t<2){
+    add(b,Luck.key[t],1);
+    hit=Luck.spin(b,t,roll);
+    if(hit==0)credit(p,40);
+    if(hit==1)Dawn.give(p,6);
+    label=Luck.wheel[hit];
+   }else{
+    String loss="loss"+Math.min(t,6);
+    hit=draw(t,get(b,loss),roll);
+    put(b,loss,hit>=5?0:get(b,loss)+1);
+    int[] pool=pools[t-4];int id=pool[Luck.rng.nextInt(pool.length)];
+    add(b,"stash",1);put(b,"drop36"+get(b,"stash"),id*10+hit+1);
+    label=TowerKit.ITEMS[id].name()+" B"+(hit+1);
+    add(b,"total",1);
+    String bonus=switch(get(b,"total")%30){case 5->"wood";case 10->"gold";case 20->"silver";case 0->"star";default->"";};
+    if(!bonus.isEmpty())add(b,bonus,1);
+   }
+   int total=get(b,"total"),h=get(b,"history");
+   String line="#"+total+" "+names[t]+" • "+label+Luck.bonus(total);
+   put(b,"event"+h,line);put(b,"history",(h+1)%24);
+   Dawn.record(p,line);summary.add(label+Luck.bonus(total));
+   if(hit>best){best=hit;highlight=label;}
+  }
+  int g=rarity[best];
+  put(b,"orbitN",0);put(b,"orbitGrade",g);put(b,"orbitBest",highlight);put(b,"orbitShow",now+4);
+  Isekai.say(p,"§6"+grade[g]+" §f• "+summary);
+  if(p.f_8906_!=null){
+   String fx=new String[]{"happy_villager","wax_on","enchant","end_rod","firework","totem_of_undying"}[g];
+   Isekai.cmd(p,"particle minecraft:"+fx+" ~ ~1 ~ .55 .65 .55 .08 "+(6+g*g*3)+" normal @s");
+   Isekai.cmd(p,"playsound minecraft:"+(g>=4?"ui.toast.challenge_complete":g>=2?"entity.player.levelup":"entity.experience_orb.pickup")+" player @s ~ ~ ~ 0.65 "+(1+g*.13));
+  }
+  if(t>=4&&Star.free(p)&&p.f_36096_==p.f_36095_)collect(p);
+  else PactStatus.send(p,true);
+ }
+}

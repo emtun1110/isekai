@@ -1,6 +1,25 @@
-# ISEKAI 3.5.0 • Lịch điểm danh
+# ISEKAI 3.6.0 • Tinh Luân
 
-Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-350.md).
+Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-360.md).
+
+## Tinh Luân • Vòng quay may mắn
+
+Vào **M → VQMM • Rương**, chọn vòng và chọn ×1, ×5 hoặc ×10. Xem tỷ lệ trước khi xác nhận. Dòng ghi xu chỉ trừ xu. Dòng ghi vé chỉ dùng loại vé đã chọn.
+
+| Vòng | Giá mỗi lượt | Bảo đảm |
+|---|---|---|
+| Ngẫu nhiên | 1 vé thường hoặc 100 xu | Thẻ trang bị, rương Bạc hoặc Sao trong 20 lượt |
+| Cao cấp | 1 vé cao cấp hoặc 350 xu | Cùng nhóm quà trong 8 lượt |
+| Vũ khí | 1 vé cao cấp hoặc 350 xu | Bậc 6 trở lên trong 12 lượt |
+| Phụ kiện | 1 vé cao cấp hoặc 350 xu | Bậc 6 trở lên trong 12 lượt |
+| Sự kiện ★ | 1 vé cao cấp hoặc 350 xu | Bậc 6 trở lên trong 8 lượt |
+
+- Vũ khí có 9 mẫu gồm kiếm, búa, thương, lưỡi hái, cung và trượng. Phụ kiện có 4 mẫu nhẫn và dây chuyền.
+- Cứ mỗi khung 6 giờ tính từ 0 giờ Việt Nam, một vòng mở ngẫu nhiên trong 90 phút đầu và tồn tại 4 giờ. Kiếm hội có 6 vũ khí cận chiến, Cung & Trượng có 3 vũ khí tầm xa, Tinh thạch có 4 phụ kiện. Chủ đề có thể lặp lại. Ba sự kiện dùng chung tiến độ bảo đảm. Đồng hồ trong VQMM báo thời gian còn lại hoặc thời gian chờ mở.
+- Tỷ lệ bậc 1 đến 8 của vòng trang bị thường lần lượt là 30%, 25%, 18%, 12%, 8%, 4%, 2%, 1%. Sự kiện áp dụng 20%, 24%, 20%, 15%, 11%, 6%, 3%, 1%. Ở lượt bảo đảm, tỷ lệ bậc 6, 7, 8 là 65%, 27%, 8%. Nhận B6+ sẽ đặt lại bộ đếm tương ứng.
+- Server trừ phí khi bắt đầu và trao quà sau khoảng 4–5 giây. Hiệu ứng trong M, âm thanh và hạt sáng theo sáu độ hiếm. Quay nhiều lượt sẽ trình diễn món hiếm nhất và gửi toàn bộ kết quả vào chat. Xem 24 lượt gần nhất trong Lịch sử.
+- Đóng menu vẫn được quà. Nếu mất kết nối, server tiếp tục xử lý lượt đã lưu khi bạn trở lại. Lượt bắt đầu hợp lệ vẫn hoàn tất sau khi sự kiện đóng. Túi đầy thì dọn chỗ rồi bấm **Nhận đồ** trong VQMM. Kho tạm giữ tối đa 200 món.
+- Giữ vé, rương, điểm danh và thưởng tích lũy ở lượt 5, 10, 20 và 30.
 
 ## Điểm danh 30 ngày
 
@@ -62,7 +81,7 @@ Cầm một món có độ bền, ra ngoài trận và đóng giao dịch. Bấm
 - Mở một ô khảm với 5 sao. Hồng tăng công, Lam tăng thủ, Lục góp hồi máu. Tự khảm bậc cao nhất đang có. Ghép ba viên cùng màu cùng bậc thành một viên bậc kế, tối đa III. Tháo trả nguyên viên vào sổ.
 - Tiến hóa riêng cho từng thú đã chọn, cần nghề Hội. Xem trước hình dạng và hiệu ứng. Ba bậc giá 10, 20, 30 sao lần lượt cho Tốc độ, Kháng đòn, Hồi phục khi đánh quái, kéo dài 4 giây, hồi 25 giây. Dùng mẫu thú hiện có. Ẩn thú vẫn giữ hiệu ứng hỗ trợ.
 - Kỷ lục tầng 50 và có nghề Khế Ước để chọn nhánh riêng cho nghề hiện tại. Tiên phong tăng 5% công, Hộ vệ tăng 5% thủ, Y sư hồi máu khi đánh quái. Tầng 100 mở nút **Tung chiêu T100** cho Sức mạnh, Kháng đòn hoặc Tái tạo 6 giây, hồi 60 giây. Đổi nhánh ngoài trận.
-- Mở **Nhật ký 3.5.0** để đọc hướng dẫn ngắn trong game.
+- Mở **Nhật ký 3.6.0** để đọc hướng dẫn ngắn trong game.
 
 ## M → Sổ tinh ấn và Trang bị
 
@@ -164,7 +183,7 @@ Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài kho�
 - Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
 - Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.5.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.6.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
 Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2, 2.3.0 hoặc 3.0.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 

@@ -1,6 +1,8 @@
-# [ISEKAI 3.5.0 • Lịch điểm danh](PLAY21.md)
+# [ISEKAI 3.6.0 • Tinh Luân](PLAY21.md)
 
-[Tải bản 3.5.0](https://github.com/emtun1110/isekai/releases/tag/v3.5.0) · [Thay đổi](RELEASE-350.md)
+[Tải bản 3.6.0](https://github.com/emtun1110/isekai/releases/tag/v3.6.0) · [Thay đổi](RELEASE-360.md)
+
+**M → VQMM • Rương** có vòng vũ khí, phụ kiện và sự kiện ngẫu nhiên kéo dài 4 giờ.
 
 Mở **M → Điểm danh** để xem quà tự nhận mỗi ngày, các mốc 1, 3, 7, 15, 30 và danh hiệu tích lũy.
 

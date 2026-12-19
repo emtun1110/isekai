@@ -33,6 +33,7 @@ final class PactDailyShop {
         Isekai.btn(p,"Ưu đãi hôm nay","vbdaily");
     }
     static void menu(ServerPlayer p,String action){
+        if(action.matches("vbspin[01]")){PactStore.spin(p,action.charAt(6)-48,1);return;}
         if(!action.startsWith("vbdaily")){Luck.menu(p,action);return;}
         var now=Instant.now();
         var bag=Shop14.bag(p);

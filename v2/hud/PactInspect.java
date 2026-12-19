@@ -3,7 +3,10 @@ package vn.isekai;
 final class PactInspect {
  static final int[] colors={0xff6ceade,0xff87b7ff,0xffe39cff,0xffffd16a};
  static int prizeType(String command){
-  if(command.startsWith("khue quay "))return Integer.parseInt(command.split(" ")[2])%2;
+  if(command.startsWith("khue quay ")){
+   int t=PactOrbit.type(Integer.parseInt(command.split(" ")[2]));
+   return t<2?t:t+1;
+  }
   return switch(command){
    case "hoi vbspin0"->0;case "hoi vbspin1"->1;
    case "hoi vbopen0"->2;case "hoi vbopen1"->3;case "hoi vbopen2"->4;default->-1;
@@ -38,13 +41,14 @@ final class PactInspect {
   return e.cmd().startsWith("@")?instructions[e.tab()]:"/"+e.cmd();
  }
  static void odds(PactOverlay p,int type,int x,int y,int w,int h){
-  int[] values=type<2?Luck.weights[type]:Luck.crates[type-2];
+  int t=type>=5?type-1:type;
+  int[] values=type>=5?PactOrbit.odds(t):type<2?Luck.weights[type]:Luck.crates[type-2];
   String[] names=type<2?Luck.wheel:Luck.loot;
-  int c=PactWheel.gem[type],col=(w-20)/2,step=Math.min(29,(h-92)/4);
-  p.label(type<2?"Tỷ lệ gốc • bảo đảm sau tối đa "+Luck.guarantee[type]+" lượt":"Tỷ lệ mở 1 rương • không dùng vé",x+10,y+46,w-20,c);
+  int c=PactWheel.gem[type>=5?4:type],col=(w-20)/2,step=Math.min(29,(h-92)/4);
+  p.label(type>=5?"B6+ trong "+PactOrbit.cap(t)+" lượt • "+(t>=6?"chung sự kiện":"riêng vòng"):type<2?"Tỷ lệ gốc • bảo đảm sau tối đa "+Luck.guarantee[type]+" lượt":"Tỷ lệ mở 1 rương • không dùng vé",x+10,y+46,w-20,c);
   for(int i=0;i<8;i++){
    int a=x+10+(i%2)*col,b=y+60+i/2*step;
-   p.label(names[i].replace("Thẻ trang bị bậc ","Giáp B").replace("Thẻ triệu hồi","Triệu hồi"),a,b,col-30,values[i]==0?0xff8194ac:0xffedf4ff);
+   p.label(type>=5?"B"+(i+1)+" "+PactOrbit.grade[PactOrbit.rarity[i]]:names[i].replace("Thẻ trang bị bậc ","Giáp B").replace("Thẻ triệu hồi","Triệu hồi"),a,b,col-30,values[i]==0?0xff8194ac:0xffedf4ff);
    p.label(values[i]+"%",a+col-28,b,27,c);
    if(step>=15){
     p.rect(a,b+10,col-8,2,0xff304460);

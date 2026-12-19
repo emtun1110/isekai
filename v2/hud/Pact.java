@@ -780,7 +780,8 @@ public class Pact extends SavedData {
   if(!free(p)&&!towerAction(p,raw))return 0;
   String[] a=(raw.trim()+" - - -").split(" +");String op=a[0];int i=num(a[1]),j=num(a[2]);var q=who(a[1]);var x=p.m_21205_();
   if(op.equals("mua"))return PactStore.buy(p,i,j);
-  if(op.equals("quay"))return PactStore.spin(p,i,j);
+  if(op.equals("quay"))return PactOrbit.start(p,i,j,num(a[3]),Star.now());
+  if(op.equals("nhando36"))return PactOrbit.collect(p);
   if(op.equals("tinh33"))return PactAwake.act(p,i,j);
   if(op.equals("anthu")){Saga.route(p,"tenfollow");return 1;}
   if(op.equals("nghi"))return PactAscent.pick(p,i);
@@ -903,6 +904,7 @@ public class Pact extends SavedData {
   if(n(p,"tptime")<=time&&data.m_128441_("tp")){data.m_128473_("tptime");data.m_128473_("tp");}
  }
  static void pulse(ServerPlayer p){
+  if(p.m_6084_())PactOrbit.tick(p,Star.now());
   if(p.m_6084_()&&p.m_19880_().contains("i2ready"))PactAttendance.claim(p,Cycle.day());
   cleanup(p);
   var u=id(p);
