@@ -16,9 +16,33 @@ final class PactAttendance {
   return total>=365?5:total>=180?4:total>=90?3:total>=60?2:cycle?1:0;
  }
  static String title(ServerPlayer p){return titles[rank(n(p,"days35"),n(p,"cycle35")>0)];}
+ static boolean bridge(int last,int today,int passes){
+  return last>0&&today-last==2&&passes>0;
+ }
+ static int nextSlot(int last,int today,int chain,int passes){
+  if(last>=today)return slot(chain);
+  return slot(bridge(last,today,passes)?chain+2:last==today-1?chain+1:1);
+ }
  static String profile(ServerPlayer p){
-  return n(p,"chain35")+","+n(p,"best35")+","+n(p,"days35")+","+n(p,"pass35")+","+
-    n(p,"chest351")+","+n(p,"chest352")+","+n(p,"chest353")+","+n(p,"cycle35")+","+n(p,"open35");
+  int today=Cycle.day(),last=n(p,"date35"),chain=n(p,"chain35"),passes=n(p,"pass35");
+  int status=last>=today?2:Star.free(p)&&p.m_19880_().contains("i2ready")?1:0;
+  return chain+","+n(p,"best35")+","+n(p,"days35")+","+passes+","+
+    n(p,"chest351")+","+n(p,"chest352")+","+n(p,"chest353")+","+n(p,"cycle35")+","+n(p,"open35")+","+
+    status+","+today+","+nextSlot(last,today,chain,passes)+","+(Realm.get(Shop14.bag(p),"free")<today?1:0);
+ }
+ static int claimToday(ServerPlayer p,int requestDay){
+  int today=Cycle.day();
+  if(requestDay!=today||!Star.free(p)||!p.m_19880_().contains("i2ready")){
+   Isekai.say(p,"§eChưa thể điểm danh. Mở lại bảng để cập nhật ngày hoặc trạng thái.");
+   PactStatus.send(p,true);return 0;
+  }
+  if(n(p,"date35")>=today){
+   Isekai.say(p,"§eBạn đã điểm danh hôm nay.");
+   PactStatus.send(p,true);return 0;
+  }
+  boolean received=claim(p,today);
+  if(!received)Isekai.say(p,"§eĐiểm danh chưa sẵn sàng. Thử lại sau.");
+  PactStatus.send(p,true);return received?1:0;
  }
  static void milestone(ServerPlayer p,int day){
   if(bonus(day)==0)return;
@@ -39,7 +63,7 @@ final class PactAttendance {
   var bag=Shop14.bag(p);
   String before=title(p);
   int chain=n(p,"chain35");
-  boolean bridge=last>0&&today-last==2&&n(p,"pass35")>0;
+  boolean bridge=bridge(last,today,n(p,"pass35"));
   if(last==0)set(p,"pass35",1);
   if(!bridge&&today-last!=1)chain=0;
   set(p,"date35",today);

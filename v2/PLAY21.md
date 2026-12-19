@@ -132,9 +132,9 @@ Khi có người chơi, server định kỳ lưu và nén world vào `Backups/Li
 
 Mỗi 5 tầng gặp một boss ở đợt cuối. Sát thương không vượt qua ranh giới pha. Boss đổi vòng chiêu theo pha. Vương miện, cánh và các mảnh tinh thể thay đổi theo ba ngưỡng hình thái, từ lam sang vàng rồi đỏ. Tinh anh có một trong bốn đặc tính ngẫu nhiên. Hút máu từ chủng tộc, nội tại và kỹ năng liên kết dùng chung tối đa 3 HP trong 20 tick.
 
-Đấu trường chuyển thành trạm nghỉ 8 giây giữa hai đợt. Mở chat, bấm một trong ba lựa chọn hoặc gõ `/khue nghi 1` để hồi 6 HP, `/khue nghi 2` để tăng sức mạnh hoặc `/khue nghi 3` để kháng đòn. Hai hiệu ứng kéo dài khoảng 25 giây sau khi nghỉ. Đợt đầu tính một người. Từ đợt sau, số lượng quái và chỉ số dùng số người còn trong đội đã trực tiếp gây sát thương ở đợt trước, tối thiểu một. Không đổi máu boss giữa trận.
+Giữa hai đợt có 3 giây chuyển đợt. HUD báo số đợt đã xong và thời gian tới đợt kế. Mỗi người tự nhận một phúc lợi: hồi tối đa 6 HP, +3 sát thương cận chiến hoặc giảm 20% sát thương từ quái của phòng. Nếu đầy máu thì không rút Hồi máu. Sức mạnh và Kháng đòn chỉ có tác dụng trong tầng đó; lần chuyển đợt tiếp theo thay hiệu ứng cũ, không cộng dồn. Không tác động thuốc, trang bị hoặc chỉ số gốc. Đợt đầu tính một người. Từ đợt sau, số lượng quái và chỉ số dùng số người còn trong đội đã trực tiếp gây sát thương ở đợt trước, tối thiểu một. Không đổi máu boss giữa trận.
 
-Khi vào trạm nghỉ, người đã gây sát thương được lưu mốc cá nhân. Mỗi người giữ mốc riêng theo tầng và chế độ, ngoài chế độ luyện tập. Vào lại đúng tầng và chế độ để đi từ mốc thấp nhất trong đội. Nếu một người chưa có mốc, đội chơi từ đầu. Thời gian chiến đấu trước mốc được cộng khi tính thành tích. Thắng tầng sẽ xóa mốc tương ứng. Nếu thua boss, chơi lại từ pha chung đã lưu.
+Khi xong một đợt, người đã gây sát thương được lưu mốc cá nhân. Mỗi người giữ mốc riêng theo tầng và chế độ, ngoài chế độ luyện tập. Vào lại đúng tầng và chế độ để đi từ mốc thấp nhất trong đội; tiếp tục từ mốc không phát lại hiệu ứng. Nếu một người chưa có mốc, đội chơi từ đầu. Thời gian chiến đấu trước mốc được cộng khi tính thành tích. Thắng tầng sẽ xóa mốc tương ứng. Nếu thua boss, chơi lại từ pha chung đã lưu.
 
 ## Cập nhật bằng một lần nhấp đúp trên mỗi máy
 

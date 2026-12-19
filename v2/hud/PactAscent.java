@@ -3,6 +3,9 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.server.level.*;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.*;
 import net.minecraftforge.fml.common.Mod;
 import vn.isekai.Isekai.Room;
@@ -30,7 +33,8 @@ public final class PactAscent {
   int bossStart,week,size,members;
   final Set<UUID> votes=new HashSet<>(),paid=new HashSet<>();
   final String ticket=UUID.randomUUID().toString(); final Map<UUID,PactEncounter.Stats> stats=new HashMap<>();
-  final Set<UUID> hits=new HashSet<>(),picked=new HashSet<>();
+  final Set<UUID> hits=new HashSet<>();
+  final PactRest.Wave blessing=new PactRest.Wave();
  }
  static final Map<Room,Run> runs=new WeakHashMap<>();
  static int count(Room r){return Math.min(Math.max(1,r.party.size()),runs.computeIfAbsent(r,k->new Run()).count);}
@@ -87,7 +91,9 @@ public final class PactAscent {
      a.last=r.phase=skip;
      a.count=players.size();
      a.prior=players.stream().mapToInt(p->Math.max(0,Math.min(1000000,PactCheckpoint.value(p,r,"elapsed")))).max().orElse(0);
-     for(var p:players)Isekai.say(p,"§bTiếp tục từ đợt "+(skip+1)+"/"+r.plan.waves);
+     a.blessing.begin(skip);
+    a.rest=0;
+    for(var p:players)Isekai.say(p,"§bTiếp tục từ đợt "+(skip+1)+"/"+r.plan.waves);
     }
    }
    return false;
@@ -96,20 +102,21 @@ public final class PactAscent {
   if(r.phase>=r.plan.waves)return false;
   if(a.last!=r.phase){
    a.last=r.phase;
-   a.picked.clear();
-   a.rest=9;
+   a.blessing.begin(r.phase);
+   a.rest=PactRest.TRANSITION_SECONDS+1;
    if(!r.training&&!players.isEmpty())for(var id:r.party)
     if(a.hits.contains(id)&&PactReturn.waiting(r,id))PactCheckpoint.save(players.get(0),id,r,r.phase,1);
    for(var p:players){
     if(a.hits.contains(Isekai.id(p)))save(p,r);
-    Isekai.title(p,"§bTrạm nghỉ • "+r.phase+"/"+r.plan.waves);
-    Isekai.cmd(p,"tellraw @s [\"Chọn một  \",{\"text\":\"§a[1 Hồi 6 HP]  \",\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/khue nghi 1\"}},{\"text\":\"§6[2 Sức mạnh]  \",\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/khue nghi 2\"}},{\"text\":\"§b[3 Kháng đòn]\",\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/khue nghi 3\"}}]");
+    grantRest(r,a,p,ThreadLocalRandom.current()::nextInt);
    }
   }
   if(--a.rest>0){
    r.seconds--;
    Isekai.at(l,r,"particle minecraft:happy_villager ~ ~4 ~ 4 0.4 4 0 24");
-   for(var p:players)Isekai.bar(p,"§bĐợt "+(r.phase+1)+" sau "+a.rest+"s • /khue nghi 1–3");
+   for(var p:players){
+    Isekai.bar(p,"§b"+PactRest.transitionText(r.phase,r.plan.waves,a.rest,a.blessing.current(Isekai.id(p))));
+   }
 
    return true;
   }
@@ -118,17 +125,51 @@ public final class PactAscent {
   a.hits.clear();
   return false;
  }
- static int pick(ServerPlayer p,int i){
-  if(i<1||i>3)return 0;
+ static boolean inRoom(ServerPlayer p,Room r){
   UUID id=Isekai.id(p);
-  for(var entry:runs.entrySet()){
-   Room r=entry.getKey();
-   Run a=entry.getValue();
-   if(r==null||!r.party.contains(id)||a.rest<=0||!a.picked.add(id))continue;
-   if(i==1)p.m_5634_(6);else Isekai.fx(p,i==2?"strength":"resistance",25+a.rest,0);
-   Isekai.say(p,"§aĐã nhận phúc lợi.");return 1;
+  return r!=null&&r.phase>0&&r.party.contains(id)&&r.spire.runs.containsKey(id)
+   &&p.m_6084_()&&!PactRescue.fallen(p)&&!PactReturn.waiting(r,id)
+   &&Isekai.val(p,"inside")==1&&"isekai:tower".equals(Isekai.dim(p.m_284548_()));
+ }
+ static int grantRest(Room r,Run a,ServerPlayer p,java.util.function.IntUnaryOperator draw){
+  if(a.rest<=0||a.finished||!inRoom(p,r))return 0;
+  int gift=a.blessing.receive(r.phase,Isekai.id(p),p.m_21223_()>=p.m_21233_(),draw);
+  if(gift==PactRest.HEAL)p.m_5634_(6);
+  return gift;
+ }
+ static int restBonus(ServerPlayer p,Room r){
+  var state=r==null?null:runs.get(r);
+  if(state==null||state.finished||!inRoom(p,r))return 0;
+  return state.blessing.current(Isekai.id(p));
+ }
+ static boolean roomFoe(net.minecraft.world.entity.Entity foe,Room r){
+  return r!=null&&foe!=null&&(foe.m_19880_().contains("ik_foe")||foe.m_19880_().contains("ik_chief"))&&foe.m_19880_().contains("ik_room_"+r.id);
+ }
+ @SubscribeEvent(priority=EventPriority.LOW)
+ public static void restCombat(LivingHurtEvent e){
+  if(e.getAmount()<=0)return;
+  if(e.getSource().m_7639_() instanceof ServerPlayer p&&e.getSource().m_7640_()==p){
+   Room r=PactEncounter.room(p);
+   if(roomFoe(e.getEntity(),r))e.setAmount(PactRest.outgoing(restBonus(p,r),e.getAmount()));
   }
-  return 0;
+  if(e.getEntity() instanceof ServerPlayer p){
+   Room r=PactEncounter.room(p);
+   if(roomFoe(e.getSource().m_7639_(),r)||roomFoe(e.getSource().m_7640_(),r))
+    e.setAmount(PactRest.incoming(restBonus(p,r),e.getAmount()));
+  }
+ }
+ static void forgetRest(ServerPlayer p){
+  UUID id=Isekai.id(p);
+  for(Run a:runs.values())a.blessing.remove(id);
+ }
+ @SubscribeEvent public static void leaveRest(PlayerEvent.PlayerChangedDimensionEvent e){
+  if(e.getEntity() instanceof ServerPlayer p)forgetRest(p);
+ }
+ @SubscribeEvent public static void logoutRest(PlayerEvent.PlayerLoggedOutEvent e){
+  if(e.getEntity() instanceof ServerPlayer p)forgetRest(p);
+ }
+ @SubscribeEvent public static void deathRest(LivingDeathEvent e){
+  if(e.getEntity() instanceof ServerPlayer p)forgetRest(p);
  }
  static void pulse(ServerLevel l,Room r,List<ServerPlayer> party){
   if(r.chief==null)return;

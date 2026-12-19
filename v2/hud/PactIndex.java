@@ -36,7 +36,7 @@ final class PactIndex {
   for(int i:new int[]{38,36,37,8,3,1,2,19,20,30,29,11,21,4,16,17,18,25,26,27,28,5,6,7,9,10,12,13,14,15,22,23,24})add(0,"@"+i+";"+tabs[i]);
   add(11,"tinh33 21 1;Nhánh thú • Sức mạnh|tinh33 21 2;Nhánh thú • Kháng đòn|tinh33 21 3;Nhánh thú • Hồi phục|tinh33 22;Chiêu linh thú • 60s");
   for(int i=1;i<=3;i++)add(16,"tinh33 23 "+i+";Lưu hai tay "+i+"|tinh33 24 "+i+";Đổi hai tay "+i);
-  add(20,"nghi 1;Trạm nghỉ • Hồi 6 HP|nghi 2;Trạm nghỉ • Sức mạnh|nghi 3;Trạm nghỉ • Kháng đòn|tinh33 20;Xem mốc tháp|tinh33 17;Bỏ phiếu chơi từ đầu|tinh33 18;Bật/tắt thử thách luyện boss|tinh33 19;Kỷ lục tuần");
+  add(20,"tinh33 20;Xem mốc tháp|tinh33 17;Bỏ phiếu chơi từ đầu|tinh33 18;Bật/tắt thử thách luyện boss|tinh33 19;Kỷ lục tuần");
   add(1,"nova 1;Lướt • 35 thể lực|nova 2;Đỡ • 25 thể lực|nova 3;Bùng nộ • 100|nova 4;Cứu trợ • 20 MP");
   add(21,"@7;Thư vật phẩm • gửi và rút|@13;Giao dịch|vi;Ví tiền");
   add(1,"nghe #;Chọn nghề 1–6|chuyen #;Chuyên môn 1–3|hoc #;Học chiêu 1–15|gan #;Gắn chiêu 1–15|bo #;Bộ kỹ năng 1–3|tay;Tẩy điểm • thạch anh tím|dung #;Dùng chiêu 1–16|phim #;Ô nhanh 1–5|ngat;Ngắt tụ lực");

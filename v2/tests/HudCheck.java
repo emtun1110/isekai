@@ -9,7 +9,8 @@ import javax.imageio.ImageIO;
 public class HudCheck extends GuiGraphics {
  final BufferedImage image;
  final Graphics2D ctx;
- int count,profilePanel,detailPanel;
+ int count,profilePanel,detailPanel,claimToday,claimedToday;
+ final java.util.ArrayList<String> text=new java.util.ArrayList<>();
  HudCheck(int w,int h){
   image=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);
   ctx=image.createGraphics();ctx.setFont(new java.awt.Font("SansSerif",0,9));
@@ -24,8 +25,11 @@ public class HudCheck extends GuiGraphics {
  }
  public int m_280056_(Font f,String s,int x,int y,int c,boolean shadow){
   if(x<0||y<0||x+f.m_92895_(s)>image.getWidth()||y+10>image.getHeight())throw new AssertionError(s);
+  text.add(s);
   if(s.startsWith("HỒ SƠ"))profilePanel++;
   if(s.equals("CHI TIẾT"))detailPanel++;
+  if(s.equals("Điểm danh hôm nay"))claimToday++;
+  if(s.equals("Đã điểm danh hôm nay"))claimedToday++;
   ctx.setColor(new Color(c,true));ctx.drawString(s,x,y+8);count++;return 0;
  }
  static void rightPanel(HudCheck g,PactAtlas a,PactOverlay p,int x,int y,boolean profile,boolean detail){
@@ -55,8 +59,81 @@ public class HudCheck extends GuiGraphics {
   }
   System.out.println("ATLAS RIGHT PANEL PASS");
  }
+ static void checkAttendanceButton(){
+  for(int width:new int[]{240,320,640})for(int height:new int[]{170,240,340}){
+   var g=new HudCheck(width,height);
+   var f=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
+   var a=new PactAtlas(null);var p=new PactOverlay(g,f);
+   PactWire.profile=java.util.Arrays.copyOf(new String[]{"","","",""},24);
+   java.util.Arrays.fill(PactWire.profile,"");
+   a.select(38);
+   PactWire.profile[23]="1,1,1,1,0,0,0,0,0,1,20810,2,1";
+   PactWire.updated=System.nanoTime();
+   a.paint(p,1,1);
+   if(g.claimToday!=1||g.claimedToday!=0)throw new AssertionError("missing explicit attendance button");
+   int x=a.left+9,b=a.top+a.height;
+   if(!a.calendarAction(x,b-66,a.days()).equals("khue diemdanh 20810")||
+      !a.calendarAction(x,a.top+41,a.days()).isEmpty()||
+      !a.calendarAction(a.left+2,b-66,a.days()).isEmpty())throw new AssertionError("wrong attendance hitbox");
+   PactWire.profile[23]="2,2,2,1,0,0,0,0,0,2,20810,2,0";
+   a.paint(p,1,1);
+   if(g.claimToday!=1||g.claimedToday!=1||!a.calendarAction(x,b-66,a.days()).isEmpty())throw new AssertionError("missing claimed attendance mark");
+  }
+  PactWire.profile=new String[0];
+  System.out.println("ATTENDANCE BUTTON PASS");
+ }
+ static void checkOrbitSkip(){
+  for(int width:new int[]{240,320,640}){
+   var g=new HudCheck(width,240);
+   var f=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
+   var a=new PactAtlas(null);var p=new PactOverlay(g,f);
+   PactWire.profile=new String[25];java.util.Arrays.fill(PactWire.profile,"");
+   PactWire.profile[24]="1700000000,1700000005,1,9,0,0,0,";
+   PactWire.updated=System.nanoTime();a.select(29);a.paint(p,1,1);
+   if(!g.text.contains("Bỏ qua [Space]"))throw new AssertionError("missing skip button");
+   a.m_6375_(a.left+a.width-31,a.top+a.height-13,0);
+   if(a.skippedEnd!=1700000005)throw new AssertionError("click failed to skip");
+   g.text.clear();a.paint(p,1,1);
+   if(!g.text.contains("Đã bỏ hoạt ảnh • Đang chờ kết quả"))throw new AssertionError("skip must wait for server result");
+   PactWire.profile[24]="1700000005,1700000005,0,9,1700000009,5,1,Kiếm mẫu";
+   PactWire.updated=System.nanoTime();g.text.clear();a.paint(p,1,1);
+   if(!g.text.contains("Kiếm mẫu")||g.text.contains("Bỏ qua [Space]"))throw new AssertionError("no static reveal after skip");
+   PactWire.profile[24]="1700000010,1700000015,5,9,0,0,0,";
+   PactWire.updated=System.nanoTime();g.text.clear();a.paint(p,1,1);
+   if(!g.text.contains("Bỏ qua [Space]"))throw new AssertionError("next spin began already skipped");
+   a.m_7933_(32,0,0);
+   if(a.skippedEnd!=1700000015)throw new AssertionError("Space failed to skip");
+  }
+  PactWire.profile=new String[0];
+  System.out.println("ORBIT SKIP PASS");
+ }
+ static void checkAllWheelOdds(){
+  var g=new HudCheck(420,300);
+  var f=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
+  var a=new PactAtlas(null);var p=new PactOverlay(g,f);
+  PactWire.profile=new String[25];java.util.Arrays.fill(PactWire.profile,"");
+  for(int t:new int[]{0,1,4,5,6,7,8,9}){
+   int now=1700000000;
+   for(int i=0;t>=6&&t<=8&&PactOrbit.event(now)!=t&&i<500;i++)now+=900;
+   PactWire.profile[24]=now+",0,0,"+t+",0,0,0,";
+   PactWire.updated=System.nanoTime();
+   a.select(29);
+   String id="@wheel"+t;
+   a.pick(a.shownRows.stream().filter(e->e.cmd().equals(id)).findFirst().orElseThrow());
+   a.pick(a.shownRows.stream().filter(e->e.cmd().equals("@odds36")).findFirst().orElseThrow());
+   g.text.clear();a.paint(p,0,0);
+   int lines=(int)g.text.stream().filter(l->l.matches("[0-9]+([.][0-9]+)?%")).count();
+   if(lines!=PactOrbit.odds(t).length||
+      g.text.stream().anyMatch(l->l.matches("B[0-9]+ .*")))throw new AssertionError("odds rows "+t+" count="+lines);
+  }
+  PactWire.profile=new String[0];
+  System.out.println("ALL WHEEL ODDS PASS");
+ }
  public static void main(String[] args)throws Exception{
   checkRightPanel();
+  checkAttendanceButton();
+  checkOrbitSkip();
+  checkAllWheelOdds();
   if(PactIndex.recipes.size()!=48)throw new AssertionError("recipes");
   for(int i=0;i<5;i++){
    PactWire.receive("%"+i+"1Thưởng");
@@ -103,10 +180,21 @@ public class HudCheck extends GuiGraphics {
    if(w==480&&h==290)ImageIO.write(g.image,"png",new File(args[0]+"-orbit.png"));
    for(var group:new java.util.ArrayList<>(a.shownRows))if(group.cmd().startsWith("@wheel")){
     a.pick(group);
+    var odds=a.shownRows.stream().filter(e->e.cmd().equals("@odds36")).findFirst()
+      .orElseThrow(()->new AssertionError("no separate odds entry "+group.cmd()));
+    var oldPage=a.page;
+    a.pick(odds);
+    g.text.clear();a.paint(pen,5,5);
+    if(!g.text.contains("Tỷ lệ mỗi lượt • độc lập")||a.choice!=null||!a.pending.isEmpty()||
+       g.text.stream().anyMatch(s->s.matches("B[0-9]+ .*")))throw new AssertionError("odds page "+group.cmd());
+    a.back();
+    if(a.page!=oldPage||a.shownRows.stream().noneMatch(e->e.cmd().equals("@odds36")))throw new AssertionError("back from odds");
     for(var e:new java.util.ArrayList<>(a.shownRows))if(e.cmd().startsWith("khue quay ")){
      a.pick(e);
      if(!e.cmd().equals(a.pending))throw new AssertionError("orbit confirmation");
-     a.paint(pen,5,5);tested.add(e.cmd());a.back();
+     g.text.clear();a.paint(pen,5,5);
+     if(g.text.stream().anyMatch(s->s.startsWith("Tỷ lệ mỗi lượt")))throw new AssertionError("odds shown when confirming a spin");
+     tested.add(e.cmd());a.back();
     }
     a.back();
    }

@@ -12,6 +12,10 @@ final class PactInspect {
    case "hoi vbopen0"->2;case "hoi vbopen1"->3;case "hoi vbopen2"->4;default->-1;
   };
  }
+ static boolean spinType(int type){return type>=0&&(type<2||type>=5);}
+ static String rarityName(int type,int line){
+  return PactOrbit.grade[PactOrbit.rarity(type<2?type:type-1,line)];
+ }
  static final String[] instructions={
   "Chọn một nhóm để mở","Học rồi gán vào ô kỹ năng","Mời bằng tên nhân vật","Theo dõi tiến độ nhiệm vụ",
   "Quản lý thành viên và quỹ","Tập hợp đội trước khi gọi boss","Chọn sân từ 1 đến 10","Rút đồ khi tay chính trống",
@@ -32,11 +36,12 @@ final class PactInspect {
   };
   if(e.cmd().equals("khue tinh33 3"))return "Trượt giữ cấp • thêm 5 sao • lần sau +10 điểm %";
   if(e.cmd().equals("khue tinh33 2"))return "Trượt giảm 1 cấp • lần sau +10 điểm %";
+  if(e.cmd().equals("@odds36"))return "Chỉ xem tỷ lệ, không tốn vé hoặc xu";
   if(e.cmd().startsWith("@info"))return "Dữ liệu từ máy chủ";
   if(e.tab()==0)return instructions[Integer.parseInt(e.cmd().substring(1))];
   if(e.cmd().endsWith("?"))return "Nhập tên nhân vật • 1–16 ký tự";
   if(e.cmd().endsWith("# #"))return "Nhập hai số, cách nhau bằng dấu cách";
-  if(e.cmd().startsWith("khue quay "))return "Xem tỷ lệ và xác nhận số lượt";
+  if(e.cmd().startsWith("khue quay "))return "Xác nhận số lượt và chi phí";
   if(prizeType(e.cmd())>=0)return "Xem tỷ lệ trước khi dùng 1 vé hoặc rương";
   return e.cmd().startsWith("@")?instructions[e.tab()]:"/"+e.cmd();
  }
@@ -48,7 +53,7 @@ final class PactInspect {
   p.label(type>=5||type<2?"Tỷ lệ mỗi lượt • độc lập":"Tỷ lệ mở 1 rương • không dùng vé",x+10,y+46,w-20,c);
   for(int i=0;i<values.length;i++){
    int a=x+10+(i%2)*col,b=y+60+i/2*step;
-   p.label(type>=5?"B"+(i+PactOrbit.floor(t))+" "+PactOrbit.grade[PactOrbit.rarity(t,i)]:names[i].replace("Thẻ trang bị bậc ","Giáp B").replace("Thẻ triệu hồi","Triệu hồi"),a,b,col-30,values[i]==0?0xff8194ac:0xffedf4ff);
+   p.label(spinType(type)?rarityName(type,i):names[i].replace("Thẻ trang bị bậc ","Giáp B").replace("Thẻ triệu hồi","Triệu hồi"),a,b,col-30,values[i]==0?0xff8194ac:0xffedf4ff);
    p.label(type>=5?PactOrbit.percent(values[i]):values[i]+"%",a+col-28,b,27,c);
    if(step>=15){
     p.rect(a,b+10,col-8,2,0xff304460);

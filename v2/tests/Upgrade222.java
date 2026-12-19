@@ -47,11 +47,15 @@ public class Upgrade222 {
    room320.party.add(Isekai.id(p));
    PactAscent.runs.computeIfAbsent(room320,k->new PactAscent.Run()).hits.add(Isekai.id(p));
    java.util.List<ServerPlayer> team320=java.util.List.of(p);
-   for(int t=0;t<8;t++)if(!PactAscent.camp(server.m_129783_(),room320,team320))throw new AssertionError("camp");
-   if(PactAscent.pick(p,1)!=1||PactAscent.pick(p,1)!=0||PactAscent.camp(server.m_129783_(),room320,team320))throw new AssertionError("gift");
+   for(int t=3;t>=1;t--){
+    if(!PactAscent.camp(server.m_129783_(),room320,team320)||PactAscent.runs.get(room320).rest!=t)
+     throw new AssertionError("transition countdown "+t);
+   }
+   if(PactAscent.restBonus(p,room320)!=0||PactAscent.camp(server.m_129783_(),room320,team320))throw new AssertionError("gift outside tower");
    room320.phase=0;room320.seconds=30;
    PactAscent.camp(server.m_129783_(),room320,team320);
-   if(room320.phase!=29)throw new AssertionError("save");
+   if(room320.phase!=29||PactAscent.runs.get(room320).rest!=0||
+      PactAscent.camp(server.m_129783_(),room320,team320))throw new AssertionError("resume without replaying transition");
    room320.phase=30;
    PactAscent.camp(server.m_129783_(),room320,team320);
    room320.rewarded.add(Isekai.id(p));PactEncounter.commit(p,room320);
@@ -71,6 +75,33 @@ public class Upgrade222 {
     @Override public boolean m_143403_(net.minecraft.world.level.GameType value){mode=value;return true;}
     @Override public void m_9213_(net.minecraft.world.entity.Entity e){}
    }
+   var restPlayer=new Ally(39);
+   var restRoom=new Isekai.Room(91,new Stage(java.math.BigInteger.valueOf(6),false,false),false);
+   restRoom.party.add(Isekai.id(restPlayer));
+   restRoom.spire.runs.put(Isekai.id(restPlayer),new Atlas.Run(0));
+   restRoom.phase=1;
+   Isekai.set(restPlayer,"inside",1);
+   restPlayer.m_21153_(restPlayer.m_21233_());
+   var restRun=PactAscent.runs.computeIfAbsent(restRoom,k->new PactAscent.Run());
+   restRun.rest=8;
+   restRun.blessing.begin(1);
+   if(PactAscent.grantRest(restRoom,restRun,restPlayer,n->0)!=PactRest.STRONG||
+      PactAscent.grantRest(restRoom,restRun,restPlayer,n->n-1)!=0||
+      PactAscent.restBonus(restPlayer,restRoom)!=PactRest.STRONG||
+      PactAscent.restBonus(restPlayer,room320)!=0)throw new AssertionError("rest scope");
+   if(PactRest.outgoing(PactAscent.restBonus(restPlayer,restRoom),10)!=13||
+      PactRest.incoming(PactRest.GUARD,10)!=8)throw new AssertionError("rest damage");
+   Isekai.set(restPlayer,"inside",0);
+   if(PactAscent.restBonus(restPlayer,restRoom)!=0)throw new AssertionError("left tower");
+   PactAscent.forgetRest(restPlayer);
+   Isekai.set(restPlayer,"inside",1);
+   if(PactAscent.restBonus(restPlayer,restRoom)!=0||
+      PactAscent.grantRest(restRoom,restRun,restPlayer,n->0)!=0)throw new AssertionError("reenter");
+   restRoom.phase=2;
+   restRun.blessing.begin(2);
+   if(PactAscent.grantRest(restRoom,restRun,restPlayer,n->n-1)!=PactRest.GUARD||
+      PactAscent.restBonus(restPlayer,restRoom)!=PactRest.GUARD)throw new AssertionError("replace rest bonus");
+   System.out.println("REST FLOOR PASS");
    var fallen=new Ally(1);
    var ally=new Ally(2);
    var watcher=new Ally(3);
@@ -468,6 +499,19 @@ public class Upgrade222 {
    {
     var user=new Ally(35);
     int day=Cycle.day();
+    var manual=new Ally(48);
+    manual.m_19880_().add("i2ready");
+    var beforeClaim=Isekai.book(manual).coin();
+    Pact.pulse(manual);
+    PactAttendance.profile(manual);
+    if(Pact.n(manual,"days35")!=0||!beforeClaim.equals(Isekai.book(manual).coin()))
+     throw new AssertionError("opening or waiting must not claim attendance");
+    if(Pact.action(manual,"diemdanh "+(day-1))!=0||Pact.n(manual,"days35")!=0)
+     throw new AssertionError("stale day may not claim");
+    if(Pact.action(manual,"diemdanh "+day)!=1||Pact.action(manual,"diemdanh "+day)!=0||
+       Pact.n(manual,"days35")!=1||!Isekai.book(manual).coin().subtract(beforeClaim).equals(java.math.BigInteger.valueOf(150)))
+     throw new AssertionError("attendance must claim once on explicit click");
+    System.out.println("ATTENDANCE MANUAL PASS");
     var bag=Shop14.bag(user);
     int sand=PactStatus.personal(user,"coin");
     var initial=Isekai.book(user).coin();
@@ -480,7 +524,7 @@ public class Upgrade222 {
      if(d==29){
       if(!Isekai.book(user).coin().subtract(initial).equals(java.math.BigInteger.valueOf(7100))||
          Realm.get(bag,"ticket")!=32||Realm.get(bag,"gold")!=19||PactStatus.personal(user,"coin")!=sand+150)throw new AssertionError("30-day payout");
-      if(!PactStatus.summary(user).split("\n",-1)[23].equals("30,30,30,2,1,1,1,1,0"))throw new AssertionError("profile "+PactStatus.summary(user));
+      if(!PactStatus.summary(user).split("\n",-1)[23].startsWith("30,30,30,2,1,1,1,1,0,"))throw new AssertionError("profile "+PactStatus.summary(user));
      }
      if(d==30&&PactAttendance.slot(Pact.n(user,"chain35"))!=1)throw new AssertionError("rollover");
      int expected=d>=364?5:d>=179?4:d>=89?3:d>=59?2:d>=29?1:0;

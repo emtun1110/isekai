@@ -772,7 +772,7 @@ public class Pact extends SavedData {
  static boolean towerAction(ServerPlayer p,String raw){
   if(!p.m_6084_()||PactRescue.fallen(p)||Isekai.val(p,"inside")!=1||PactEncounter.room(p)==null)return false;
   if(p.f_8941_.m_9290_()!=net.minecraft.world.level.GameType.ADVENTURE||!"isekai:tower".equals(Isekai.dim(p.m_284548_())))return false;
-  return raw.matches("nghi [1-3]|tinh33 (10|17|19|20|22)|hud");
+  return raw.matches("tinh33 (10|17|19|20|22)|hud");
  }
  static int action(ServerPlayer p,String raw){
   if(p!=null&&Star.srv==null)Star.srv=p.m_20194_();
@@ -785,7 +785,7 @@ public class Pact extends SavedData {
   if(op.equals("album372")){PactAlbum.menu(p,i==1?"zalbumadd":"zalbum");return 1;}
   if(op.equals("tinh33"))return PactAwake.act(p,i,j);
   if(op.equals("anthu")){Saga.route(p,"tenfollow");return 1;}
-  if(op.equals("nghi"))return PactAscent.pick(p,i);
+  if(op.equals("diemdanh")&&raw.trim().matches("diemdanh [0-9]{1,8}"))return PactAttendance.claimToday(p,i);
   if(op.equals("ruongngay"))return PactAttendance.open(p,i,j);
   if(op.equals("gia"))return PactMarket.bid(p,i,j);
   if(op.equals("nova"))return PactNova.act(p,i);
@@ -906,7 +906,6 @@ public class Pact extends SavedData {
  }
  static void pulse(ServerPlayer p){
   if(p.m_6084_())PactOrbit.tick(p,Star.now());
-  if(p.m_6084_()&&p.m_19880_().contains("i2ready"))PactAttendance.claim(p,Cycle.day());
   cleanup(p);
   var u=id(p);
   if(!free(p))return;
