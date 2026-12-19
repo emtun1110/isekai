@@ -264,7 +264,7 @@ public final class Update {
   String restart=System.getenv("ISEKAI_RESTART");
   if(restart!=null){
    Path ready=Path.of(restart);
-   require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[0-9]+-[0-9]+"),"Sai thu muc khoi dong");
+   require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}"),"Sai thu muc khoi dong");
    Files.createFile(ready);
   }
   String tag=latestTag(),dir=base+"download/"+tag+"/";

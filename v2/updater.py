@@ -21,7 +21,9 @@ echo Dong Minecraft va dung server bang stop truoc khi cap nhat.
 set "J=java.exe"
 if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "J=%JAVA_HOME%\bin\java.exe"
 set "SELF=%~f0"
-set "UD=%TEMP%\isekai-%RANDOM%-%RANDOM%"
+set "UD="
+for /f %%G in ('powershell.exe -NoProfile -NonInteractive -Command "[guid]::NewGuid().ToString()"') do set "UD=%TEMP%\isekai-%%G"
+if not defined UD exit /b 1
 mkdir "%UD%" || exit /b 1
 powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop';$b=(Get-Content -LiteralPath $env:SELF | Where-Object {$_.StartsWith('::DATA ')} | ForEach-Object {$_.Substring(7)}) -join ''; [IO.File]::WriteAllBytes((Join-Path $env:UD 'Update.class'),[Convert]::FromBase64String($b))"
 if errorlevel 1 (pause & exit /b 1)
