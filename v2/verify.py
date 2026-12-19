@@ -20,7 +20,7 @@ with TemporaryDirectory() as tmp:
         z.extractall(tmp,[p for p in z.namelist() if p.endswith('.class')])
     cp=os.pathsep.join([tmp,*jars])
     run(['java','-jar','../work/ecj.jar','-17','-proc:none','-cp',cp,'-d',tmp,'Check.java'],check=True)
-    jar=Path('../output/V2/Isekai-2.2.0.jar').resolve()
+    jar=Path('../output/V2/Isekai-2.2.1.jar').resolve()
     run(['java','-cp',cp,'Check',str(jar)],cwd=tmp,check=True)
 
 # Exhaust the actual skip/wrap sequence emitted by rooms.py.
@@ -43,3 +43,26 @@ with ZipFile(jar) as z:
         z3=pick(c,x,y)
         assert prev!=x and len({x,y,z3})==3
     print('20,736 room selections OK')
+
+# Check the packaged command graph, including every variant of named loot.
+with ZipFile(jar) as z:
+    root='data/i2/functions/'
+    functions={p[len(root):-11]:z.read(p).decode() for p in z.namelist()
+               if p.startswith(root) and p.endswith('.mcfunction')}
+    posts={k[5:] for k in functions if k.startswith('post/')}
+    assert len(posts)==48
+    assert posts=={k[5:] for k in functions if k.startswith('take/')}
+    for key in posts:
+        assert 'function i2:take/'+key in functions['unpack']
+        assert 'i2q'+key+' 1' in functions['post/'+key]
+        assert 'i2q'+key+' 1' in functions['take/'+key]
+        assert 'i2pending 1' in functions['take/'+key]
+    for k,v in functions.items():
+        if 'run give @s ' in v or any(line.startswith('give @s ') for line in v.splitlines()):
+            assert k=='deliver' or k.startswith('take/'),k
+    assert 'i2strike = #world i2fight run function i2:reward' in functions['win']
+    assert 'i2hit 0' in functions['do/63']
+    assert 'i2grace 60' in functions['check_party']
+    for end in ['finish','abort']:
+        assert 'forceload remove -16 -16 63 15' in functions[end]
+    print('48 mailbox variants, tower eligibility and dungeon cleanup OK')

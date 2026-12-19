@@ -9,11 +9,42 @@ import net.minecraftforge.fml.common.Mod;
 /** Server-side fallback when the kill advancement is not delivered. */
 @Mod.EventBusSubscriber(modid = "isekai")
 public final class TowerDeath {
+    private static boolean maze(Object level) {
+        return level instanceof net.minecraft.world.level.Level l
+            && "i2:maze".equals(l.m_46472_().m_135782_().toString());
+    }
+    @SubscribeEvent
+    public static void preventBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
+        if (maze(e.getLevel())) e.setCanceled(true);
+    }
+    @SubscribeEvent
+    public static void preventPlace(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent e) {
+        if (maze(e.getLevel())) e.setCanceled(true);
+    }
+    @SubscribeEvent
+    public static void preventBlast(net.minecraftforge.event.level.ExplosionEvent.Detonate e) {
+        if (maze(e.getLevel())) e.getAffectedBlocks().clear();
+    }
+    @SubscribeEvent
+    public static void preventGrief(net.minecraftforge.event.entity.EntityMobGriefingEvent e) {
+        if (maze(e.getEntity().m_9236_())) e.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+    }
+    @SubscribeEvent
+    public static void preventBucket(net.minecraftforge.event.entity.player.FillBucketEvent e) {
+        if (maze(e.getLevel())) e.setCanceled(true);
+    }
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onHit(net.minecraftforge.event.entity.living.LivingDamageEvent event) {
-        if (!(event.getAmount() > 0) || !event.getEntity().m_19880_().contains("i2foe")) return;
+        if (!(event.getAmount() > 0) || event.getSource().m_276093_(net.minecraft.world.damagesource.DamageTypes.f_268440_)) return;
         if (!(event.getSource().m_7639_() instanceof ServerPlayer p)) return;
-        if (!p.m_19880_().contains("i2den") || p.m_284548_() != event.getEntity().m_9236_()) return;
+        if (p.m_284548_() != event.getEntity().m_9236_()) return;
+        if (event.getEntity().m_19880_().contains("i2boss") && p.m_19880_().contains("i2party")) {
+            var srv = p.m_20194_();
+            if (srv != null) srv.m_129892_().m_230957_(srv.m_129893_().m_81329_(p).m_81324_(),
+                "execute at @s if dimension i2:van_may positioned 0 1 0 if entity @s[distance=..48,gamemode=!spectator] if score #world i2limit matches 1.. run scoreboard players operation @s i2strike = #world i2fight");
+            return;
+        }
+        if (!p.m_19880_().contains("i2den") || !event.getEntity().m_19880_().contains("i2foe")) return;
         var server = p.m_20194_();
         if (server != null) server.m_129892_().m_230957_(server.m_129893_().m_81329_(p).m_81324_(),
             "execute at @s if dimension i2:maze if score @s i2run = #den i2run if score @s i2step = #den i2room if score #den i2room matches 1..3 run scoreboard players operation @s i2hit = #den i2room");
@@ -60,6 +91,7 @@ public final class TowerDeath {
                 if (room == 3) score(b,name,"shard").m_83393_(1);
             }
         }
+        score(b,"#world","dirty").m_83402_(1);
         close.m_83402_(0);
         pay.m_83402_(0);
     }
@@ -70,6 +102,12 @@ public final class TowerDeath {
         var server = event.getServer();
         settle(server.m_129896_());
         if (++ticks % 20 != 0) return;
+        // Batch economic changes into a normal save at most once per minute.
+        var board = server.m_129896_();
+        if (ticks % 1200 == 0 && board.m_83477_("i2dirty") != null) {
+            var dirty = score(board,"#world","dirty");
+            if (dirty.m_83400_() > 0 && server.m_195514_(true,false,false)) dirty.m_83402_(0);
+        }
         for (ServerPlayer p : server.m_6846_().m_11314_()) {
             var src = server.m_129893_().m_81329_(p).m_81324_();
             server.m_129892_().m_230957_(src, "scoreboard players set @s i2class " + Pact.n(p,"base"));

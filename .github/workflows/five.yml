@@ -1,7 +1,7 @@
-name: ISEKAI 2.2.0
+name: ISEKAI 2.2.1
 on:
   push:
-    branches: [publish-five-220]
+    branches: [publish-five-221]
 permissions:
   contents: write
 jobs:
@@ -17,6 +17,6 @@ jobs:
       - run: python3 ../v2/pack21.py
         working-directory: staging
       - run: |
-          gh release create v2.2.0 staging/Isekai-2.2.0-Server.zip staging/ISEKAI-2.2.0-Client.mrpack --target "$GITHUB_SHA" --latest --title 'ISEKAI 2.2.0 • Hầm Sao' --notes '12 mẫu phòng, 3 vệ thần, thưởng theo sát thương thực từng phòng, đồng bộ khi vào lại và giao đấu giá cả khi offline. Host dùng localhost, bạn bè dùng mtunz.ddns.net. Sao lưu world và nâng cả hai phía. [Hướng dẫn chơi](https://github.com/emtun1110/isekai/blob/v2.2.0/v2/PLAY21.md)'
+          gh release create v2.2.1 staging/Isekai-2.2.1-Server.zip staging/ISEKAI-2.2.1-Client.mrpack --target "$GITHUB_SHA" --latest --title 'ISEKAI 2.2.1 • Hầm Sao' --notes 'Nhóm 5 người, bật whitelist. Sau Done gõ whitelist add TenMinecraft cho cả chủ máy và từng bạn. Hầm chờ kết nối lại 60 giây, kiểm tra đóng góp tháp, bảo vệ địa hình và hộp thư vật phẩm. Host dùng localhost, bạn bè dùng mtunz.ddns.net. Sao lưu world và nâng cả hai phía. [Hướng dẫn chơi](https://github.com/emtun1110/isekai/blob/v2.2.1/v2/PLAY21.md)'
         env:
           GH_TOKEN: ${{ github.token }}

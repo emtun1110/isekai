@@ -10,12 +10,16 @@ action(61,'Sẵn sàng','if dimension minecraft:overworld','tag @s add i2queue',
 action(64,'Hủy sẵn sàng','','tag @s remove i2queue')
 party='@a[tag=i2queue,distance=..8,gamemode=!spectator,sort=nearest,limit=5]'
 action(62,'Mở hầm',room(0)+' if dimension minecraft:overworld if entity @s[tag=i2queue]',run('enter'))
-action(63,'Rời Hầm Sao',den,run('leave'))
+action(63,'Rời Hầm Sao',den,
+       when('if entity @s[tag=i2den] if score @s i2run = #den i2run',add('members',-1,'#den')),
+       setv('hit',0),setv('run',-1),run('leave'),
+       when(room('1..')+' if score #den i2members matches ..0 in i2:maze positioned 0 5 0',run('abort')))
 action(60,'Hầm Sao','',msg('Tập hợp ở Overworld trong 8 khối. Mỗi người bấm Sẵn sàng. Trưởng nhóm mở hầm. Dọn sạch 3 phòng, mỗi phòng 180 giây. Đánh trúng quái trong từng phòng để nhận thưởng phòng đó.'),buttons([61,62,63,64]),stats({'shard':'Mảnh giáp','clears':'Phòng đã qua'}))
 fn('leave','tag @s remove i2den',run('do/21'))
 fn('enter',add('run',1,'#den'),setv('first',-1,'#den'),'tag @a remove i2den','tag '+party+' add i2den','tag @a[tag=i2den] remove i2queue',
    op('run','run',t='@a[tag=i2den]',u='#den'),setv('hit',0,'@a[tag=i2den]'),setv('step',0,'@a[tag=i2den]'),
-   setv('room',1,'#den'),
+   'execute store result score #den i2members if entity @a[tag=i2den]',
+   setv('grace',60,'#den'),setv('room',1,'#den'),
    'execute in i2:maze run forceload add -16 -16 63 15',setv('remain',200,'#den'),
    'execute in i2:maze run tp @a[tag=i2den] 0 5 0',msg('Đang tạo phòng…','@a[tag=i2den]'))
 themes=[
@@ -55,7 +59,9 @@ for i,(title,wall,pillar,mob,coords,floor) in enumerate(themes):
        *[f'fill ~{x} ~ ~{z} ~{x} ~4 ~{z} {pillar}' for x,z in coords],
        f'summon {mob} ~ ~ ~4 {{Tags:["i2foe"],PersistenceRequired:1b}}',
        msg(title+' • Hạ hết quái trong 180 giây. Không để đồ ở đây.',players))
-fn('check_party',when('unless entity '+players,run('abort')),
+fn('empty',add('grace',-1,'#den'),when('if score #den i2grace matches ..0',run('abort')))
+fn('check_party',when('unless entity '+players,run('empty')),
+   when('if entity '+players,setv('grace',60,'#den')),
    when(room('1..')+' if entity '+players,run('clock')))
 def progress(text,color):
     return 'title @s actionbar '+js([{'text':'Phòng ','color':'gold'},{'score':{'name':'#den','objective':'i2room'}},'/3 • ',{'score':{'name':'#den','objective':'i2remain'}},'s • ',{'text':text,'color':color}])
@@ -77,6 +83,7 @@ fn('abort',setv('room',0,'#den'),'kill @e[tag=i2foe,distance=..90]',msg('Hầm �
 fn('rejoin',when('unless entity @s[tag=i2den]',run('leave')),
    when('if entity @s[tag=i2den] unless score @s i2run = #den i2run',run('leave')),
    when('if entity @s[tag=i2den] '+room(0),run('leave')),
+   *[when('if entity @s[tag=i2den] '+room(i)+f' if score #den i2remain matches 1..181 positioned {(i-1)*24} 5 0 unless entity @s[distance=..15]',setv('step',-1)) for i in (1,2,3)],
    *[when('if entity @s[tag=i2den] '+room(i)+' if score #den i2remain matches 1..181 unless score @s i2step = #den i2room',f'tp @s {(i-1)*24} 5 -6 0 0') for i in (1,2,3)],
    when('if entity @s[tag=i2den] if score #den i2remain matches 1..181',op('step','room',u='#den')))
 # Validate before dispatch and before counting the party.
@@ -84,4 +91,4 @@ key='data/i2/functions/online.mcfunction'
 fn('online','execute as @a[tag=i2den] at @s unless dimension i2:maze run tag @s remove i2den',
    'execute as @a at @s if dimension i2:maze run function i2:rejoin',*files[key].decode().splitlines())
 for end in ['finish','abort']:
-    extend(end,setv('remain',0,'#den'),setv('team',0,'#den'),'forceload remove -16 -16 63 15')
+    extend(end,setv('grace',0,'#den'),setv('members',0,'#den'),setv('remain',0,'#den'),setv('team',0,'#den'),'forceload remove -16 -16 63 15')

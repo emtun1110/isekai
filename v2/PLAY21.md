@@ -1,10 +1,15 @@
-# ISEKAI 2.2.0 • Hầm Sao
+# ISEKAI 2.2.1 • Hầm Sao
 
-Khi người cuối cùng rời hầm hoặc mất kết nối, server đóng lượt và gỡ giữ tải trong vòng 20 tick. Nếu còn người trong hầm, lượt chơi vẫn tiếp tục.
+Server cho tối đa 5 người và đã bật danh sách trắng. Sau khi hiện Done, gõ `whitelist add TenMinecraft` trong console cho từng tài khoản, gồm cả chủ máy. Xem bằng `whitelist list`. Nếu đã có whitelist.json, chép sang khi tắt server và rà lại các tên cũ.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v2.2.0). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+- Nếu tất cả mất kết nối, đồng hồ phòng tạm dừng và hầm giữ tải tối đa 60 giây server chạy để cả nhóm vào lại. Sau đó lượt đóng. Chủ động bấm Rời hầm sẽ mất quyền nhận thưởng phòng đang đánh. Nếu cả nhóm chủ động rời thì đóng ngay.
+- Trong Hầm Sao, server chặn phá và đặt khối thông thường, hạn chế phá địa hình do nổ và quái. Không cất đồ trong hầm.
+- Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
+- Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Khi nâng cấp từ 2.0.1, 2.1.0 hoặc 2.1.1, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v2.2.1). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+
+Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1 hoặc 2.2.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 
 ## Một lượt cùng nhóm
 

@@ -4,7 +4,7 @@ def extend(name,*commands):
     fn(name,*files[key].decode().splitlines(),*commands)
 def op(a,b,t='@s',u='@s'):
     return f'scoreboard players operation {t} i2{a} = {u} i2{b}'
-extra='class path rank ash dew ga gb gc gd child1 child2 gen shard clears room remain layout team prior seed held close mail run step hit pay first'.split()
+extra='class path rank ash dew ga gb gc gd child1 child2 gen shard clears room remain layout team prior seed held close mail run step hit pay first grace members fight strike space pending dirty'.split()
 extend('load',*['scoreboard objectives add i2'+x+' dummy' for x in extra],
        *[add(x,0,'#den') for x in ['room','remain','prior']],setv('seed',3,'#three'),setv('seed',2,'#two'))
 extend('online','execute as @a[tag=!i21] run function i2:setup')
@@ -24,7 +24,7 @@ for idx,(name,key,mat,e1,e2) in enumerate([('Hỏa Vũ','ash','netherite','fire_
         ident=mat+'_'+item
         wear.append(when(f'if entity @s[nbt={{Inventory:[{{Slot:{slot}b,id:"minecraft:{ident}",tag:{{i2set:{idx+1}b}}}}]}}]',add(key,1)))
         action(71+4*idx+j,label+' '+name,check('shard','1..'),add('shard',-1),
-               f"""give @s minecraft:{ident}{{i2set:{idx+1}b,display:{{Name:'{title}'}}}}""",tab=16)
+               mail(f'armor{idx}{j}',f"""minecraft:{ident}{{i2set:{idx+1}b,display:{{Name:'{title}'}}}}"""),tab=16)
     wear.extend([when(check(key,'2..'),fx(e1)),when(check(key,4),fx(e2,1))])
 fn('wear',*wear)
 action(70,'Giáp bộ','',run('wear'),stats({'shard':'Mảnh','ash':'Hỏa Vũ','dew':'Sương Lam'}),

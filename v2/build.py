@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='2.2.0'
+ver='2.2.1'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -46,6 +46,12 @@ def stats(keys):
     for key,label in keys.items():
         arr.extend([{'text':'  '+label+' ','color':'gray'},{'score':{'name':'@s','objective':'i2'+key},'color':'yellow'}])
     return 'tellraw @s '+js(arr)
+# Persistent counters keyed by reward type. At most one stack per free-slot check.
+parcels={}
+def mail(key,item):
+    assert parcels.get(key,item)==item and len(key)<=12
+    parcels[key]=item
+    return run('post/'+key)
 actions={}
 def action(n,label,conditions,*cmds,cost=0,tab=17):
     assert n not in actions
@@ -105,7 +111,7 @@ action(21,'Về gần 0,0',here,'tag @s remove i2party',fx('slow_falling',0,45),
        'execute in minecraft:overworld positioned 0 0 0 positioned over motion_blocking run tp @s ~ ~1 ~',
        'execute at @s if dimension i2:van_may in minecraft:overworld run tp @s 0 318 0',
        'execute at @s if dimension minecraft:overworld run spreadplayers 0 0 1 48 false @s')
-action(22,'Gia nhập tổ tháp',here+' positioned 0 1 0 if entity @s[distance=..40]','tag @s add i2party',msg('Đã vào đội tháp. Đứng gần tâm đảo để nhận thưởng.'))
+action(22,'Gia nhập tổ tháp',here+' positioned 0 1 0 if entity @s[distance=..40]','tag @s add i2party',msg('Đã vào đội tháp. Đánh trúng thủ vệ và ở gần tâm đảo để nhận thưởng.'))
 idle='if score #world i2limit matches 0'
 fn('start', 'tag @s add i2party',setv('limit',120,'#world'),run('random'),
    'scoreboard players operation @s i2rng %= #4 i2rng','scoreboard players operation #world i2stage = @s i2rng',
@@ -120,20 +126,22 @@ def mob(kind,title,hp,speed):
 encounters=[('husk','Cát lún',60,.32),('stray','Mưa tên',50,.28),('vindicator','Đao phủ',70,.35),('spider','Tơ đêm',80,.43),('ravager','Thủ vệ tầng tám',150,.32),('ravager','Vua bão',240,.35)]
 fn('retire','tag @s remove i2boss','kill @s')
 fn('cleanup','execute as @e[tag=i2boss,distance=0..] run function i2:retire')
-fn('spawn',run('cleanup'),*[when(stage(i),mob(*m)) for i,m in enumerate(encounters)],
+fn('spawn',run('cleanup'),add('fight',1,'#world'),*[when(stage(i),mob(*m)) for i,m in enumerate(encounters)],
    *[when(stage(i),msg(m[1]+' • 120 giây',arena)) for i,m in enumerate(encounters)],
    'execute as '+arena+' if score @s i2floor matches 10.. run effect give @e[tag=i2boss,distance=0..] minecraft:strength 120 0 true')
 fn('storm',setv('stage',5,'#world'),setv('limit',120,'#world'),run('spawn'),msg('Vua bão đã tới Vân Mây. Gia nhập tổ tháp để cùng săn!', '@a'))
 resource('i2/advancements/slay',{'criteria':{'boss':{'trigger':'minecraft:player_killed_entity','conditions':{'entity':{'nbt':'{Tags:["i2boss"]}'}}}},'rewards':{'function':'i2:slay'}})
 fn('slay','advancement revoke @s only i2:slay',
    when(here+' if score #world i2limit matches 1.. positioned 0 1 0 if entity @s[tag=i2party,distance=..48,gamemode=!spectator]',run('win')))
-fn('win',setv('limit',0,'#world'),'execute as '+arena+' run function i2:reward')
+fn('win',setv('limit',0,'#world'),
+   'execute as '+arena+' unless score @s i2strike = #world i2fight run '+msg('Bạn chưa đánh trúng thủ vệ nên không nhận thưởng tầng này.'),
+   'execute as '+arena+' if score @s i2strike = #world i2fight run function i2:reward')
 fn('reward',add('floor',1),add('coin',5),add('glory',1),
    when('if score #world i2stage matches 4..',add('coin',15)),
    when('if score @s i2floor > @s i2tower','scoreboard players operation @s i2tower = @s i2floor'),
    when('if score @s i2tower > @s i2best','scoreboard players operation @s i2best = @s i2tower'),
-   when('if score #world i2stage matches 4..',run('loot')),when(check('floor',5),'give @s minecraft:amethyst_shard 4'),
-   when(check('floor',10),'give @s minecraft:diamond 1'),
+   when('if score #world i2stage matches 4..',run('loot')),when(check('floor',5),mail('crystal','minecraft:amethyst_shard 4')),
+   when(check('floor',10),mail('gem','minecraft:diamond 1')),
    stats({'floor':'Vượt tầng','coin':'Tinh sa','tower':'Kỷ lục mùa'}))
 fn('battle',add('limit',-1,'#world'),
    when('unless entity @e[tag=i2boss,distance=0..]',setv('limit',0,'#world')),when(idle,run('cleanup')),
@@ -152,17 +160,17 @@ action(34,'Lai hai sói • 20',check('pet',1)+' if entity @e[type=minecraft:wol
 fn('breed',when(check('coin','20..'),run('pup')),when(check('pet',1),msg('Thiếu 20 tinh sa.')))
 fn('pup',add('coin',-20),setv('pet',2),'summon wolf ~ ~ ~ {Age:-24000,CustomName:\'{"text":"Sói Sao"}\'}',msg('Sói Sao • Tốc độ II'))
 action(35,'Tiến hóa • 35',check('pet',2)+' '+check('floor','8..'),setv('pet',3),msg('Thiên Lang • Hồi phục'),cost=35,tab=11)
-action(36,'Xây xưởng • 25',check('land','..2'),add('land',1),'give @s minecraft:bricks 32',msg('Mỗi cấp xưởng tạo một tinh sa mỗi 5 phút online.'),cost=25,tab=12)
+action(36,'Xây xưởng • 25',check('land','..2'),add('land',1),mail('brick','minecraft:bricks 32'),msg('Mỗi cấp xưởng tạo một tinh sa mỗi 5 phút online.'),cost=25,tab=12)
 action(37,'Mời thợ • 20',check('land','1..')+' unless entity @s[tag=i2artisan]','tag @s add i2artisan','summon villager ~ ~ ~ {PersistenceRequired:1b,VillagerData:{profession:"minecraft:toolsmith",level:1,type:"minecraft:plains"},CustomName:\'{"text":"Thợ Vân Mây"}\'}',cost=20,tab=12)
 for i,t in enumerate(['Nhật','Nguyệt'],1):
     action(40+i,'Gia nhập '+t,check('side',0),setv('side',i),msg('Hãy vượt tháp và hiến chiến công cho phe '+t),tab=4)
-    fn('donate'+str(i),add('glory',-3),add('castle',1),add('glory',1,'#'+str(i)),msg(t+' nhận một điểm công thành.'),'give @s minecraft:stone_bricks 32')
+    fn('donate'+str(i),add('glory',-3),add('castle',1),add('glory',1,'#'+str(i)),msg(t+' nhận một điểm công thành.'),mail('stone','minecraft:stone_bricks 32'))
 action(43,'Công thành • 3 chiến công',check('side','1..')+' '+check('glory','3..'),*[when(check('side',i),run('donate'+str(i))) for i in (1,2)],tab=4)
 action(44,'Chiến báo','', 'tellraw @s '+js(['Nhật ',{'score':{'name':'#1','objective':'i2glory'}},' • Nguyệt ',{'score':{'name':'#2','objective':'i2glory'}}]),tab=4)
 action(45,'Chương I • Bức thư',check('story',0),setv('story',1),msg('Ngọn đèn trên đảo tắt rồi. Hoàn thành hai đơn nghề để tiếp tế cho người giữ đèn.'),tab=3)
-action(46,'Chương II • Thắp đèn',check('story',1)+' '+check('jobs','2..'),setv('story',2),add('coin',12),'give @s lantern',msg('Ánh đèn hé lộ lối lên Vân Mây. Vượt tầng 8 và chọn Nhật hoặc Nguyệt.'),tab=3)
+action(46,'Chương II • Thắp đèn',check('story',1)+' '+check('jobs','2..'),setv('story',2),add('coin',12),mail('light','lantern'),msg('Ánh đèn hé lộ lối lên Vân Mây. Vượt tầng 8 và chọn Nhật hoặc Nguyệt.'),tab=3)
 action(47,'Kết • Lời thề',check('story',2)+' '+check('side','1..')+' '+check('best','8..'),setv('story',3),add('coin',25),
-       when(check('side',1),'give @s golden_apple 3'),when(check('side',2),'give @s ender_pearl 8'),msg('Đảo đã có người bảo hộ. +25 tinh sa.'),tab=3)
+       when(check('side',1),mail('apple','golden_apple 3')),when(check('side',2),mail('pearl','ender_pearl 8')),msg('Đảo đã có người bảo hộ. +25 tinh sa.'),tab=3)
 # Escrow is settled by TowerDeath at tick end, including offline accounts.
 action(50,'Đấu giá • 1 ngọc lục bảo khối','if score #world i2auction matches 0 unless score #world i2close matches 1',setv('auction',60,'#world'),setv('bid',0,'#world'),add('lot',1,'#world'),msg('Đấu giá 1 khối ngọc lục bảo trong 60 giây. Tạm giữ giá đặt, hoàn khi bị vượt. M → Giao dịch.', '@a'),tab=13)
 action(51,'Trả thêm 5','if score #world i2auction matches 1..','scoreboard players operation @s i2temp = #world i2bid',add('temp',5),
@@ -172,12 +180,14 @@ action(51,'Trả thêm 5','if score #world i2auction matches 1..','scoreboard pl
 fn('bid','scoreboard players operation @s i2coin -= @s i2temp',add('bid',5,'#world'),
    'scoreboard players operation @s i2held = #world i2bid',setv('close',2,'#world'),
    'tellraw @a '+js([{'selector':'@s'},' trả ',{'score':{'name':'@s','objective':'i2held'}},' tinh sa.']))
-fn('mailbox',setv('temp',0),*[when(f'unless data entity @s Inventory[{{Slot:{i}b}}]',setv('temp',1)) for i in range(36)],when(check('temp',1),run('deliver')))
-fn('deliver','execute store success score @s i2temp run give @s emerald_block',
-   when(check('temp',1),add('mail',-1)),when(check('temp',1),msg('Bạn đã nhận khối ngọc lục bảo thắng đấu giá!')))
+fn('mailbox',setv('space',0),*[when(f'unless data entity @s Inventory[{{Slot:{i}b}}]',setv('space',1)) for i in range(36)],
+   when(check('space',1)+' '+check('mail','1..'),run('deliver')),
+   when(check('space',1)+' '+check('pending','1..'),run('unpack')))
+fn('deliver',setv('space',0),'execute store success score @s i2temp run give @s emerald_block',
+   when(check('temp',1),add('mail',-1)),when(check('temp',1),setv('dirty',1,'#world')),when(check('temp',1),msg('Bạn đã nhận khối ngọc lục bảo thắng đấu giá!')))
 fn('auction',add('auction',-1,'#world'),when('if score #world i2auction matches 0',setv('close',1,'#world')))
 
-action(52,'Đổi 1 kim cương • 15','','give @s diamond',cost=15,tab=13)
+action(52,'Đổi 1 kim cương • 15','',mail('trade','diamond'),cost=15,tab=13)
 action(53,'Bán 1 kim cương cầm riêng','if entity @s[nbt={SelectedItem:{id:"minecraft:diamond",Count:1b}}] unless data entity @s SelectedItem.tag',
        'execute store success score @s i2temp run item replace entity @s weapon.mainhand with minecraft:air',
        when(check('temp',1),add('coin',5)),stats({'coin':'Tinh sa'}),tab=13)
@@ -187,7 +197,7 @@ for i,t in enumerate(tiers):
     title=js({'text':'Vân Kiếm • '+t,'italic':False,'color':['white','green','blue','dark_purple','gold','red','yellow','aqua'][i]})
     for j,enchant in enumerate(['unbreaking','fire_aspect','looting','sweeping']):
         item=f"""minecraft:{sword}{{i2loot:1b,display:{{Name:'{title}'}},Enchantments:[{{id:"minecraft:sharpness",lvl:{1+i//2}s}},{{id:"minecraft:{enchant}",lvl:{1+i//4}s}}]}}"""
-        fn(f'loot/{i}_{j}','give @s '+item)
+        fn(f'loot/{i}_{j}',mail(f'blade{i}_{j}',item))
 fn('loot',run('random'),'scoreboard players operation @s i2rng %= #4 i2rng',*[when(check('tier',i)+' '+check('rng',j),run(f'loot/{i}_{j}')) for i in range(8) for j in range(4)])
 action(55,'Phân rã Vân Kiếm đang cầm','if entity @s[nbt={SelectedItem:{tag:{i2loot:1b}}}]','execute store success score @s i2temp run item replace entity @s weapon.mainhand with minecraft:air',when(check('temp',1),add('coin',10)),when(check('temp',1),msg('Đã phân rã Vân Kiếm. +10 tinh sa.')),tab=16)
 action(54,'Kỷ lục online','','tag @s add i2viewer','execute as @a run tellraw @a[tag=i2viewer] '+js([{'selector':'@s'},' • ',{'score':{'name':'@s','objective':'i2tower'}}]),'tag @s remove i2viewer',tab=3)
@@ -207,14 +217,23 @@ fn('online',add('turn',1,'#world'),
    'execute if score #world i2turn matches 4838400.. run function i2:season',
    'scoreboard players operation #world i2temp = #world i2turn',setv('temp',300,'#300'),'scoreboard players operation #world i2temp %= #300 i2temp',
    'scoreboard players operation #world i2rng = #world i2turn',setv('temp',3,'#3'),'scoreboard players operation #world i2rng %= #3 i2temp',
-   'execute as @a[scores={i2mail=1..}] if entity @s[gamemode=!spectator] run function i2:mailbox',
+   'execute as @a[gamemode=!spectator,scores={i2mail=1..}] run function i2:mailbox',
+   'execute as @a[gamemode=!spectator,scores={i2pending=1..}] unless score @s i2mail matches 1.. run function i2:mailbox',
    'execute in '+dim+' positioned 0 1 0 if score #world i2limit matches 1.. run function i2:battle',
    'execute in '+dim+' positioned 0 1 0 if entity '+arena+' if score #world i2limit matches 0 if score #world i2temp matches 0 run function i2:storm',
    'execute as @a[tag=!i2ready] run function i2:init','execute as @a at @s run function i2:player')
 exec(compile(Path("five.py").read_text(), "five.py", "exec"))
 exec(compile(Path("rooms.py").read_text(), "rooms.py", "exec"))
+for key,item in parcels.items():
+    obj='q'+key
+    extend('load','scoreboard objectives add i2'+obj+' dummy')
+    fn('post/'+key,add(obj,1),add('pending',1),setv('dirty',1,'#world'),
+       msg('Đã lưu vào hộp thư. Chừa ô trống để tự nhận.'))
+    fn('take/'+key,setv('space',0),'execute store success score @s i2temp run give @s '+item,
+       when(check('temp',1),add(obj,-1)),when(check('temp',1),add('pending',-1)),setv('dirty',1,'#world'))
+fn('unpack',*[when(check('space',1)+' '+check('q'+key,'1..'),run('take/'+key)) for key in parcels])
 action(1,'Kỷ nguyên 2.2','',msg('VÂN MÂY  •  ISEKAI 2.2'),buttons([60,70,80,90]),
-       stats({'coin':'Tinh sa','floor':'Tầng','reb':'Luân hồi','best':'Đỉnh','tower':'Mùa'}),
+       stats({'pending':'Thư','mail':'Đấu giá','coin':'Tinh sa','floor':'Tầng','reb':'Luân hồi','best':'Đỉnh','tower':'Mùa'}),
        stats({'plus':'Rèn','rune':'Rune','pet':'Thú','land':'Xưởng','glory':'Chiến công','story':'Chương'}),
        stats({'fish':'Cá','mine':'Sắt','crop':'Bánh','cd':'Hồi chiêu'}),
        run('traits'),*[buttons(row) for row in [[45,46,47],[20,22,23,21],[2,3,7],[4,5,6],[11,12,13],[14,15],[30,31,32],[33,34,35],[36,37],[41,42,43,44],[50,51],[52,53,54],[55]]])
