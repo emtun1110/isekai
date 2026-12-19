@@ -10,12 +10,24 @@ public final class PatchMayDao implements Opcodes {
  // batches at the same depth in Minecraft, even behind an opaque rectangle.
  static byte[] patch(String owner,byte[] bytes){
   var found=new HashSet<String>();
-  var w=new ClassWriter(0);
+  var w=new ClassWriter(ClassWriter.COMPUTE_MAXS);
   new ClassReader(bytes).accept(new ClassVisitor(ASM9,w){
    public MethodVisitor visitMethod(int a,String n,String desc,String sig,String[] e){
     var m=super.visitMethod(a,n,desc,sig,e);
     return new MethodVisitor(ASM9,m){
      public void visitMethodInsn(int op,String cls,String fn,String d,boolean itf){
+      if(owner.equals("SmartDesk")&&cls.equals("net/minecraft/client/gui/GuiGraphics")){
+       if(n.equals("box")&&fn.equals("m_280509_")&&d.equals("(IIIII)V")){
+        found.add("fill");super.visitVarInsn(ALOAD,0);
+        super.visitMethodInsn(INVOKESTATIC,NS+"PactMayDao","fill","(Lnet/minecraft/client/gui/GuiGraphics;IIIII"+D+")V",false);
+        return;
+       }
+       if((n.equals("m_88315_")||n.equals("button"))&&fn.equals("m_280024_")&&d.equals("(IIIIII)V")){
+        found.add("gradient");super.visitVarInsn(ALOAD,0);
+        super.visitMethodInsn(INVOKESTATIC,NS+"PactMayDao","gradient","(Lnet/minecraft/client/gui/GuiGraphics;IIIIII"+D+")V",false);
+        return;
+       }
+      }
       String target=null;
       if(cls.equals(NS+"SmartDesk")&&fn.equals("label")&&d.equals("("+T+"IIII)V")){
        if(owner.equals("SmartDesk")&&n.equals("m_88315_"))target="header";
@@ -24,6 +36,7 @@ public final class PatchMayDao implements Opcodes {
       }
       if(owner.equals("Lantern")&&n.equals("card")&&cls.equals(NS+"Style")&&fn.equals("tile"))target="tile";
       if(owner.equals("Lantern")&&n.equals("home")&&cls.equals(NS+"Lantern")&&fn.equals("status"))target="status";
+      if(owner.equals("Boutique")&&n.equals("show")&&cls.equals(NS+"Style")&&fn.equals("glyph"))target="shopGlyph";
       if(owner.equals("SmartDesk")&&cls.equals(NS+"Cards")&&fn.equals("row"))target="row";
       if(target==null){super.visitMethodInsn(op,cls,fn,d,itf);return;}
       found.add(target);
@@ -33,9 +46,9 @@ public final class PatchMayDao implements Opcodes {
    }
   },0);
   var expected=switch(owner){
-   case "SmartDesk"->Set.of("header","row");
+   case "SmartDesk"->Set.of("header","row","fill","gradient");
    case "Lantern"->Set.of("tile","status","homeLabel");
-   case "Boutique"->Set.of("shopLabelAt");
+   case "Boutique"->Set.of("shopLabelAt","shopGlyph");
    default->throw new IllegalArgumentException(owner);
   };
   if(!found.equals(expected))throw new IllegalArgumentException(owner+" render routes "+found);

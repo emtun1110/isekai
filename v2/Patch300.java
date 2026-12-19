@@ -163,6 +163,83 @@ public class Patch300 implements Opcodes {
   if(count[0]!=1)throw new IllegalStateException(cls+" hook "+count[0]);
   Files.write(p,w.toByteArray());
  }
+ static void hudKeys(Path root)throws Exception{
+  Path path=root.resolve(NS+"ClientHud.class");
+  ClassReader reader=new ClassReader(Files.readAllBytes(path));
+  ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
+  int[] sites={0};
+  reader.accept(new ClassVisitor(ASM9,writer){
+   public MethodVisitor visitMethod(int a,String n,String d,String g,String[] e){
+    var m=super.visitMethod(a,n,d,g,e);
+    if(!n.equals("keys")||!d.equals("(Lnet/minecraftforge/client/event/InputEvent$Key;)V"))return m;
+    return new MethodVisitor(ASM9,m){
+     public void visitMethodInsn(int op,String owner,String name,String desc,boolean itf){
+      super.visitMethodInsn(op,owner,name,desc,itf);
+      if(owner.equals("net/minecraftforge/client/event/InputEvent$Key")&&name.equals("getKey")&&desc.equals("()I")){
+       super.visitMethodInsn(INVOKESTATIC,NS+"PactHudKeys","legacyKey","(I)I",false);sites[0]++;
+      }
+     }
+    };
+   }
+  },0);
+  if(sites[0]!=8)throw new IllegalStateException("ClientHud legacy shortcut sites "+sites[0]);
+  Files.write(path,writer.toByteArray());
+ }
+ static void hudEditor(Path root,String cls,String method,String callee,String expected)throws Exception{
+  Path path=root.resolve(NS+cls+".class");
+  ClassReader reader=new ClassReader(Files.readAllBytes(path));
+  ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
+  int[] hit={0};
+  reader.accept(new ClassVisitor(ASM9,writer){
+   public MethodVisitor visitMethod(int a,String name,String d,String g,String[] e){
+    var m=super.visitMethod(a,name,d,g,e);
+    if(!name.equals(method))return m;
+    return new MethodVisitor(ASM9,m){
+     public void visitMethodInsn(int op,String own,String n,String desc,boolean itf){
+      if(own.equals(NS+"Studio")&&n.equals(callee)&&desc.equals(expected)){
+       super.visitMethodInsn(INVOKESTATIC,NS+"PactHudEditor",n.equals("click")?"action":n,"(L"+NS+"Studio;"+desc.substring(1),false);
+       hit[0]++;
+      }else super.visitMethodInsn(op,own,n,desc,itf);
+     }
+    };
+   }
+  },0);
+  if(hit[0]!=1)throw new IllegalStateException("HUD editor "+cls+"."+method+" hook count "+hit[0]);
+  Files.write(path,writer.toByteArray());
+ }
+ static void hudAppearance(Path root,String cls)throws Exception{
+  Path path=root.resolve(NS+cls+".class");
+  var reader=new ClassReader(Files.readAllBytes(path));
+  var writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
+  int[] sites={0};
+  reader.accept(new ClassVisitor(ASM9,writer){
+   public MethodVisitor visitMethod(int a,String n,String d,String g,String[] e){
+    if(cls.equals("Overlay")&&n.equals("card")&&d.equals("(Lvn/isekai/SmartPanel;III)V")){
+     var m=super.visitMethod(a,n,d,g,e);m.visitCode();m.visitVarInsn(ALOAD,0);
+     for(int i=1;i<=3;i++)m.visitVarInsn(ILOAD,i);
+     m.visitMethodInsn(INVOKESTATIC,NS+"PactBattleHud","classicCard",d,false);
+     m.visitInsn(RETURN);m.visitMaxs(0,0);m.visitEnd();sites[0]++;return null;
+    }
+    var m=super.visitMethod(a,n,d,g,e);
+    if(cls.equals("Overlay"))return new MethodVisitor(ASM9,m){
+     public void visitLdcInsn(Object val){
+      if(val instanceof String text)val=text.replace("Alt+H","HUD");
+      super.visitLdcInsn(val);
+     }
+    };
+    if(!cls.equals("Compass")||!n.equals("draw"))return m;
+    return new MethodVisitor(ASM9,m){
+     public void visitMethodInsn(int op,String owner,String name,String desc,boolean itf){
+      if(owner.equals(NS+"Painter")&&name.equals("off")&&desc.equals("()[Z")){
+       super.visitMethodInsn(INVOKESTATIC,NS+"PactBattleHud","targetLayers",desc,false);sites[0]++;
+      }else super.visitMethodInsn(op,owner,name,desc,itf);
+     }
+    };
+   }
+  },0);
+  if(sites[0]!=1)throw new IllegalStateException("HUD appearance "+cls+" sites "+sites[0]);
+  Files.write(path,writer.toByteArray());
+ }
  // Wheel odds and extended equipment grades
  static void album(Path root)throws Exception{
   Path file=root.resolve(NS+"Artisan.class");
@@ -248,6 +325,9 @@ public class Patch300 implements Opcodes {
   patch(root,"Isekai","login","("+login+")V",RETURN,"PactReturn","login","(Lvn/isekai/Isekai;"+login+")V",0,1);
   patch(root,"Titan","bind","(Lvn/isekai/Isekai$Room;)V",RETURN,"PactEncounter","restore","(Lvn/isekai/Isekai$Room;)V",0);
   String summit="PactSummit";
+  hudKeys(root);
+  hudAppearance(root,"Overlay");
+  hudAppearance(root,"Compass");
   adapt(root,"Aurora","overlay");
   adapt(root,"Expedition","summon");
   patch(root,"Titan","total","("+ST+"I)I",IRETURN,summit,"scale","(I"+ST+"I)I",0,-1);
@@ -260,6 +340,8 @@ public class Patch300 implements Opcodes {
   patch(root,"Luck","log",log,RETURN,"PactWire","prize",log,0,1,-2);
   patch(root,"SmartDesk","m_88315_","(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",RETURN,"PactWheel","banner","("+DESK+")V",0);
   PatchMayDao.applyToBuild(root);
+  hudEditor(root,"Style","prefs","draw","("+DESK+")V");
+  hudEditor(root,"Lantern","click","click","("+DESK+STR+")V");
   PatchDailyShop.applyToBuild(root);
  }
 }

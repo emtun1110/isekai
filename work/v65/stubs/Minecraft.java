@@ -2,6 +2,7 @@ package net.minecraft.client;
 public class Minecraft {
  public void m_91152_(net.minecraft.client.gui.screens.Screen s){}
  public net.minecraft.client.multiplayer.ClientLevel f_91073_;
+ public net.minecraft.client.player.LocalPlayer f_91074_;
  public net.minecraft.client.gui.Font f_91062_;
  public net.minecraft.client.gui.screens.Screen f_91080_;
  public static Minecraft m_91087_(){return new Minecraft();}

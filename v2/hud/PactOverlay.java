@@ -39,6 +39,7 @@ public final class PactOverlay {
   g.m_280056_(font,s,x,y,color,true);
  }
  void bar(int x,int y,int w,int percent,int c){rect(x,y,w,3,0xff344256);rect(x,y,w*Math.max(0,Math.min(100,percent))/100,3,c);}
+ boolean customFood;
  void draw(String[] f){
   int w=g.m_280182_(),h=g.m_280206_();
   if(w<240||h<170)return;
@@ -65,14 +66,14 @@ public final class PactOverlay {
   label("♥ "+f[0],x+3,y+2,cell+10,0xffff9189);
   label("✦ "+f[1],x+cell+12,y+2,cell-8,ice);
   if(full){
-   label("Đói "+food,x+cell*2+5,y+2,cell-5,food<=6?0xffff7968:gold);
+   if(!customFood)label("Đói "+food,x+cell*2+5,y+2,cell-5,food<=6?0xffff7968:gold);
    label("Giáp "+stats[17],x+cell*3,y+2,cell-2,paper);
    label("Hạng "+stats[15],x+cell*4,y+2,cell-1,gold);
   }else label(f[2],x+cell*3,y+2,cell*2-2,gold);
   String[] hp=f[0].split("/");bar(x,y+12,cell+10,Integer.parseInt(hp[0])*100/Math.max(1,Integer.parseInt(hp[1])),0xffec646a);
   bar(x+cell+12,y+12,cell-9,Integer.parseInt(f[1]),0xff3eabea);
   if(full){
-   bar(x+cell*2+5,y+12,cell-7,food*5,0xffffb85b);
+   if(!customFood)bar(x+cell*2+5,y+12,cell-7,food*5,0xffffb85b);
    bar(x+cell*3,y+12,cell-2,Integer.parseInt(stats[17])*5,0xffabbcec);
    rect(x+4*cell,y+13,cell-2,1,gold);
   }
@@ -141,6 +142,6 @@ public final class PactOverlay {
  @SubscribeEvent public static void render(RenderGuiEvent.Post e){
   if(System.nanoTime()-PactWire.received>7000000000L)return;
   var f=PactWire.lines;var mc=Minecraft.m_91087_();
-  if(f.length>=16&&ClientHud.visible(mc))new PactOverlay(e.getGuiGraphics(),mc.f_91062_).draw(f);
+  if(f.length>=16&&ClientHud.visible(mc)){var overlay=new PactOverlay(e.getGuiGraphics(),mc.f_91062_);overlay.customFood=PactBattleHud.food(mc,e.getGuiGraphics());overlay.draw(f);}
  }
 }

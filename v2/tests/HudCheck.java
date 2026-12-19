@@ -90,8 +90,8 @@ public class HudCheck extends GuiGraphics {
    if(!g.text.contains("Chưa thể chọn")||a.secretSelected!=1)throw new AssertionError("Locked selection");
    a.back();
    if(width>=600){
-    a.back();a.cursor=0;g.profilePanel=0;g.detailPanel=0;g.text.clear();a.paint(p,1,1);
-    if(g.profilePanel!=1||g.detailPanel!=0||g.text.contains(PactWire.profile[0]))throw new AssertionError("Character hover must retain profile");
+    a.back();g.profilePanel=0;g.detailPanel=0;g.text.clear();a.paint(p,a.left+9,a.top+45);
+    if(g.profilePanel!=0||g.detailPanel!=1||g.text.contains(PactWire.profile[0]))throw new AssertionError("Hover swaps Profile for Details");
    }
   }
   PactWire.profile=new String[0];
@@ -140,6 +140,29 @@ public class HudCheck extends GuiGraphics {
   a.m_6375_(a.left+a.width-31,a.top+8,0);
   if(a.tab!=0||a.choice!=null)throw new AssertionError("Home must be available even on narrow screens");
   System.out.println("ATLAS NAVIGATION PASS");
+ }
+ static void checkAtlasHover(){
+  for(int width:new int[]{320,854}){
+   var g=new HudCheck(width,340);
+   var f=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
+   var a=new PactAtlas(null);var p=new PactOverlay(g,f);
+   var mission=PactIndex.entry(3,"khue nv 5","Mạch đồng ×18");
+   for(var e:new PactIndex.Entry[]{mission,PactIndex.entry(31,"khue mua 0 #","Bánh mì ×8 • 18 xu")}){
+    a.select(e.tab());a.shownRows.clear();a.shownRows.add(e);PactWire.profile=new String[0];
+    g.text.clear();a.paint(p,-1,-1);
+    if(g.text.stream().anyMatch(v->v.contains("Đào quặng")||v.contains("Nhận qua thư")))throw new AssertionError("Details drawn before hovering");
+    g.text.clear();g.profilePanel=g.detailPanel=0;
+    a.paint(p,a.left+9,a.top+45);
+    if(a.choice!=null||!a.pending.isEmpty()||g.profilePanel!=0||g.detailPanel!=(width>=600?1:0))
+     throw new AssertionError("Hover must preview without selecting");
+    String captions=String.join(" ",g.text);
+    if(!(e.tab()==3?captions.contains("Đào quặng")&&captions.contains("600 xu"):captions.contains("18 xu")&&captions.contains("Nhận qua thư")))
+     throw new AssertionError("Missing real quest/shop model: "+captions);
+    g.text.clear();g.profilePanel=g.detailPanel=0;a.paint(p,-1,-1);
+    if(g.detailPanel!=0||g.profilePanel!=(width>=600?1:0))throw new AssertionError("Profile returns after hover");
+   }
+  }
+  System.out.println("ATLAS HOVER DETAILS PASS");
  }
  static void checkAttendanceButton(){
   for(int width:new int[]{240,320,640})for(int height:new int[]{170,240,340}){
@@ -219,6 +242,7 @@ public class HudCheck extends GuiGraphics {
   checkCharacterSummary();
   checkAtlasFriendlyCopy();
   checkAtlasNavigation();
+  checkAtlasHover();
   checkAttendanceButton();
   checkOrbitSkip();
   checkAllWheelOdds();

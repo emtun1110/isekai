@@ -1,4 +1,4 @@
-"""Repack verified official 3.4.0 install media with the same 3.7.8 JAR on both sides."""
+"""Repack verified official 3.4.0 install media with the same 3.7.9 JAR on both sides."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 import hashlib
@@ -6,7 +6,7 @@ import json
 import sys
 from updater import launcher, compile_updater
 
-OLD, NEW = '3.4.0', '3.7.8'
+OLD, NEW = '3.4.0', '3.7.9'
 old_name, new_name = f'Isekai-{OLD}.jar', f'Isekai-{NEW}.jar'
 old_mod_sha = '410e39f19a7e8ed65b7736d355ff9b87502dd694efcb4894ac529410617cdc44'
 EXPECTED = (
@@ -29,7 +29,7 @@ baseline, mod_path, out = map(Path, sys.argv[1:])
 new = mod_path.read_bytes()
 with ZipFile(mod_path) as z:
     assert z.testzip() is None and NEW.encode() in z.read('META-INF/mods.toml')
-    assert {'vn/isekai/PactDailyShop.class','vn/isekai/PactSecretCatalog.class'} <= set(z.namelist())
+    assert {'vn/isekai/PactDailyShop.class','vn/isekai/PactSecretCatalog.class','vn/isekai/PactHudEditor.class','vn/isekai/PactBattleHud.class','vn/isekai/PactAtlasPeek.class'} <= set(z.namelist())
 out.mkdir(parents=True, exist_ok=True)
 payload = compile_updater()
 def updater(name):
@@ -71,7 +71,7 @@ for src, digest in EXPECTED:
                     data = json.dumps(index, ensure_ascii=False).encode()
                 elif name.endswith(('.txt','.bat')) and not name.endswith(('CAP-NHAT-SERVER.bat','CAP-NHAT-CLIENT.bat')):
                     data = data.replace(old_name.encode(), new_name.encode()).replace(
-                        b'ISEKAI 3.4.0', b'ISEKAI 3.7.8').replace(old_mod_sha.encode(),sha(new).encode())
+                        b'ISEKAI 3.4.0', b'ISEKAI 3.7.9').replace(old_mod_sha.encode(),sha(new).encode())
                 target.writestr(ZipInfo(name), data, ZIP_DEFLATED, compresslevel=1)
         assert changes == 1
         with ZipFile(dest) as z:

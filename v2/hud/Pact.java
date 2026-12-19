@@ -429,6 +429,7 @@ public class Pact extends SavedData {
  }
  static final String[] quests=list("Giải cứu làng cổ|Tiêu diệt Hỏa Long|Săn boss|Hộ tống thương nhân|Thu thập quặng|Điều tra dấu tích|Sống sót thủ thành|Khám phá dungeon|Tìm cổ vật|Raid bất tử");
  static final int[] goals={1,1,2,1,18,3,1,1,3,1};
+ static int missionReward(int i){return (i%10==3?350:600)*(1+i/10);}
  static void accept(ServerPlayer p,int i){
   if(i<0||i>=30)return;
   var party=mates(p);int k=i%10,min=k==0?4:k==1?3:2,max=k==3?4:k==1?5:6;
@@ -443,7 +444,7 @@ public class Pact extends SavedData {
   for(var q:mates(p))if(n(q,"ticket")==n(p,"ticket")&&n(q,"due")>now()&&close(p,q)&&(runs.get(id(p))==null||n(q,"raidPart")==1)){
    int count=inc(q,"progress",v);
    if(count>=need&&n(q,"mine")>0){
-    set(q,"due",0);inc(q,"done",1);PactJourney.record(q,4);Realm.credit(q,(k==3?350:600)*(1+i/10));prize(q,5+i/10,PactField.title(i));
+    set(q,"due",0);inc(q,"done",1);PactJourney.record(q,4);Realm.credit(q,missionReward(i));prize(q,5+i/10,PactField.title(i));
     if(k==0||k==1)Isekai.cmd(q,"give @s minecraft:chest{BlockEntityTag:{LootTable:\"minecraft:chests/"+(k==0?"end_city_treasure":"simple_dungeon")+"\"}}");
    }
   }

@@ -2,20 +2,69 @@ package vn.isekai;
 
 /** Paint only: the original SmartDesk still owns every click and server command. */
 final class PactMayDao {
- static final int jade=0xff83e6c2, gold=0xffffd998, white=0xffe8f7f1, dim=0xffafc4ca;
- static final int ink=0xff111c28, line=0xff355260, soft=0xff16323a;
+ static final int jade=PactOverlay.ice,gold=PactOverlay.gold,white=PactOverlay.paper,dim=0xffbbbed5;
+ static final int ink=PactAtlas.ink,line=PactAtlas.edge,soft=0xff242743,hoverFill=PactAtlas.glow;
+ static boolean journey(SmartDesk d){return d.kind==0;}
+ static int paint(int color){
+  return switch(color){
+   case -11507847,-9638960,-11757427,-13152921,-14271662->line;
+   case -14666165,-15120573,-14666677,-15390661->soft;
+   case -15985114,-15387335,-15391174->ink;
+   case -14661289,-14400934,-13347723,-14401700->hoverFill;
+   default->color;
+  };
+ }
+ static void fill(net.minecraft.client.gui.GuiGraphics g,int x,int y,int r,int b,int color,SmartDesk d){
+  if(journey(d)&&(color==-13611162||color==-15192510)&&r-x>=10&&b-y>=10){
+   g.m_280509_(x,y,r,b,line);
+   g.m_280509_(x+1,y+1,r-1,b-1,color==-13611162?hoverFill:ink);
+   return;
+  }
+  g.m_280509_(x,y,r,b,journey(d)?paint(color):color);
+ }
+ static void gradient(net.minecraft.client.gui.GuiGraphics g,int x,int y,int r,int b,int top,int bottom,SmartDesk d){
+  if(journey(d)&&top==-99407813&&bottom==-66382811){g.m_280509_(x,y,r,b,ink);return;}
+  g.m_280024_(x,y,r,b,journey(d)?paint(top):top,journey(d)?paint(bottom):bottom);
+ }
+ static void frame(SmartDesk d,int x,int y,int w,int h,int fill){
+  d.box(x,y,w,h,line);d.box(x+1,y+1,w-2,h-2,fill);
+  for(int dx:new int[]{0,w-3})for(int dy:new int[]{0,h-1})d.box(x+dx,y+dy,3,1,gold);
+ }
+ static int mainIcon(String cmd){
+  return switch(cmd){case "~solo"->1;case "!team"->2;case "scmap"->17;case "~8"->30;case "nv"->3;case "qua"->21;default->-1;};
+ }
+ static void glyph(SmartDesk d,int icon,int x,int y,int c,int size){
+  int[] rows=new int[7];String shape=PactGlyph.shape(icon);
+  for(int i=0;i<7;i++)rows[i]=(Character.digit(shape.charAt(i*2),16)<<4)|Character.digit(shape.charAt(i*2+1),16);
+  for(int i=0;i<7;i++)for(int j=0;j<7;j++){
+   int bit=64>>j;
+   if(PactGlyph.thinPixel(rows,i,bit))d.box(x+j*size,y+i*size,size,size,c);
+  }
+ }
+ static final int[] shopIcons={30,29,35,16,7,21,22,32,14,37,13,34,17,10,23};
+ static void shopGlyph(SmartDesk d,int icon,int x,int y,int tint,int size){
+  if(Lantern.state(d).tab==8&&!d.zones.isEmpty()){
+   var latest=d.zones.get(d.zones.size()-1);
+   if(x==latest.x()+6&&y==latest.y()+8){
+    for(int i=0;i<Boutique.cmd.length&&i<shopIcons.length;i++){
+     if(latest.cmd().equals(Boutique.cmd[i])){glyph(d,shopIcons[i],x,y,gold,size);return;}
+    }
+   }
+  }
+  Style.glyph(d,icon,x,y,tint,size);
+ }
  static void header(SmartDesk d,String text,int x,int y,int w,int color){
   if(d.kind==0&&HudLink.current!=null&&x==d.x+29&&y==d.y+8){
    int tab=Lantern.state(d).tab;
    boolean market=tab>=8&&tab<=10;
    text=d.w>=340?(market?"CỬA HÀNG VẠN BẢO":"MÂY ĐÀO • BẢNG HÀNH TRÌNH"):(market?"VẠN BẢO":"MÂY ĐÀO");
-   color=white;
+   color=gold;
   }
   d.label(text,x,y,w,color);
  }
  static void status(SmartDesk d,String message,int accent){
   int x=d.x+9,y=d.y+48,w=d.w-18;
-  d.box(x,y,w,18,soft);
+  frame(d,x,y,w,18,soft);
   d.box(x,y,2,18,accent);
   if(d.w>=345){
    d.label("TRẠNG THÁI",x+7,y+5,62,jade);
@@ -40,11 +89,10 @@ final class PactMayDao {
   boolean hover=Lantern.hot(d,x,y,w,31),focus=cmd.equals(state.focus);
   if(hover)state.hint=hint;
   int accent=focus?jade:tint;
-  d.box(x,y,w,31,focus||hover?accent:line);
-  d.box(x+1,y+1,w-2,29,focus?0xff153b3d:hover?0xff223745:ink);
+  frame(d,x,y,w,31,focus||hover?hoverFill:ink);
   d.box(x+1,y+5,2,21,accent);
-  int icon=Style.icon(cmd);
-  if(icon>=0)Style.glyph(d,icon,x+7,y+11,accent,1);
+  int key=mainIcon(cmd),icon=Style.icon(cmd);
+  if(key>=0)glyph(d,key,x+7,y+11,gold,1);else if(icon>=0)Style.glyph(d,icon,x+7,y+11,accent,1);
   d.label(title,x+21,y+5,w-32,white);
   d.label(detail(cmd,sub,w),x+21,y+18,w-27,focus?jade:dim);
   if(w>=95)d.label("›",x+w-10,y+5,8,focus?jade:dim);
@@ -151,7 +199,8 @@ final class PactMayDao {
  static void help(SmartDesk d,String head,String desc){
   int x=d.x+9,y=d.y+180,w=d.w-74;
   if(Lantern.state(d).tab==8)w-=Math.min(122,Math.max(80,d.w/3))+6;
-  d.box(x,y,w,23,ink);
+  if(w<16)return;
+  frame(d,x,y,w,23,ink);
   d.box(x,y+2,2,19,jade);
   d.label(head,x+7,y+2,w-14,jade);
   d.label(desc,x+7,y+12,w-14,white);
