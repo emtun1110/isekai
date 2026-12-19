@@ -1,6 +1,6 @@
-# [ISEKAI 3.7.3 • Smart Updater 2.0](v2/PLAY21.md)
+# [ISEKAI 3.7.4 • Smart Updater 3.0](v2/PLAY21.md)
 
-[Tải Client, Server và hai BAT](https://github.com/emtun1110/isekai/releases/tag/v3.7.3) · [Ghi chú phát hành](v2/RELEASE-373.md)
+[Tải Client, Server và hai BAT](https://github.com/emtun1110/isekai/releases/tag/v3.7.4) · [Ghi chú phát hành](v2/RELEASE-374.md)
 
 Mở **M → Sổ tinh ấn** để ghi nhận B1–B12 và kiểm tra thành tựu Thiên Vương, Thiên Đế.
 
@@ -14,7 +14,7 @@ Mở M → Tháp Vọng Tinh để xem mốc, bỏ phiếu chơi lại và bật
 
 [Mã nguồn v3.3.0](https://github.com/emtun1110/isekai/tree/v3.3.0) · [Ghi chú phát hành](v2/TEST-330.md)
 
-Dừng game và server trước khi chạy BAT. BAT 3.7.3 có thể chạy từ Downloads. Chọn đúng thư mục rồi gõ Y. Chủ máy vừa host vừa chơi cập nhật cả hai. Sao lưu world riêng trước khi nâng cấp.
+Dừng game và server trước khi chạy BAT. BAT 3.7.4 có thể chạy từ Downloads. Chọn đúng thư mục rồi gõ Y. Chủ máy vừa host vừa chơi cập nhật cả hai. Sao lưu world riêng trước khi nâng cấp.
 
 # [ISEKAI 3.0.0 • Vọng Tinh](v2/PLAY21.md)
 

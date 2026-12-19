@@ -193,8 +193,83 @@ public final class Update {
    require(processes.noneMatch(p->p.info().command().orElse("").endsWith("/java")&&Pattern.compile(pattern).matcher(p.info().commandLine().orElse("")).find()),"Dong Minecraft va dung server bang stop");
   }
  }
+ static String latestTag()throws Exception{
+  var latest=http.send(request(base+"latest"),HttpResponse.BodyHandlers.discarding());
+  String tag=latest.uri().getPath().replaceFirst("^/emtun1110/isekai/releases/tag/","");
+  require(latest.statusCode()==200&&tag.matches("v[0-9]+[.][0-9]+[.][0-9]+"),"Khong tim thay ban chinh thuc");
+  return tag;
+ }
+ static String manifest(String dir)throws Exception{
+  var sums=http.send(request(dir+"SHA256.txt"),HttpResponse.BodyHandlers.ofString());
+  require(sums.statusCode()==200,"Khong tai duoc SHA256.txt");
+  return sums.body();
+ }
+ static String expectedBat(String sums,String name)throws IOException{
+  var m=Pattern.compile("(?m)^([a-fA-F0-9]{64}) +"+Pattern.quote(name)+"$").matcher(sums);
+  require(m.find(),"Thieu SHA-256 cua "+name);
+  String digest=m.group(1);
+  require(!m.find(),"Trung SHA-256 cua "+name);
+  return digest;
+ }
+ static void fetchBat(String url,Path dest)throws Exception{
+  var result=http.send(request(url),HttpResponse.BodyHandlers.ofFile(dest));
+  require(result.statusCode()==200,"Khong tai duoc BAT");
+ }
+ static boolean replaceBat(Path self,Path next,String digest,String side)throws Exception{
+  require(hash(next).equalsIgnoreCase(digest),"Sai SHA-256 cua BAT");
+  require(Files.size(next)<4194304,"BAT qua lon");
+  String marker="::ISEKAI "+side+" ";
+  String header=Files.readAllLines(next,java.nio.charset.StandardCharsets.ISO_8859_1).stream()
+      .filter(line->line.startsWith(marker)).findFirst().orElse("");
+  require(header.matches(marker+"[0-9]+[.][0-9]+"),"Sai loai BAT");
+  System.out.println("Smart Updater moi: "+header.substring(marker.length()));
+  Path backup=Files.createTempFile(self.getParent(),self.getFileName()+"-", ".bak");
+  Files.copy(self,backup,StandardCopyOption.REPLACE_EXISTING);
+  require(hash(backup).equals(hash(self)),"Sao luu BAT that bai");
+  System.out.println("Ban sao BAT: "+backup);
+  Path ready=Path.of(System.getenv("UD"),"started");
+  Files.move(next,self,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+  try{
+   var cmd=new ProcessBuilder("cmd.exe","/d","/v:off","/c","if","defined","SELF","\"%SELF%\"").inheritIO();
+   cmd.environment().put("ISEKAI_RESTART",ready.toString());
+   int result=cmd.start().waitFor();
+   require(Files.deleteIfExists(ready),"BAT moi khong khoi dong duoc");
+   if(result!=0)System.err.println("Updater moi da chay nhung cap nhat game chua hoan tat");
+   return true;
+  }catch(Exception failure){
+   if(hash(self).equalsIgnoreCase(digest)){
+    Files.move(backup,self,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+    System.err.println("Da khoi phuc BAT cu");
+   }
+   throw failure;
+  }
+ }
+ static boolean updateSelf(String side,String dir,String sums)throws Exception{
+  String name="CAP-NHAT-"+side.toUpperCase(Locale.ROOT)+".bat";
+  String digest=expectedBat(sums,name);
+  Path self=Path.of(System.getenv("SELF")).toRealPath();
+  require(self.toString().toLowerCase(Locale.ROOT).endsWith(".bat"),"Can chay tu BAT");
+  if(hash(self).equalsIgnoreCase(digest))return false;
+  Path next=Files.createTempFile(self.getParent(),".isekai-",".tmp");
+  try{
+   System.out.println("Dang tai "+name);
+   fetchBat(dir+name,next);
+   if(hash(self).equalsIgnoreCase(digest))return false;
+   return replaceBat(self,next,digest,side);
+  }finally{Files.deleteIfExists(next);}
+ }
  public static void main(String[] args)throws Exception{
   boolean server=args[0].equals("server");
+  System.out.println("ISEKAI Smart Updater 3.0 - "+args[0]);
+  String restart=System.getenv("ISEKAI_RESTART");
+  if(restart!=null){
+   Path ready=Path.of(restart);
+   require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[0-9]+-[0-9]+"),"Sai thu muc khoi dong");
+   Files.createFile(ready);
+  }
+  String tag=latestTag(),dir=base+"download/"+tag+"/";
+  String sums=manifest(dir);
+  if(restart==null&&!tag.equals("v3.7.3")&&updateSelf(args[0],dir,sums))System.exit(42);
   Path memory=Path.of(System.getProperty("user.home"),".isekai",args[0]+".txt");
   var input=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
   Path root=choose(server,memory,input);
@@ -206,19 +281,14 @@ public final class Update {
   Path lock=root.resolve(".isekai-update.lock");
   try(var channel=java.nio.channels.FileChannel.open(lock,StandardOpenOption.CREATE,StandardOpenOption.WRITE);var held=channel.tryLock()){
    require(held!=null,"Dang co mot ban cap nhat khac");
-   var latest=http.send(request(base+"latest"),HttpResponse.BodyHandlers.discarding());
-   String tag=latest.uri().getPath().replaceFirst("^/emtun1110/isekai/releases/tag/","");
-   require(latest.statusCode()==200&&tag.matches("v[0-9]+[.][0-9]+[.][0-9]+(-[a-zA-Z0-9.]+)?"),"Khong tim thay ban chinh thuc");
    System.out.println("Ban moi nhat: "+tag);
    boolean same=tag.equals("v"+current);
    if(!same)require(Runtime.Version.parse(tag.substring(1).replaceFirst("([.]0)+$","")).compareTo(Runtime.Version.parse(current.replaceFirst("([.]0)+$","")))>=0,"Tu choi ha phien ban");
    System.out.println(same?"Da la ban moi nhat. Go R de sua lai, Enter de bo qua":"Go Y de cap nhat "+root+" (mod rieng se chuyen vao sao luu), Enter de huy");
    if(!(same?"R":"Y").equalsIgnoreCase(input.readLine()))return;
-   String dir=base+"download/"+tag+"/";
-   var sums=http.send(request(dir+"SHA256.txt"),HttpResponse.BodyHandlers.ofString());
    String suffix=server?"-Server[.]zip":"-Client[.]mrpack";
-   var m=Pattern.compile("(?m)^([a-fA-F0-9]{64}) +([Ii][Ss][Ee][Kk][Aa][Ii]-[0-9A-Za-z.-]+"+suffix+")$").matcher(sums.body());
-   require(sums.statusCode()==200&&m.find(),"Thieu ma kiem tra cua "+tag);
+   var m=Pattern.compile("(?m)^([a-fA-F0-9]{64}) +([Ii][Ss][Ee][Kk][Aa][Ii]-[0-9A-Za-z.-]+"+suffix+")$").matcher(sums);
+   require(m.find(),"Thieu ma kiem tra cua "+tag);
    System.out.println("Dang tai "+m.group(2)+" tu "+tag);
    Path archive=Files.createTempFile("isekai-",".zip");
    try{

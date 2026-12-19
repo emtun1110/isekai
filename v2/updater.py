@@ -13,9 +13,10 @@ def compile_updater():
 
 def launcher(side, payload):
     header = r'''@echo off
+::ISEKAI SIDE 3.0
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
-title ISEKAI Smart Updater 2.0 - SIDE
+title ISEKAI Smart Updater 3.0 - SIDE
 echo Dong Minecraft va dung server bang stop truoc khi cap nhat.
 set "J=java.exe"
 if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "J=%JAVA_HOME%\bin\java.exe"
@@ -26,6 +27,12 @@ powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop
 if errorlevel 1 (pause & exit /b 1)
 (
  "%J%" -cp "%UD%" Update SIDE
+ if errorlevel 42 (
+  del "%UD%\Update.class"
+  rmdir "%UD%"
+  popd
+  exit /b 0
+ )
  if errorlevel 1 (
   echo Cap nhat that bai. Kiem tra Java 17 va thong bao tren.
   del "%UD%\Update.class"
