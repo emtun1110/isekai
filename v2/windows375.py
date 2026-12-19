@@ -41,7 +41,7 @@ from updater import launcher, compile_updater
 repo = Path(__file__).resolve().parents[1]
 source = (repo/'v2/Update.java').read_text(encoding='utf-8')
 source = source[:source.index(' static String latestTag')] + '''
- static String latestTag(){return "v3.7.5";}
+ static String latestTag(){return "v3.7.6";}
  static String manifest(String dir)throws Exception{return Files.readString(Path.of("manifest"));}
  static void fetchBat(String url,Path dest)throws Exception{
    Files.copy(Path.of("candidate"),dest,StandardCopyOption.REPLACE_EXISTING);
@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory() as tmp:
         def run(candidate, digest=None):
             (folder/'candidate').write_bytes(candidate)
             digest=digest or hashlib.sha256(candidate).hexdigest()
-            pack='Isekai-3.7.5-Server.zip' if side=='server' else 'ISEKAI-3.7.5-Client.mrpack'
+            pack='Isekai-3.7.6-Server.zip' if side=='server' else 'ISEKAI-3.7.6-Client.mrpack'
             (folder/'manifest').write_text(f'{digest}  CAP-NHAT-{side.upper()}.bat\n{digest}  {pack}\n')
             result=subprocess.run(['cmd.exe','/d','/c',bat.name],cwd=folder,input=b'\r\n\r\nX\r\n',
                 stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=150)

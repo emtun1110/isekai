@@ -66,7 +66,7 @@ class UpdateTest {
     Files.createDirectories(mods);
     Files.createFile(mods.resolve("partial"));
     Update.recover(server);
-    if(!"3.7.5".equals(Update.version(root,server))||Files.exists(mods.resolve("partial")))throw new AssertionError();
+    if(!"3.7.6".equals(Update.version(root,server))||Files.exists(mods.resolve("partial")))throw new AssertionError();
     if(!server){
      Files.createFile(root.resolve("CHAY-SERVER.bat"));
      if(Update.version(other,false)==null)throw new AssertionError();

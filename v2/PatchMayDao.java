@@ -6,45 +6,49 @@ import org.objectweb.asm.*;
 /** Run only on a copy of the approved baseline. No gameplay or input methods are edited. */
 public final class PatchMayDao implements Opcodes {
  static final String NS="vn/isekai/", D="L"+NS+"SmartDesk;", S="L"+NS+"Lantern$State;", F="L"+NS+"HudLink$Frame;", T="Ljava/lang/String;";
- record Hook(String file,String method,String desc,String target,int[] ops){}
- static final List<Hook> HOOKS=List.of(
-  new Hook("SmartDesk","m_88315_","(Lnet/minecraft/client/gui/GuiGraphics;IIF)V","title",new int[]{ALOAD}),
-  new Hook("Style","tile","("+D+S+"I"+T+T+T+"I"+T+")V","tile",new int[]{ALOAD,ALOAD,ILOAD,ALOAD,ALOAD,ALOAD,ILOAD,ALOAD}),
-  new Hook("Lantern","status","("+D+T+"I)V","status",new int[]{ALOAD,ALOAD,ILOAD}),
-  new Hook("Lantern","home","("+D+F+")V","afterHome",new int[]{ALOAD,ALOAD}),
-  new Hook("Cards","row","("+D+T+T+"IIIIIIZ)V","dailyIcon",new int[]{ALOAD,ALOAD,ALOAD,ILOAD,ILOAD,ILOAD,ILOAD,ILOAD,ILOAD,ILOAD})
- );
+ // Replace paint calls in place. Appending paint at RETURN leaves both text
+ // batches at the same depth in Minecraft, even behind an opaque rectangle.
  static byte[] patch(String owner,byte[] bytes){
-  var mine=HOOKS.stream().filter(h->h.file().equals(owner)).toList();
-  var found=new HashSet<Hook>();ClassWriter w=new ClassWriter(ClassWriter.COMPUTE_MAXS);
+  var found=new HashSet<String>();
+  var w=new ClassWriter(0);
   new ClassReader(bytes).accept(new ClassVisitor(ASM9,w){
    public MethodVisitor visitMethod(int a,String n,String desc,String sig,String[] e){
     var m=super.visitMethod(a,n,desc,sig,e);
-    var h=mine.stream().filter(i->i.method().equals(n)&&i.desc().equals(desc)).findFirst().orElse(null);
-    if(h==null)return m;
     return new MethodVisitor(ASM9,m){
-     public void visitInsn(int op){
-      if(op==RETURN){
-       found.add(h);
-       for(int i=0;i<h.ops().length;i++)super.visitVarInsn(h.ops()[i],i);
-       super.visitMethodInsn(INVOKESTATIC,NS+"PactMayDao",h.target(),h.target().equals("title")?"("+D+")V":desc,false);
+     public void visitMethodInsn(int op,String cls,String fn,String d,boolean itf){
+      String target=null;
+      if(cls.equals(NS+"SmartDesk")&&fn.equals("label")&&d.equals("("+T+"IIII)V")){
+       if(owner.equals("SmartDesk")&&n.equals("m_88315_"))target="header";
+       if(owner.equals("Lantern")&&n.equals("home"))target="homeLabel";
+       if(owner.equals("Boutique")&&n.equals("show"))target="shopLabelAt";
       }
-      super.visitInsn(op);
+      if(owner.equals("Lantern")&&n.equals("card")&&cls.equals(NS+"Style")&&fn.equals("tile"))target="tile";
+      if(owner.equals("Lantern")&&n.equals("home")&&cls.equals(NS+"Lantern")&&fn.equals("status"))target="status";
+      if(owner.equals("SmartDesk")&&cls.equals(NS+"Cards")&&fn.equals("row"))target="row";
+      if(target==null){super.visitMethodInsn(op,cls,fn,d,itf);return;}
+      found.add(target);
+      super.visitMethodInsn(INVOKESTATIC,NS+"PactMayDao",target,op==INVOKESTATIC?d:"("+D+d.substring(1),false);
      }
     };
    }
   },0);
-  if(found.size()!=mine.size())throw new IllegalArgumentException("Base renderer changed: "+owner+" "+found.size()+"/"+mine.size());
+  var expected=switch(owner){
+   case "SmartDesk"->Set.of("header","row");
+   case "Lantern"->Set.of("tile","status","homeLabel");
+   case "Boutique"->Set.of("shopLabelAt");
+   default->throw new IllegalArgumentException(owner);
+  };
+  if(!found.equals(expected))throw new IllegalArgumentException(owner+" render routes "+found);
   return w.toByteArray();
  }
  static void applyToBuild(Path root)throws Exception{
-  for(String owner:List.of("SmartDesk","Style","Lantern","Cards")){
+  for(String owner:List.of("SmartDesk","Boutique","Lantern")){
    Path path=root.resolve(NS+owner+".class");
    Files.write(path,patch(owner,Files.readAllBytes(path)));
   }
  }
  public static void main(String[] a)throws Exception{
-  var changed=Set.of(NS+"SmartDesk.class",NS+"Style.class",NS+"Lantern.class",NS+"Cards.class");
+  var changed=Set.of(NS+"SmartDesk.class",NS+"Boutique.class",NS+"Lantern.class");
   try(var in=new ZipFile(a[0]);var out=new ZipOutputStream(Files.newOutputStream(Path.of(a[1])))){
    var entries=in.entries();
    while(entries.hasMoreElements()){

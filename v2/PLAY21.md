@@ -1,6 +1,6 @@
-# ISEKAI 3.7.5 • Smart Updater 3.1
+# ISEKAI 3.7.6 • Sửa chữ chồng trong Hành trình
 
-Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-375.md).
+Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-376.md).
 
 ## Sổ sưu tập B1–B12
 
@@ -9,9 +9,9 @@ Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao
 - Giữ mốc thưởng riêng B1–B10 kể cả khi đã có B11 hoặc B12. Nếu đủ bộ gốc mà thiếu huy chương hoàn thành, máy chủ cấp huy chương và 2 vé sao một lần.
 - Giảm xử lý lặp trên HUD và bỏ dữ liệu đếm trượt khỏi bản tin vòng quay. Giá, tỷ lệ, số vé, đồ chờ nhận và lượt quay đang xử lý giữ nguyên theo 3.7.1.
 
-**Nâng cấp** — [Hướng dẫn tìm thư mục và khôi phục](RELEASE-375.md). Chạy BAT từ 3.7.4 trở lên ngay tại Downloads, chọn đúng bản cài và gõ Y. Chọn 0 để dán đường dẫn.
+**Nâng cấp** — [Hướng dẫn tìm thư mục và khôi phục](RELEASE-376.md). Chạy BAT từ 3.7.4 trở lên ngay tại Downloads, chọn đúng bản cài và gõ Y. Chọn 0 để dán đường dẫn.
 
-[Ghi chú bản 3.7.5](RELEASE-375.md)
+[Ghi chú bản 3.7.6](RELEASE-376.md)
 ## Tinh Luân • Giá vé và tỷ lệ 3.7.2
 
 Mở **M → VQMM • Rương**. Chọn ×1, ×5 hoặc ×10 rồi xem tỷ lệ và tổng phí trước khi xác nhận. Mỗi lượt quay độc lập. Chuỗi trượt không thay đổi tỷ lệ. Quà tích lũy ở lượt 5, 10, 20 và 30 vẫn giữ nguyên.
@@ -95,7 +95,7 @@ Cầm một món có độ bền, ra ngoài trận và đóng giao dịch. Bấm
 - Mở một ô khảm với 5 sao. Hồng tăng công, Lam tăng thủ, Lục góp hồi máu. Tự khảm bậc cao nhất đang có. Ghép ba viên cùng màu cùng bậc thành một viên bậc kế, tối đa III. Tháo trả nguyên viên vào sổ.
 - Tiến hóa riêng cho từng thú đã chọn, cần nghề Hội. Xem trước hình dạng và hiệu ứng. Ba bậc giá 10, 20, 30 sao lần lượt cho Tốc độ, Kháng đòn, Hồi phục khi đánh quái, kéo dài 4 giây, hồi 25 giây. Dùng mẫu thú hiện có. Ẩn thú vẫn giữ hiệu ứng hỗ trợ.
 - Kỷ lục tầng 50 và có nghề Khế Ước để chọn nhánh riêng cho nghề hiện tại. Tiên phong tăng 5% công, Hộ vệ tăng 5% thủ, Y sư hồi máu khi đánh quái. Tầng 100 mở nút **Tung chiêu T100** cho Sức mạnh, Kháng đòn hoặc Tái tạo 6 giây, hồi 60 giây. Đổi nhánh ngoài trận.
-- Mở **Nhật ký 3.7.5** để đọc hướng dẫn ngắn trong game.
+- Mở **Nhật ký 3.7.6** để đọc hướng dẫn ngắn trong game.
 
 ## M → Sổ tinh ấn và Trang bị
 
@@ -197,7 +197,7 @@ Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài kho�
 - Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
 - Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.7.5). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.7.6). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
 Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2, 2.3.0 hoặc 3.0.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 
