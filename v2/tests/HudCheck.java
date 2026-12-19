@@ -191,7 +191,10 @@ public class HudCheck extends GuiGraphics {
  }
  static void checkAllWheelOdds(){
   var g=new HudCheck(420,300);
-  var f=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
+  // Explicitly emulate a wide font; rare rates may not fit in 27 pixels.
+  var f=new Font(){public int m_92895_(String s){
+   return s.matches("[0-9]+([.][0-9]+)?%")?s.length()*9:g.ctx.getFontMetrics().stringWidth(s);
+  }};
   var a=new PactAtlas(null);var p=new PactOverlay(g,f);
   PactWire.profile=new String[25];java.util.Arrays.fill(PactWire.profile,"");
   for(int t:new int[]{0,1,4,5,6,7,8,9}){

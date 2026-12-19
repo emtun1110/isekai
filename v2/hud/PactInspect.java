@@ -73,10 +73,16 @@ final class PactInspect {
   String[] names=type<2?Luck.wheel:Luck.loot;
   int c=PactWheel.gem[type>=5?4:type],col=(w-20)/2,step=Math.min(29,(h-92)/((values.length+1)/2));
   p.label(type>=5||type<2?"Tỷ lệ mỗi lượt • độc lập":"Tỷ lệ mở 1 rương • không dùng vé",x+10,y+46,w-20,c);
+  String[] labels=new String[values.length];
+  int valueW=27;
+  for(int i=0;i<values.length;i++){
+   labels[i]=type>=5?PactOrbit.percent(values[i]):values[i]+"%";
+   valueW=Math.max(valueW,p.font.m_92895_(labels[i])+2);
+  }
   for(int i=0;i<values.length;i++){
    int a=x+10+(i%2)*col,b=y+60+i/2*step;
-   p.label(spinType(type)?rarityName(type,i):names[i].replace("Thẻ trang bị bậc ","Giáp B").replace("Thẻ triệu hồi","Triệu hồi"),a,b,col-30,values[i]==0?0xff8194ac:0xffedf4ff);
-   p.label(type>=5?PactOrbit.percent(values[i]):values[i]+"%",a+col-28,b,27,c);
+   p.label(spinType(type)?rarityName(type,i):names[i].replace("Thẻ trang bị bậc ","Giáp B").replace("Thẻ triệu hồi","Triệu hồi"),a,b,Math.max(1,col-valueW-6),values[i]==0?0xff8194ac:0xffedf4ff);
+   p.label(labels[i],a+col-4-p.font.m_92895_(labels[i]),b,valueW,c);
    if(step>=15){
     p.rect(a,b+10,col-8,2,0xff304460);
     if(values[i]>0)p.rect(a,b+10,Math.max(1,(col-8)*values[i]/(type>=5?6000:100)),2,c);
