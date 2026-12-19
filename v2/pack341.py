@@ -1,11 +1,12 @@
-"""Repack verified official 3.4.0 install media with the same 3.7.2 JAR on both sides."""
+"""Repack verified official 3.4.0 install media with the same 3.7.3 JAR on both sides."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 import hashlib
 import json
 import sys
+from updater import launcher, compile_updater
 
-OLD, NEW = '3.4.0', '3.7.2'
+OLD, NEW = '3.4.0', '3.7.3'
 old_name, new_name = f'Isekai-{OLD}.jar', f'Isekai-{NEW}.jar'
 old_mod_sha = '410e39f19a7e8ed65b7736d355ff9b87502dd694efcb4894ac529410617cdc44'
 EXPECTED = (
@@ -30,13 +31,17 @@ with ZipFile(mod_path) as z:
     assert z.testzip() is None and NEW.encode() in z.read('META-INF/mods.toml')
     assert 'vn/isekai/PactDailyShop.class' in z.namelist()
 out.mkdir(parents=True, exist_ok=True)
+payload = compile_updater()
+def updater(name):
+    return launcher('server' if 'SERVER' in name else 'client', payload)
+
 manifest = []
 archives = []
 for src, digest in EXPECTED:
     data = checked(baseline / src, digest)
     dest = out / src.replace(OLD, NEW)
     if src.endswith('.bat'):
-        dest.write_bytes(data)
+        dest.write_bytes(updater(src))
     else:
         changes = 0
         with ZipFile(baseline / src) as inp, ZipFile(dest, 'w') as target:
@@ -47,6 +52,8 @@ for src, digest in EXPECTED:
                     name = name.replace(old_name, new_name)
                     data = new
                     changes += 1
+                elif Path(name).name in ('CAP-NHAT-CLIENT.bat','CAP-NHAT-SERVER.bat'):
+                    data = updater(name)
                 elif name.endswith('/DANH-SACH-MOD.tsv'):
                     rows = data.decode().splitlines()
                     at = next(i for i,v in enumerate(rows) if v.startswith('mods/'+old_name+'\t'))
@@ -60,7 +67,7 @@ for src, digest in EXPECTED:
                     data = json.dumps(index, ensure_ascii=False).encode()
                 elif name.endswith(('.txt','.bat')) and not name.endswith(('CAP-NHAT-SERVER.bat','CAP-NHAT-CLIENT.bat')):
                     data = data.replace(old_name.encode(), new_name.encode()).replace(
-                        b'ISEKAI 3.4.0', b'ISEKAI 3.7.2').replace(old_mod_sha.encode(),sha(new).encode())
+                        b'ISEKAI 3.4.0', b'ISEKAI 3.7.3').replace(old_mod_sha.encode(),sha(new).encode())
                 target.writestr(ZipInfo(name), data, ZIP_DEFLATED, compresslevel=1)
         assert changes == 1
         with ZipFile(dest) as z:
@@ -77,6 +84,9 @@ for src, digest in EXPECTED:
     manifest.append(f'{sha(dest.read_bytes())}  {dest.name}\n')
 with ZipFile(archives[0]) as server, ZipFile(archives[1]) as client:
     mods = [n for n in server.namelist() if n.startswith('Server/mods/') and n.endswith('.jar')]
+    for z, prefix, side in [(server,'','SERVER'),(client,'overrides/','CLIENT')]:
+        bat = f'CAP-NHAT-{side}.bat'
+        assert z.read(prefix+bat)==(out/bat).read_bytes()
     assert len(mods)==45 and sum(n.startswith('overrides/mods/') and n.endswith('.jar') for n in client.namelist())==63
     assert all(server.read(n)==client.read(n.replace('Server/','overrides/',1)) for n in mods)
 (out/'SHA256.txt').write_text(''.join(manifest))

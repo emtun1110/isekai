@@ -1,19 +1,22 @@
+"""Build a standalone Windows launcher with the Java 17 updater embedded."""
+import base64
 from pathlib import Path
-from base64 import b64encode
-from textwrap import wrap
-import subprocess, tempfile
-root=Path(__file__).resolve().parent
-def bootstrap():
+import subprocess
+import tempfile
+
+
+def compile_updater():
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(['java','-jar',str(root.parent/'work/ecj.jar'),'-17','-proc:none','-d',tmp,str(root/'Update.java')],check=True)
-        code=b64encode((Path(tmp)/'Update.class').read_bytes()).decode()
-    for side in ('client','server'):
-        template=r'''@echo off
+        subprocess.run(['java','-jar',str(Path(__file__).resolve().parents[1]/'work/ecj.jar'),'-17','-proc:none','-d',tmp,str(Path(__file__).resolve().with_name('Update.java'))],check=True)
+        return base64.b64encode((Path(tmp)/'Update.class').read_bytes())
+
+
+def launcher(side, payload):
+    header = r'''@echo off
 setlocal EnableExtensions DisableDelayedExpansion
-cd /d "%~dp0" || exit /b 1
-title ISEKAI - Cap nhat SIDE
+pushd "%~dp0" || exit /b 1
+title ISEKAI Smart Updater 2.0 - SIDE
 echo Dong Minecraft va dung server bang stop truoc khi cap nhat.
-echo Cac mod rieng se chuyen sang thu muc sao luu.
 set "J=java.exe"
 if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "J=%JAVA_HOME%\bin\java.exe"
 set "SELF=%~f0"
@@ -23,12 +26,30 @@ powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop
 if errorlevel 1 (pause & exit /b 1)
 (
  "%J%" -cp "%UD%" Update SIDE
- if errorlevel 1 echo Cap nhat that bai. Kiem tra Java 17, mang va thong bao tren.
+ if errorlevel 1 (
+  echo Cap nhat that bai. Kiem tra Java 17 va thong bao tren.
+  del "%UD%\Update.class"
+  rmdir "%UD%"
+  popd
+  pause
+  exit /b 1
+ )
  del "%UD%\Update.class"
  rmdir "%UD%"
+ popd
  pause
- exit /b
+ exit /b 0
 )
 '''
-        data=template.replace('SIDE',side)+''.join('::DATA '+line+'\n' for line in wrap(code,120))
-        Path('CAP-NHAT-'+side.upper()+'.bat').write_bytes(data.replace('\n','\r\n').encode('ascii'))
+    return header.replace('SIDE',side).replace('\n','\r\n').encode()+b''.join(
+        b'::DATA '+payload[i:i+120]+b'\r\n' for i in range(0,len(payload),120))
+
+
+def bootstrap():
+    payload = compile_updater()
+    for side in ('client','server'):
+        Path(f'CAP-NHAT-{side.upper()}.bat').write_bytes(launcher(side,payload))
+
+
+if __name__ == '__main__':
+    bootstrap()

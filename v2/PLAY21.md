@@ -1,6 +1,6 @@
-# ISEKAI 3.7.2 • Sổ sưu tập B1–B12
+# ISEKAI 3.7.3 • Smart Updater 2.0
 
-Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-372.md).
+Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-373.md).
 
 ## Sổ sưu tập B1–B12
 
@@ -9,9 +9,9 @@ Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao
 - Giữ mốc thưởng riêng B1–B10 kể cả khi đã có B11 hoặc B12. Nếu đủ bộ gốc mà thiếu huy chương hoàn thành, máy chủ cấp huy chương và 2 vé sao một lần.
 - Giảm xử lý lặp trên HUD và bỏ dữ liệu đếm trượt khỏi bản tin vòng quay. Giá, tỷ lệ, số vé, đồ chờ nhận và lượt quay đang xử lý giữ nguyên theo 3.7.1.
 
-**Nâng cấp** — Dừng server bằng `stop`, đóng game, sao lưu toàn bộ world rồi chạy CAP-NHAT-CLIENT.bat cạnh thư mục mods của instance và CAP-NHAT-SERVER.bat cạnh CHAY-SERVER.bat. Cập nhật cả hai phía. Dùng Java 17 và giữ nguyên tài khoản, thư mục world, chế độ xác thực.
+**Nâng cấp** — [Hướng dẫn tìm thư mục và khôi phục](RELEASE-373.md). Tải lại BAT mới, chạy từ Downloads, chọn đúng bản cài và gõ Y. Chọn 0 để dán đường dẫn.
 
-[Hướng dẫn](https://github.com/emtun1110/isekai/blob/v3.7.2/v2/PLAY21.md) · [Kiểm thử](https://github.com/emtun1110/isekai/blob/v3.7.2/v2/TEST-372.md)
+[Ghi chú bản 3.7.3](RELEASE-373.md)
 ## Tinh Luân • Giá vé và tỷ lệ 3.7.2
 
 Mở **M → VQMM • Rương**. Chọn ×1, ×5 hoặc ×10 rồi xem tỷ lệ và tổng phí trước khi xác nhận. Mỗi lượt quay độc lập. Chuỗi trượt không thay đổi tỷ lệ. Quà tích lũy ở lượt 5, 10, 20 và 30 vẫn giữ nguyên.
@@ -60,7 +60,7 @@ Danh hiệu vĩnh viễn theo tổng ngày chơi thực tế tự hiển thị �
 
 ## Cập nhật
 
-Thoát game, gõ `stop` để dừng server và sao lưu world. Chạy `CAP-NHAT-SERVER.bat` trong thư mục server và `CAP-NHAT-CLIENT.bat` trong thư mục game của từng người. Người vừa host vừa chơi chạy cả hai. Cập nhật đồng bộ trước khi vào lại.
+Đóng game, dừng server bằng `stop` và sao lưu world. Chủ máy vừa host vừa chơi cập nhật lần lượt cả hai phía.
 ## Vạn Bảo
 
 - Vào Mây Đào bằng Alt+V, chọn Vạn Bảo → Ưu đãi hôm nay. Cửa hàng giữ đủ 8 món từ ít nhất 4 nhóm sau khi làm tròn giá. Mỗi lô rẻ hơn giá thường ít nhất 1 xu. Đổi danh sách lúc 00:00 giờ Việt Nam.
@@ -95,7 +95,7 @@ Cầm một món có độ bền, ra ngoài trận và đóng giao dịch. Bấm
 - Mở một ô khảm với 5 sao. Hồng tăng công, Lam tăng thủ, Lục góp hồi máu. Tự khảm bậc cao nhất đang có. Ghép ba viên cùng màu cùng bậc thành một viên bậc kế, tối đa III. Tháo trả nguyên viên vào sổ.
 - Tiến hóa riêng cho từng thú đã chọn, cần nghề Hội. Xem trước hình dạng và hiệu ứng. Ba bậc giá 10, 20, 30 sao lần lượt cho Tốc độ, Kháng đòn, Hồi phục khi đánh quái, kéo dài 4 giây, hồi 25 giây. Dùng mẫu thú hiện có. Ẩn thú vẫn giữ hiệu ứng hỗ trợ.
 - Kỷ lục tầng 50 và có nghề Khế Ước để chọn nhánh riêng cho nghề hiện tại. Tiên phong tăng 5% công, Hộ vệ tăng 5% thủ, Y sư hồi máu khi đánh quái. Tầng 100 mở nút **Tung chiêu T100** cho Sức mạnh, Kháng đòn hoặc Tái tạo 6 giây, hồi 60 giây. Đổi nhánh ngoài trận.
-- Mở **Nhật ký 3.7.2** để đọc hướng dẫn ngắn trong game.
+- Mở **Nhật ký 3.7.3** để đọc hướng dẫn ngắn trong game.
 
 ## M → Sổ tinh ấn và Trang bị
 
@@ -142,12 +142,12 @@ Minecraft Java 1.20.1, Forge 47.4.28, Java 17, Windows PowerShell. Giữ nguyên
 
 | Máy | Đặt tệp ở đâu | Cách chạy |
 |---|---|---|
-| Người chơi | CAP-NHAT-CLIENT.bat cùng cấp với thư mục mods của instance | Nhấn đúp sau khi thoát game |
-| Chủ server | CAP-NHAT-SERVER.bat cạnh CHAY-SERVER.bat | Nhấn đúp sau khi server đã dừng |
+| Người chơi | CAP-NHAT-CLIENT.bat | Chọn instance có mods |
+| Chủ server | CAP-NHAT-SERVER.bat | Chọn thư mục có CHAY-SERVER.bat |
 
 Chủ máy vừa host vừa chơi chạy cả hai. Bạn chơi cùng chỉ chạy bản client. Mỗi máy cần báo cùng phiên bản trước khi kết nối. Nếu máy chưa có BAT, tải đúng tệp từ [Releases](https://github.com/emtun1110/isekai/releases/latest). Gói cài mới có sẵn BAT. Nếu launcher bỏ qua tệp BAT khi import thì tải tệp riêng. Không chạy trong thư mục Minecraft dùng chung nhiều modpack.
 
-BAT dùng java.exe trong JAVA_HOME hoặc PATH và PowerShell để mở trình cập nhật. Trình cập nhật đọc bản chính thức mới nhất trên GitHub, kiểm tra SHA-256 và thay cả thư mục mods theo đúng gói của mỗi bên. Mod thêm thủ công sẽ chuyển vào ISEKAI-backup-… bên cạnh BAT. Cấu hình cá nhân, server.properties, whitelist, world, saves, phím tắt và thư viện Forge giữ nguyên. Nếu đổi phiên bản Minecraft hoặc Forge, cài instance mới. Nên để trống ít nhất 1 GB. Khi cần khôi phục, đóng game và chép lại các mục từ bản sao lưu tương ứng. Khôi phục world từ bản sao riêng nếu đã chơi trên phiên bản mới.
+BAT dùng java.exe trong JAVA_HOME hoặc PATH và PowerShell để mở trình cập nhật. Trình cập nhật đọc bản chính thức mới nhất trên GitHub, kiểm tra SHA-256 và thay cả thư mục mods theo đúng gói của mỗi bên. Mod thêm thủ công sẽ chuyển vào ISEKAI-backup-… trong thư mục được chọn. Cấu hình cá nhân, server.properties, whitelist, world, saves, phím tắt và thư viện Forge giữ nguyên. Nếu đổi phiên bản Minecraft hoặc Forge, cài instance mới. Nên để trống ít nhất 1 GB. Khi cần khôi phục, đóng game và chép lại các mục từ bản sao lưu tương ứng. Khôi phục world từ bản sao riêng nếu đã chơi trên phiên bản mới.
 
 ## Sổ, linh thú và cửa hàng
 
@@ -197,7 +197,7 @@ Server cho tối đa 5 người, tắt whitelist mặc định. Ai có tài kho�
 - Ở Tháp Vân Mây, gia nhập tổ tháp và đánh trúng thủ vệ mỗi tầng. Khi thủ vệ bị hạ, bạn cần có mặt trong phạm vi 48 khối quanh tâm tháp. Sát thương phản đòn từ Gai không được tính ở cả tháp và hầm.
 - Đồ đổi điểm, giáp bộ, phần thưởng nhiệm vụ và tháp được lưu trong hộp thư. Để trống ô túi đồ chính để tự nhận. Xem số phần đang chờ trong menu Kỷ nguyên. Server lên lịch lưu khi có thay đổi thưởng hoặc đấu giá, kiểm tra mỗi 1.200 tick. Vẫn dùng stop và sao lưu world trước khi cập nhật.
 
-Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.7.2). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
+Minecraft Java 1.20.1 · Forge 47.4.28 · Java 17. Tải [hai gói cài đặt](https://github.com/emtun1110/isekai/releases/tag/v3.7.3). Chủ máy giải nén Server.zip vào thư mục mới và chạy CHAY-SERVER.bat. Mọi người import Client.mrpack vào instance mới. Chọn Host (localhost) hoặc Online (mtunz.ddns.net). Giữ xác thực online và chuyển tiếp TCP 25565 như 2.0.1.
 
 Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2, 2.3.0 hoặc 3.0.0, đợi hết phiên đấu giá và ra khỏi hầm, gõ stop, sao lưu cả thư mục rồi chép bản sao world vào server mới trước khi chạy. Giữ ops.json, whitelist.json và các thiết lập riêng nếu có. Để quay lại, dùng bản sao lưu cũ. Không chép JAR 2.0.0 vào gói mới.
 

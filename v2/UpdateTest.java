@@ -17,7 +17,34 @@ class UpdateTest {
     try{Update.apply(root,server,archive,"bad");throw new AssertionError();}catch(java.io.IOException expected){}
     if(!Files.exists(mods.resolve("stale.jar")))throw new AssertionError();
     String sum=Update.hash(archive);
+    try{
+     Update.apply(root,server,archive,sum,b->{
+      if(!b.equals(mods))throw new IllegalStateException("simulated failure");
+     });
+     throw new AssertionError();
+    }catch(IllegalStateException e){if(!"simulated failure".equals(e.getMessage()))throw e;}
+    if(!Files.readString(mods.resolve("stale.jar")).equals("old"))throw new AssertionError();
+    try(var paths=Files.list(root)){
+     for(var f:paths.filter(p->p.getFileName().toString().startsWith("ISEKAI-backup")).toList())Update.clean(f);
+    }
     Update.apply(root,server,archive,sum);
+    var found=new LinkedHashMap<Path,String>();
+    Update.scan(found,root,!server,3,100);
+    if(!found.isEmpty())throw new AssertionError("wrong side");
+    Update.scan(found,root,server,3,100);
+    if(!found.keySet().equals(Set.of(root)))throw new AssertionError(found);
+    Path other=Files.createDirectories(root.resolve("PrismLauncher/instances/My pack/.minecraft"));
+    Path fake=Files.createDirectories(other.resolve("mods"));
+    Files.writeString(fake.resolve("Isekai-fake.jar"),"invalid");
+    Update.inspect(found,other,false);
+    if(found.size()!=1)throw new AssertionError();
+    Files.delete(fake.resolve("Isekai-fake.jar"));
+    try(var jars=Files.list(mods)){
+     Path jar=jars.filter(p->p.getFileName().toString().startsWith("Isekai-")).findFirst().orElseThrow();
+     Files.copy(jar,fake.resolve(jar.getFileName()));
+    }
+    Update.scan(found,root.resolve("PrismLauncher"),false,4,100);
+    if(found.size()!=2)throw new AssertionError(found);
     try(var z=new ZipFile(archive.toFile());var installed=Files.list(mods)){
      var desired=z.stream().filter(e->e.getName().startsWith(server?"Server/mods/":"overrides/mods/")).toList();
      if(installed.count()!=desired.size())throw new AssertionError();

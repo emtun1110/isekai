@@ -29,6 +29,9 @@ public final class Update {
   Files.move(a,b,StandardCopyOption.ATOMIC_MOVE);
  }
  static void apply(Path root,boolean server,Path archive,String expected)throws Exception{
+  apply(root,server,archive,expected,p->{} );
+ }
+ static void apply(Path root,boolean server,Path archive,String expected,java.util.function.Consumer<Path> beforeInstall)throws Exception{
   require(hash(archive).equalsIgnoreCase(expected),"Sai SHA-256. Khong thay doi ban dang dung.");
   Path stage=Files.createTempDirectory(root,".isekai-new-");
   String prefix=server?"Server/":"overrides/";
@@ -59,6 +62,7 @@ public final class Update {
     Path dest=root.resolve(t);
     require(!Files.isSymbolicLink(dest)&&dest.getParent().toRealPath().equals(dest.getParent()),"Khong ho tro thu muc lien ket: "+dest);
    }
+   require(version(stage,server)!=null,"Goi khong dung ISEKAI");
    boolean same=true;
    for(String n:targets){
     Path before=root.resolve(n),after=stage.resolve(n);
@@ -79,31 +83,137 @@ public final class Update {
     for(String n:targets){
      Path dest=root.resolve(n);
      if(Files.exists(dest)){swap(dest,backup.resolve(n));saved.add(n);}
-     swap(stage.resolve(n),dest);installed.add(n);
+     beforeInstall.accept(dest);swap(stage.resolve(n),dest);installed.add(n);
     }
     System.out.println("Da dong bo mods. Ban cu: "+backup);
    }catch(Exception failure){
     Collections.reverse(installed);Collections.reverse(saved);
-    for(String n:installed)swap(root.resolve(n),stage.resolve(n));
-    for(String n:saved)swap(backup.resolve(n),root.resolve(n));
+    System.err.println("Dang khoi phuc tu "+backup);
+    for(String n:installed)try{swap(root.resolve(n),stage.resolve(n));}catch(IOException err){failure.addSuppressed(err);}
+    for(String n:saved)try{if(!Files.exists(root.resolve(n)))swap(backup.resolve(n),root.resolve(n));}catch(IOException err){failure.addSuppressed(err);}
     throw failure;
    }
   }finally{clean(stage);}
  }
+ static String version(Path root,boolean server)throws IOException{
+  Path game=server?root.resolve("Server"):root, mods=game.resolve("mods");
+  if(!Files.isDirectory(mods)||!mods.toRealPath().equals(mods)
+    ||server!=Files.isRegularFile(root.resolve("CHAY-SERVER.bat"))
+    ||(!server&&(Files.exists(game.resolve("server.properties"))||Files.exists(game.resolve("Server/mods"))
+      ||Files.exists(root.resolveSibling("CHAY-SERVER.bat")))))return null;
+  try(var files=Files.list(mods)){
+   var jars=files.filter(p->p.getFileName().toString().matches("(?i)isekai-.*[.]jar")).toList();
+   if(jars.size()!=1||!Files.isRegularFile(jars.get(0),LinkOption.NOFOLLOW_LINKS))return null;
+   try(var z=new ZipFile(jars.get(0).toFile())){
+    var entry=z.getEntry("META-INF/mods.toml");
+    if(entry==null)return null;
+    try(var in=z.getInputStream(entry)){
+     String meta=new String(in.readNBytes(65536),java.nio.charset.StandardCharsets.UTF_8);
+     var m=Pattern.compile("(?m)^modId=\"isekai\"\\Rversion=\"([0-9]+[.][0-9]+[.][0-9]+)\"").matcher(meta);
+     return m.find()?m.group(1):null;
+    }
+   }
+  }
+ }
+ static void inspect(Map<Path,String> found,Path dir,boolean server){
+  try{
+   if(!Files.isDirectory(dir.resolve(server?"Server/mods":"mods")))return;
+   Path real=dir.toRealPath();
+   for(Path p:real)if(p.toString().matches("(?i)(ISEKAI-backup-.*|[.]isekai-new-.*|backups?)"))return;
+   if(!found.containsKey(real)){
+    String v=version(real,server);
+    if(v!=null)found.put(real,v);
+   }
+  }catch(IOException ignored){}
+ }
+ static void scan(Map<Path,String> found,Path start,boolean server,int depth,int limit){
+  var queue=new ArrayDeque<Path>();
+  queue.add(start);
+  while(!queue.isEmpty()&&limit-->0){
+   Path dir=queue.remove();
+   inspect(found,dir,server);
+   if(dir.getNameCount()-start.getNameCount()>=depth)continue;
+   try(var children=Files.newDirectoryStream(dir)){
+    for(Path child:children){
+     if(queue.size()>=limit)break;
+     String name=child.getFileName().toString().toLowerCase(Locale.ROOT);
+     if(name.matches("windows|program files.*|programdata|system volume information|[$].*|appdata|libraries|assets|mods|saves|world.*|logs|backup.*|isekai-backup-.*|[.]isekai-new-.*|node_modules|[.]git"))continue;
+     if(Files.isDirectory(child,LinkOption.NOFOLLOW_LINKS)&&!Files.readAttributes(child,java.nio.file.attribute.BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS).isOther())queue.add(child);
+    }
+   }catch(IOException|DirectoryIteratorException ignored){}
+  }
+ }
+ static Path choose(boolean server,Path memory,BufferedReader input)throws IOException{
+  var found=new LinkedHashMap<Path,String>();
+  if(Files.isRegularFile(memory))try{inspect(found,Path.of(Files.readString(memory).strip()),server);}catch(IOException|InvalidPathException ignored){}
+  Path cwd=Path.of("").toRealPath(),home=Path.of(System.getProperty("user.home"));
+  System.out.println("Dang tim ISEKAI "+(server?"Server":"Client")+" ...");
+  scan(found,cwd,server,2,180);
+  for(String baseDir:new String[]{System.getenv("APPDATA"),System.getenv("LOCALAPPDATA"),home.toString()}){
+   if(baseDir==null)continue;
+   for(String folder:List.of(".minecraft",".minecraft/versions","PrismLauncher/instances","ModrinthApp/profiles","com.modrinth.theseus/profiles",".tlauncher","Desktop","Downloads","Documents","Games","Minecraft","OneDrive/Desktop"))
+    scan(found,Path.of(baseDir,folder),server,4,400);
+  }
+  if(File.separatorChar=='\\')for(File drive:File.listRoots()){
+   if(!drive.canRead())continue;
+   scan(found,drive.toPath(),server,3,650);
+   for(String folder:List.of("Games","Minecraft","PrismLauncher/instances","ModrinthApp/profiles","ISEKAI","Server"))
+    scan(found,drive.toPath().resolve(folder),server,5,500);
+  }
+  int i=0;
+  for(var e:found.entrySet())System.out.println("["+(++i)+"] "+e.getKey()+" ("+e.getValue()+")");
+  System.out.println("[0] Nhap duong dan khac | Enter de huy");
+  if(!found.isEmpty()){
+   String s=input.readLine();
+   if(s==null||s.isBlank())return null;
+   s=s.strip();
+   if(!s.equals("0")){
+    require(s.matches("[1-9][0-9]{0,4}")&&Integer.parseInt(s)<=i,"Lua chon khong hop le");
+    return new ArrayList<>(found.keySet()).get(Integer.parseInt(s)-1);
+   }
+  }
+  System.out.println("Dan duong dan thu muc "+(server?"chua CHAY-SERVER.bat":"chua mods")+" (Enter de huy):");
+  String typed=input.readLine();
+  if(typed==null||typed.isBlank())return null;
+  Path manual=Path.of(typed.strip().replace("\"","")).toRealPath();
+  found.clear();
+  inspect(found,manual,server);
+  if(server&&manual.getParent()!=null)inspect(found,manual.getParent(),true);
+  if(!server)for(String sub:List.of(".minecraft","minecraft"))inspect(found,manual.resolve(sub),false);
+  require(found.size()==1,"Khong xac dinh duoc mot ban ISEKAI hop le");
+  return found.keySet().iterator().next();
+ }
+ static void idle()throws Exception{
+  String pattern="net.minecraft.client.main.Main|forgeclient|forgeserver|win_args.txt|BootstrapLauncher|modlauncher.Launcher|KnotClient";
+  if(File.separatorChar=='\\'){
+   var check=new ProcessBuilder("powershell.exe","-NoProfile","-NonInteractive","-Command",
+    "$ErrorActionPreference='Stop'; foreach($p in (Get-CimInstance Win32_Process -Filter \"Name='java.exe' OR Name='javaw.exe'\")){if(!$p.CommandLine -or $p.CommandLine -match '"+pattern+"'){exit 2}}").start();
+   require(check.waitFor(20,java.util.concurrent.TimeUnit.SECONDS)&&check.exitValue()==0,"Hay dong Minecraft, dung server bang stop va kiem tra quyen doc tien trinh");
+  }else try(var processes=ProcessHandle.allProcesses()){
+   require(processes.noneMatch(p->p.info().command().orElse("").endsWith("/java")&&Pattern.compile(pattern).matcher(p.info().commandLine().orElse("")).find()),"Dong Minecraft va dung server bang stop");
+  }
+ }
  public static void main(String[] args)throws Exception{
   boolean server=args[0].equals("server");
-  Path root=Path.of("").toRealPath();
-  require(server==Files.exists(root.resolve("CHAY-SERVER.bat"))&&Files.isDirectory(root.resolve(server?"Server/mods":"mods")),"Dat BAT canh CHAY-SERVER.bat hoac thu muc mods cua client");
-  require(ProcessHandle.allProcesses().noneMatch(p->{
-   String s=p.info().commandLine().orElse("");
-   return s.contains("net.minecraft.client.main.Main")||s.contains("forgeclient")||s.contains("forgeserver")||s.contains("win_args.txt");
-  }),"Hay dong Minecraft va dung server bang stop truoc khi cap nhat");
+  Path memory=Path.of(System.getProperty("user.home"),".isekai",args[0]+".txt");
+  var input=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
+  Path root=choose(server,memory,input);
+  if(root==null)return;
+  String current=version(root,server);
+  require(current!=null,"Khong dung ban ISEKAI");
+  System.out.println("Da chon "+root+" ("+current+")");
+  idle();
   Path lock=root.resolve(".isekai-update.lock");
   try(var channel=java.nio.channels.FileChannel.open(lock,StandardOpenOption.CREATE,StandardOpenOption.WRITE);var held=channel.tryLock()){
    require(held!=null,"Dang co mot ban cap nhat khac");
    var latest=http.send(request(base+"latest"),HttpResponse.BodyHandlers.discarding());
    String tag=latest.uri().getPath().replaceFirst("^/emtun1110/isekai/releases/tag/","");
    require(latest.statusCode()==200&&tag.matches("v[0-9]+[.][0-9]+[.][0-9]+(-[a-zA-Z0-9.]+)?"),"Khong tim thay ban chinh thuc");
+   System.out.println("Ban moi nhat: "+tag);
+   boolean same=tag.equals("v"+current);
+   if(!same)require(Runtime.Version.parse(tag.substring(1).replaceFirst("([.]0)+$","")).compareTo(Runtime.Version.parse(current.replaceFirst("([.]0)+$","")))>=0,"Tu choi ha phien ban");
+   System.out.println(same?"Da la ban moi nhat. Go R de sua lai, Enter de bo qua":"Go Y de cap nhat "+root+" (mod rieng se chuyen vao sao luu), Enter de huy");
+   if(!(same?"R":"Y").equalsIgnoreCase(input.readLine()))return;
    String dir=base+"download/"+tag+"/";
    var sums=http.send(request(dir+"SHA256.txt"),HttpResponse.BodyHandlers.ofString());
    String suffix=server?"-Server[.]zip":"-Client[.]mrpack";
@@ -112,9 +222,19 @@ public final class Update {
    System.out.println("Dang tai "+m.group(2)+" tu "+tag);
    Path archive=Files.createTempFile("isekai-",".zip");
    try{
-    var result=http.send(request(dir+m.group(2)),HttpResponse.BodyHandlers.ofFile(archive));
+    var future=http.sendAsync(request(dir+m.group(2)),HttpResponse.BodyHandlers.ofFile(archive));
+    while(!future.isDone()){
+     try{future.get(2,java.util.concurrent.TimeUnit.SECONDS);}
+     catch(java.util.concurrent.TimeoutException waiting){System.out.println("Da tai "+Files.size(archive)/1048576+" MiB");}
+    }
+    var result=future.get();
     require(result.statusCode()==200,"Tai khong thanh cong");
+    System.out.println("Da tai xong. Kiem tra SHA-256 va cai dat...");
+    idle();
+    require(current.equals(version(root,server)),"Thu muc da thay doi");
     apply(root,server,archive,m.group(1));
+    try{Files.createDirectories(memory.getParent());Files.writeString(memory,root.toString());}
+    catch(IOException e){System.out.println("Khong luu duoc duong dan");}
     System.out.println("Hoan tat "+tag);
    }finally{Files.deleteIfExists(archive);}
   }
