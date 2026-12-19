@@ -1,3 +1,9 @@
+# [ISEKAI 2.2.2 • Tinh bàn Hầm Sao](v2/PLAY21.md)
+
+[Tải Client và Server 2.2.2](https://github.com/emtun1110/isekai/releases/tag/v2.2.2) · [Mã nguồn HUD](v2/hud)
+
+Nhấn M để mở 24 nhóm. Bấm chuột giữa để ghim các nút cố định. Nâng cả client và server trên bản sao world.
+
 # [ISEKAI 2.2.1 • Hầm Sao](v2/PLAY21.md)
 
 [Tải Server và Client](https://github.com/emtun1110/isekai/releases/tag/v2.2.1-r2) · Tối đa 5 người, tắt whitelist · Sao lưu trước khi nâng cấp.

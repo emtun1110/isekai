@@ -1,7 +1,7 @@
-name: ISEKAI 2.2.1
+name: ISEKAI 2.2.2
 on:
   push:
-    branches: [publish-five-221r2]
+    branches: [publish-five-222]
 permissions:
   contents: write
 jobs:
@@ -17,6 +17,8 @@ jobs:
       - run: python3 ../v2/pack21.py
         working-directory: staging
       - run: |
-          gh release create v2.2.1-r2 staging/Isekai-2.2.1-Server.zip staging/ISEKAI-2.2.1-Client.mrpack --target "$GITHUB_SHA" --latest --title 'ISEKAI 2.2.1 R2 • Hầm Sao' --notes 'Tắt whitelist mặc định, tối đa 5 người, giữ xác thực online. Dùng lại client 2.2.1. Server cũ chỉ cần gõ whitelist off trong console. Hầm chờ kết nối lại 60 giây, kiểm tra đóng góp tháp, bảo vệ địa hình và hộp thư vật phẩm. Host dùng localhost, bạn bè dùng mtunz.ddns.net. Sao lưu world trước khi thay server. [Hướng dẫn chơi](https://github.com/emtun1110/isekai/blob/v2.2.1-r2/v2/PLAY21.md)'
+          cd staging
+          sha256sum -c ../v2/SHA256-222.txt
+          gh release upload v2.2.2 Isekai-2.2.2-Server.zip ISEKAI-2.2.2-Client.mrpack ../v2/SHA256-222.txt
         env:
           GH_TOKEN: ${{ github.token }}

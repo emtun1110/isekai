@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='2.2.1'
+ver='2.2.2'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -73,7 +73,7 @@ load += ['scoreboard objectives add i2kills minecraft.custom:minecraft.mob_kills
          'scoreboard objectives add i2crop minecraft.crafted:minecraft.bread',
          'scoreboard objectives add i2tower dummy '+js({'text':'Tháp • Mùa','color':'gold'}),
          setv('rng',100,'#100'),setv('rng',4,'#4'),setv('rng',8,'#8'),
-         'schedule function i2:pulse 1s replace']
+         'schedule function i2:input 2t replace','schedule function i2:pulse 1s replace']
 fn('load',*load,*[add(k,0,'#world') for k in global_keys.split()],add('glory',0,'#1'),add('glory',0,'#2'))
 tag='minecraft/tags/functions/load'
 resource(tag,{'values':json.loads(files['data/'+tag+'.json'])['values']+['i2:load']})
@@ -209,8 +209,14 @@ fn('player',when('unless score @s i2season = #world i2season',run('daily')),
    when('if score #world i2temp matches 0 if score @s i2land matches 1..','scoreboard players operation @s i2coin += @s i2land'),
    when('if score #world i2rng matches 0',run('passive')),
    'execute if entity @s[tag=i2party] unless dimension '+dim+' run tag @s remove i2party',
-   'execute if score @s i2 matches 1.. unless entity @s[gamemode=spectator] run function i2:dispatch',
-   'execute unless score @s i2 matches 0 run scoreboard players set @s i2 0','scoreboard players enable @s i2')
+   'scoreboard players enable @s i2')
+# Run only pending requests on the fast path. Timers and rewards stay at 1 Hz.
+fn('input','schedule function i2:input 2t replace',
+   'execute as @a[tag=i21,scores={i2=1..}] at @s run function i2:request',
+   'execute as @a[scores={i2=..-1}] run scoreboard players set @s i2 0')
+fn('request','execute if dimension i2:maze run function i2:rejoin',
+   'execute unless entity @s[gamemode=spectator] run function i2:dispatch',
+   'scoreboard players set @s i2 0','scoreboard players enable @s i2')
 fn('hunt',add('kills',-5),add('coin',2))
 fn('pulse','schedule function i2:pulse 1s replace','execute if score #world i2auction matches 1.. run function i2:auction','execute if entity @a run function i2:online')
 fn('online',add('turn',1,'#world'),
@@ -232,13 +238,13 @@ for key,item in parcels.items():
     fn('take/'+key,setv('space',0),'execute store success score @s i2temp run give @s '+item,
        when(check('temp',1),add(obj,-1)),when(check('temp',1),add('pending',-1)),setv('dirty',1,'#world'))
 fn('unpack',*[when(check('space',1)+' '+check('q'+key,'1..'),run('take/'+key)) for key in parcels])
-action(1,'Kỷ nguyên 2.2','',msg('VÂN MÂY  •  ISEKAI 2.2'),buttons([60,70,80,90]),
+action(1,'Kỷ nguyên 2.2.2','',msg('VÂN MÂY  •  ISEKAI 2.2.2'),buttons([60,70,80,90]),
        stats({'pending':'Thư','mail':'Đấu giá','coin':'Tinh sa','floor':'Tầng','reb':'Luân hồi','best':'Đỉnh','tower':'Mùa'}),
        stats({'plus':'Rèn','rune':'Rune','pet':'Thú','land':'Xưởng','glory':'Chiến công','story':'Chương'}),
        stats({'fish':'Cá','mine':'Sắt','crop':'Bánh','cd':'Hồi chiêu'}),
        run('traits'),*[buttons(row) for row in [[45,46,47],[20,22,23,21],[2,3,7],[4,5,6],[11,12,13],[14,15],[30,31,32],[33,34,35],[36,37],[41,42,43,44],[50,51],[52,53,54],[55]]])
 fn('dispatch',*[when(f'if score @s i2 matches {n}',run('try/'+str(n))) for n in actions])
-src=(cache/'v65/PactIndex.java').read_text()
+src=(Path('hud/PactIndex.java')).read_text()
 entries='\n'.join(f'  all.add(entry({tab},"trigger i2 set {i}","{label}"));' for i,(label,tab) in sorted(actions.items()))
 src=src.replace('  add(1,"nghe',entries+'\n  add(1,"nghe')
 assert 'trigger i2 set 1"' in src
@@ -250,9 +256,11 @@ forge=list(libraries.glob('net/minecraftforge/forge/*/*-server.jar'))
 if len(forge)!=1:
     raise RuntimeError('Set ISEKAI_LIBRARIES to the Forge 47.4.28 server libraries folder')
 previous=fetch('Isekai-2.0.0.jar','09cfd7b83785a78da6988524005c839ab972e023df8b3d1b5f2a5d8e13e7bd1e','https://github.com/emtun1110/isekai/releases/download/v2.0.0/Isekai-2.0.0.jar')
-cp=os.pathsep.join(map(str,[previous,jar,*forge,*sorted(libraries.rglob('*.jar'))]))
-subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(tmp),str(tmp/'PactIndex.java'),'TowerDeath.java'],check=True)
-for p in [*(tmp/'vn/isekai').glob('PactIndex*.class'),tmp/'vn/isekai/TowerDeath.class']:
+cp=os.pathsep.join(map(str,[previous,jar,*libraries.parent.glob('mods/rpgleveling-*.jar'),*forge,*sorted(libraries.rglob('*.jar'))]))
+subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(tmp),str(tmp/'PactIndex.java'),'TowerDeath.java',
+    *map(str,sorted(p for p in Path('hud').glob('*.java') if p.stem!='PactIndex')),
+    *map(str,sorted((cache/'v65/stubs').glob('*.java')))],check=True)
+for p in [*(tmp/'vn/isekai').glob('Pact*.class'),tmp/'vn/isekai/TowerDeath.class']:
     files[p.relative_to(tmp).as_posix()]=p.read_bytes()
 toml='META-INF/mods.toml'
 files[toml]=files[toml].replace(old.encode(),ver.encode())
