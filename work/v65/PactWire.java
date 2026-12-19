@@ -1,0 +1,70 @@
+package vn.isekai;
+import java.util.*;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.network.*;
+import net.minecraftforge.network.simple.SimpleChannel;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import static vn.isekai.Star.*;
+import static vn.isekai.Pact.*;
+
+@Mod.EventBusSubscriber(modid="isekai",bus=Mod.EventBusSubscriber.Bus.MOD)
+public class PactWire {
+ static SimpleChannel channel;
+ record Motion(int actor,int pose){}
+ static final ArrayDeque<Motion> motions=new ArrayDeque<>();
+ static void move(ServerPlayer p,int pose){
+  for(var q:all())if(near(p,q,24)&&(p==q||n(q,"fps")==0))channel.send(PacketDistributor.PLAYER.with(()->q),new Motion(p.m_19879_(),pose));
+ }
+ record Book(String data){}
+ static volatile String book;
+ record Frame(String data){}
+ static volatile String[] lines={};
+ static volatile long received;
+ static final Map<UUID,String> cache=new HashMap<>();
+ @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"1","1"::equals,"1"::equals);
+  channel.registerMessage(2,Book.class,(f,b)->b.m_130072_(f.data,16384),b->new Book(b.m_130136_(16384)),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->book=f.data);ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+  channel.registerMessage(1,Motion.class,(f,b)->{b.m_130130_(f.actor);b.m_130130_(f.pose);},b->new Motion(b.m_130242_(),b.m_130242_()),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->{if(motions.size()<24)motions.add(f);});ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+  channel.registerMessage(0,Frame.class,(f,b)->b.m_130072_(f.data,2048),b->new Frame(b.m_130136_(2048)),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->{lines=f.data.split("\n",-1);received=System.nanoTime();});ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+ }
+ static String snapshot(ServerPlayer p){
+  if(n(p,"hud")!=1)return "";
+  var s=new StringJoiner("\n");
+  s.add(Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())).add(""+n(p,"mana")).add(PactFlow.status(p));
+  for(int i=0;i<5;i++){
+   int v=n(p,preset(p)+"key"+i),a=i==4?15:v==0?i:v-1;
+   boolean learned=a==15?job(p)>=0&&lv(p)>=100:n(p,"base")>0&&rank(p,a)>0;
+   s.add(learned?(a==15?ult[job(p)]:skills[sid(p,a)]):"—");
+   s.add(""+(learned?Math.max(0,n(p,"cd"+a)-now()):-1));
+  }
+  var r=runs.get(id(p));int m=n(p,"mission")-1;
+  s.add(m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"");
+  s.add(r==null?"":r.battle.hud(r));
+  s.add(""+(r==null?0:r.type==8?r.gate:r.boss==null?100:Math.round(100*r.boss.m_21223_()/r.boss.m_21233_())));
+  for(var q:mates(p))if(q!=p){
+   double angle=Math.atan2(q.m_20189_()-p.m_20189_(),q.m_20185_()-p.m_20185_())-Math.toRadians(p.m_146908_()+90);
+   String arrow=q.m_284548_()!=p.m_284548_()?"◇":""+"↑↗→↘↓↙←↖".charAt(Math.floorMod((int)Math.round(angle*4/Math.PI),8));
+   var badge=PactJourney.title(q);
+   s.add(arrow+(leader(q,false)?"★":"")+name(q)+" · "+(badge.isEmpty()?role(q):badge));s.add(""+(down.containsKey(id(q))?-Math.max(1,down.get(id(q))-sec):Math.round(100*q.m_21223_()/q.m_21233_())));
+  }
+  return s.toString();
+ }
+ static void send(ServerPlayer p){
+  if(n(p,"hud")!=1&&!cache.containsKey(id(p)))return;
+  if(channel==null||p.f_8906_==null)return;
+  String value=snapshot(p);
+  if(value.isEmpty()&&!cache.containsKey(id(p)))return;
+  if(value.equals(cache.get(id(p)))&&sec%4!=0)return;
+  if(value.isEmpty())cache.remove(id(p));else cache.put(id(p),value);
+  channel.send(PacketDistributor.PLAYER.with(()->p),new Frame(value));
+ }
+}

@@ -1,0 +1,9 @@
+set -e
+cp=$(echo ../run/Server/libraries/net/minecraftforge/forge/*/*-server.jar):$(find ../run/Server/libraries -name '*.jar'|paste -sd:)
+../j17/bin/java -jar ../ecj.jar -17 -proc:none -warn:none -cp "../run/b65.jar:$cp" -d check65 tests/Basic.java tests/Upgrade.java tests/Regression.java tests/Check63.java tests/Check64.java
+python3 - <<'PY'
+import shutil,zipfile,pathlib
+shutil.copy('../run/b65.jar','../run/full65.jar')
+with zipfile.ZipFile('../run/full65.jar','a') as z:
+ for f in pathlib.Path("check65").rglob('*.class'):z.write(f,f.relative_to("check65"))
+PY

@@ -1,3 +1,9 @@
+# ISEKAI 1.1.2 Beta 6.5 • Tinh bàn Khế Ước
+
+[Tải Client và Server 6.5](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6.5) · [Phím tắt và nâng cấp](CHOI-BETA65.md) · [Mã nguồn và kiểm thử](work/v65)
+
+Nhấn **M** để tìm hành động theo tên có dấu hoặc không dấu. Mở Tùy chỉnh để kéo thanh kỹ năng, nhiệm vụ, đội và boss. Nâng cả client lẫn server và thử trên bản sao 6.4.
+
 # ISEKAI 1.1.2 Beta 6.4 • Hội ngộ Mây Đào
 
 [Tải Client và Server 6.4](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6.4) · [Hướng dẫn chơi và nâng world](CHOI-BETA64.md) · [Mã nguồn và kiểm thử](work/v64)
