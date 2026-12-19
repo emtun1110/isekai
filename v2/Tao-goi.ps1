@@ -4,9 +4,9 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $base = 'https://github.com/emtun1110/isekai/releases/download/v1.1.2-beta.6.5'
 $old = '1.1.2-beta.6.5'
-$new = '2.0.0-alpha.1'
+$new = '2.0.0-rc.1'
 $oldHash = 'd504330f3c5bba47e0e8b1b0438d3dd6e5127b2d0644dd2bb0986c85db95bbfe'
-$newHash = 'bfad0ddfff832cab79d5d81666a49bc8834fed6f7637f926043c196b64c77fe3'
+$newHash = 'ae53b21a833a078fa7a0af00d9daedde69d49139503c9cb007af110290a3b5ba'
 $folder = Join-Path $PSScriptRoot ('Isekai-' + $new + '-' + [guid]::NewGuid().ToString('N').Substring(0,6))
 New-Item -ItemType Directory -Path $folder | Out-Null
 function Get-VerifiedPackage($url,$name,$sha) {

@@ -1,8 +1,8 @@
-# ISEKAI 2.0.0 Alpha 1 • Vân Mây
+# ISEKAI 2.0.0 RC 1 • Vân Mây
 
 Minecraft 1.20.1 · Forge 47.4.28 · Java 17 · Nền Beta 6.5
 
-[Tải JAR](https://raw.githubusercontent.com/emtun1110/isekai/isekai-2.0/v2/Isekai-2.0.0-alpha.1.jar) · [Tạo gói Windows](https://raw.githubusercontent.com/emtun1110/isekai/isekai-2.0/v2/Tao-goi.ps1)
+[Tải JAR](https://raw.githubusercontent.com/emtun1110/isekai/isekai-2.0/v2/Isekai-2.0.0-rc.1.jar) · [Tạo gói Windows](https://raw.githubusercontent.com/emtun1110/isekai/isekai-2.0/v2/Tao-goi.ps1)
 
 ## Cài thử
 
@@ -17,11 +17,11 @@ Minecraft 1.20.1 · Forge 47.4.28 · Java 17 · Nền Beta 6.5
 - Windows có thể lưu Tao-goi.ps1 vào thư mục mới, đọc script rồi chạy bằng PowerShell. Script tải gói chính thức 6.5 và JAR 2.0, kiểm SHA-256 và tạo hai tệp trong thư mục con mới. Chưa thử PowerShell trên Windows.
 - Cách đã thử trên Linux từ gốc repo với Python 3.10+ và Java 17+ là `python3 v2/build.py packs`. Kết quả nằm tại output/V2. Bỏ tham số packs nếu chỉ cần JAR. Chạy `python3 v2/verify.py` sau build để kiểm cú pháp lệnh bằng Minecraft 1.20.1. Không chạy Python với -O.
 - Import mrpack vào trình quản lý hỗ trợ Modrinth. Giải nén Server Local vào thư mục mới. Làm theo trình khởi động và đọc EULA của Minecraft trước khi quyết định chạy server.
-- JAR SHA-256 `bfad0ddfff832cab79d5d81666a49bc8834fed6f7637f926043c196b64c77fe3`.
+- JAR SHA-256 `ae53b21a833a078fa7a0af00d9daedde69d49139503c9cb007af110290a3b5ba`.
 
 ## Mốc tiến trình
 
-| Hệ thống | Quy tắc Alpha 1 |
+| Hệ thống | Quy tắc RC 1 |
 |---|---|
 | Di vật | Gắn với nhân vật. 8 phẩm, +0 đến +20, 3 rune thay nhau, tẩy 4 nội tại. Nội tại hoạt động từ +1. Tổng cấp rèn, chỉ số phẩm 0–7 và số lần chuyển sinh mở hiệu ứng ở 4, 10, 18, 25, 32. |
 | Tháp | Một trận chung, 120 giây. 4 biến thể thường, mỗi tầng 8 của người mở có Thủ vệ. Cần người chơi hạ boss. Thành viên trong 48 khối tăng một tầng riêng. Sau mỗi 5 phút có người online, nếu đội ở đảo và sân trống sẽ gọi Vua bão. Hai boss lớn cho Vân Kiếm theo phẩm di vật. Phân rã sẽ xóa kiếm đang cầm. |
@@ -35,6 +35,22 @@ Minecraft 1.20.1 · Forge 47.4.28 · Java 17 · Nền Beta 6.5
 
 Bản này dùng scoreboards i2 và hàm dữ liệu trong JAR. Không chỉnh NBT nghề cũ. Không xóa objective hoặc tag i2 khi đang chơi. Tránh dùng chung với pack chiếm namespace i2. Nên thử ở Normal hoặc Hard.
 
-Đã kiểm tra cấu trúc JAR, cú pháp 133 hàm, ZIP, manifest và danh sách SHA server. Cần thử đăng nhập Forge, đi và về dimension, chết và hồi sinh, lưu rồi mở lại world, đánh boss tổ đội và đấu giá hai tài khoản trước khi vận hành. Chưa đo hiệu năng hoặc kiểm chứng nâng world thật.
+Đã kiểm tra cấu trúc JAR, cú pháp 135 hàm, ZIP, manifest và danh sách SHA server. Cần thử đăng nhập Forge, đi và về dimension, chết và hồi sinh, lưu rồi mở lại world, đánh boss tổ đội và đấu giá hai tài khoản trước khi vận hành. Chưa đo hiệu năng hoặc kiểm chứng nâng world thật.
 
 Các phần còn thiếu gồm hầm ngục sinh phòng, cây nghề riêng, di truyền thú, chợ người chơi, bảo hộ đất, công thành PvP, bang hội tích hợp, bảng xếp hạng sắp thứ tự và bộ trang bị nhiều món. Các con số cân bằng là cấu hình thử nghiệm.
+
+## Kiểm tra trước phát hành
+
+RC 1 là bản thử để kiểm tra độ ổn định. Forge 47.4.28 đã tới màn kiểm tra EULA trên Java 17. Chưa mở world. Trình kiểm tra ngoại tuyến đã đọc được dimension và advancement hạ boss. Chạy thêm `python3 v2/regression.py` sau build để kiểm tra các điều kiện bảo vệ trong JAR.
+
+- Tách đúng một kim cương thường ra tay chính để bán. Từ chối xấp lớn và vật phẩm có tag. Chỉ cộng tiền khi xóa vật phẩm thành công.
+- Khi dọn boss, gỡ nhãn boss trước khi hạ. Người kết liễu phải thuộc đội tháp, ở trong sân và không ở chế độ khán giả. Nếu boss biến mất, bộ đếm dừng.
+- Không phát lại 12 tinh sa khi mất nhãn khởi tạo nhưng ví vẫn còn. Giữ nguyên tên các mục điểm Alpha 1.
+
+Trước khi nâng world lâu dài, cần kiểm tra trên bản sao với hai tài khoản.
+
+1. Ghi số dư, tầng, kho, linh thú, vị trí và nghề ở bản cũ. Nâng cả client và server. Đối chiếu sau khi chết, đăng nhập lại, lưu và khởi động lại hai lần.
+2. Thử bán kim cương thường, kim cương đổi tên, xấp hai viên và tay trống. Chỉ lần đầu được cộng đúng 5 tinh sa.
+3. Chạy một trận thắng, một trận hết giờ, một trận đội rời đảo rồi quay lại. Kiểm tra mỗi người chỉ nhận một phần thưởng mỗi lần thắng.
+4. Hai tài khoản đấu giá, người dẫn đầu thoát trước lúc chốt. Kiểm tra không mất tiền hoặc nhân đôi đồ. Lặp lại khi cả hai online.
+5. Thử chuyển mùa và chuyển sinh trên dữ liệu thử. Đối chiếu số dư, đồ và kỷ lục sau khi mở lại. Theo dõi log, bộ nhớ và thời gian tick khi chạy nhiều giờ. Thử phục hồi bản sao lưu trước khi nâng world chính.

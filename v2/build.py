@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='2.0.0-alpha.1'
+ver='2.0.0-rc.1'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -68,10 +68,10 @@ load += ['scoreboard objectives add i2kills minecraft.custom:minecraft.mob_kills
          'scoreboard objectives add i2tower dummy '+js({'text':'Tháp • Mùa','color':'gold'}),
          setv('rng',100,'#100'),setv('rng',4,'#4'),setv('rng',8,'#8'),
          'schedule function i2:pulse 1s replace']
-fn('load',*load)
+fn('load',*load,*[add(k,0,'#world') for k in global_keys.split()],add('glory',0,'#1'),add('glory',0,'#2'))
 tag='minecraft/tags/functions/load'
 resource(tag,{'values':json.loads(files['data/'+tag+'.json'])['values']+['i2:load']})
-fn('init',*[add(k,0) for k in keys+['kills','fish','mine','crop','tower']],add('coin',12),'tag @s add i2ready',msg('M → Thế giới → Kỷ nguyên 2.0 hoặc /trigger i2. Bạn nhận 12 tinh sa.'))
+fn('init',when('unless score @s i2coin matches -2147483648..2147483647',add('coin',12)),*[add(k,0) for k in keys+['kills','fish','mine','crop','tower']],'tag @s add i2ready',msg('M → Thế giới → Kỷ nguyên 2.0 hoặc /trigger i2.'))
 fn('random','execute store result score @s i2rng run data get entity @s UUID[0]',
    'scoreboard players operation @s i2temp = #world i2turn',
    'scoreboard players operation @s i2rng += @s i2temp','scoreboard players operation @s i2rng %= #100 i2rng')
@@ -115,13 +115,15 @@ def stage(i):
 def mob(kind,title,hp,speed):
     return f"""summon minecraft:{kind} 6 1 0 {{Tags:["i2boss"],CustomName:'{js({"text":title,"color":"gold"})}',CustomNameVisible:1b,PersistenceRequired:1b,Health:{hp}f,Attributes:[{{Name:"minecraft:generic.max_health",Base:{hp}d}},{{Name:"minecraft:generic.movement_speed",Base:{speed}d}}]}}"""
 encounters=[('husk','Cát lún',60,.32),('stray','Mưa tên',50,.28),('vindicator','Đao phủ',70,.35),('spider','Tơ đêm',80,.43),('ravager','Thủ vệ tầng tám',150,.32),('ravager','Vua bão',240,.35)]
-fn('spawn','kill @e[tag=i2boss]',*[when(stage(i),mob(*m)) for i,m in enumerate(encounters)],
+fn('retire','tag @s remove i2boss','kill @s')
+fn('cleanup','execute as @e[tag=i2boss,distance=0..] run function i2:retire')
+fn('spawn',run('cleanup'),*[when(stage(i),mob(*m)) for i,m in enumerate(encounters)],
    *[when(stage(i),msg(m[1]+' • 120 giây',arena)) for i,m in enumerate(encounters)],
-   'execute as '+arena+' if score @s i2floor matches 10.. run effect give @e[tag=i2boss] minecraft:strength 120 0 true')
+   'execute as '+arena+' if score @s i2floor matches 10.. run effect give @e[tag=i2boss,distance=0..] minecraft:strength 120 0 true')
 fn('storm',setv('stage',5,'#world'),setv('limit',120,'#world'),run('spawn'),msg('Vua bão đã tới Vân Mây. Gia nhập tổ tháp để cùng săn!', '@a'))
 resource('i2/advancements/slay',{'criteria':{'boss':{'trigger':'minecraft:player_killed_entity','conditions':{'entity':{'nbt':'{Tags:["i2boss"]}'}}}},'rewards':{'function':'i2:slay'}})
 fn('slay','advancement revoke @s only i2:slay',
-   when(here+' if score #world i2limit matches 1.. positioned 0 1 0',run('win')))
+   when(here+' if score #world i2limit matches 1.. positioned 0 1 0 if entity @s[tag=i2party,distance=..48,gamemode=!spectator]',run('win')))
 fn('win',setv('limit',0,'#world'),'execute as '+arena+' run function i2:reward')
 fn('reward',add('floor',1),add('coin',5),add('glory',1),
    when('if score #world i2stage matches 4..',add('coin',15)),
@@ -130,11 +132,13 @@ fn('reward',add('floor',1),add('coin',5),add('glory',1),
    when('if score #world i2stage matches 4..',run('loot')),when(check('floor',5),'give @s minecraft:amethyst_shard 4'),
    when(check('floor',10),'give @s minecraft:diamond 1'),
    stats({'floor':'Vượt tầng','coin':'Tinh sa','tower':'Kỷ lục mùa'}))
-fn('battle',add('limit',-1,'#world'),when(idle,'kill @e[tag=i2boss]'),
+fn('battle',add('limit',-1,'#world'),
+   when('unless entity @e[tag=i2boss,distance=0..]',setv('limit',0,'#world')),when(idle,run('cleanup')),
+   'tp @e[tag=i2boss,distance=42..] 6 1 0',
    when(stage(0),'effect give '+arena+' minecraft:slowness 2 0 true'),
    when(stage(3),'effect give '+arena+' minecraft:darkness 2 0 true'),
-   when('if score #world i2stage matches 4.. if score #world i2limit matches 60','effect give @e[tag=i2boss] minecraft:speed 60 1 true'),
-   when('if score #world i2stage matches 5 if score #world i2limit matches 30','effect give @e[tag=i2boss] minecraft:regeneration 20 1 true'))
+   when('if score #world i2stage matches 4.. if score #world i2limit matches 60','effect give @e[tag=i2boss,distance=0..] minecraft:speed 60 1 true'),
+   when('if score #world i2stage matches 5 if score #world i2limit matches 30','effect give @e[tag=i2boss,distance=0..] minecraft:regeneration 20 1 true'))
 # Professions, spirit lineage, estate and faction competition.
 for i,(k,n,t) in enumerate([('fish',3,'Câu 3 cá'),('mine',6,'Đào 6 quặng sắt'),('crop',8,'Làm 8 bánh')]):
     action(30+i,t,check(k,f'{n}..'),add(k,-n),add('jobs',1),add('coin',4),stats({'jobs':'Đơn nghề','coin':'Tinh sa'}),tab=3)
@@ -165,7 +169,9 @@ fn('bid',add('bid',5,'#world'),'scoreboard players operation @s i2bid = #world i
 fn('settle','scoreboard players operation @s i2coin -= @s i2bid','give @s emerald_block',msg('Bạn thắng đấu giá!'))
 fn('auction',add('auction',-1,'#world'),'execute if score #world i2auction matches 0 if score #world i2bid matches 1.. as @a if score @s i2lot = #world i2lot if score @s i2bid = #world i2bid if score @s i2coin >= @s i2bid run function i2:settle')
 action(52,'Đổi 1 kim cương • 15','','give @s diamond',cost=15,tab=13)
-action(53,'Phân rã 1 kim cương','if entity @s[nbt={Inventory:[{id:"minecraft:diamond"}]}]','clear @s minecraft:diamond 1',add('coin',5),stats({'coin':'Tinh sa'}),tab=13)
+action(53,'Bán 1 kim cương cầm riêng','if entity @s[nbt={SelectedItem:{id:"minecraft:diamond",Count:1b}}] unless data entity @s SelectedItem.tag',
+       'execute store success score @s i2temp run item replace entity @s weapon.mainhand with minecraft:air',
+       when(check('temp',1),add('coin',5)),stats({'coin':'Tinh sa'}),tab=13)
 # Bound relic determines the loot tier. Salvage only items minted by this pack.
 for i,t in enumerate(tiers):
     sword='iron_sword' if i<3 else 'diamond_sword' if i<6 else 'netherite_sword'
@@ -174,21 +180,21 @@ for i,t in enumerate(tiers):
         item=f"""minecraft:{sword}{{i2loot:1b,display:{{Name:'{title}'}},Enchantments:[{{id:"minecraft:sharpness",lvl:{1+i//2}s}},{{id:"minecraft:{enchant}",lvl:{1+i//4}s}}]}}"""
         fn(f'loot/{i}_{j}','give @s '+item)
 fn('loot',run('random'),'scoreboard players operation @s i2rng %= #4 i2rng',*[when(check('tier',i)+' '+check('rng',j),run(f'loot/{i}_{j}')) for i in range(8) for j in range(4)])
-action(55,'Phân rã Vân Kiếm đang cầm','if entity @s[nbt={SelectedItem:{tag:{i2loot:1b}}}]','item replace entity @s weapon.mainhand with minecraft:air',add('coin',10),msg('Đã phân rã Vân Kiếm. +10 tinh sa.'),tab=16)
+action(55,'Phân rã Vân Kiếm đang cầm','if entity @s[nbt={SelectedItem:{tag:{i2loot:1b}}}]','execute store success score @s i2temp run item replace entity @s weapon.mainhand with minecraft:air',when(check('temp',1),add('coin',10)),when(check('temp',1),msg('Đã phân rã Vân Kiếm. +10 tinh sa.')),tab=16)
 action(54,'Kỷ lục online','','tag @s add i2viewer','execute as @a run tellraw @a[tag=i2viewer] '+js([{'selector':'@s'},' • ',{'score':{'name':'@s','objective':'i2tower'}}]),'tag @s remove i2viewer',tab=3)
 fn('season',add('season',1,'#world'),setv('turn',0,'#world'),setv('glory',0,'#1'),setv('glory',0,'#2'),msg('Mùa mới! Kỷ lục cá nhân được giữ lại.','@a'))
 fn('daily',when(check('tower','10..'),add('coin',10)),setv('tower',0),'scoreboard players operation @s i2season = #world i2season')
 fn('player',when('unless score @s i2season = #world i2season',run('daily')),
    when(check('cd','1..'),add('cd',-1)),
    when(check('kills','5..'),run('hunt')),
-   when('if score #world i2temp matches 0','scoreboard players operation @s i2coin += @s i2land'),
+   when('if score #world i2temp matches 0 if score @s i2land matches 1..','scoreboard players operation @s i2coin += @s i2land'),
    when('if score #world i2rng matches 0',run('passive')),
-   'execute unless dimension '+dim+' run tag @s remove i2party',
-   'execute if score @s i2 matches 1.. run function i2:dispatch',
-   'scoreboard players set @s i2 0','scoreboard players enable @s i2')
+   'execute if entity @s[tag=i2party] unless dimension '+dim+' run tag @s remove i2party',
+   'execute if score @s i2 matches 1.. unless entity @s[gamemode=spectator] run function i2:dispatch',
+   'execute unless score @s i2 matches 0 run scoreboard players set @s i2 0','scoreboard players enable @s i2')
 fn('hunt',add('kills',-5),add('coin',2))
 fn('pulse','schedule function i2:pulse 1s replace','execute if entity @a run function i2:online')
-fn('online',*[add(k,0,'#world') for k in global_keys.split()],add('turn',1,'#world'),
+fn('online',add('turn',1,'#world'),
    'execute if score #world i2turn matches 4838400.. run function i2:season',
    'scoreboard players operation #world i2temp = #world i2turn',setv('temp',300,'#300'),'scoreboard players operation #world i2temp %= #300 i2temp',
    'scoreboard players operation #world i2rng = #world i2turn',setv('temp',3,'#3'),'scoreboard players operation #world i2rng %= #3 i2temp',
