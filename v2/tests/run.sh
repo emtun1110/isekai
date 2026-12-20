@@ -10,7 +10,7 @@ import pathlib,shutil,zipfile
 f='output/probe.jar'
 shutil.copy('output/V2/Isekai-0.1.5.jar',f)
 with zipfile.ZipFile(f,'a') as z:
- for c in [p for g in ('Upgrade222*.class','DailyShop341Check.class') for p in pathlib.Path('output/check222/vn/isekai').glob(g)]:z.write(c,'vn/isekai/'+c.name)
+ for c in [p for g in ('Upgrade222*.class','DailyShop341Check.class','NpcForgeCheck.class') for p in pathlib.Path('output/check222/vn/isekai').glob(g)]:z.write(c,'vn/isekai/'+c.name)
 PY
 java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.HudCheck output/check222/layout
 mkdir -p output/desk376
@@ -42,3 +42,7 @@ mkdir -p output/menu-flow
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/menu-flow v2/tests/menuflow/MenuFlowCheck.java v2/hud/PactMenuFlow.java
 java -cp output/menu-flow vn.isekai.MenuFlowCheck
 java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.MenuStayScreenCheck
+
+mkdir -p output/npc
+java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/npc v2/tests/npc/NpcRoutineCheck.java v2/hud/PactNpcRoutine.java
+java -cp output/npc vn.isekai.NpcRoutineCheck

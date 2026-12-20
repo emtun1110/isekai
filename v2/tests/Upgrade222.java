@@ -42,6 +42,7 @@ public class Upgrade222 {
     net.minecraft.server.level.ServerLevel land=null;
     for(var l:server.m_129785_())if(Isekai.dim(l).equals("isekai:maydao"))land=l;
     if(land==null)throw new AssertionError("dimension");
+    approach(land);
     var model=new PactVale();
     var root=new net.minecraft.nbt.CompoundTag();
     var b=new PactBloom(root,"a");
@@ -834,5 +835,57 @@ public class Upgrade222 {
    }
    System.out.println("UPGRADE300 PASS "+data);
   }catch(Throwable t){System.out.println("UPGRADE300 FAIL "+t);t.printStackTrace();}
+ }
+
+ static void approach(net.minecraft.server.level.ServerLevel land){
+  var b=new PactBloom(new net.minecraft.nbt.CompoundTag(),"pathCheck");
+  var loaded=new net.minecraft.nbt.CompoundTag();
+  var stamp=new net.minecraft.core.BlockPos(0,285,32);
+  var rail=new net.minecraft.core.BlockPos(2,286,26);
+  var light=new net.minecraft.core.BlockPos(2,287,26);
+  var beside=new net.minecraft.core.BlockPos(3,286,25);
+  var template=new net.minecraft.core.BlockPos(1,286,21);
+  var first=new net.minecraft.core.BlockPos(-1,286,25);
+  var second=new net.minecraft.core.BlockPos(0,286,25);
+  var replacement=new net.minecraft.core.BlockPos(1,286,26);
+  var fourth=new net.minecraft.core.BlockPos(0,286,27);
+  var flower=Island.block("flowering_azalea");
+  var azalea=Island.block("azalea");
+  var fence=Island.block("cherry_fence");
+  var frog=Island.block("pearlescent_froglight");
+  var player=Island.block("diamond_block");
+  var grass=Island.block("grass_block");
+  var quartz=Island.block("smooth_quartz");
+  var hedge=MoonBuild.state("flowering_azalea_leaves");
+  var before=new java.util.LinkedHashMap<net.minecraft.core.BlockPos,net.minecraft.world.level.block.state.BlockState>();
+  var cells=java.util.Map.of(rail,fence,light,frog,beside,flower,template,hedge,
+      first,flower,second,azalea,replacement,player,fourth,azalea);
+  var authored=new Archipelago().blocks;
+  if(!"flowering_azalea".equals(authored.get(new Archipelago.P(-1,1,25)))||
+      !"azalea".equals(authored.get(new Archipelago.P(0,1,25)))||
+      !"flowering_azalea".equals(authored.get(new Archipelago.P(1,1,26)))||
+      !"azalea".equals(authored.get(new Archipelago.P(0,1,27))))throw new AssertionError("authored approach changed");
+  for(var q:cells.keySet()){
+   land.m_6325_(q.m_123341_()>>4,q.m_123343_()>>4);
+   before.put(q,land.m_8055_(q));before.put(q.m_7495_(),land.m_8055_(q.m_7495_()));
+  }
+  land.m_6325_(0,2);before.put(stamp,land.m_8055_(stamp));
+  try{
+   for(var e:cells.entrySet())land.m_7731_(e.getKey().m_7495_(),e.getKey().equals(template)?grass:quartz,2);
+   for(var e:cells.entrySet())land.m_7731_(e.getKey(),e.getValue(),2);
+   land.m_7731_(stamp,Island.block("air"),2);
+   if(PactIsles.tidyApproach(land,b,loaded))throw new AssertionError("unbuilt plaza");
+   land.m_7731_(stamp,frog,2);
+   if(PactIsles.tidyApproach(land,b,loaded))throw new AssertionError("partially generated grove");
+   for(String k:new String[]{"c-1_1","c0_1"})Realm.put(loaded,k,1);
+   if(!PactIsles.tidyApproach(land,b,loaded))throw new AssertionError("approach cleanup");
+   for(var q:java.util.List.of(template,first,second,fourth))
+    if(!land.m_8055_(q).m_60795_())throw new AssertionError("obstruction "+q);
+   for(var q:java.util.List.of(rail,light,beside,replacement))
+    if(land.m_8055_(q).m_60734_()!=cells.get(q).m_60734_())throw new AssertionError("outside cleanup "+q);
+   land.m_7731_(second,azalea,2);
+   if(!PactIsles.tidyApproach(land,b,loaded)||land.m_8055_(second).m_60734_()!=azalea.m_60734_())throw new AssertionError("cleanup repeated");
+   System.out.println("MAY DAO APPROACH FORGE PASS");
+  }finally{for(var e:before.entrySet())land.m_7731_(e.getKey(),e.getValue(),2);}
  }
 }

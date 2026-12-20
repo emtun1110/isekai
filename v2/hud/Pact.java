@@ -892,11 +892,30 @@ public class Pact extends SavedData {
   if(e.getLevel() instanceof ServerLevel l&&PactEstate.protectedAt(l,e.getPos()))e.setCanceled(true);
  }
  @SubscribeEvent(priority=EventPriority.HIGHEST) public static void valeTalk(PlayerInteractEvent.EntityInteract e){
-  if(!e.getTarget().m_19880_().contains(PactEstate.TAG))return;
+  var target=e.getTarget();
+  if(!target.m_19880_().contains(PactEstate.TAG)){
+   if(e.getHand()==InteractionHand.MAIN_HAND&&e.getEntity() instanceof ServerPlayer p&&MoonFair.live(p)&&!Eternal.held(p)){
+    int id=CloudCast.index(target.m_19880_());
+    if(id>=0&&CloudCast.near(p,id)&&p.m_20280_(target)<36){
+     PactNpcActors.greet(target,p);
+     if(!CloudDay.games.containsKey(p)&&!CloudDay.lights.containsKey(p))VillageHours.ambient(p,id,MoonFair.time(p));
+    }
+   }
+   return;
+  }
   e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
+  if(e.getHand()==InteractionHand.MAIN_HAND&&e.getEntity() instanceof ServerPlayer p&&p.m_20280_(target)<36
+     &&PactEstate.actors.get("caravan")==target&&PactIsles.current(p)==5){
+   PactNpcActors.greet(target,p);
+   Isekai.bar(p,"Thương đoàn • M → Mây Đào để xem hàng");
+   return;
+  }
   if(e.getHand()==InteractionHand.MAIN_HAND&&e.getEntity() instanceof ServerPlayer p&&PactEstate.here(p)&&p.m_20280_(e.getTarget())<36){
    int i=0;for(;i<10;i++)if(PactEstate.actors.get("n"+i)==e.getTarget())break;
-   if(i<10)Isekai.say(p,CloudCast.NAME[i]+" • "+VillageHours.DAY[i][VillageHours.period(p)]+" • "+PactEstate.JOB[i]);
+   if(i<10){
+    PactNpcActors.greet(target,p);
+    Isekai.say(p,PactNpcActors.name(i,true)+" • "+VillageHours.DAY[i][VillageHours.period(p)]);
+   }
    action(p,"vuondao");
   }
  }
@@ -952,7 +971,7 @@ public class Pact extends SavedData {
   }else remove(escort.remove(u));
  }
  @SubscribeEvent(priority=EventPriority.LOWEST) public static void tick6(TickEvent.ServerTickEvent e){
-  if(e.phase==TickEvent.Phase.START){frame=System.nanoTime();return;}if(srv==null)return;if(tick%5==0)PactEstate.pulse(all(),tick);PactFlow.update();PactPark.buildTick();if(tick%2==0)PactArt.animate();if(tick%20!=0)return;busy=System.nanoTime()-frame>38000000L;
+  if(e.phase==TickEvent.Phase.START){frame=System.nanoTime();return;}if(srv==null)return;if(tick%5==0)PactEstate.pulse(all(),tick);PactNpcActors.tickVale();PactFlow.update();PactPark.buildTick();if(tick%2==0)PactArt.animate();if(tick%20!=0)return;busy=System.nanoTime()-frame>38000000L;
   PactBloom.tick(all());
   for(var tag:popups)tag.m_146870_();popups.clear();
   last.values().removeIf(h->h.time+3<sec);
@@ -985,7 +1004,7 @@ public class Pact extends SavedData {
   if(e.getEntity() instanceof ServerPlayer p){var u=id(p);PactSearch.clear(u);PactFlow.reset(u);PactWire.cache.remove(u);PactStatus.last.remove(u);PactStatus.views.remove(u);PactNova.states.remove(u);PactArt.active.remove(u);remove(pets6.remove(u));remove(escort.remove(u));var r=runs.remove(u);if(r!=null)r.team.remove(u);var g=games.get(u);if(g!=null)g.leave(u);}
  }
  @SubscribeEvent public static void stop6(ServerStoppedEvent e){
-  PactEstate.actors.clear();PactEstate.plots.clear();PactEstate.plan=null;
+  PactNpcActors.clear();PactEstate.actors.clear();PactEstate.plots.clear();PactEstate.plan=null;
   PactSearch.ads.clear();PactSearch.requests.clear();
   PactFlow.charging.clear();PactFlow.chains.clear();
   PactField.villagers.clear();PactField.clerk.clear();PactField.guards.clear();PactWire.cache.clear();PactStatus.last.clear();PactStatus.views.clear();PactStatus.scans.clear();PactNova.states.clear();PactMarket.log.clear();PactMarket.lastLot=-1;PactArt.active.clear();PactPark.occupied.clear();PactPark.pending.clear();PactPark.play.clear();popups.clear();runs.clear();games.clear();last.clear();pets6.clear();escort.clear();Arrays.fill(rooms,null);Arrays.fill(built6,false);

@@ -124,7 +124,40 @@ final class PactIsles {
   for(var e:chunk.entrySet())if(!l.m_7731_(e.getKey(),e.getValue(),2))return false;
   return true;
  }
+ // Legacy template and grove are generated separately. Their overlap places original
+ // vegetation inside the three-wide south lane to the bazaar, not on its guardrails.
+ private record Brush(BlockPos pos,String block,boolean template){
+  Brush(int x,int z,String block,boolean template){this(new BlockPos(x,286,z),block,template);}
+ }
+ private static final Brush[] APPROACH={
+  new Brush(1,21,"flowering_azalea_leaves",true),
+  new Brush(-1,25,"flowering_azalea",false),new Brush(0,25,"azalea",false),
+  new Brush(1,26,"flowering_azalea",false),new Brush(0,27,"azalea",false)
+ };
+ private static final String APPROACH_DONE="bazaarApproach1";
+ static boolean tidyApproach(ServerLevel l,PactBloom b,net.minecraft.nbt.CompoundTag grove){
+  if(b.shared(APPROACH_DONE)!=0)return true;
+  var stamp=new BlockPos(0,285,32);
+  if(!"isekai:maydao".equals(Isekai.dim(l))||!l.m_46749_(stamp)||!Island.built(l)||
+     Realm.get(grove,"c-1_1")==0||Realm.get(grove,"c0_1")==0)return false;
+  // Retry after this area loads, never force a chunk or clean an ongoing build.
+  for(var brush:APPROACH)if(!l.m_46749_(brush.pos())||!l.m_6857_().m_61937_(brush.pos()))return false;
+  boolean done=true;
+  for(var brush:APPROACH){
+   var q=brush.pos();var current=l.m_8055_(q);
+   var floor=l.m_8055_(q.m_7495_());
+   boolean lane=floor.m_60713_(Island.block(brush.template()?"grass_block":"smooth_quartz").m_60734_())||
+      !brush.template()&&floor.m_60713_(Island.block("pearlescent_froglight").m_60734_());
+   if(!lane||!l.m_8055_(q.m_7494_()).m_60795_()||
+      !current.m_60713_(Island.block(brush.block()).m_60734_()))continue;
+   if(brush.template()&&!current.m_61143_(net.minecraft.world.level.block.LeavesBlock.f_54419_))continue;
+   if(!l.m_7731_(q,Island.block("air"),2))done=false;
+  }
+  if(done)Realm.put(b.w,APPROACH_DONE,1);
+  return done;
+ }
  static void step(ServerLevel l,PactBloom b){
+  if(b.shared(APPROACH_DONE)==0)tidyApproach(l,b,Realm.of(l.m_7654_()).root.m_128469_("mdGrove110"));
   int i=b.shared("building8")-1;if(i<0||i>=12)return;
   int k=state(b,i);
   boolean ok=k>=1&&k<=8&&(k<=4?clear(l,i,k-1):new PactIsles(i).install(l,k-5));

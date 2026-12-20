@@ -156,6 +156,7 @@ final class PactEstate {
   if(m==null||!m.m_6084_()||m.m_9236_()!=l){
    m=create(l,type,label,x,z);if(m==null)return null;actors.put(key,m);
   }
+  if(key.startsWith("n")||key.equals("caravan"))return m;
   double dx=x-m.m_20185_(),dz=z+Z-m.m_20189_();
   double d=Math.hypot(dx,dz);
   if(d>.03){
@@ -169,23 +170,16 @@ final class PactEstate {
   int phase=VillageHours.phase(l.m_46468_());
   for(int i=0;i<NPC.length;i++){
    int x=NPC[i][0],z=NPC[i][1];
-   double offset=phase==3?0:Math.sin(ticks*.04+i)*(i<3?1:i==8?.45:1.25);
-   // Central workers return to the houses and stop at the tea lane at dusk.
-   boolean commute=i<2||i==5||i==6;
-   if(commute&&phase==3){x=(i==0||i==5?-8:8);z=i<2?-8:-6;offset=0;}
-   if(commute&&phase==2){x=i==0||i==5?-4:4;z=i<2?-2:0;offset=0;}
-   String desc=commute&&phase==2?"Dùng trà":phase==3?"Nghỉ đêm":phase==0?"Dạo sáng":JOB[i];
-   var m=actor(keep,l,"n"+i,i==2?"wandering_trader":"villager",CloudCast.NAME[i],x+.5+offset,z+.5);
+   String title=PactNpcActors.name(i,true);
+   var m=actor(keep,l,"n"+i,i==2?"wandering_trader":"villager",title,x+.5,z+.5);
    if(m==null)continue;
    if(m instanceof net.minecraft.world.entity.npc.Villager v){
     var job=ForgeRegistries.VILLAGER_PROFESSIONS.getValue(new ResourceLocation("minecraft",Pact.list("butcher|farmer|cleric|shepherd|toolsmith|farmer|leatherworker|cleric|fisherman|cartographer")[i]));
     if(job!=null&&v.m_7141_().m_35571_()!=job)v.m_34375_(v.m_7141_().m_35565_(job));
    }
-   m.m_6593_(Component.m_237113_("§e"+CloudCast.NAME[i]+" §f• "+desc));
-   m.m_146926_(phase==3?42:phase==0?0:15);
    if(phase==3)m.m_21008_(InteractionHand.MAIN_HAND,net.minecraft.world.item.ItemStack.f_41583_);
    if(phase!=3&&(ticks/5+i)%(5+i)==0){
-    m.m_21008_(InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("minecraft",Pact.list("bowl|poppy|emerald|string|iron_axe|wheat_seeds|apple|book|lantern|compass")[i]))));
+    m.m_21008_(InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("minecraft",Pact.list("bowl|poppy|emerald|paper|iron_axe|wheat_seeds|apple|book|lantern|compass")[i]))));
     m.m_6674_(InteractionHand.MAIN_HAND);
    }
   }
