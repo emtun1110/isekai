@@ -41,7 +41,7 @@ from updater import launcher, compile_updater
 repo = Path(__file__).resolve().parents[1]
 source = (repo/'v2/Update.java').read_text(encoding='utf-8')
 source = source[:source.index(' static String latestTag')] + '''
- static String latestTag(){return "v0.0.1";}
+ static String latestTag(){return "v0.0.9";}
  static String manifest(String dir)throws Exception{return Files.readString(Path.of("manifest"));}
  static void fetchBat(String url,Path dest)throws Exception{
    Files.copy(Path.of("candidate"),dest,StandardCopyOption.REPLACE_EXISTING);
@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory() as tmp:
         def run(candidate, digest=None):
             (folder/'candidate').write_bytes(candidate)
             digest=digest or hashlib.sha256(candidate).hexdigest()
-            pack='Isekai-0.0.1-Server.zip' if side=='server' else 'ISEKAI-0.0.1-Client.mrpack'
+            pack='Isekai-0.0.9-Server.zip' if side=='server' else 'ISEKAI-0.0.9-Client.mrpack'
             (folder/'manifest').write_text(f'{digest}  CAP-NHAT-{side.upper()}.bat\n{digest}  {pack}\n')
             result=subprocess.run(['cmd.exe','/d','/c',bat.name],cwd=folder,input=b'\r\n\r\nX\r\n',
                 stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=150)
@@ -70,9 +70,9 @@ with tempfile.TemporaryDirectory() as tmp:
         assert run(original).returncode==0 and not list(folder.glob(bat.name+'*.bak'))
         assert b'Sai SHA-256 cua BAT' in run(original,'0'*64).stdout and bat.read_bytes()==original
         assert b'Sai loai BAT' in run(launcher('server' if side=='client' else 'client',real)).stdout and bat.read_bytes()==original
-        result=run(f'@echo off\r\n::ISEKAI {side} 3.3\r\nexit /b 1\r\n'.encode())
+        result=run(f'@echo off\r\n::ISEKAI {side} 3.4\r\nexit /b 1\r\n'.encode())
         assert b'Da khoi phuc BAT cu' in result.stdout and bat.read_bytes()==original
-        assert b'Tu choi ha Updater' in run(original.replace(b'3.3',b'3.0')).stdout
+        assert b'Tu choi ha Updater' in run(original.replace(b'3.4',b'3.0')).stdout
         new=original+b':: next build\r\n'
         result=run(new)
         assert result.returncode==0 and result.stdout.count(b'ISEKAI Smart Updater')==2

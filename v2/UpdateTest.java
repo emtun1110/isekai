@@ -122,7 +122,7 @@ class UpdateTest {
   Path history=Files.createDirectories(home.resolve("history"));
   for(int n=0;n<7;n++)Files.createTempFile(history,"updater-",".bak");
   Update.trim(history);
-  try(var list=Files.list(history)){if(list.count()!=3)throw new AssertionError();}
+  try(var list=Files.list(history)){if(list.count()!=1)throw new AssertionError();}
   Update.clean(home);
  }
 }

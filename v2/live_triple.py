@@ -13,7 +13,7 @@ def run(path, data):
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
-side,previous,current=sys.argv[1:]
+side,previous,current=sys.argv[1:4]
 both=side=='BOTH'
 name='CAP-NHAT-'+side+'.bat'
 with tempfile.TemporaryDirectory() as d:
@@ -31,6 +31,9 @@ with tempfile.TemporaryDirectory() as d:
         assert sha(old/name)=='092629978416b55006e9ee68eeecb03db1e48197d7f6aee701a7b5ebc3294e69'
     bat=folder/f'My {side}.bat'
     bat.write_bytes(((old if current in ('0.0.4','0.0.5','0.0.6','0.0.7','0.0.8','0.1.0') else new)/name).read_bytes())
+    if len(sys.argv)==5:
+        bat.write_bytes(Path(sys.argv[4]).read_bytes())
+        (new/name).write_bytes(bat.read_bytes())
     saves=[]
     for i,label in enumerate(('CLIENT','SERVER')):
         if not both and label!=side: continue
@@ -87,3 +90,9 @@ with tempfile.TemporaryDirectory() as d:
             assert list(extra.parents[1].glob('ISEKAI-backup-*/mods/legacy.jar'))
         assert all(save.read_bytes()==b'keep' for _,save in saves)
         print(side,'LAUNCHER / OLD MOD REPAIR PASS')
+
+    if len(sys.argv)==5:
+        for game,_ in saves:
+            root=game.parent if game.name=='Server' else game
+            assert len(list(root.glob('ISEKAI-backup-*')))==1
+        print(side,'ROTATION PASS')

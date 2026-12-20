@@ -45,6 +45,7 @@ public final class Pair {
   String version=tag.substring(1);
   String[] files={"ISEKAI-"+version+"-Client.mrpack","Isekai-"+version+"-Server.zip"};
   Path index=Update.catalog(Update.base+"download/"+tag+"/",sums);
+  Path[] fresh=new Path[2];
   boolean[] change=new boolean[2];
   String[] old=new String[2],digest=new String[2];
   Update.require(!roots[0].equals(roots[1])&&!roots[0].startsWith(roots[1].resolve("Server"))&&!roots[1].startsWith(roots[0].resolve("mods")),"Thu muc trung nhau");
@@ -71,15 +72,16 @@ public final class Pair {
    for(int i=0;i<2;i++)if(change[i]){
     Update.idle(roots[i],i==1);
     Update.require(old[i].equals(Update.version(roots[i],i==1)),"Thu muc da thay doi");
-    Update.apply(roots[i],i==1,tmp.resolve(files[i]),digest[i],p->{},true);
+    fresh[i]=Update.apply(roots[i],i==1,tmp.resolve(files[i]),digest[i],p->{},true);
     Update.require(version.equals(Update.version(roots[i],i==1))&&Update.healthy(roots[i],i==1,index),"Sai ban cai");
    }
    Update.commitPair();
+   finish();
+   for(int i=0;i<2;i++)Update.tidy(roots[i],i==1,index,fresh[i]);
   }catch(Exception e){
    for(boolean side:new boolean[]{true,false})try{Update.recover(side);}catch(Exception failure){e.addSuppressed(failure);}
    throw e;
   }
-  finish();
   Properties saved=new Properties();
   for(int i=0;i<2;i++)saved.setProperty("root"+i,roots[i].toString());
   Path next=Files.createTempFile(state,"pair-",".tmp");
@@ -88,7 +90,7 @@ public final class Pair {
   System.out.println("OK - Client + Server "+tag);
  }
  public static void main(String[] args)throws Exception{
-  System.out.println("ISEKAI Smart Updater 3.3 - both");
+  System.out.println("ISEKAI Smart Updater 3.4 - both");
   Files.createDirectories(state);
   String restart=System.getenv("ISEKAI_RESTART");
   try(var single=restart==null?lock("both"):null){
@@ -106,7 +108,7 @@ public final class Pair {
     Path ready=Path.of(restart);
     Update.require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}")&&Update.hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(Update.expectedBat(sums,"CAP-NHAT-BOTH.bat")),"Khoi dong lai that bai");
     Files.createFile(ready);
-   }else if(Update.gameVersion(version).compareTo(Update.gameVersion("3.8.4"))>=0&&Update.updateSelf("both",dir,sums))System.exit(42);
+   }else if(Update.gameVersion(version).compareTo(Update.gameVersion("0.0.8"))>0&&Update.updateSelf("both",dir,sums))System.exit(42);
    try(var c=lock("client");var s=lock("server")){
     if(Files.exists(done))finish();
     Update.recover(false);Update.recover(true);
