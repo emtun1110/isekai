@@ -46,7 +46,22 @@ public class PactWire {
  static void feedback(ServerPlayer p,String text){
   if(p.f_8906_!=null&&channel!=null)channel.send(PacketDistributor.PLAYER.with(()->p),new Book("~s"+text));
  }
+ static final PactSkillPulse skillPulse=new PactSkillPulse();
+ static final Map<ServerPlayer,long[]> skillSent=new WeakHashMap<>();
+ static void skillFailure(ServerPlayer p,int slot,String text){
+  if(slot<0||slot>5||p.f_8906_==null||channel==null)return;
+  long now=System.nanoTime();
+  var until=skillSent.computeIfAbsent(p,k->{
+   long[] initial=new long[6];Arrays.fill(initial,Long.MIN_VALUE);return initial;
+  });
+  if(now<until[slot])return;
+  until[slot]=now+PactSkillPulse.WINDOW;
+  channel.send(PacketDistributor.PLAYER.with(()->p),new Book("~k"+slot+"|"+text));
+ }
  static void receive(String value){
+  if(value.startsWith("~k")&&value.length()>4&&value.charAt(3)=='|'&&value.charAt(2)>='0'&&value.charAt(2)<='5'){
+   skillPulse.reject(value.charAt(2)-'0',value.substring(4),System.nanoTime());return;
+  }
   if(value.startsWith("~s")){reply=value.substring(2);return;}
   if(value.startsWith("~8")){PactHarborScreen.receive(value.substring(2));return;}
   if(value.startsWith("&")){featureReply=value.substring(1);return;}
@@ -73,7 +88,7 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"013","013"::equals,"013"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"014","014"::equals,"014"::equals);
   channel.registerMessage(4,Harbor.class,(f,b)->{b.m_130130_(f.key);b.m_130130_(f.slot);},b->new Harbor(b.m_130242_(),b.m_130242_()),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->PactHarbor.handle(ctx.getSender(),f.key,f.slot));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_SERVER));

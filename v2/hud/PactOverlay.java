@@ -139,9 +139,20 @@ public final class PactOverlay {
    bar(left+2,row+height-5,width-4,t<0?-t*100/(tower?60:15):t,t<0?0xffff655e:ice);
   }
  }
+ void skillNotice(String text){
+  int w=g.m_280182_(),h=g.m_280206_();
+  if(text.isEmpty()||w<132||h<100)return;
+  int box=Math.min(w-24,font.m_92895_(text)+16),x=(w-box)/2,y=h-66;
+  rect(x,y,box,14,0xd81b1b36);label(text,x+8,y+3,box-16,gold);
+ }
  @SubscribeEvent public static void render(RenderGuiEvent.Post e){
-  if(System.nanoTime()-PactWire.received>7000000000L)return;
-  var f=PactWire.lines;var mc=Minecraft.m_91087_();
-  if(f.length>=16&&ClientHud.visible(mc)){var overlay=new PactOverlay(e.getGuiGraphics(),mc.f_91062_);overlay.customFood=PactBattleHud.food(mc,e.getGuiGraphics());overlay.draw(f);}
+  var mc=Minecraft.m_91087_();
+  if(!ClientHud.visible(mc))return;
+  var overlay=new PactOverlay(e.getGuiGraphics(),mc.f_91062_);
+  long now=System.nanoTime();var f=PactWire.lines;
+  if(now-PactWire.received<=7000000000L&&f.length>=16){
+   overlay.customFood=PactBattleHud.food(mc,e.getGuiGraphics());overlay.draw(f);
+  }
+  overlay.skillNotice(PactWire.skillPulse.notice(now));
  }
 }

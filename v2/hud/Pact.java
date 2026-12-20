@@ -108,17 +108,18 @@ public class Pact extends SavedData {
  static void strike(ServerPlayer p,Mob m,float dmg){m.m_6469_(p.m_269291_().m_269075_(p),dmg);}
  static void debuff(Mob m,String k,int t,int power){m.m_7292_(new MobEffectInstance(ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation("minecraft",k)),t*20,power));}
  static void cast(ServerPlayer p,int i){cast(p,i,false);}
- static void cast(ServerPlayer p,int i,boolean release){
+ static void cast(ServerPlayer p,int i,boolean release){cast(p,i,release,0);}
+ static void cast(ServerPlayer p,int i,boolean release,int key){
   if(!free(p)||PactFlow.charging.containsKey(id(p)))return;
   boolean fin=i==15;int j=job(p);
-  if(games.containsKey(id(p))||Isekai.val(p,"inside")!=0||i<0||n(p,"base")==0||i>15||(fin?(j<0||lv(p)<100):(i%5==4||rank(p,i)==0||!ready(p,i)))){say(p,"Chưa học kỹ năng.");return;}
+  if(games.containsKey(id(p))||Isekai.val(p,"inside")!=0||i<0||n(p,"base")==0||i>15||(fin?(j<0||lv(p)<100):(i%5==4||rank(p,i)==0||!ready(p,i)))){PactWire.skillFailure(p,key,"Chưa học kỹ năng.");return;}
   int b=fin?j:sid(p,i)/5,k=fin?3:i%5,t=fin?8:3+k,r=fin?4:rank(p,i),cost=fin?45:8+k*3;
   int cd=n(p,"cd"+i)-now();
-  if(cd>0||n(p,"mana")<cost){say(p,cd>0?cd+"s":"Thiếu mana");return;}
+  if(cd>0||n(p,"mana")<cost){PactWire.skillFailure(p,key,cd>0?"Hồi chiêu còn "+cd+" giây":"Thiếu mana");return;}
   int range=b>=9&&b<=11?22:b<3||b>=6&&b<=8?5:11;
   var mobs=targets(p,range);var friends=mates(p).stream().filter(q->close(p,q)).toList();
   boolean support=b==2||b>=12&&b<=14, dash=b==5&&k==1||b==1&&k==0||b==8&&k==1;
-  if(mobs.isEmpty()&&!support&&!dash&&b!=6&&b!=10&&b!=15&&b!=16){say(p,"Không có quái trong tầm.");return;}
+  if(mobs.isEmpty()&&!support&&!dash&&b!=6&&b!=10&&b!=15&&b!=16){PactWire.skillFailure(p,key,"Không có quái trong tầm.");return;}
   if(fin&&!release){PactFlow.charge(p);return;}
   boolean linked=!fin&&PactFlow.link(p,k);
   set(p,"cd"+i,now()+(fin?45:3+3*k)-(n(p,"hidden")==5?1:0));if(b==6||b==15||b==16)set(p,"shade",1);inc(p,"mana",-cost);combat(p);
@@ -836,7 +837,7 @@ public class Pact extends SavedData {
   case "tay":if(idle(p)&&x.m_41720_()==ForgeRegistries.ITEMS.getValue(new ResourceLocation("minecraft:amethyst_shard"))){x.m_41774_(1);for(int k=0;k<15;k++)set(p,preset(p)+k,0);for(int k=0;k<4;k++)d(p).m_128473_(preset(p)+"key"+k);}break;
   case "ngat":if(PactFlow.charging.remove(id(p))!=null)say(p,"Đã ngắt tụ lực.");break;
   case "dung":if(i>0&&i<=16)cast(p,i-1);break;
-  case "phim":if(i>0&&i<=5){int h=n(p,preset(p)+"key"+(i-1));cast(p,i==5?15:h==0?i-1:h-1);}break;
+  case "phim":if(i>0&&i<=5){int h=n(p,preset(p)+"key"+(i-1));cast(p,i==5?15:h==0?i-1:h-1,false,i);}break;
   case "hoso":say(p,PactJourney.title(p)+" "+role(p)+" Lv"+lv(p)+" • Săn "+n(p,"hunt")+"/100 • Hồn "+n(p,"soul")+"/3 • Đấu "+n(p,"duel")+" • Gương "+n(p,"mirror")+" • Ẩn "+(n(p,"hidden")==0?"?":secret[n(p,"hidden")-1]));break;
   case "thuc":if(lv(p)>=200&&trial(p)&&n(p,"mirror")==1)set(p,"awake",1);say(p,role(p));break;
   case "an":if(i>=1&&i<=7&&hidden(p,i)&&idle(p)){set(p,"hidden",i);say(p,secret[i-1]);}else say(p,"Tìm dấu vết rồng, vực tối, đồng hồ và Huyết Nguyệt.");break;
