@@ -7,19 +7,19 @@ import tempfile
 
 def compile_updater():
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(['java','-jar',str(Path(__file__).resolve().parents[1]/'work/ecj.jar'),'-17','-proc:none','-d',tmp,str(Path(__file__).resolve().with_name('Update.java'))],check=True)
+        subprocess.run(['java','-jar',str(Path(__file__).resolve().parents[1]/'work/ecj.jar'),'-17','-encoding','UTF-8','-proc:none','-d',tmp,str(Path(__file__).resolve().with_name('Update.java'))],check=True)
         return base64.b64encode((Path(tmp)/'Update.class').read_bytes())
 
 
 def launcher(side, payload):
     header = r'''@echo off
-::ISEKAI SIDE 3.4
+::ISEKAI SIDE 4.0
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
-title ISEKAI Smart Updater 3.4 - SIDE
+title ISEKAI Smart Updater 4.0 - SIDE
 color 0B
 echo ============================================================
-echo    ISEKAI   /   SMART UPDATE 3.4      [ SIDE ]
+echo    ISEKAI   /   SMART UPDATE 4.0      [ SIDE ]
 echo    SHA-256   +   1 BACKUP   +   AUTO CLEAN
 echo ============================================================
 echo Dong Minecraft va dung server bang stop truoc khi cap nhat.

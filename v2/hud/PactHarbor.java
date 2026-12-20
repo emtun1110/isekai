@@ -39,11 +39,22 @@ final class PactHarbor {
  static void handle(ServerPlayer p,int key,int i){
   if(p==null)return;
   var h=open.get(p.m_20148_());
-  if(h==null||h.p!=p||key!=h.serial||!Star.free(p)||!PactEstate.active(p)||p.f_36096_!=p.f_36095_||h.expires<now())return;
+  if(h==null||h.p!=p||key!=h.serial||!Star.free(p)||!PactEstate.active(p)||p.f_36096_!=p.f_36095_)return;
+  if(h.expires<=now()){h.note="Đã làm mới • bấm lại";h.draw();return;}
   h.serial=0;Pact.world(p);h.note="";
   if(i>=0&&i<h.actions.size()){
    if(h.day!=Cycle.day())h.note="Ngày mới • xem lại giá";
-   else h.note=h.actions.get(i).get();
+   else {
+    int jade=h.g("jade"),batch=h.g("batch"),rock=h.g("m3");
+    String title=h.lines.get(i).split("\t")[0];
+    h.note=h.actions.get(i).get();
+    int a=h.g("jade")-jade,b=h.g("batch")-batch,c=h.g("m3")-rock;
+    if(a!=0||b!=0||c!=0){
+     int k=h.g("log11");
+     Realm.put(h.b.u,"audit11"+k,title+" • "+a+" ngọc / "+b+" quả / "+c+" đá");
+     h.put("log11",(k+1)%10);
+    }
+   }
   }else if(i<0&&i>=-TABS.length){h.tab=-1-i;h.page=0;h.selected=-1;}
   h.draw();
  }
@@ -61,7 +72,7 @@ final class PactHarbor {
   lines.clear();actions.clear();day=Cycle.day();s=season(day);clock=now();
   passive(b,clock);
   switch(tab){
-   case 0->map();case 1->farm();case 2->fish();case 3->pets();case 4->house();case 5->people();case 6->trade();case 7->festival();case 8->album();
+   case 0->map();case 1->farm();case 2->fish();case 3->pets();case 4->house();case 5->people();case 6->trade();case 7->festival();case 8->album();case 9->kitchen();case 10->forge();case 11->town();case 12->spirit();case 13->history();case 14->recycle();case 15->confirmRecycle();
   }
   serial=sequence=sequence==Integer.MAX_VALUE?1:sequence+1;expires=clock+180;
   String head=SEASONS[s]+" "+(1+Math.floorMod(day,7))+"/7 • Đảo "+b.level()+" • "+g("jade")+" ngọc";
@@ -69,14 +80,19 @@ final class PactHarbor {
   PactWire.channel.send(PacketDistributor.PLAYER.with(()->p),new PactWire.Book(data));
  }
  static void passive(PactBloom b,int time){
-  int prior=b.g("work8"),hours=elapsed(time,prior)/3600;
-  if(prior==0||time<prior)b.put("work8",time);
-  else if(hours>0){
-   int wage=b.g("staff0")+b.g("staff1")+b.g("staff2")*4+b.g("mill8")*3;
-   b.add("jade",hours*wage);
-   b.add("m0",hours*b.g("staff0"));b.add("m3",hours*b.g("staff1"));
-   b.put("work8",time);
+  int prior=b.g("work8");
+  for(int i=0;i<4;i++){
+   if(b.g(i==3?"mill8":"staff"+i)==0)continue;
+   String key="clock11"+i;
+   int last=b.g(key)>0?b.g(key):prior;
+   int span=elapsed(time,last),hours=span/3600;
+   b.put(key,time-span%3600);
+   if(hours>0){
+    b.add("jade",hours*(i==2?4:i==3?3:1));
+    if(i<2)b.add(i==0?"m0":"m3",hours);
+   }
   }
+  b.put("work8",time);
   if(b.g("bank")>0&&b.g("interest")>0&&time>=b.g("interest")){
    b.add("jade",Math.min(25,b.g("bank")/50));b.put("interest",time+86400);
   }
@@ -85,7 +101,7 @@ final class PactHarbor {
   int here=PactIsles.current(p);
   for(int i=0;i<7;i++){
    int id=i,k=PactIsles.state(b,i);
-   row(PactIsles.N[i],here==i?"Khám phá • "+BONUS[i]:k==0?"Mở bến":k==9?"Đi thuyền":k==10?"Đất bị chắn":"Đang xây "+(k-1)+"/8",()->{
+   row(PactIsles.N[i],here==i?"Khám phá • "+BONUS[i]:k==0?"Mở bến":k==9?"Đi thuyền":k==10?"Thử kiểm tra lại":"Đang xây "+(k-1)+"/8",()->{
     if(PactIsles.current(p)!=id)return PactIsles.trip(p,b,id);
     if(g("explore"+id)>now())return "Quay lại sau "+(g("explore"+id)-now())+" giây";
     if(!PactBloom.near(p,PactIsles.x(id),PactIsles.Z))return "Đến tâm đảo X "+PactIsles.x(id)+" • Z "+PactIsles.Z;
@@ -120,10 +136,11 @@ final class PactHarbor {
  }
  void machine(String key,String name,int cost){
   row(name,g(key)>0?"Đã mở":cost+" ngọc",()->{
-   if(g(key)>0)return "Đã sở hữu";if(!spend(cost))return LOW;put(key,1);if(key.startsWith("staff")||key.equals("mill8"))put("work8",now());return "Đã mở "+name;
+   if(g(key)>0)return "Đã sở hữu";if(!spend(cost))return LOW;put(key,1);if(key.startsWith("staff")||key.equals("mill8"))put("clock11"+(key.equals("mill8")?3:key.substring(5)),now());return "Đã mở "+name;
   });
  }
  void farm(){
+  row("Bếp Mây Đào","Chế biến • bí quyết",()->{tab=9;return "Bếp Mây Đào";});
   int crop=g("choice8")%32;
   row(CROPS[crop],"Đổi giống • "+SEASONS[crop/8],()->{put("choice8",(crop+1)%32);return "Đã chọn giống";});
   row("Vụ "+SEASONS[s],"Đổi về đúng mùa",()->{put("choice8",s*8);return "";});
@@ -138,7 +155,7 @@ final class PactHarbor {
      return "Đã gieo • "+CROPS[crop];
     }
     if(g("water"+j)==0){put("water"+j,1);return "Đã tưới";}
-    if(left>0){
+    if(g("due8"+j)>now()){
      if(g("fert"+j)>0)return "Đã bón phân";
      if(!spend(2))return LOW;put("fert"+j,1);return "Tăng phẩm chất và năng suất";
     }
@@ -188,6 +205,7 @@ final class PactHarbor {
  }
  void pets(){
   int pet=g("pickPet")%14,t=clock;
+  row("Linh thú 2.0","Tiến hóa • phả hệ",()->{tab=12;return "Thú đã chọn";});
   int mood=Math.min(100,hunger(b,pet,t)/2+g("pet"+pet)*4);
   row(Menagerie.PET[pet],"Đổi thú • "+COATS[g("color"+pet)],()->{put("pickPet",(pet+1)%14);return "";});
   row("No "+hunger(b,pet,t)+" • Vui "+mood,"Ăn 1 đào mật",()->{
@@ -207,8 +225,7 @@ final class PactHarbor {
     if(v!=g("runPet"+j))return "Đội đã đổi";
     if(v>0){
      if(now()<g("runDue"+j))return "Chưa về";
-     int n=2+(g("gene"+(v-1))==2?2:0);
-     add("m3",n);put("runPet"+j,0);return "+"+n+" tinh thạch";
+     int n=reward(j);return "+"+n+" tinh thạch";
     }
     if(g("pet"+pet)<3||hunger(b,pet,now())<30)return "Cần 3 tim và độ no 30";
     for(int k=0;k<3;k++)if(g("runPet"+k)==pet+1)return "Thú đang đi";
@@ -225,6 +242,7 @@ final class PactHarbor {
   Realm.put(b.w,"plots8",k+1);b.put("plot8",k+1);return k+1;
  }
  void house(){
+  row("Công trình chung","Góp đá nâng cấp",()->{tab=11;return "Khu công cộng";});
   int id=6+g("plot8"),tier=g("house8");
   row(id==6?"Nhận đất":"Nhà số "+(id-6),id==6?"5 khu • 1 người/khu":"Đi về nhà",()->{
    if(id==6)return assign(b)>0?"Đã nhận đất • chọn lại để xây":"Đã đủ 5 chủ nhà";
@@ -236,9 +254,9 @@ final class PactHarbor {
    if(!PactIsles.improve(p.m_284548_(),id,tier))return "Vị trí nâng cấp bị chắn";
    add("m3",-4);spend((tier+1)*60);add("house8",1);b.xp(50);return "Đã nâng nhà";
   });
-  for(int i=0;i<3;i++){
+  for(int i=0;i<7;i++){
    int j=i;
-   row(list("Đèn sân|Bàn làm việc|Vườn hoa")[i],"Bật / cất trang trí",()->{
+   row(list("Đèn sân|Bàn làm việc|Vườn hoa|Ghế gỗ|Kệ sách|Bàn trà|Đèn ngủ")[i],"Bật / cất trang trí",()->{
     if(id==6||PactIsles.current(p)!=id)return "Cần ở nhà riêng";
     return PactIsles.decorate(p.m_284548_(),id,j)?"Đã đổi trang trí":"Vị trí bị chắn";
    });
@@ -255,16 +273,17 @@ final class PactHarbor {
  }
  void people(){
   for(int i=0;i<10;i++){
-   int j=i,need=i%4;boolean birthday=Math.floorMod(day,28)==i*2;
-   row(CloudCast.NAME[i]+" ♥"+g("bond"+i),birthday?"Sinh nhật • tặng "+PactBloom.GOODS[need]:"Giao 1 "+PactBloom.GOODS[need],()->{
+   int j=i,need=(i+day)%4;boolean birthday=Math.floorMod(day,28)==i*2;
+   row(CloudCast.NAME[i]+" ♥"+g("bond"+i)+" • "+TRAIT[i],birthday?"Sinh nhật • tặng "+PactBloom.GOODS[need]:"Giao 1 "+PactBloom.GOODS[need],()->{
     if(!PactEstate.here(p)||!PactEstate.actors.containsKey("n"+j)||p.m_20280_(PactEstate.actors.get("n"+j))>49)return "Đến quầy "+CloudCast.NAME[j]+" trong Tân làng";
     if(g("quest8"+j)==day)return g("bond"+j)>=5?"Bí mật • ghé hang Nguyệt Quang":"Hôm nay đã giao";
     if(g("m"+need)<1)return LOW;
-    add("m"+need,-1);put("quest8"+j,day);add("bond"+j,birthday?4:1);add("jade",12+need*4);
+    add("m"+need,-1);put("quest8"+j,day);add("bond"+j,birthday?4:1);if(g("bond"+j)%3==0)add("bond"+(j^1),1);add("jade",12+need*4);
     if(birthday||g("bond"+j)%5==0)add("rare",1);
     return g("bond"+j)>=5?"Bạn thân • hẹn ở hội mùa":"Cảm ơn • hẹn bạn ngày mai";
    });
   }
+  errands();
   for(int i=0;i<3;i++)machine("staff"+i,"Thuê "+list("người làm vườn|thợ mỏ|người bán hàng")[i],80);
  }
  static int rate(PactBloom b,int day){
@@ -277,8 +296,11 @@ final class PactHarbor {
   Realm.put(customer.w,"sale8"+owner,customer.shared("sale8"+owner)+price);return true;
  }
  void trade(){
+  row("Lò rèn","Cường hóa • khảm • bộ",()->{tab=10;return "Cầm trang bị trên tay";});
+  night();
   if(w("day8")!=day){set("day8",day);set("supply8",0);}
   int price=rate(b,day),owner=g("plot8");
+  row("Nhật ký","10 hoạt động gần nhất",()->{tab=13;return "Nhật ký Mây Đào";});
   row("Nông sản ×"+g("batch"),"Bán 5 lấy "+price*5+" ngọc",()->{
    if(g("batch")<5||price!=rate(b,day))return "Thiếu 5 sản vật hoặc giá đổi";
    add("batch",-5);add("jade",price*5);set("supply8",w("supply8")+5);return "Đã bán";
@@ -337,6 +359,7 @@ final class PactHarbor {
   spend(price);return "Đã mua";
  }
  void album(){
+  claim();
   row("Cây "+count(b,"crop8",32)+"/32","Sổ cây trồng",()->{page=0;return "";});
   row("Cá "+count(b,"fish8",56)+"/56","Sổ thủy cung",()->{page=4;return "";});
   row("Bộ "+(page+1)+"/11","Bộ tiếp",()->{page=(page+1)%11;return "";});
@@ -355,5 +378,172 @@ final class PactHarbor {
    if(n!=8||g("album8"+index)>0)return "Chưa đủ bộ hoặc đã nhận";
    put("album8"+index,1);add("jade",100);add("rare",1);return "Đã nhận thưởng";
   });
+ }
+ static final String[] TRAIT=list("Điềm đạm|Tò mò|Hào sảng|Kỹ tính|Mơ mộng|Bộc trực|Hóm hỉnh|Trầm tư|Gan dạ|Ân cần");
+ void recycle(){
+  int limit=g("limit11")%6;
+  row("Lọc • rèn ≤ "+limit,"Đổi ngưỡng 0–5",()->{put("limit11",(limit+1)%6);return "";});
+  var x=p.m_21205_();
+  row(stat(x,"scrap")==1?"Bỏ đánh dấu":"Đánh dấu tay chính","Chỉ vũ khí đã chọn",()->{
+   if(x!=p.m_21205_()||x.m_41619_()||Pact.locked(x)||PactSaga.style(x.m_41720_())==4||Star.deals.containsKey(Star.id(p)))return "Cầm vũ khí chưa khóa";
+   x.m_41784_().m_128405_("forge11scrap",1-stat(x,"scrap"));return "Đã đổi dấu";
+  });
+  var inv=p.m_150109_();
+  var marked=new LinkedHashMap<Integer,net.minecraft.world.item.ItemStack>();
+  for(int i=0;i<36;i++){
+   var item=inv.m_8020_(i);
+   if(eligible(item,limit))marked.put(i,item);
+  }
+  row("Phân rã "+marked.size()+" món","Mỗi món → 1 đá • xác nhận",()->{
+   if(marked.isEmpty()||Star.deals.containsKey(Star.id(p)))return "Chưa chọn đồ hoặc đang giao dịch";
+   confirm=new LinkedHashMap<>(marked);tab=15;return "Kiểm tra kỹ • không hoàn tác";
+  });
+  for(var e:marked.entrySet())info("Ô "+(e.getKey()+1),e.getValue().m_41786_().getString());
+ }
+ Map<Integer,net.minecraft.world.item.ItemStack> confirm=Map.of();
+ static boolean eligible(net.minecraft.world.item.ItemStack x,int limit){
+  if(x.m_41619_()||x.m_41613_()!=1||Pact.locked(x)||stat(x,"scrap")!=1||PactSaga.style(x.m_41720_())==4||stat(x,"rank")>limit)return false;
+  for(int k=1;k<=3;k++)if(x.m_41783_().m_128441_("hands34_"+k))return false;
+  return true;
+ }
+ void confirmRecycle(){
+  row("Hủy","Giữ nguyên đồ",()->{tab=14;confirm=Map.of();return "Đã hủy";});
+  row("Xóa "+confirm.size()+" vũ khí","Không hoàn tác",()->{
+   tab=14;
+   var inv=p.m_150109_();
+   if(confirm.isEmpty()||Star.deals.containsKey(Star.id(p)))return "Không thể phân rã";
+   for(var e:confirm.entrySet())if(e.getValue()!=inv.m_8020_(e.getKey())||!eligible(e.getValue(),g("limit11")%6))return "Đồ đã thay đổi";
+   for(int i:confirm.keySet())inv.m_6836_(i,net.minecraft.world.item.ItemStack.f_41583_);
+   add("m3",confirm.size());confirm=Map.of();return "Đã phân rã";
+  });
+  for(var e:confirm.entrySet())info("Ô "+(e.getKey()+1),e.getValue().m_41786_().getString());
+ }
+ void claim(){
+  row("Nhận tất cả","Bộ sưu tập và đội về",()->{
+   int total=0;
+   for(int k=0;k<11;k++){
+    if(g("album8"+k)!=0)continue;
+    boolean full=true;
+    for(int i=0;i<8;i++)if(g((k<4?"crop8":"fish8")+((k<4?k:k-4)*8+i))==0)full=false;
+    if(full){put("album8"+k,1);add("jade",100);add("rare",1);total++;}
+   }
+   for(int i=0;i<3;i++)if(g("runPet"+i)>0&&g("runDue"+i)<=now()){reward(i);total++;}
+   return "Đã nhận "+total+" phần thưởng";
+  });
+ }
+ int reward(int j){
+  int pet=g("runPet"+j)-1;if(pet<0||g("runDue"+j)>now())return 0;
+  int n=2+(g("gene"+pet)==2?2:0)+g("collar"+pet)+(g("path11"+pet)==2?2:0)+w("hall1");
+  add("m3",n);put("runPet"+j,0);return n;
+ }
+ void history(){
+  info("Tiến trình • 15 phút",PactSafe.status);
+  for(int i=1;i<=10;i++){
+   String r=Realm.str(b.u,"audit11"+Math.floorMod(g("log11")-i,10));
+   if(!r.isEmpty()){String[] a=r.split(" • ",2);info(a[0],a.length>1?a[1]:"");}
+  }
+  row("Giao thương","Quay lại",()->{tab=6;return "";});
+ }
+ void errands(){
+  for(int i=0;i<10;i++){
+   int j=i,cost=2+i%4;
+   String name=list("Tiệc trà|Tìm giống|Cứu trợ|Giao gỗ|Bánh hoa|Cơm thợ|Quà vui|Thư nhà|Tiếp tế|Cháo ấm")[i];
+   row(name+" • "+CloudCast.NAME[i],g("task11"+i)>0?"Bạn thân "+CloudCast.NAME[i^1]:cost+" phần ăn • cần 3 tim",()->{
+    if(g("task11"+j)>0)return "Đã xong • bạn của "+CloudCast.NAME[j^1];
+    if(g("bond"+j)<3||g("meal")<cost)return "Cần 3 tim và "+cost+" phần ăn";
+    if(!PactEstate.here(p)||!PactEstate.actors.containsKey("n"+j)||p.m_20280_(PactEstate.actors.get("n"+j))>49)return "Đến gần "+CloudCast.NAME[j];
+    add("meal",-cost);put("task11"+j,1);add("bond"+(j^1),2);add("rare",2);add("tasks11",1);return "Bạn thân +2 tim • 2 hạt quý";
+   });
+  }
+ }
+ void town(){
+  for(int i=0;i<3;i++){
+   int j=i,t=w("hall"+i),cost=(t+1)*6,paid=w("fund"+i);
+   row(list("Bếp làng|Trạm thú|Xưởng rèn")[i]+" • "+t+"/3",t==3?"Hoàn tất":paid+"/"+cost+" đá • góp 1",()->{
+    if(t>=3||t!=w("hall"+j))return "Đã nâng cấp";
+    if(g("m3")==0)return LOW;
+    add("m3",-1);int n=w("fund"+j)+1;
+    if(n>=cost){set("hall"+j,t+1);set("fund"+j,0);return "Cả làng được nâng cấp";}
+    set("fund"+j,n);return "Đã góp 1 đá";
+   });
+   info(list("Thêm phần ăn|Thêm đá thám hiểm|Giảm giá rèn")[i],"+1 mỗi cấp cho cả nhóm");
+  }
+ }
+ void kitchen(){
+  info("Kho bếp • "+g("meal")+" phần",g("batch")+" nông sản • "+g("m0")+" đào");
+  for(int i=0;i<4;i++){
+   int j=i,cost=i+2;
+   if(i==3&&g("tasks11")<3){info("Công thức ẩn","Làm 3 việc riêng cho dân");continue;}
+   row(list("Canh rau|Mứt đào|Trà hoa|Yến tiệc")[i],cost+" quả + "+j+" đào → "+(1+2*j+w("hall0"))+" phần",()->{
+    if(g("batch")<cost||g("m0")<j)return LOW;
+    add("batch",-cost);add("m0",-j);add("meal",1+2*j+w("hall0"));return "Đã nấu xong";
+   });
+  }
+  row("Dùng bữa","1 phần • no và hồi sức",()->{
+   if(g("meal")==0)return LOW;add("meal",-1);Isekai.fx(p,"saturation",1,0);Isekai.fx(p,"regeneration",6,0);return "Đã dùng bữa";
+  });
+ }
+ void night(){
+  int offer=Math.floorMod(day,3);
+  row("Chợ đêm • Khách áo đen",VillageHours.period(p)==3?"35 ngọc • "+list("3 hạt quý|5 đá|4 hạt lai")[offer]:"Mở vào ban đêm",()->{
+   if(VillageHours.period(p)!=3)return "Hẹn bạn sau khi trời tối";
+   if(g("night11")==day)return "Mai quay lại nhé";
+   if(!spend(35))return LOW;
+   put("night11",day);add(list("rare|m3|hybrid")[offer],new int[]{3,5,4}[offer]);return "Đã mua hàng đêm";
+  });
+ }
+ void spirit(){
+  int t=g("pickPet")%14,path=g("path11"+t),bond=g("pet"+t);
+  info(Menagerie.PET[t]+" • ♥"+bond,list("Chưa tiến hóa|Mộc linh|Thạch linh")[path]+" • "+TRAIT[t%10]);
+  int a=g("pa11"+t),c=g("ma11"+t);
+  info("Dòng giống • "+g("gen11"+t),a*c==0?"Chưa ghi nhận":Menagerie.PET[a-1]+" × "+Menagerie.PET[c-1]);
+  for(int i=1;i<=2;i++){
+   int j=i;
+   row(i==1?"Mộc • tự tưới":"Thạch • +2 đá","♥8 + 3 hạt • chọn lại được",()->{
+    if(away(b,t)||bond<8||path==j||g("rare")<3)return "Cần thú rảnh, 8 tim và 3 hạt";
+    add("rare",-3);put("path11"+t,j);return "Đã tiến hóa";
+   });
+  }
+  row("Vòng cổ "+g("collar"+t)+"/3","4 đá • +1 đá mỗi chuyến",()->{
+   if(path==0||away(b,t)||g("collar"+t)>=3||g("m3")<4)return "Cần tiến hóa, thú rảnh và 4 đá";
+   add("m3",-4);add("collar"+t,1);return "Đã nâng vòng";
+  });
+  row("Gọi trợ thủ",path==1?"Thu hoạch cây chín":"Đào 2 đá • nhánh Thạch",()->{
+   if(path==0||away(b,t)||hunger(b,t,now())<30||now()<g("aid11"))return "Cần thú rảnh, no 30 và hồi 5 phút";
+   if(path==1){
+    int n=0;for(int i=0;i<3;i++)if(harvest(b,i,now(),PactBloom.rng.nextInt(1000))>=0)n++;
+    if(n==0)return "Chưa có cây chín";
+   }else add("m3",2);
+   put("aid11",now()+300);return "Trợ thủ hoàn tất";
+  });
+ }
+ static int stat(net.minecraft.world.item.ItemStack x,String k){
+  return x.m_41783_()==null?0:Math.max(0,Math.min(5,x.m_41783_().m_128451_("forge11"+k)));
+ }
+ static int power(net.minecraft.world.item.ItemStack x){
+  return stat(x,"rank")+stat(x,"roll")+stat(x,"gem");
+ }
+ void forge(){
+  row("Phân rã","Chọn món trước khi xóa",()->{tab=14;return "Vũ khí đã khóa được bỏ qua";});
+  var x=p.m_21205_();
+  if(x.m_41619_()||PactSaga.style(x.m_41720_())==4){info("Kiếm, rìu hoặc cung","Cầm vũ khí rồi mở lại");return;}
+  int rank=stat(x,"rank"),fee=10+rank*5-w("hall2");
+  info(x.m_41786_().getString(),"+"+power(x)+"% • tay phụ +"+power(p.m_21211_())+"%");
+  row(Pact.locked(x)?"Mở khóa":"Khóa trang bị","Ngăn sửa tại lò",()->{
+   if(x!=p.m_21205_()||Star.deals.containsKey(Star.id(p)))return "Đang giao dịch hoặc đã đổi đồ";
+   Dawn.put(x,"Lock",Pact.locked(x)?0:1);return "Đã đổi khóa";
+  });
+  for(int i=0;i<3;i++){
+   int j=i,price=i==0?fee:i==1?15:25;
+   String k=list("rank|roll|gem")[i];int v=stat(x,k);
+   row(list("Rèn|Tẩy sát thương|Khảm")[i]+" +"+v,price+" ngọc + "+(i+1)+" đá",()->{
+    if(x!=p.m_21205_()||Pact.locked(x)||Star.deals.containsKey(Star.id(p))||stat(x,k)!=v)return "Kiểm tra khóa và món đang cầm";
+    if(j!=1&&v>=5)return "Đã tối đa";
+    if(g("m3")<j+1||!spend(price))return LOW;
+    add("m3",-j-1);int n=j==1?1+PactBloom.rng.nextInt(5):v+1;
+    x.m_41784_().m_128405_("forge11"+k,n);return "Chỉ số mới +"+n+"%";
+   });
+  }
+  info("Tẩy có thể giảm chỉ số","Tối đa +15% lên quái");
  }
 }

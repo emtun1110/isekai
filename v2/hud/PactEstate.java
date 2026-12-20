@@ -76,7 +76,7 @@ final class PactEstate {
    if(first<0||first>=14||first==pet||b.g("pet"+pet)<3||b.g("pet"+first)<3||b.g("rare")<1||b.g("trip")>0||
       b.g("egg")!=0||b.g("baby")!=0||quote!=first+1)return false;
    b.add("rare",-1);b.put("egg",b.time()+180);
-   b.put("breed",1+(PactBloom.rng.nextBoolean()?first:pet));
+   b.put("sire11",first+1);b.put("dam11",pet+1);b.put("breed",1+(PactBloom.rng.nextBoolean()?first:pet));
    b.put("babyColor",PactBloom.rng.nextInt(1000)==0?4:b.g("color"+(PactBloom.rng.nextBoolean()?first:pet)));
    int a=b.g("gene"+first),c=b.g("gene"+pet);
    b.put("trait",a*c>0?(PactBloom.rng.nextBoolean()?a:c):Math.max(a,c));b.put("parent",0);return true;
@@ -87,7 +87,7 @@ final class PactEstate {
   if(slot==53&&quote==0&&b.g("baby")>0&&b.g("care")<=b.time()&&b.g("m0")>0){
    b.add("m0",-1);b.add("growth",1);b.put("care",b.time()+60);
    if(b.g("growth")>=5){
-    int t=b.g("baby")-1;b.add("pet"+t,5);b.put("color"+t,b.g("babyColor"));
+    int t=b.g("baby")-1;b.put("pa11"+t,b.g("sire11"));b.put("ma11"+t,b.g("dam11"));b.add("gen11"+t,1);b.add("pet"+t,5);b.put("color"+t,b.g("babyColor"));
     if(b.g("gene"+t)==0)b.put("gene"+t,b.g("trait"));
     b.put("baby",0);b.put("growth",0);b.add("rare",2);b.xp(50);
    }
@@ -202,14 +202,14 @@ final class PactEstate {
   }
  }
  static void pulse(List<ServerPlayer> online,int ticks){
-  PactHarbor.open.values().removeIf(h->h.expires<PactHarbor.now()||!online.contains(h.p));
+  PactHarbor.open.values().removeIf(h->!online.contains(h.p));
   var keep=new HashSet<String>();boolean once=false,building=false;
   var visitors=online.stream().filter(p->active(p)&&Star.free(p)).toList();
   for(var p:visitors){
    var b=new PactBloom(Pact.world(p),p.m_20148_().toString());var l=p.m_284548_();
    if(!building){
     int prev=status(b);PactIsles.step(l,b);if(here(p)||MoonFair.live(p))step(l,b);building=true;
-    if(prev!=status(b)&&status(b)>=33)Isekai.say(p,"§d"+travelLabel(b,false)+" • /vuondao");
+    if(prev!=status(b)&&status(b)>=33)Isekai.say(p,"§d"+travelLabel(b,false)+" • M → Mây Đào");
    }
    if(PactIsles.here(p)){PactIsles.exhibit(p,b,keep,ticks);continue;}
    if(!here(p)||status(b)!=33)continue;
@@ -222,7 +222,7 @@ final class PactEstate {
    int r=plots.getOrDefault(id,-1);if(r<0)continue;
    if(ticks%20==0){
     crops(l,b,r);
-    if(PactBloom.near(p,-7,Z+4+2*r))Isekai.bar(p,"Vườn "+Pact.name(p)+" • Z "+(Z+4+2*r)+" • /vuondao");
+    if(PactBloom.near(p,-7,Z+4+2*r))Isekai.bar(p,"Vườn "+Pact.name(p)+" • Z "+(Z+4+2*r)+" • M → Mây Đào");
    }
    if(b.g("free")==1){
     for(int j=0;j<2;j++){

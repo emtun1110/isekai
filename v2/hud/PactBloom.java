@@ -55,7 +55,7 @@ final class PactBloom {
    int e=b.event();
    PactIsles.ambient(p,b);
    if(PactEstate.here(p))PactEstate.weather(p,b);
-   if(b.g("seen")==0||b.time()-b.g("seen")>60)Isekai.say(p,"§dVườn Mây Đào §f• /vuondao để trồng cây, giao hàng và xem sự kiện");
+   if(b.g("seen")==0||b.time()-b.g("seen")>60)Isekai.say(p,"§dVườn Mây Đào §f• M → Mây Đào để trồng cây, giao hàng và xem sự kiện");
    b.put("seen",b.time());
    if(e>=0&&b.g("news")!=b.shared("end")){
     b.put("news",b.shared("end"));Isekai.say(p,"§6"+EVENTS[e]+" • "+(PactEstate.here(p)?"Tân làng":CloudMap.N[b.site(e)])+" • /vuondao");
@@ -143,7 +143,7 @@ final class PactBloom {
   xp(25);return true;
  }
  static int open(ServerPlayer p,int slot,int quote){
-  if(!PactEstate.active(p)){Isekai.say(p,"Hãy đến làng Mây Đào rồi mở /vuondao.");return 0;}
+  if(!PactEstate.active(p)){Isekai.say(p,"Hãy đến làng Mây Đào rồi mở bảng Vườn.");return 0;}
   var b=new PactBloom(world(p),p.m_20148_().toString());
   if(slot==3){PactHarbor.start(p,b);return 1;}
   if(slot>=0&&!b.use(p,slot,quote))Isekai.say(p,"§eChưa đủ điều kiện hoặc giá đã đổi. Xem lại bảng.");

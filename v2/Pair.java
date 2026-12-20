@@ -51,8 +51,9 @@ public final class Pair {
   Update.require(!roots[0].equals(roots[1])&&!roots[0].startsWith(roots[1].resolve("Server"))&&!roots[1].startsWith(roots[0].resolve("mods")),"Thu muc trung nhau");
   for(int i=0;i<2;i++){
    old[i]=Update.version(roots[i],i==1);
-   Update.require(old[i]!=null&&(old[i].equals("can sua")||Update.gameVersion(old[i]).compareTo(Update.gameVersion(version))<=0),"Khong the ha phien ban");
+   Update.require(old[i]!=null&&(Update.rollback||old[i].equals("can sua")||Update.gameVersion(old[i]).compareTo(Update.gameVersion(version))<=0),"Khong the ha phien ban");
    System.out.println((i==0?"Client ":"Server ")+old[i]+" "+roots[i]);
+   files[i]=Update.mini(roots[i],i==1,sums,index,files[i]);
    digest[i]=Update.expectedBat(sums,files[i]);
    change[i]=!version.equals(old[i])||!Update.healthy(roots[i],i==1,index);
    if(change[i]){
@@ -90,7 +91,7 @@ public final class Pair {
   System.out.println("OK - Client + Server "+tag);
  }
  public static void main(String[] args)throws Exception{
-  System.out.println("ISEKAI Smart Updater 3.4 - both");
+  System.out.println("ISEKAI Smart Updater 4.0 - both");
   Files.createDirectories(state);
   String restart=System.getenv("ISEKAI_RESTART");
   try(var single=restart==null?lock("both"):null){
@@ -108,7 +109,7 @@ public final class Pair {
     Path ready=Path.of(restart);
     Update.require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}")&&Update.hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(Update.expectedBat(sums,"CAP-NHAT-BOTH.bat")),"Khoi dong lai that bai");
     Files.createFile(ready);
-   }else if(Update.gameVersion(version).compareTo(Update.gameVersion("0.0.8"))>0&&Update.updateSelf("both",dir,sums))System.exit(42);
+   }else if(Update.gameVersion(version).compareTo(Update.gameVersion("0.1.0"))>0&&Update.updateSelf("both",dir,sums))System.exit(42);
    try(var c=lock("client");var s=lock("server")){
     if(Files.exists(done))finish();
     Update.recover(false);Update.recover(true);
@@ -117,8 +118,10 @@ public final class Pair {
     if(roots==null)return;
     Path tmp=Files.createTempDirectory("isekai-pair-");
     try{
-     install(roots,tag,sums,tmp);
-    }finally{Update.clean(tmp);}
+     String left=Update.version(roots[0],false),right=Update.version(roots[1],true);
+     String target=Update.chooseBuild(tag,Objects.equals(left,right)?left:left+" / "+right);
+     if(target!=null)install(roots,target,Update.rollback?Update.manifest(Update.base+"download/"+target+"/"):sums,tmp);
+    }finally{Update.progress(-1,"");Update.clean(tmp);}
    }
   }catch(Exception e){
    try(var log=new PrintWriter(Files.newBufferedWriter(state.resolve("updater.log"),CREATE,APPEND))){log.println(java.time.Instant.now());e.printStackTrace(log);}

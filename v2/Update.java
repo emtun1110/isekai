@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/3.4").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/4.0").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -56,6 +56,19 @@ public final class Update {
      try(var in=zip.getInputStream(e)){Files.copy(in,out);}
      if(!jar)targets.add(n);
     }
+   var delta=zip.getEntry("SMART.tsv");
+   if(delta!=null){
+    try(var reader=new BufferedReader(new InputStreamReader(zip.getInputStream(delta),java.nio.charset.StandardCharsets.UTF_8))){
+     for(String line:reader.lines().toList()){
+      String[] a=line.split("\t",2);
+      require(a.length==2&&a[1].matches("[^/:\\\\]+[.]jar")&&!a[1].contains(".."),"Sai ten mod");
+      Path from=root.resolve(mods).resolve(a[1]),to=stage.resolve(mods).resolve(a[1]);
+      require(Files.isRegularFile(from,LinkOption.NOFOLLOW_LINKS),"Thieu mod");
+      Files.copy(from,to);
+      require(hash(to).equals(a[0]),"Mod da thay doi");
+     }
+    }
+   }
    }
    require(Files.isRegularFile(stage.resolve(bat))&&(!server||targets.contains("CHAY-SERVER.bat")&&targets.contains("Server/SHA256.txt")),"Goi khong dung loai");
    try(var jars=Files.list(stage.resolve(mods))){
@@ -470,6 +483,7 @@ public final class Update {
      long n=Files.size(f);Files.delete(f);bytes+=n;
     }
    }
+   expireLogs(server?real.resolve("Server"):real);
    System.out.printf(Locale.ROOT,"[OK] Da don %d backup cu va cache | %.2f MiB%n",count,bytes/1048576.0);
   }catch(Exception e){System.err.println("Chua don het: "+e.getMessage());}
  }
@@ -486,6 +500,62 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3)throw e;System.out.println("Thu lai ket noi...");Thread.sleep(1000L*i);}
  }
+ static boolean gui(){return !java.awt.GraphicsEnvironment.isHeadless()&&System.getenv("CI")==null&&System.console()!=null;}
+ static javax.swing.JFrame frame;
+ static javax.swing.JProgressBar gauge;
+ static boolean rollback;
+ static String chooseBuild(String latest,String current)throws Exception{
+  if(!gui())return latest;
+  String[] answer={latest};
+  javax.swing.SwingUtilities.invokeAndWait(()->{
+   var ram=java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+   String memory=ram instanceof com.sun.management.OperatingSystemMXBean os?os.getTotalMemorySize()/1073741824L+" GiB":"?";
+   String message="ISEKAI    /    "+current+"   →   "+latest+"\nJava "+Runtime.version().feature()+"    •    RAM "+memory+"    •    ổ tạm "+new File(System.getProperty("java.io.tmpdir")).getUsableSpace()/1073741824L+" GiB\n\nMây Đào • Bếp, công trình, nghề rèn và linh thú\nKiểm tra SHA-256 • Giữ một bản sao mod\nHãy sao lưu world riêng trước khi đổi phiên bản.";
+   Object[] buttons=latest.equals("v0.1.1")&&current.equals("0.1.1")?new Object[]{"Kiểm tra","Về 0.1.0","Đóng"}:new Object[]{"Cập nhật","Đóng"};
+   int choice=javax.swing.JOptionPane.showOptionDialog(null,message,"ISEKAI    /    Smart Updater 4.0",javax.swing.JOptionPane.DEFAULT_OPTION,javax.swing.JOptionPane.PLAIN_MESSAGE,null,buttons,buttons[0]);
+   if(choice==1&&buttons.length==3&&javax.swing.JOptionPane.showConfirmDialog(null,"Tải lại gói 0.1.0? World không được hoàn tác. Chỉ mở với world đã sao lưu đúng phiên bản.","Khôi phục mod",javax.swing.JOptionPane.YES_NO_OPTION)==0)answer[0]="v0.1.0";
+   else if(choice!=0)answer[0]=null;
+  });
+  rollback=answer[0]!=null&&!latest.equals(answer[0]);
+  return answer[0];
+ }
+ static void progress(int percent,String text){
+  if(!gui())return;
+  javax.swing.SwingUtilities.invokeLater(()->{
+   if(percent<0){if(frame!=null)frame.dispose();frame=null;return;}
+   if(frame==null){
+    frame=new javax.swing.JFrame("ISEKAI   /   SMART 4.0");
+    frame.setDefaultCloseOperation(javax.swing.JFrame.DO_NOTHING_ON_CLOSE);
+    gauge=new javax.swing.JProgressBar();gauge.setStringPainted(true);
+    gauge.setForeground(new java.awt.Color(0,145,129));
+    gauge.setPreferredSize(new java.awt.Dimension(470,56));frame.add(gauge);
+    frame.pack();frame.setLocationRelativeTo(null);frame.setVisible(true);
+   }
+   gauge.setValue(percent);gauge.setString(text);
+  });
+ }
+ static String mini(Path root,boolean server,String sums,Path index,String full)throws Exception{
+  String name=server?"Smart-Server.zip":"Smart-Client.zip";
+  if(!sums.contains("  "+name))return full;
+  for(String line:Files.readAllLines(index)){
+   String[] a=line.split("\t",3);
+   if(a.length!=3||!a[0].equals(server?"SERVER":"CLIENT")||a[2].startsWith("Isekai-"))continue;
+   Path file=root.resolve(server?"Server/mods":"mods").resolve(a[2]);
+   if(!file.normalize().getParent().equals(root.resolve(server?"Server/mods":"mods"))||!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||!hash(file).equalsIgnoreCase(a[1]))return full;
+  }
+  System.out.println("Smart delta: "+name);return name;
+ }
+ static void expireLogs(Path game){
+  for(String name:List.of("logs","crash-reports")){
+   Path folder=game.resolve(name);
+   try{
+    if(!Files.isDirectory(folder)||!folder.toRealPath().equals(folder))continue;
+    try(var files=Files.newDirectoryStream(folder)){
+     for(Path f:files)if(Files.isRegularFile(f,LinkOption.NOFOLLOW_LINKS)&&f.getFileName().toString().matches(name.equals("logs")?"[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]+[.]log[.]gz":"crash-[0-9-]+_[0-9.]+-(client|server)[.]txt")&&Files.getLastModifiedTime(f).toMillis()<System.currentTimeMillis()-2592000000L)Files.delete(f);
+    }
+   }catch(IOException e){System.err.println(e.getMessage());}
+  }
+ }
  static void download(String url,Path archive)throws Exception{
   var result=http.send(request(url),HttpResponse.BodyHandlers.ofInputStream());
   try(var in=result.body()){
@@ -500,6 +570,7 @@ public final class Update {
      if(n>=report||n==size){
       double speed=n/Math.max(0.001,(System.nanoTime()-start)/1e9);
       System.out.printf(Locale.ROOT,"Da tai %s | %.1f MiB/s | %s%n",size>0?(100*n/size)+"%":n/1048576+" MiB",speed/1048576,size>0?"con "+(long)((size-n)/speed)+" s":"");
+      progress(size>0?(int)(100*n/size):0,String.format(Locale.ROOT,"%d%%    •    %.1f MiB/s    •    %d s",size>0?100*n/size:0,speed/1048576,size>0?(long)((size-n)/speed):0));
       report=n+4194304;
      }
     }
@@ -537,7 +608,7 @@ public final class Update {
       .filter(line->line.startsWith(marker)).findFirst().orElse("");
   require(header.matches(marker+"[0-9]+[.][0-9]+"),"Sai loai BAT");
   System.out.println("Smart Updater moi: "+header.substring(marker.length()));
-  require(number(header.substring(marker.length())).compareTo(number("3.4"))>=0,"Tu choi ha Updater");
+  require(number(header.substring(marker.length())).compareTo(number("4.0"))>=0,"Tu choi ha Updater");
   Path folder=Files.createDirectories(state.resolve("backups").resolve(side));
   Path backup=Files.createTempFile(folder,"updater-", ".bak");
   Files.copy(self,backup,StandardCopyOption.REPLACE_EXISTING);
@@ -592,7 +663,7 @@ public final class Update {
   try(var channel=java.nio.channels.FileChannel.open(state.resolve(args[0]+".lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
       var held=restart==null||System.getenv("ISEKAI_PARENT_LOCK")==null?channel.tryLock():null){
    require(held!=null||restart!=null&&System.getenv("ISEKAI_PARENT_LOCK")!=null,"Updater dang chay");
-   run(args[0],server,restart);
+   try{run(args[0],server,restart);}finally{progress(-1,"");}
   }catch(Exception e){
    try(var log=new PrintWriter(Files.newBufferedWriter(state.resolve("updater.log"),StandardOpenOption.CREATE,StandardOpenOption.APPEND))){
     log.println(java.time.Instant.now()+" "+args[0]);e.printStackTrace(log);
@@ -615,7 +686,7 @@ public final class Update {
   }
  }
  static void run(String side,boolean server,String restart)throws Exception{
-  System.out.println("ISEKAI Smart Updater 3.4 - "+side);
+  System.out.println("ISEKAI Smart Updater 4.0 - "+side);
   if(recoverBeforeSingle(server))return;
   checkRestart(side);
   String tag=retry(Update::latestTag),dir=base+"download/"+tag+"/";
@@ -623,13 +694,13 @@ public final class Update {
   String bat="CAP-NHAT-"+side.toUpperCase(Locale.ROOT)+".bat";
   String digest=expectedBat(sums,bat);
   String pack=(server?"Isekai-":"ISEKAI-")+tag.substring(1)+(server?"-Server.zip":"-Client.mrpack");
-  String packDigest=expectedBat(sums,pack);
+  expectedBat(sums,pack);
   if(restart!=null){
    Path ready=Path.of(restart);
    require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}"),"Sai thu muc khoi dong");
    require(hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(digest),"BAT khoi dong khong khop");
    Files.createFile(ready);
-  }else if(gameVersion(tag.substring(1)).compareTo(gameVersion("0.0.8"))>0&&updateSelf(side,dir,sums))System.exit(42);
+  }else if(gameVersion(tag.substring(1)).compareTo(gameVersion("0.1.0"))>0&&updateSelf(side,dir,sums))System.exit(42);
   Path memory=Path.of(System.getProperty("user.home"),".isekai",side+".txt");
   var input=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
   var saved=new LinkedHashMap<Path,String>();
@@ -647,29 +718,35 @@ public final class Update {
   try(var channel=java.nio.channels.FileChannel.open(lock,StandardOpenOption.CREATE,StandardOpenOption.WRITE);var held=channel.tryLock()){
    require(held!=null,"Dang co mot ban cap nhat khac");
    System.out.println("Ban moi nhat: "+tag);
-   boolean same=tag.equals("v"+current);
-   boolean repair=current.equals("can sua")||same&&!healthy(root,server,catalog(dir,sums));
-   if(!same&&!repair)require(gameVersion(tag.substring(1)).compareTo(gameVersion(current))>=0,"Tu choi ha phien ban");
+   String target=chooseBuild(tag,current);if(target==null)return;
+   String source=base+"download/"+target+"/";
+   String checks=rollback?manifest(source):sums;
+   Path checkedIndex=catalog(source,checks);
+   boolean same=target.equals("v"+current);
+   boolean repair=current.equals("can sua")||same&&!healthy(root,server,checkedIndex);
+   if(!same&&!repair&&!rollback)require(gameVersion(tag.substring(1)).compareTo(gameVersion(current))>=0,"Tu choi ha phien ban");
    if(saved.isEmpty()){
     System.out.println("Go Y de nho va tu cap nhat "+root+". Mod rieng se chuyen vao sao luu.");
     if(!"Y".equalsIgnoreCase(input.readLine()))return;
     Files.writeString(memory,root.toString());
    }
-   if(same&&!repair){tidy(root,server,catalog(dir,sums),null);System.out.println("Da la ban moi nhat");return;}
-   Path checkedIndex=catalog(dir,sums);
+   if(same&&!repair){tidy(root,server,checkedIndex,null);System.out.println("Da la ban moi nhat");return;}
+
    space(Path.of(System.getProperty("java.io.tmpdir")),root);
-   System.out.println("Dang tai "+pack);
+   String asset=mini(root,server,checks,checkedIndex,rollback?pack.replace(tag.substring(1),target.substring(1)):pack);
+   String expected=expectedBat(checks,asset);
+   System.out.println("Dang tai "+asset);
    Path archive=Files.createTempFile("isekai-",".zip");
    try{
-    retry(()->{download(dir+pack,archive);return true;});
+    retry(()->{download(source+asset,archive);return true;});
     System.out.println("Kiem tra SHA-256...");
     idle(root,server);
     require(current.equals(version(root,server)),"Thu muc da thay doi");
-    Path fresh=apply(root,server,archive,packDigest,p->{},true);
-    require(tag.equals("v"+version(root,server))&&healthy(root,server,checkedIndex),"Kiem tra lai mod");
+    Path fresh=apply(root,server,archive,expected,p->{},true);
+    require(target.equals("v"+version(root,server))&&healthy(root,server,checkedIndex),"Kiem tra lai mod");
     Files.deleteIfExists(journal(server));
     tidy(root,server,checkedIndex,fresh);
-    System.out.println("Hoan tat "+tag);
+    System.out.println("Hoan tat "+target);
    }finally{Files.deleteIfExists(archive);}
   }
  }

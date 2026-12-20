@@ -9,7 +9,7 @@ BATS = tuple('CAP-NHAT-'+side+'.bat' for side in SIDES)
 def assets(version):
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         raise ValueError(version)
-    return (f'ISEKAI-{version}-Client.mrpack', f'Isekai-{version}-Server.zip', *BATS, "MODS.txt")
+    return (f'ISEKAI-{version}-Client.mrpack', f'Isekai-{version}-Server.zip', *BATS, "MODS.txt")+(( "Smart-Client.zip","Smart-Server.zip") if version=="0.1.1" else ())
 
 def catalog(directory,version):
     rows=[]

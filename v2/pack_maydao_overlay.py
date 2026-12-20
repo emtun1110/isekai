@@ -5,7 +5,7 @@ from shutil import copyfile
 import re, json, hashlib, sys
 from release_assets import assets, BATS, catalog, verify
 
-OLD,NEW='0.0.8','0.1.0'
+OLD,NEW='0.0.8','0.1.1'
 base,mod,out=map(Path,sys.argv[1:4])
 verify(base,OLD)
 out.mkdir(parents=True,exist_ok=True)
@@ -60,6 +60,14 @@ for side,n in enumerate(assets(OLD)[:2]):
                 assert sha(z.read('Server/'+p))==h,p
         else:
             assert hashlib.sha512(binary).hexdigest().encode() in z.read('overrides/DANH-SACH-MOD.tsv')
+    with ZipFile(target) as z, ZipFile(out/assets(NEW)[6+side],'w',compression=ZIP_DEFLATED) as patch:
+        reuse=[]
+        for path in z.namelist():
+            if path.startswith(prefix+'mods/') and path.endswith('.jar') and not path.endswith('/'+new_name):
+                reuse.append(sha(z.read(path))+'\t'+path.split('/')[-1])
+            elif path.endswith(('.bat','.txt','.tsv','Backup.class','/'+new_name)):
+                patch.writestr(path,z.read(path))
+        patch.writestr("SMART.tsv","\n".join(reuse))
 for bat in BATS:
     copyfile(bat,out/bat)
 (out/'MODS.txt').write_bytes(catalog(out,NEW))

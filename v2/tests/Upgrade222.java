@@ -112,6 +112,10 @@ public class Upgrade222 {
      first.put("staff0",1);first.put("staff1",1);first.put("interest",200);first.put("bank",1250);
      first.put("work8",100);PactHarbor.passive(first,50000);PactHarbor.passive(first,50000);
      if(first.g("jade")!=41||first.g("m3")!=8||first.g("m0")!=8)throw new AssertionError("offline double income");
+     var worker=new PactBloom(economy,"worker");worker.put("staff0",1);PactHarbor.passive(worker,100);PactHarbor.passive(worker,5500);worker.put("staff1",1);worker.put("clock111",5500);PactHarbor.passive(worker,10900);
+     if(worker.g("m0")!=3||worker.g("m3")!=1)throw new AssertionError("partial hours");
+     try{PactSafe.save(java.nio.file.Files.createTempDirectory("ledger11"),economy);}catch(Exception bad){throw new AssertionError(bad);}
+     System.out.println("LIFE011 PASS");
      for(int i=0;i<32;i++){
       if(!PactHarbor.grow(first,0,i,100,true)||PactHarbor.grow(first,0,i,100,true)||PactHarbor.harvest(first,0,101,0)!=-1||PactHarbor.harvest(first,0,600,0)!=5||PactHarbor.harvest(first,0,600,0)!=-1)throw new AssertionError("crop "+i);
       first.put("seed0",0);

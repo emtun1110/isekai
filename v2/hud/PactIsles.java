@@ -68,7 +68,7 @@ final class PactIsles {
   }
   if(id==2||id==4){
    for(int a=-7;a<=7;a++)for(int k=-6;k<=6;k++)if(Math.abs(k)>1&&Math.abs(a)>2)
-    at(a,1,k,id==2?"flowering_azalea":(a+k)%2==0?"allium":"pink_tulip");
+    at(a,1,k,id==2?"flowering_azalea|spruce_stairs|bookshelf|bamboo_mosaic_slab|lantern":(a+k)%2==0?"allium":"pink_tulip");
    box(-3,4,-5,3,4,-5,"mangrove_planks");
    for(int d:new int[]{-1,1})box(3*d,1,-5,3*d,4,-5,"red_nether_bricks");
   }
@@ -134,7 +134,7 @@ final class PactIsles {
  static String trip(ServerPlayer p,PactBloom b,int id){
   if(id<0||id>=12||id>=7&&id!=6+b.g("plot8"))return "Chưa có quyền vào nhà";
   int k=state(b,id);
-  if(k==10)return "Đất đã có công trình • dừng xây";
+  if(k==10&&b.shared("building8")==0)k=0;
   if(k==0&&b.shared("building8")==0){
    Realm.put(b.w,"building8",id+1);Realm.put(b.w,"port"+id,1);
    return "Đang dựng đảo • bấm lại sau 4 giây";
@@ -162,8 +162,8 @@ final class PactIsles {
   return true;
  }
  static boolean decorate(ServerLevel l,int id,int j){
-  var pos=pos(id,new int[]{4,2,-5}[j],1,new int[]{4,-6,4}[j]);
-  var kind=Island.block(Pact.list("lantern|smithing_table|flowering_azalea")[j]);
+  var pos=pos(id,new int[]{4,2,-5,-2,2,0,3}[j],1,new int[]{4,-6,4,-6,-8,-8,-6}[j]);
+  var kind=Island.block(Pact.list("lantern|smithing_table|flowering_azalea|spruce_stairs|bookshelf|bamboo_mosaic_slab|lantern")[j]);
   var old=l.m_8055_(pos);
   if(!old.m_60795_()&&old!=kind)return false;
   return l.m_7731_(pos,old==kind?Island.block("air"):kind,2);
@@ -194,6 +194,7 @@ final class PactIsles {
    PactEstate.actor(keep,l,"caravan","wandering_trader","Thương đoàn • "+PactHarbor.SEASONS[PactHarbor.season(Cycle.day())],cx+6.5,cz-3.5);
  }
  static void ambient(ServerPlayer p,PactBloom b){
+  int pet=b.g("pickPet")%14;if(b.g("path11"+pet)==1&&!PactHarbor.away(b,pet)&&PactHarbor.hunger(b,pet,PactHarbor.now())>=30)for(int f=0;f<3;f++)if(b.g("seed"+f)>0&&b.g("water"+f)==0)b.put("water"+f,1);
   if(b.g("auto8")>0)for(int f=0;f<3;f++)PactHarbor.harvest(b,f,PactHarbor.now(),PactBloom.rng.nextInt(1000));
   int id=current(p);if(id<0)return;
   int s=PactHarbor.season(Cycle.day());

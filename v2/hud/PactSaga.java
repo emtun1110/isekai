@@ -185,6 +185,7 @@ public final class PactSaga {
  static final Map<ServerPlayer,Rhythm> rhythms=new WeakHashMap<>();
  @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e){
   if(e.phase!=TickEvent.Phase.END||!(e.player instanceof ServerPlayer p)||!p.m_6084_()||p.m_5833_())return;
+  PactSafe.check(p);
   var a=rhythms.computeIfAbsent(p,k->new Rhythm());
   long t=p.m_9236_().m_46467_();
   boolean crouch=p.m_6144_();
@@ -232,7 +233,7 @@ public final class PactSaga {
   int s=style(p.m_21205_().m_41720_()),set=setCount(p);
   UUID id=m.m_20148_();
   boolean same=id.equals(a.enemy)&&s==a.style;
-  float bonus=(set>=2?.03f:0)+(set>=6?.05f:0)+(same&&a.crack>t?.08f:0);
+  float bonus=.01f*PactHarbor.power(p.m_21205_())+(set>=2?.03f:0)+(set>=6?.05f:0)+(same&&a.crack>t?.08f:0);
   if(t<a.until){bonus+=.3f;a.until=0;Isekai.bar(p,"§6Phản công +30%");}
   if(!same||t-a.last>=5){
    a.hits=next(a.hits,t-a.last,same,s);a.last=t;a.enemy=id;a.style=s;

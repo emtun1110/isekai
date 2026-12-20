@@ -41,6 +41,8 @@ class UpdateTest {
      for(var f:paths.filter(p->p.getFileName().toString().startsWith("ISEKAI-backup")).toList())Update.clean(f);
     }
     Update.apply(root,server,archive,sum);
+    Path patch=archive.resolveSibling(server?"Smart-Server.zip":"Smart-Client.zip");
+    if(Files.exists(patch)){Update.apply(root,server,patch,Update.hash(patch));if(!Update.healthy(root,server,archive.resolveSibling("MODS.txt")))throw new AssertionError("patch");System.out.println("DELTA PASS "+patch);}
     var found=new LinkedHashMap<Path,String>();
     Update.scan(found,root,!server,3,100);
     if(!found.isEmpty())throw new AssertionError("wrong side");

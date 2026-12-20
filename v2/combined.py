@@ -4,7 +4,7 @@ import base64, io, tempfile, zipfile, subprocess, sys
 from updater import launcher
 
 with tempfile.TemporaryDirectory() as d:
-    subprocess.run(['java','-jar','work/ecj.jar','-17','-proc:none','-d',d,'v2/Update.java','v2/Pair.java'],check=True)
+    subprocess.run(['java','-jar','work/ecj.jar','-17','-encoding','UTF-8','-proc:none','-d',d,'v2/Update.java','v2/Pair.java'],check=True)
     data=io.BytesIO()
     with zipfile.ZipFile(data,'w') as jar:
         for path in sorted(Path(d).glob('*.class')):
