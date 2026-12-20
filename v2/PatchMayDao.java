@@ -74,6 +74,46 @@ public final class PatchMayDao implements Opcodes {
    Files.write(path,patch(owner,Files.readAllBytes(path)));
   }
  }
+ static byte[] patchViews(String owner,byte[] bytes){
+  var found=new HashSet<String>();var w=new ClassWriter(ClassWriter.COMPUTE_MAXS);
+  new ClassReader(bytes).accept(new ClassVisitor(ASM9,w){
+   public MethodVisitor visitMethod(int a,String n,String desc,String sig,String[] e){
+    var m=super.visitMethod(a,n,desc,sig,e);
+    return new MethodVisitor(ASM9,m){
+     public void visitMethodInsn(int op,String cls,String fn,String d,boolean itf){
+      String gfx="net/minecraft/client/gui/GuiGraphics";
+      if(owner.equals("SmartDesk")&&n.equals("m_88315_")&&cls.equals(NS+"DeskGuide")&&fn.equals("results")){
+       found.add("modern:results");super.visitMethodInsn(INVOKESTATIC,NS+"PactMayaViews","results",d,false);return;
+      }
+      if((owner.equals("JournalScreen")||owner.equals("JournalScreen$Tab"))&&cls.equals(gfx)){
+       if(fn.equals("m_280509_")||fn.equals("m_280024_")){
+        found.add(fn);
+        super.visitMethodInsn(INVOKESTATIC,NS+"PactMayaViews",fn.equals("m_280509_")?"journalFill":"journalGradient","(L"+gfx+";"+d.substring(1),false);return;
+       }
+       if(owner.equals("JournalScreen")&&fn.equals("m_280137_")&&d.equals("(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V")){
+        found.add("journalText");super.visitVarInsn(ALOAD,0);
+        super.visitMethodInsn(INVOKESTATIC,NS+"PactMayaViews","journalText","(L"+gfx+";"+d.substring(1,d.length()-2)+"L"+NS+"JournalScreen;)V",false);return;
+       }
+      }
+      super.visitMethodInsn(op,cls,fn,d,itf);
+     }
+    };
+   }
+  },0);
+  var expected=switch(owner){
+   case "SmartDesk"->Set.of("modern:results");
+   case "JournalScreen"->Set.of("m_280509_","m_280024_","journalText");
+   case "JournalScreen$Tab"->Set.of("m_280509_","m_280024_");
+   default->throw new IllegalArgumentException(owner);
+  };
+  if(!found.equals(expected))throw new IllegalStateException(owner+" expected modern view call sites but found "+found);
+  return w.toByteArray();
+ }
+ static void applyViews(Path root)throws Exception{
+  for(String owner:List.of("SmartDesk","JournalScreen","JournalScreen$Tab")){
+   Path p=root.resolve(NS+owner+".class");Files.write(p,patchViews(owner,Files.readAllBytes(p)));
+  }
+ }
  static void applyHints(Path root)throws Exception{
   for(String owner:List.of("CloudMap","SmartPanel","SmartLog","Overlay","Saga","Isekai","DeskGuide",
                            "Lantern","Retreat","Special","Plan","Spire","TowerKit","Demo")){
@@ -101,6 +141,7 @@ public final class PatchMayDao implements Opcodes {
   }
  }
  public static void main(String[] a)throws Exception{
+  if(a.length==2&&a[0].equals("--views")){applyViews(Path.of(a[1]));return;}
   var changed=Set.of(NS+"SmartDesk.class",NS+"Boutique.class",NS+"Lantern.class");
   try(var in=new ZipFile(a[0]);var out=new ZipOutputStream(Files.newOutputStream(Path.of(a[1])))){
    var entries=in.entries();

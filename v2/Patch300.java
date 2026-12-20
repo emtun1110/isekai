@@ -389,6 +389,7 @@ public class Patch300 implements Opcodes {
   patch(root,"Luck","log",log,RETURN,"PactWire","prize",log,0,1,-2);
   patch(root,"SmartDesk","m_88315_","(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",RETURN,"PactWheel","banner","("+DESK+")V",0);
   PatchMayDao.applyToBuild(root);
+  PatchMayDao.applyViews(root);
   foodLayout(root);
   hudEditor(root,"Style","prefs","draw","("+DESK+")V");
   hudEditor(root,"Lantern","click","click","("+DESK+STR+")V");

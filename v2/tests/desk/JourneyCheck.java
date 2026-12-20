@@ -48,7 +48,7 @@ public class JourneyCheck {
    for(int i=0;i<6;i++)PactMayDao.tile(d,Lantern.s,i,ids[i],"title"+i,"sub"+i,0,ids[i]);
    PactMayDao.homeLabel(d,"old",d.x+15,d.y+187,width-86,0);
    if(!d.palette.contains(0xffbb905b)||!d.palette.contains(0xff15162e))throw new AssertionError("Missing Atlas gold/navy theme");
-   if(d.zones.size()!=6||d.text.size()!=1+(width>=345?2:1)+18+2||d.text.stream().anyMatch(h->h.cmd().equals("old")))throw new AssertionError(d.text);
+   if(d.zones.size()!=6||d.text.size()!=1+(width>=345?2:1 )+12+2||d.text.stream().anyMatch(h->h.cmd().equals("old")))throw new AssertionError(d.text);
    for(int i=0;i<6;i++)if(!ids[i].equals(d.zones.get(i).cmd())||d.zones.get(i).inside(d.mouseX,d.mouseY)!=(i==hovered))throw new AssertionError(ids[i]);
   }
   System.out.println("JOURNEY376 PASS");

@@ -84,7 +84,7 @@ Danh hiệu vĩnh viễn theo tổng ngày chơi thực tế tự hiển thị �
 Đóng game, dừng server bằng `stop` và sao lưu world. Chủ máy vừa host vừa chơi cập nhật lần lượt cả hai phía.
 ## Vạn Bảo
 
-- Vào Mây Đào bằng Alt+V, chọn Vạn Bảo → Ưu đãi hôm nay. Cửa hàng giữ đủ 8 món từ ít nhất 4 nhóm sau khi làm tròn giá. Mỗi lô rẻ hơn giá thường ít nhất 1 xu. Đổi danh sách lúc 00:00 giờ Việt Nam.
+- Bấm M để mở Sổ Dị Giới, vào Mây Đào, chọn Vạn Bảo → Ưu đãi hôm nay. Cửa hàng giữ đủ 8 món từ ít nhất 4 nhóm sau khi làm tròn giá. Mỗi lô rẻ hơn giá thường ít nhất 1 xu. Đổi danh sách lúc 00:00 giờ Việt Nam.
 
 ## M → Tháp Vọng Tinh • HUD 5.0
 

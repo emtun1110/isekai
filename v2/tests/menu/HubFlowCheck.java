@@ -4,6 +4,7 @@ import net.minecraft.client.gui.screens.Screen;
 class PactAtlas extends Screen {int refreshed;void refresh(){refreshed++;}}
 class SmartDesk extends Screen {final int kind;SmartDesk(int n){kind=n;}}
 class HudLink {static Object current=new Object();}
+class PactMayaViews {static boolean localClick(SmartDesk desk,String action){return false;}}
 class Finder {static boolean key(SmartDesk desk,int key){return key==257;}}
 class Lantern {
  static String last;

@@ -1,14 +1,14 @@
 set -eu
 cd "$(dirname "$0")/../.."
 lib=work/run/Server/libraries
-jar=output/V2/Isekai-0.0.5.jar
+jar=output/V2/Isekai-0.0.6.jar
 cp="$(echo work/run/Server/mods/rpgleveling-*.jar):$(echo work/run/Server/mods/irons_spellbooks-*.jar):$jar:output/V2/classes341:$(echo "$lib"/net/minecraftforge/forge/*/*-server.jar):$(find -L "$lib" -name '*.jar'|paste -sd:)"
 mkdir -p output/check222
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$cp" -d output/check222 v2/tests/*.java
 python3 - <<'PY'
 import pathlib,shutil,zipfile
 f='output/probe.jar'
-shutil.copy('output/V2/Isekai-0.0.5.jar',f)
+shutil.copy('output/V2/Isekai-0.0.6.jar',f)
 with zipfile.ZipFile(f,'a') as z:
  for c in [p for g in ('Upgrade222*.class','DailyShop341Check.class') for p in pathlib.Path('output/check222/vn/isekai').glob(g)]:z.write(c,'vn/isekai/'+c.name)
 PY
@@ -20,3 +20,10 @@ mkdir -p output/hub-check
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/hub-check v2/tests/menu/net/minecraft/client/gui/screens/Screen.java v2/tests/menu/net/minecraft/client/Minecraft.java v2/tests/menu/HubFlowCheck.java v2/hud/PactMenuHub.java v2/hud/PactHudKeys.java v2/tests/desk/HudShortcutCheck.java
 java -cp output/hub-check vn.isekai.HubFlowCheck
 java -cp output/hub-check vn.isekai.HudShortcutCheck
+
+mkdir -p output/maydao-model
+java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/maydao-model v2/tests/menu/MayaDataCheck.java v2/hud/PactMayaData.java
+java -cp output/maydao-model vn.isekai.MayaDataCheck
+mkdir -p output/maydao-views
+java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/maydao-views v2/tests/maydao/net/minecraft/client/gui/*.java v2/tests/maydao/MayaViewsCheck.java v2/hud/PactMayaViews.java v2/hud/PactMayaData.java
+java -cp output/maydao-views vn.isekai.MayaViewsCheck

@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='0.0.5'
+ver='0.0.6'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -252,7 +252,7 @@ for key,item in parcels.items():
     fn('take/'+key,setv('space',0),'execute store success score @s i2temp run give @s '+item,
        when(check('temp',1),add(obj,-1)),when(check('temp',1),add('pending',-1)),setv('dirty',1,'#world'))
 fn('unpack',*[when(check('space',1)+' '+check('q'+key,'1..'),run('take/'+key)) for key in parcels])
-action(1,'Kỷ nguyên 0.0.5','',msg('VÂN MÂY  •  ISEKAI 0.0.5'),buttons([60,70,80,90]),
+action(1,'Kỷ nguyên 0.0.6','',msg('VÂN MÂY  •  ISEKAI 0.0.6'),buttons([60,70,80,90]),
        stats({'pending':'Thư','mail':'Đấu giá','coin':'Tinh sa','floor':'Tầng','reb':'Luân hồi','best':'Đỉnh','tower':'Mùa'}),
        stats({'plus':'Rèn','rune':'Rune','pet':'Thú','land':'Xưởng','glory':'Chiến công','story':'Chương'}),
        stats({'fish':'Cá','mine':'Sắt','crop':'Bánh','cd':'Hồi chiêu'}),
@@ -275,7 +275,7 @@ cp=os.pathsep.join(map(str,[previous,jar,*libraries.parent.glob('mods/rpglevelin
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(tmp),str(tmp/'PactIndex.java'),'TowerDeath.java','Patch300.java','PatchMayDao.java','PatchDailyShop.java',
     *map(str,sorted(p for p in Path('hud').glob('*.java') if p.stem!='PactIndex')),
     *map(str,sorted((cache/'v65/stubs').glob('*.java')))],check=True)
-legacy=['vn/isekai/'+name+'.class' for name in ('SmartPanel','ClientHud','Overlay','Compass','Artisan','TowerKit','Stage','Titan$Life','Sculpt$Shape','Isekai','Star','Rift','Zones','Boutique','Luck','SmartDesk','Titan','Expedition','Aurora','Keeper','Menagerie','Style','Lantern','Cards','Shop14','CloudMap','SmartLog','Saga','DeskGuide','Retreat','Special','Plan','Spire','Demo')]
+legacy=['vn/isekai/'+name+'.class' for name in ('SmartPanel','ClientHud','Overlay','Compass','Artisan','TowerKit','Stage','Titan$Life','Sculpt$Shape','Isekai','Star','Rift','Zones','Boutique','Luck','SmartDesk','Titan','Expedition','Aurora','Keeper','Menagerie','Style','Lantern','Cards','Shop14','CloudMap','SmartLog','Saga','DeskGuide','Retreat','Special','Plan','Spire','Demo','JournalScreen','JournalScreen$Tab')]
 for name in legacy:
     (tmp/name).write_bytes(files[name])
 subprocess.run(['java','-cp',str(tmp)+os.pathsep+cp,'Patch300',str(tmp)],check=True)

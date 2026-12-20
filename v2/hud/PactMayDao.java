@@ -4,7 +4,7 @@ package vn.isekai;
 final class PactMayDao {
  static final int jade=PactOverlay.ice,gold=PactOverlay.gold,white=PactOverlay.paper,dim=0xffbbbed5;
  static final int ink=PactAtlas.ink,line=PactAtlas.edge,soft=0xff242743,hoverFill=PactAtlas.glow;
- static boolean journey(SmartDesk d){return d.kind==0;}
+ static boolean journey(SmartDesk d){return d.kind>=0&&d.kind<=3;}
  static int paint(int color){
   return switch(color){
    case -11507847,-9638960,-11757427,-13152921,-14271662->line;
@@ -93,8 +93,9 @@ final class PactMayDao {
   d.box(x+1,y+5,2,21,accent);
   int key=mainIcon(cmd),icon=Style.icon(cmd);
   if(key>=0)glyph(d,key,x+7,y+11,gold,1);else if(icon>=0)Style.glyph(d,icon,x+7,y+11,accent,1);
-  d.label(title,x+21,y+5,w-32,white);
-  d.label(detail(cmd,sub,w),x+21,y+18,w-27,focus?jade:dim);
+  boolean compact=key>=0&&HudLink.current!=null&&HudLink.current.floor().isBlank()&&state.tab==0;
+  d.label(title,x+21,y+(compact?11:5),w-32,white);
+  if(!compact)d.label(detail(cmd,sub,w),x+21,y+18,w-27,focus?jade:dim);
   if(w>=95)d.label("›",x+w-10,y+5,8,focus?jade:dim);
  }
  static void homeLabel(SmartDesk d,String text,int x,int y,int w,int color){
@@ -103,7 +104,10 @@ final class PactMayDao {
   if(f==null||y!=d.y+187||x!=d.x+15||!s.confirm.isEmpty()){d.label(text,x,y,w,color);return;}
   if(s.tab==8){shop(d,s);return;}
   if(s.tab==9){catalogue(d,s);return;}
-  if(s.tab!=0||!f.floor().isBlank()){d.label(text,x,y,w,color);return;}
+  if(s.tab!=0||!f.floor().isBlank()){
+   if(s.tab==0&&PactMayaViews.teamHelp(d))return;
+   d.label(text,x,y,w,color);return;
+  }
   for(SmartDesk.Hot hot:d.zones){
    if(!hot.inside(d.mouseX,d.mouseY))continue;
    switch(hot.cmd()){
