@@ -69,3 +69,21 @@ with tempfile.TemporaryDirectory() as d:
     assert all(save.read_bytes()==b'keep' for _,save in saves)
     print(side,'REPAIR PASS')
     print(side,'SELF UPDATE + GAME + SECOND RUN PASS')
+    if current=='3.8.4':
+        for game,save in saves:
+            if game.name=='Server':
+                start=game.parent/'CHAY-SERVER.bat'
+                expected=sha(start)
+                start.write_bytes(b'')
+            else:
+                extra=game/'mods/legacy.jar'
+                with ZipFile(old/assets(previous)[0]) as z:
+                    extra.write_bytes(z.read(f'overrides/mods/Isekai-{previous}.jar'))
+        log=run(bat,b'X\r\n')
+        if side!='CLIENT':
+            assert b'CHAY-SERVER.bat' in log and sha(start)==expected
+        if side!='SERVER':
+            assert b'Trung mod: legacy.jar' in log and not extra.exists()
+            assert list(extra.parents[1].glob('ISEKAI-backup-*/mods/legacy.jar'))
+        assert all(save.read_bytes()==b'keep' for _,save in saves)
+        print(side,'LAUNCHER / OLD MOD REPAIR PASS')

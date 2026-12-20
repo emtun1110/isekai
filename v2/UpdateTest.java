@@ -32,6 +32,13 @@ class UpdateTest {
     try(var paths=Files.list(root)){
      for(var f:paths.filter(p->p.getFileName().toString().startsWith("ISEKAI-backup")).toList())Update.clean(f);
     }
+    Update.apply(root,server,archive,sum,x->{},true);
+    if(!Update.recoverBeforeSingle(!server)||!Files.exists(mods.resolve("stale.jar"))
+       ||Files.exists(root.resolve(server?"ISEKAI-SERVER.txt":"ISEKAI-CLIENT.txt"))
+       ||Files.exists(root.resolve(server?"CAP-NHAT-SERVER.bat":"CAP-NHAT-CLIENT.bat")))throw new AssertionError("pair rollback");
+    try(var paths=Files.list(root)){
+     for(var f:paths.filter(p->p.getFileName().toString().startsWith("ISEKAI-backup")).toList())Update.clean(f);
+    }
     Update.apply(root,server,archive,sum);
     var found=new LinkedHashMap<Path,String>();
     Update.scan(found,root,!server,3,100);
@@ -80,6 +87,21 @@ class UpdateTest {
     Path duplicate=Files.move(copy,mods.resolve("Isekai-duplicate.jar"));
     if(!"can sua".equals(Update.version(root,server)))throw new AssertionError("duplicate core");
     Files.delete(duplicate);
+    try(var out=new java.util.zip.ZipOutputStream(Files.newOutputStream(copy))){
+     out.putNextEntry(new java.util.zip.ZipEntry("META-INF/mods.toml"));
+     out.write("[[mods]]\nmodId = 'isekai'\nversion='1.0'".getBytes());
+    }
+    if(Update.healthy(root,server,index))throw new AssertionError("old mod ID");
+    Files.delete(copy);
+    if(server){
+     Path bat=root.resolve("CHAY-SERVER.bat");
+     byte[] bytes=Files.readAllBytes(bat);
+     Files.writeString(bat,"");
+     if(Update.healthy(root,true,index))throw new AssertionError("broken launcher");
+     Files.delete(bat);
+     if(Update.version(root,true)==null||Update.healthy(root,true,index))throw new AssertionError("missing launcher");
+     Files.write(bat,bytes);
+    }
     Path victim;
     try(var list=Files.list(mods)){victim=list.filter(p->!p.getFileName().toString().startsWith("Isekai-")).findFirst().orElseThrow();}
     Files.writeString(victim,"invalid");

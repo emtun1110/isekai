@@ -15,6 +15,9 @@ def catalog(directory,version):
     rows=[]
     for name,side,prefix in zip(assets(version),SIDES,['overrides/mods/','Server/mods/']):
         with ZipFile(directory/name) as archive:
+            if side=='SERVER' and tuple(map(int,version.split('.')))>=(3,8,4):
+                digest=hashlib.sha256(archive.read('CHAY-SERVER.bat')).hexdigest()
+                rows.append(f'LAUNCHER\t{digest}\tCHAY-SERVER.bat\n')
             for path in sorted(archive.namelist()):
                 if path.startswith(prefix) and path.endswith('.jar'):
                     digest=hashlib.sha256(archive.read(path)).hexdigest()
