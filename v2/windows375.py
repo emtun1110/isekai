@@ -75,6 +75,6 @@ with tempfile.TemporaryDirectory() as tmp:
         assert b'Tu choi ha Updater' in run(original.replace(b'3.3',b'3.0')).stdout
         new=original+b':: next build\r\n'
         result=run(new)
-        assert result.returncode==0 and result.stdout.count(b'ISEKAI Aurora Reborn')==2
+        assert result.returncode==0 and result.stdout.count(b'ISEKAI Smart Updater')==2
         assert b'Dang tim ISEKAI' in result.stdout and bat.read_bytes()==new
         assert any(p.read_bytes()==original for p in (Path.home()/'.isekai/backups'/side).glob('updater-*.bak'))
