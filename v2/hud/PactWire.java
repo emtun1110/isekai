@@ -41,6 +41,11 @@ public class PactWire {
  static int featureSerial;
  static volatile String featureReply;
  record Harbor(int key,int slot){}
+ record TreeRequest(int op,int node,int revision,int quote,int serial){}
+ static volatile String treeReply;
+ private static int treeSerial;
+ static int nextTree(){treeReply=null;return treeSerial=treeSerial==Integer.MAX_VALUE?1:treeSerial+1;}
+
  static volatile int openTab=-1;
  static volatile String reply;
  static void feedback(ServerPlayer p,String text){
@@ -59,6 +64,7 @@ public class PactWire {
   channel.send(PacketDistributor.PLAYER.with(()->p),new Book("~k"+slot+"|"+text));
  }
  static void receive(String value){
+  if(value.startsWith("~t")){if(value.startsWith("~t"+treeSerial+"|"))treeReply=value.substring(2);return;}
   if(value.startsWith("~k")&&value.length()>4&&value.charAt(3)=='|'&&value.charAt(2)>='0'&&value.charAt(2)<='5'){
    skillPulse.reject(value.charAt(2)-'0',value.substring(4),System.nanoTime());return;
   }
@@ -88,7 +94,17 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"015","015"::equals,"015"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"017","017"::equals,"017"::equals);
+  channel.registerMessage(5,TreeRequest.class,(f,b)->{
+   b.m_130130_(f.op);b.m_130130_(f.node);b.m_130130_(f.revision);b.m_130130_(f.quote);b.m_130130_(f.serial);
+  },b->new TreeRequest(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->{
+    var sender=ctx.getSender();
+    if(sender==null||sender.f_8906_==null)return;
+    String response=PactTreeServer.handle(sender,f.op,f.node,f.revision,f.quote,f.serial);
+    if(response!=null)channel.send(PacketDistributor.PLAYER.with(()->sender),new Book("~t"+response));
+   });ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_SERVER));
   channel.registerMessage(4,Harbor.class,(f,b)->{b.m_130130_(f.key);b.m_130130_(f.slot);},b->new Harbor(b.m_130242_(),b.m_130242_()),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->PactHarbor.handle(ctx.getSender(),f.key,f.slot));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_SERVER));
@@ -113,7 +129,7 @@ public class PactWire {
    int v=n(p,preset(p)+"key"+i),a=i==4?15:v==0?i:v-1;
    boolean learned=a==15?job(p)>=0&&lv(p)>=100:n(p,"base")>0&&rank(p,a)>0;
    s.add(learned?(a==15?ult[job(p)]:skills[sid(p,a)]):"—");
-   s.add(""+(learned?Math.max(0,n(p,"cd"+a)-now()):-1));
+   s.add(""+(learned?PactTreeCooldown.hudCooldown(p,a,n(p,"cd"+a),n(p,"cd"+a)-now()):-1));
   }
   var r=runs.get(id(p));int m=n(p,"mission")-1;
   String rhythm=PactSaga.rhythm(p);s.add(!rhythm.isEmpty()?rhythm:n(p,"pin33")>0?PactAwake.goal(p):m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"");

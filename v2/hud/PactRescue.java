@@ -102,7 +102,7 @@ public final class PactRescue {
    }
    if(helper!=null)busy.add(helper);
    var rescuer=helper==null?null:online.m_11259_(helper);
-   d.need=rescuer!=null&&support(rescuer)?40:HOLD;
+   d.need=PactTreeAid.rescueThreshold(rescuer,rescuer!=null&&support(rescuer)?40:HOLD);
    boolean revived=d.advance(helper);
    if(d.left==300||d.left==200||d.left==100)for(var uid:d.room.party){
     var q=online.m_11259_(uid);

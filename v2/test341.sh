@@ -7,8 +7,8 @@ grep -qx 'server-ip=127.0.0.1' "$server/server.properties"
 grep -qx 'level-name=qa-341-only' "$server/server.properties"
 cd "$server"
 test ! -e mods/Isekai-3.4.0.jar
-test ! -e mods/Isekai-0.1.6.jar
-probe=mods/Isekai-0.1.6-probe.jar
+test ! -e mods/Isekai-0.1.7.jar
+probe=mods/Isekai-0.1.7-probe.jar
 cp "$archive" "$probe"
 tmp="$(mktemp -d)"
 mkfifo "$tmp/input"
@@ -26,9 +26,16 @@ cleanup() {
   rm -f "$probe"
 }
 trap cleanup EXIT
+tree_pass() {
+  if [[ "${3:-}" != "--skill-tree" ]]; then return 0; fi
+  local marker
+  while IFS= read -r marker; do
+    grep -Fq "$marker" "$root/output/forge341.log" || return 1
+  done < "$root/v2/tests/skill-tree-forge-markers.txt"
+}
 for _ in $(seq 1 180); do
-  if grep -Eq 'UPGRADE300 FAIL|MAY DAO NPC FORGE FAIL' "$root/output/forge341.log"; then tail -60 "$root/output/forge341.log"; exit 1; fi
-  if grep -q 'UPGRADE300 PASS' "$root/output/forge341.log" && grep -q 'MAY DAO NPC FORGE PASS' "$root/output/forge341.log"; then
+  if grep -Eq 'UPGRADE300 FAIL|MAY DAO NPC FORGE FAIL|(SKILL )?TREE .*FORGE FAIL' "$root/output/forge341.log"; then tail -60 "$root/output/forge341.log"; exit 1; fi
+  if grep -q 'UPGRADE300 PASS' "$root/output/forge341.log" && grep -q 'MAY DAO NPC FORGE PASS' "$root/output/forge341.log" && tree_pass "$@"; then
     for gate in MAY\ DAO\ NPC\ FORGE BALANCE012 LIFE011 FRONTIER010 HARBOR008 FEATURE007 TOWER\ MENU\ FORGE VALE004 BLOOM003 BOSS310 ASCENT320 RESCUE321 RETURN330 CHECKPOINT340 MAIL342 AWAKE330 LUCK300 FORGE300 STORE310 DAILY341 ATTEND350 ORBIT360 PRICE370 ALBUM372 RESUME372; do
       grep "$gate PASS" "$root/output/forge341.log"
     done

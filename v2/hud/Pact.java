@@ -105,7 +105,7 @@ public class Pact extends SavedData {
  static List<Mob> targets(ServerPlayer p,int range){
   return p.m_284548_().m_6443_(Mob.class,p.m_20191_().m_82400_(range),m->m instanceof Monster&&!m.m_19880_().contains("ally6")&&m.m_6084_()&&p.m_142582_(m)).stream().sorted(Comparator.comparingDouble(m->p.m_20280_(m))).limit(8).toList();
  }
- static void strike(ServerPlayer p,Mob m,float dmg){m.m_6469_(p.m_269291_().m_269075_(p),dmg);}
+ static void strike(ServerPlayer p,Mob m,float dmg){PactTreeEffects.hitWithSkill(()->m.m_6469_(p.m_269291_().m_269075_(p),dmg));}
  static void debuff(Mob m,String k,int t,int power){m.m_7292_(new MobEffectInstance(ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation("minecraft",k)),t*20,power));}
  static void cast(ServerPlayer p,int i){cast(p,i,false);}
  static void cast(ServerPlayer p,int i,boolean release){cast(p,i,release,0);}
@@ -114,15 +114,24 @@ public class Pact extends SavedData {
   boolean fin=i==15;int j=job(p);
   if(games.containsKey(id(p))||Isekai.val(p,"inside")!=0||i<0||n(p,"base")==0||i>15||(fin?(j<0||lv(p)<100):(i%5==4||rank(p,i)==0||!ready(p,i)))){PactWire.skillFailure(p,key,"Chưa học kỹ năng.");return;}
   int b=fin?j:sid(p,i)/5,k=fin?3:i%5,t=fin?8:3+k,r=fin?4:rank(p,i),cost=fin?45:8+k*3;
-  int cd=n(p,"cd"+i)-now();
-  if(cd>0||n(p,"mana")<cost){PactWire.skillFailure(p,key,cd>0?"Hồi chiêu còn "+cd+" giây":"Thiếu mana");return;}
+  int normal=n(p,"cd"+i),cd=normal-now();
+  if(cd>0&&b==12&&k==2&&PactTreeRemaining.earlyAllyCleanse(p,i,cost)){Isekai.bar(p,"✧ Đã thanh tẩy độc cho đồng đội");return;}
+  if(cd>0&&!PactTreeCooldown.candidate(p,i,normal)){PactWire.skillFailure(p,key,"Hồi chiêu còn "+cd+" giây");return;}
   int range=b>=9&&b<=11?22:b<3||b>=6&&b<=8?5:11;
-  var mobs=targets(p,range);var friends=mates(p).stream().filter(q->close(p,q)).toList();
+  var mobs=PactTreeRange.targets(p,range,b,fin);var friends=mates(p).stream().filter(q->close(p,q)).toList();
+  boolean recoveryEligible=PactTreeCooldown.exactTargets(p,i,b,fin,mobs);
+  if(cd>0&&!recoveryEligible){PactWire.skillFailure(p,key,"Hồi chiêu còn "+cd+" giây");return;}
+  var technique=recoveryEligible?PactTreeTechnique.prepare(p,b,fin,mobs):null;
+  var payment=technique==null?null:technique.plan(cost);
+  int manaDue=payment==null?cost:payment.paid();
+  if(n(p,"mana")<manaDue){PactWire.skillFailure(p,key,"Thiếu mana");return;}
   boolean support=b==2||b>=12&&b<=14, dash=b==5&&k==1||b==1&&k==0||b==8&&k==1;
   if(mobs.isEmpty()&&!support&&!dash&&b!=6&&b!=10&&b!=15&&b!=16){PactWire.skillFailure(p,key,"Không có quái trong tầm.");return;}
-  if(fin&&!release){PactFlow.charge(p);return;}
+  if(fin&&!release){PactFlow.charge(p);PactTreeCharge.begin(p,b,mobs);return;}
+  boolean matchedCharge=fin&&PactTreeCharge.matchingRelease(p,b,mobs);
   boolean linked=!fin&&PactFlow.link(p,k);
-  set(p,"cd"+i,now()+(fin?45:3+3*k)-(n(p,"hidden")==5?1:0));if(b==6||b==15||b==16)set(p,"shade",1);inc(p,"mana",-cost);combat(p);
+  int next=now()+(fin?45:3+3*k)-(n(p,"hidden")==5?1:0);
+  set(p,"cd"+i,next);if(b==6||b==15||b==16)set(p,"shade",1);inc(p,"mana",-manaDue);if(technique!=null)technique.pay(payment);combat(p);
   float power=(4+r*2+k*2)*(fin?2.5f:1)*(n(p,"awake")>0?1.2f:1)*(lv(p)>=300?1.25f:1);
   if(b==1)power*=2-p.m_21223_()/p.m_21233_();
   if(b==16&&k>=2&&p.m_21223_()>5){p.m_21153_(p.m_21223_()-4);power*=1.6f;}
@@ -144,43 +153,44 @@ public class Pact extends SavedData {
   if(b==8&&k==2)for(var m:mobs)debuff(m,"slowness",3,1);
   if(fin&&lv(p)>=300){fx(p,"regeneration",5);fx(p,"speed",8);say(p,"✦ Huyền thoại • "+ult[j]);}
   if(fin&&b==1)fx(p,"strength",8);
-  if(fin&&b==2)for(var q:friends)PactFlow.heal(p,q,6);
+  if(fin&&b==2)for(var q:friends)PactFlow.heal(p,q,PactTreeEffects.allyHeal(p,q,6));
   if(fin&&b==6)fx(p,"speed",8);
   if(fin&&b==9)power*=1.5f;
   if(fin&&b==17)for(var m:mobs)debuff(m,"slowness",6,3);
   if(b==10||b==15||b==16){set(p,"pet",now()+t+6);set(p,"petType",b);}
   if(support)for(var q:friends){
-   if(b==12){PactFlow.heal(p,q,power*.6f);if(k==2)Isekai.cmd(q,"effect clear @s minecraft:poison");}
+   if(b==12){PactFlow.heal(p,q,PactTreeEffects.allyHeal(p,q,power*.6f));if(k==2)PactTreeRemaining.recordAllyCleanse(p,q,i,3+3*k-(n(p,"hidden")==5?1:0));}
    else {Isekai.fx(q,b==13?(k==1?"speed":"strength"):"resistance",t,fin?1:0);if(q!=p){set(q,"ward",now()+t);d(q).m_128359_("by",uuid(p));}}
   }
+  if(b==12)for(var q:PactTreeRemaining.extendedHeal(p,friends,mates(p)))PactFlow.heal(p,q,power*.6f);
   String el=b==17?list("nước|sét|gió|lửa")[k]:b==11?list("cung|lửa|nước|sét")[k]:b==5&&k==3?"sét":elements[b];
   int c=combo(p,mobs.isEmpty()?p:mobs.get(0),el);
   if(linked){
-   PactJourney.record(p,5);PactFlow.support(p,friends,b);
+   PactJourney.record(p,5);PactTreeAid.support(p,friends,b);
    say(p,"§e✦ "+PactFlow.bonus[b]);
   }
   if(c>=0||linked){
    var raid=runs.get(id(p));if(raid!=null)raid.battle.stats(p).combos++;
   }
-  if(c==12)for(var ally:friends)PactFlow.heal(p,ally,4);
+  if(c==12)for(var ally:friends)PactFlow.heal(p,ally,PactTreeEffects.allyHeal(p,ally,4));
   if(c==13)power*=1.45f;
   if(c==14)for(var foe:mobs)debuff(foe,"weakness",4,1);
-  if(c==15)for(var ally:friends)PactFlow.restore(ally,6);
+  if(c==15)for(var ally:friends)PactTreeAid.restore(p,ally,6);
   if(c==2)power*=1.5f;
   if(c==1)for(var m:mobs)debuff(m,"slowness",2,4);
   if(c==3)power*=1.35f;
   if(c==7)for(var m:mobs)m.m_20254_(3);
   if(c==9)for(var q:friends)fx(q,"speed",7);
   PactArt.play(p,b,k,fin,linked||c>=0,support?p.m_20182_():mobs.isEmpty()?null:mobs.get(0).m_20182_());
-  if(c==4||c==8)for(var q:friends)PactFlow.heal(p,q,8);
+  if(c==4||c==8)for(var q:friends)PactFlow.heal(p,q,PactTreeEffects.allyHeal(p,q,8));
   if(c==5||c==6)for(var q:friends)fx(q,"strength",7);
-  boolean siphoned=false;
+  boolean siphoned=false,techniqueLanded=false;
   int cap=fin||c>=0?8:linked&&b==0?5:k==1||b==3||b==7?4:1;
   for(var m:mobs){
    if(cap--<=0)break;
    if(b==3||c==0||el.equals("lửa"))m.m_20254_(t);
-   if(b==4||b==10&&k==1||c==10)debuff(m,"slowness",t,b==4?5:2);
-   if(b==7||c==11)debuff(m,"poison",t,r-1);
+   if(b==4||b==10&&k==1||c==10)PactTreeTechnique.debuff(technique,p,m,"slowness",t,b==4?5:2);
+   if(b==7||c==11)PactTreeTechnique.debuff(technique,p,m,"poison",t,r-1);
    if(b==0&&k==3||b==15||b==13&&k==2)debuff(m,"weakness",t,1);
    if(b==2&&k>=2)m.m_6710_(p);
    if(b==5&&k==2)m.m_5997_((p.m_20185_()-m.m_20185_())*.15,.15,(p.m_20189_()-m.m_20189_())*.15);
@@ -188,10 +198,14 @@ public class Pact extends SavedData {
    float before=m.m_21223_();
    strike(p,m,power*mult*(b==8&&m.m_21223_()<m.m_21233_()*.35?2:1)+(c>=0&&c!=2?6:0));
    if(m.m_21223_()<before){
+    techniqueLanded=true;
     if(b==15&&k==3)PactAscent.siphon(p,2);
     if(linked&&!siphoned&&(b==1||b==16)){PactAscent.siphon(p,b==1?4:5);siphoned=true;}
    }
   }
+  if(techniqueLanded&&technique!=null)technique.landed(cost);
+  PactTreeCooldown.castDone(p,i,next,recoveryEligible&&techniqueLanded);
+  if(fin)PactTreeCharge.landed(p,matchedCharge,techniqueLanded);
   Isekai.bar(p,fin?ult[j]:linked?"✦ "+PactFlow.bonus[b]:skills[sid(p,i)]+" • "+PactFlow.status(p));
  }
  static final String[] raidNames=list("Phế tích Lôi Thần|Lâu đài Huyết Nguyệt|Hang Hỏa Long|Rừng Linh Hồn|Thành phố dưới biển|Đền Thời Gian|Thiên Giới Sụp Đổ|Ma Vương Thành|Thủ Mây Đào|Phân thân|Thủ lĩnh bang");
@@ -960,7 +974,9 @@ public class Pact extends SavedData {
    if(get(p,"step")>=3)PactJourney.badge(p,9);
   }
   if(n(p,"base")>0){
-   if(n(p,"mana")<100)set(p,"mana",Math.min(100,n(p,"mana")+5));
+   int oldMana=n(p,"mana");
+   if(oldMana<100)set(p,"mana",Math.min(100,oldMana+5));
+   PactTreeTechnique.pulse(p,n(p,"mana")-oldMana,n(p,"mana")==100);
    if(n(p,"pet")>now()&&(open(p)||runs.containsKey(u)))companion(p,false);else remove(pets6.remove(u));
   }
   if(n(p,"due")>now()&&(open(p)||Retreat.here(p))){
@@ -971,7 +987,7 @@ public class Pact extends SavedData {
   }else remove(escort.remove(u));
  }
  @SubscribeEvent(priority=EventPriority.LOWEST) public static void tick6(TickEvent.ServerTickEvent e){
-  if(e.phase==TickEvent.Phase.START){frame=System.nanoTime();return;}if(srv==null)return;if(tick%5==0)PactEstate.pulse(all(),tick);PactNpcActors.tickVale();PactFlow.update();PactPark.buildTick();if(tick%2==0)PactArt.animate();if(tick%20!=0)return;busy=System.nanoTime()-frame>38000000L;
+  if(e.phase==TickEvent.Phase.START){frame=System.nanoTime();return;}if(srv==null)return;if(tick%5==0)PactEstate.pulse(all(),tick);PactNpcActors.tickVale();PactTreeCharge.pulse();PactFlow.update();PactTreeCooldown.pulse();PactPark.buildTick();if(tick%2==0)PactArt.animate();if(tick%20!=0)return;busy=System.nanoTime()-frame>38000000L;
   PactBloom.tick(all());
   for(var tag:popups)tag.m_146870_();popups.clear();
   last.values().removeIf(h->h.time+3<sec);
