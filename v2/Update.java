@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/3.1").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/3.2").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -32,6 +32,9 @@ public final class Update {
   apply(root,server,archive,expected,p->{} );
  }
  static void apply(Path root,boolean server,Path archive,String expected,java.util.function.Consumer<Path> beforeInstall)throws Exception{
+  apply(root,server,archive,expected,beforeInstall,false);
+ }
+ static void apply(Path root,boolean server,Path archive,String expected,java.util.function.Consumer<Path> beforeInstall,boolean defer)throws Exception{
   require(hash(archive).equalsIgnoreCase(expected),"Sai SHA-256. Khong thay doi ban dang dung.");
   Path stage=Files.createTempDirectory(root,".isekai-new-");
   String prefix=server?"Server/":"overrides/";
@@ -94,7 +97,7 @@ public final class Update {
      if(Files.exists(dest)){swap(dest,backup.resolve(n));saved.add(n);}
      beforeInstall.accept(dest);swap(stage.resolve(n),dest);installed.add(n);
     }
-    Files.delete(journal(server));
+    if(!defer)Files.delete(journal(server));
     System.out.println("Da dong bo mods. Ban cu: "+backup);
    }catch(Exception failure){
     Collections.reverse(installed);Collections.reverse(saved);
@@ -316,7 +319,7 @@ public final class Update {
       .filter(line->line.startsWith(marker)).findFirst().orElse("");
   require(header.matches(marker+"[0-9]+[.][0-9]+"),"Sai loai BAT");
   System.out.println("Smart Updater moi: "+header.substring(marker.length()));
-  require(number(header.substring(marker.length())).compareTo(number("3.1"))>=0,"Tu choi ha Updater");
+  require(number(header.substring(marker.length())).compareTo(number("3.2"))>=0,"Tu choi ha Updater");
   Path folder=Files.createDirectories(state.resolve("backups").resolve(side));
   Path backup=Files.createTempFile(folder,"updater-", ".bak");
   Files.copy(self,backup,StandardCopyOption.REPLACE_EXISTING);
@@ -373,7 +376,7 @@ public final class Update {
   }
  }
  static void run(String side,boolean server,String restart)throws Exception{
-  System.out.println("ISEKAI Smart Updater 3.1 - "+side);
+  System.out.println("ISEKAI Smart Updater 3.2 - "+side);
   recover(server);
   String tag=retry(Update::latestTag),dir=base+"download/"+tag+"/";
   String sums=retry(()->manifest(dir));
@@ -386,7 +389,7 @@ public final class Update {
    require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}"),"Sai thu muc khoi dong");
    require(hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(digest),"BAT khoi dong khong khop");
    Files.createFile(ready);
-  }else if(number(tag.substring(1)).compareTo(number("3.7.5"))>=0&&updateSelf(side,dir,sums))System.exit(42);
+  }else if(number(tag.substring(1)).compareTo(number("3.8.1"))>=0&&updateSelf(side,dir,sums))System.exit(42);
   Path memory=Path.of(System.getProperty("user.home"),".isekai",side+".txt");
   var input=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
   Path root=choose(server,memory,input);

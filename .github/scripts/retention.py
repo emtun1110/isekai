@@ -31,6 +31,8 @@ def plan(releases, tags, latest):
         version = r['tag_name'].removeprefix('v')
         required = {f'ISEKAI-{version}-Client.mrpack', f'Isekai-{version}-Server.zip',
                     'CAP-NHAT-CLIENT.bat', 'CAP-NHAT-SERVER.bat', 'SHA256.txt'}
+        if tuple(map(int, version.split('.'))) >= (3,8,1):
+            required.add('CAP-NHAT-BOTH.bat')
         if not required <= {a['name'] for a in r['assets']
                             if a['state'] == 'uploaded' and a['size'] > 0}:
             raise ValueError('Incomplete release ' + version)

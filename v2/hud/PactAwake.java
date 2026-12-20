@@ -96,7 +96,7 @@ public final class PactAwake {
  static int act(ServerPlayer p,int op,int arg){
   var x=p.m_21205_();
   if(op==0){for(String line:view(p).split("[|]"))say(p,line);return 1;}
-  if(op==12){say(p,"§63.8.0 • Chỉnh riêng Đói và Giáp • Hồ sơ đồng bộ, thẻ Nghề ẩn và điều hướng Esc trong Sổ Dị Giới • M → VQMM • Thiên giới B6–B12 • Vé 300 và 500 xu • Nhận bù thưởng boss khi kết nối lại • Mốc đợt và pha, thử thách tuần, HUD 5.0, hồi cứu 20s và giữ chỗ 5 phút khi phòng còn mở.");return 1;}
+  if(op==12){say(p,"§63.8.1 • Chỉnh riêng Đói và Giáp • Hồ sơ đồng bộ, thẻ Nghề ẩn và điều hướng Esc trong Sổ Dị Giới • M → VQMM • Thiên giới B6–B12 • Vé 300 và 500 xu • Nhận bù thưởng boss khi kết nối lại • Mốc đợt và pha, thử thách tuần, HUD 5.0, hồi cứu 20s và giữ chỗ 5 phút khi phòng còn mở.");return 1;}
   if(op==11&&arg>=0&&arg<=6){set(p,"pin33",arg);say(p,arg==0?"Đã bỏ ghim":goal(p));return 1;}
   if(op==10)return cast(p);
   if(op==22){

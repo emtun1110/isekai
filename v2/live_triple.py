@@ -1,0 +1,61 @@
+"""Check original launchers, their in-place replacement, and a second invocation."""
+from pathlib import Path
+from zipfile import ZipFile
+from release_assets import verify, assets
+import hashlib, subprocess, tempfile, sys, time
+
+def run(path, data):
+    result=subprocess.run(['cmd.exe','/d','/c',path.name],cwd=path.parent,
+                          input=data,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=480)
+    print(result.stdout[-2300:],flush=True)
+    return result.stdout
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+side,previous,current=sys.argv[1:]
+both=side=='BOTH'
+name='CAP-NHAT-'+side+'.bat'
+with tempfile.TemporaryDirectory() as d:
+    folder=Path(d)/'Desktop & Test'
+    folder.mkdir()
+    old,new=folder/previous,folder/current
+    for version in (previous,current):
+        subprocess.run(['gh','release','download','v'+version,'-D',str(folder/version)],check=True)
+    verify(new,current)
+    for line in (old/'SHA256.txt').read_text().splitlines():
+        digest,filename=line.split()
+        assert sha(old/filename)==digest
+    if both and previous=='3.8.0':
+        subprocess.run(['gh','release','download','v3.7.9','-p',name,'-D',str(old)],check=True)
+        assert sha(old/name)=='092629978416b55006e9ee68eeecb03db1e48197d7f6aee701a7b5ebc3294e69'
+    bat=folder/f'My {side}.bat'
+    bat.write_bytes((old/name).read_bytes())
+    saves=[]
+    for i,label in enumerate(('CLIENT','SERVER')):
+        if not both and label!=side: continue
+        root=folder/label
+        with ZipFile(old/assets(previous)[i]) as z:z.extractall(root)
+        game=root/('Server' if i else 'overrides')
+        save=game/('world/playerdata/test.dat' if i else 'saves/World/level.dat')
+        save.parent.mkdir(parents=True,exist_ok=True)
+        save.write_bytes(b'keep')
+        saves.append((game,save))
+    for _ in range(3):
+        log=run(bat,(b'1\r\n'*len(saves))+b'Y\r\nX\r\n')
+        if bat.read_bytes()==(new/name).read_bytes() and all((g/f'mods/Isekai-{current}.jar').exists() for g,_ in saves):break
+        time.sleep(10)
+    assert bat.read_bytes()==(new/name).read_bytes()
+    history=Path.home()/'.isekai/backups'/side.lower()
+    if current=='3.8.1':assert sha(old/name)!=sha(new/name)
+    if sha(old/name)!=sha(new/name):
+        assert any(sha(p)==sha(old/name) for p in history.glob('updater-*.bak'))
+    before=set(history.glob('*.bak'))
+    log=run(bat,b'X\r\n' if both else b'1\r\n\r\nX\r\n')
+    assert (b'OK - Client + Server' if both else b'Da la ban moi nhat') in log
+    assert before==set(history.glob('*.bak')) and bat.read_bytes()==(new/name).read_bytes()
+    for game,save in saves:
+        assert save.read_bytes()==b'keep'
+        assert (game/f'mods/Isekai-{current}.jar').exists()
+        assert not (game/f'mods/Isekai-{previous}.jar').exists()
+    print(side,'SELF UPDATE + GAME + SECOND RUN PASS')

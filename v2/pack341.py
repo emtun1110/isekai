@@ -1,12 +1,13 @@
-"""Repack verified official 3.4.0 install media with the same 3.8.0 JAR on both sides."""
+"""Repack verified official 3.4.0 install media with the same 3.8.1 JAR on both sides."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 import hashlib
 import json
-import sys
+import sys, subprocess
+from release_assets import verify
 from updater import launcher, compile_updater
 
-OLD, NEW = '3.4.0', '3.8.0'
+OLD, NEW = '3.4.0', '3.8.1'
 old_name, new_name = f'Isekai-{OLD}.jar', f'Isekai-{NEW}.jar'
 old_mod_sha = '410e39f19a7e8ed65b7736d355ff9b87502dd694efcb4894ac529410617cdc44'
 EXPECTED = (
@@ -71,7 +72,7 @@ for src, digest in EXPECTED:
                     data = json.dumps(index, ensure_ascii=False).encode()
                 elif name.endswith(('.txt','.bat')) and not name.endswith(('CAP-NHAT-SERVER.bat','CAP-NHAT-CLIENT.bat')):
                     data = data.replace(old_name.encode(), new_name.encode()).replace(
-                        b'ISEKAI 3.4.0', b'ISEKAI 3.8.0').replace(old_mod_sha.encode(),sha(new).encode())
+                        b'ISEKAI 3.4.0', b'ISEKAI 3.8.1').replace(old_mod_sha.encode(),sha(new).encode())
                 target.writestr(ZipInfo(name), data, ZIP_DEFLATED, compresslevel=1)
         assert changes == 1
         with ZipFile(dest) as z:
@@ -93,5 +94,9 @@ with ZipFile(archives[0]) as server, ZipFile(archives[1]) as client:
         assert z.read(prefix+bat)==(out/bat).read_bytes()
     assert len(mods)==45 and sum(n.startswith('overrides/mods/') and n.endswith('.jar') for n in client.namelist())==63
     assert all(server.read(n)==client.read(n.replace('Server/','overrides/',1)) for n in mods)
-(out/'SHA256.txt').write_text(''.join(manifest))
+both=out/'CAP-NHAT-BOTH.bat'
+subprocess.run([sys.executable,'v2/combined.py',str(both)],check=True)
+manifest.append(f'{sha(both.read_bytes())}  {both.name}\n')
+(out/'SHA256.txt').write_text(''.join(manifest),encoding='ascii')
+verify(out,NEW)
 print('PACK341 PASS: archives, manifest, 45 identical shared JARs')

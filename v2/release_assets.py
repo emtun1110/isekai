@@ -1,0 +1,34 @@
+"""Single release contract for pack, publish and live Windows validation."""
+from pathlib import Path
+from zipfile import ZipFile
+import hashlib, re, sys, subprocess
+
+SIDES = ('CLIENT','SERVER','BOTH')
+BATS = tuple('CAP-NHAT-'+side+'.bat' for side in SIDES)
+
+def assets(version):
+    if not re.fullmatch(r'\d+\.\d+\.\d+', version):
+        raise ValueError(version)
+    return (f'ISEKAI-{version}-Client.mrpack', f'Isekai-{version}-Server.zip', *BATS)
+
+def verify(directory, version):
+    names = assets(version)
+    rows = (directory/'SHA256.txt').read_text().splitlines()
+    expected = [f'{hashlib.sha256((directory/name).read_bytes()).hexdigest()}  {name}' for name in names]
+    if sorted(rows)!=sorted(expected):
+        raise ValueError('Incomplete, duplicate or incorrect SHA256.txt')
+    for side,name in zip(SIDES,BATS):
+        content=(directory/name).read_bytes()
+        if not content.startswith(b'@echo off\r\n::ISEKAI '+side.lower().encode()+b' ') or b'::DATA ' not in content:
+            raise ValueError(name)
+    for i,prefix in enumerate(('overrides/','')):
+        with ZipFile(directory/names[i]) as z:
+            if z.read(prefix+BATS[i])!=(directory/BATS[i]).read_bytes():
+                raise ValueError('Pack mismatch: '+names[i])
+    return [str(directory/name) for name in (*names,'SHA256.txt')]
+
+if __name__=='__main__':
+    version,commit,title,notes=sys.argv[1:]
+    files=verify(Path('staging'),version)
+    subprocess.run(['gh','release','create','v'+version,*files,'--target',commit,'--latest',
+                    '--title',title,'--notes-file',notes],check=True)
