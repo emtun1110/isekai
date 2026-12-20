@@ -1,11 +1,11 @@
-"""Repack the verified 0.0.5 install media with the same new mod for both sides."""
+"""Repack the verified 0.0.6 install media with the same new mod for both sides."""
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from shutil import copyfile
 import json, hashlib, sys
 from release_assets import assets, BATS, catalog, verify
 
-OLD,NEW='0.0.5','0.0.6'
+OLD,NEW='0.0.6','0.0.7'
 base,mod,out=map(Path,sys.argv[1:4])
 verify(base,OLD)
 out.mkdir(parents=True,exist_ok=True)

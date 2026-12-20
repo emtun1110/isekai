@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='0.0.6'
+ver='0.0.7'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -15,10 +15,14 @@ def fetch(name,digest,url=None):
     if hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
         raise ValueError(name)
     return path
-jar=fetch(f'Isekai-{old}.jar','d504330f3c5bba47e0e8b1b0438d3dd6e5127b2d0644dd2bb0986c85db95bbfe')
-ecj=fetch('ecj.jar','97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e','https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar')
-with zipfile.ZipFile(jar) as z:
-    files={p:z.read(p) for p in z.namelist()}
+features_only='--features' in sys.argv
+if features_only:
+    files={'data/minecraft/tags/functions/load.json':b'{"values":[]}'}
+else:
+    jar=fetch(f'Isekai-{old}.jar','d504330f3c5bba47e0e8b1b0438d3dd6e5127b2d0644dd2bb0986c85db95bbfe')
+    ecj=fetch('ecj.jar','97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e','https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar')
+    with zipfile.ZipFile(jar) as z:
+        files={p:z.read(p) for p in z.namelist()}
 def js(data):
     return json.dumps(data,ensure_ascii=False,separators=(',',':'))
 def resource(path,data):
@@ -60,11 +64,12 @@ def action(n,label,conditions,*cmds,cost=0,tab=17):
         conditions+=' '+check('coin',f'{cost}..')
         cmds=(add('coin',-cost),*cmds)
     fn('do/'+str(n),setv('ok',1),*cmds)
-    fn('try/'+str(n),setv('ok',0),when(conditions.strip() or 'if entity @s',run('do/'+str(n))),
-       when(check('ok',0),msg('Chưa đủ điều kiện hoặc đang hồi. Xem hướng dẫn bằng /trigger i2.')))
+    fn('menu/'+str(n),setv('ok',0),when(conditions.strip() or 'if entity @s',run('do/'+str(n))))
+    fn('try/'+str(n),*files['data/i2/functions/menu/'+str(n)+'.mcfunction'].decode().splitlines(),
+       when(check('ok',0),msg('Chưa đủ điều kiện hoặc đang hồi. Mở M → Tất cả → Danh mục tính năng.')))
 def buttons(ids):
-    return 'tellraw @s '+js([{'text':' ['+actions[i][0]+']','color':'aqua' if j%2 else 'gold','clickEvent':{'action':'run_command','value':'/trigger i2 set '+str(i)}} for j,i in enumerate(ids)])
-keys='coin tier plus rune roll floor reb spec pet land jobs side castle glory best season story cd ok rng temp power turn stage limit bid auction lot'.split()
+    return msg('M → Tất cả → Danh mục tính năng')
+keys='coin tier plus rune roll floor spec pet land jobs side castle glory best season story cd ok rng temp power turn stage limit bid auction lot'.split()
 global_keys='season turn stage limit bid auction lot'
 load=['scoreboard objectives add i2 trigger']+['scoreboard objectives add i2'+k+' dummy' for k in keys]
 load += ['scoreboard objectives add i2kills minecraft.custom:minecraft.mob_kills',
@@ -77,7 +82,7 @@ load += ['scoreboard objectives add i2kills minecraft.custom:minecraft.mob_kills
 fn('load',*load,*[add(k,0,'#world') for k in global_keys.split()],add('glory',0,'#1'),add('glory',0,'#2'))
 tag='minecraft/tags/functions/load'
 resource(tag,{'values':json.loads(files['data/'+tag+'.json'])['values']+['i2:load']})
-fn('init',when('unless score @s i2coin matches -2147483648..2147483647',add('coin',12)),*[add(k,0) for k in keys+['kills','fish','mine','crop','tower']],'tag @s add i2ready',msg('M → Thế giới → Kỷ nguyên 2.0 hoặc /trigger i2.'))
+fn('init',when('unless score @s i2coin matches -2147483648..2147483647',add('coin',12)),*[add(k,0) for k in keys+['kills','fish','mine','crop','tower']],'tag @s add i2ready',msg('M → Tất cả → Danh mục tính năng'))
 fn('random','execute summon minecraft:marker run function i2:seed',
    'scoreboard players operation @s i2rng = #die i2seed','scoreboard players operation @s i2rng %= #100 i2rng')
 # A bound relic occupies a separate slot. Only one tier and rune can be active.
@@ -89,7 +94,7 @@ for i,t in enumerate(['Tốc hành','Hồi phục','Kháng lửa'],1):
 action(7,'Nâng phẩm • 30',check('tier','..6'),add('tier',1),run('traits'),cost=30,tab=16)
 fn('traits',*[when(check('tier',i),msg('Di vật • '+t)) for i,t in enumerate(tiers)],
    *[when(check('roll',i),msg('Nội tại • '+t)) for i,t in enumerate(['Nhảy cao','Thở nước','Nhìn đêm','Đào nhanh'])])
-fn('passive','scoreboard players operation @s i2power = @s i2plus','scoreboard players operation @s i2power += @s i2tier','scoreboard players operation @s i2power += @s i2reb',
+fn('passive','scoreboard players operation @s i2power = @s i2plus','scoreboard players operation @s i2power += @s i2tier',
    *[when(check('power',f'{n}..'),fx(effect,l)) for n,effect,l in [(4,'strength',0),(10,'resistance',0),(18,'strength',1),(25,'haste',1),(32,'strength',2)]],
    *[when(check('rune',i),fx(e)) for i,e in enumerate(['speed','regeneration','fire_resistance'],1)],
    *[when(check('plus','1..')+' '+check('roll',i),fx(e,0,14 if i==2 else 4)) for i,e in enumerate(['jump_boost','water_breathing','night_vision','haste'])],
@@ -99,7 +104,6 @@ for i,t in enumerate(['Kiếm Thánh','Hộ Vệ','Du Hiệp'],1):
     action(10+i,'Thức tỉnh '+t+' • 15',check('floor','3..'),setv('spec',i),msg('Đã chọn '+t+'. Dùng Tuyệt kỹ khi giao chiến.'),cost=15,tab=1)
 action(14,'Tuyệt kỹ',check('spec','1..')+' '+check('cd',0),setv('cd',45),
        *[when(check('spec',i),fx(e,3,10)) for i,e in enumerate(['strength','resistance','speed'],1)],msg('Thức tỉnh • 10 giây'),tab=1)
-action(15,'Chuyển sinh • về tầng 0',check('floor','20..')+' '+check('reb','..9'),setv('floor',0),add('reb',1),add('coin',25),msg('Kế thừa di vật và nghề. +1 sức mạnh, +25 tinh sa.'),tab=8)
 # One cooperative encounter at a time. The final blow rewards nearby participants.
 dim='i2:van_may'
 resource('i2/dimension/van_may',{'type':'minecraft:overworld','generator':{'type':'minecraft:flat','settings':{'biome':'minecraft:plains','features':False,'lakes':False,'structure_overrides':[],'layers':[{'block':'minecraft:bedrock','height':1},{'block':'minecraft:quartz_block','height':63}]}}})
@@ -252,11 +256,11 @@ for key,item in parcels.items():
     fn('take/'+key,setv('space',0),'execute store success score @s i2temp run give @s '+item,
        when(check('temp',1),add(obj,-1)),when(check('temp',1),add('pending',-1)),setv('dirty',1,'#world'))
 fn('unpack',*[when(check('space',1)+' '+check('q'+key,'1..'),run('take/'+key)) for key in parcels])
-action(1,'Kỷ nguyên 0.0.6','',msg('VÂN MÂY  •  ISEKAI 0.0.6'),buttons([60,70,80,90]),
-       stats({'pending':'Thư','mail':'Đấu giá','coin':'Tinh sa','floor':'Tầng','reb':'Luân hồi','best':'Đỉnh','tower':'Mùa'}),
+action(1,'Danh mục tính năng','',msg('VÂN MÂY  •  ISEKAI 0.0.7'),buttons([60,70,80,90]),
+       stats({'pending':'Thư','mail':'Đấu giá','coin':'Tinh sa','floor':'Tầng','best':'Đỉnh','tower':'Mùa'}),
        stats({'plus':'Rèn','rune':'Rune','pet':'Thú','land':'Xưởng','glory':'Chiến công','story':'Chương'}),
        stats({'fish':'Cá','mine':'Sắt','crop':'Bánh','cd':'Hồi chiêu'}),
-       run('traits'),*[buttons(row) for row in [[45,46,47],[20,22,23,21],[2,3,7],[4,5,6],[11,12,13],[14,15],[30,31,32],[33,34,35],[36,37],[41,42,43,44],[50,51],[52,53,54],[55]]])
+       run('traits'))
 fn('dispatch',*[when(f'if score @s i2 matches {n}',run('try/'+str(n))) for n in actions])
 src=(Path('hud/PactIndex.java')).read_text()
 entries='\n'.join(f'  all.add(entry({tab},"trigger i2 set {i}","{label}"));' for i,(label,tab) in sorted(actions.items()))
@@ -266,6 +270,11 @@ assert 'trigger i2 set 1"' in src
 tmp=out/'classes341'
 tmp.mkdir(exist_ok=True)
 (tmp/'PactIndex.java').write_text(src)
+if features_only:
+    with zipfile.ZipFile(out/'features.zip','w',compression=zipfile.ZIP_DEFLATED) as bundle:
+        for path,data in files.items():
+            if path.startswith('data/i2/functions/'):bundle.writestr(path,data)
+    sys.exit(0)
 libraries=Path(os.environ.get('ISEKAI_LIBRARIES',cache/'run/Server/libraries'))
 forge=list(libraries.glob('net/minecraftforge/forge/*/*-server.jar'))
 if len(forge)!=1:

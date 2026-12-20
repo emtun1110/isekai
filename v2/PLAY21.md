@@ -1,10 +1,12 @@
-# ISEKAI 0.0.4 • Tân làng Mây Đào
+# ISEKAI 0.0.7 • Danh mục tính năng
+
+Mở **M → Tất cả → Danh mục tính năng** để chọn nhóm thao tác. Cần cập nhật cả hai bên lên 0.0.7.
 
 Đến làng Mây Đào cũ, gõ `/vuondao`, chọn **Khởi tạo Tân làng** ở hàng cuối. Khi hoàn tất, bấm **Đến Tân làng**.
 
-**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.0.4.**
+**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.0.7.**
 
-Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-004.md).
+Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-007.md).
 
 Nếu vừa chơi vừa host trên cùng máy, dùng [CAP-NHAT-BOTH.bat](https://github.com/emtun1110/isekai/releases/latest/download/CAP-NHAT-BOTH.bat). Chỉ chơi thì dùng CLIENT, chỉ host thì dùng SERVER. Cả ba BAT tự kiểm tra bản mới khi mở.
 

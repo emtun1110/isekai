@@ -1,0 +1,49 @@
+"""Upgrade the verified 0.0.6 release, including its generated index and Maya views."""
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+import hashlib, os, re, subprocess, sys
+ROOT=Path(__file__).resolve().parents[1]
+NEW='0.0.7'
+base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
+assert hashlib.sha256(base.read_bytes()).hexdigest()=='5f59be6827588b2e4491b361c563adf9b51041526d6cc8f688b30ed4a6f6d954'
+os.chdir(ROOT)
+out=Path('output/V2')
+classes=out/'classes341'
+classes.mkdir(parents=True,exist_ok=True)
+lib=server/'libraries'
+forge=list(lib.glob('net/minecraftforge/forge/*/*-server.jar'))
+assert len(forge)==1
+cp=os.pathsep.join(map(str,[base,*forge,*sorted(lib.rglob('*.jar')),*sorted((server/'mods').glob('irons_spellbooks-*.jar')),*sorted((server/'mods').glob('rpgleveling-*.jar'))]))
+ecj=Path('work/ecj.jar')
+assert hashlib.sha256(ecj.read_bytes()).hexdigest()=='97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e'
+stubs=sorted(Path('work/v65/stubs').glob('*.java'))
+keep={'PactWire','PactAtlas','PactAwake','PactFeature'}
+src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
+subprocess.run([sys.executable,'v2/build.py','--features'],check=True)
+src.append(classes/'PactIndex.java')
+keep.add('PactIndex')
+subprocess.run(['java' ,'-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),'v2/hud/InventoryScreen.java',*map(str,src+stubs)],check=True)
+with ZipFile(base) as z:
+    assert z.testzip() is None
+    data={name:z.read(name) for name in z.namelist()}
+for p in (classes/'vn/isekai').glob('*.class'):
+    if p.stem.split('$')[0] in keep:
+        data[p.relative_to(classes).as_posix()]=p.read_bytes()
+toml=data['META-INF/mods.toml']
+assert toml.count(b'version="0.0.6"')==2
+data['META-INF/mods.toml']=toml.replace(b'version="0.0.6"',b'version="0.0.7"')
+root='data/i2/functions/'
+with ZipFile(out/'features.zip') as bundle:
+    fresh={p:bundle.read(p) for p in bundle.namelist()}
+for path in list(data):
+    if path in (root+'try/15.mcfunction',root+'do/15.mcfunction'):
+        del data[path]
+    elif path.startswith(root) and (b'/trigger' in data[path] or b'i2reb' in data[path] or path==root+'dispatch.mcfunction'):
+        data[path]=fresh[path]
+data.update({k:v for k,v in fresh.items() if k.startswith(root+'menu/')})
+count=sum(k.startswith(root+'menu/') for k in data)
+assert not any(b'i2reb' in v or b'i2:try/15' in v or b'trigger i2 set 15' in v or 'Chuyển sinh'.encode() in v for v in data.values())
+assert count>100 and not any(b'/trigger i2' in v for k,v in data.items() if k.endswith('.mcfunction'))
+with ZipFile(out/f'Isekai-{NEW}.jar','w',compression=ZIP_DEFLATED) as z:
+    for name,body in sorted(data.items()):z.writestr(name,body)
+print('FEATURE BUILD PASS',count)

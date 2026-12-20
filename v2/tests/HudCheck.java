@@ -177,7 +177,19 @@ public class HudCheck extends GuiGraphics {
    a.pick(a.shownRows.stream().filter(e->e.label().equals("Tất cả")).findFirst().orElseThrow());
    var expected=PactIndex.all.stream().filter(e->e.tab()==0).map(PactIndex.Entry::cmd).collect(java.util.stream.Collectors.toSet());
    var directory=a.shownRows.stream().map(PactIndex.Entry::cmd).collect(java.util.stream.Collectors.toSet());
+   expected.add("@feature0");
    if(!directory.equals(expected))throw new AssertionError("Missing entries in directory");
+   a.pick(a.shownRows.get(0));
+   if(a.featureGroup!=0||a.shownRows.size()!=12)throw new AssertionError("feature catalog");
+   for(int i=1;i<=12;i++){
+    a.group(i);a.paint(p,-1,-1);
+    if(a.shownRows.isEmpty()||a.shownRows.stream().anyMatch(v->PactFeature.id(v.cmd())==15))throw new AssertionError("group "+i);
+   }
+   a.awaiting=17;a.deadline=Long.MAX_VALUE;PactWire.receive("&16|old");a.acceptFeature();
+   if(a.awaiting!=17)throw new AssertionError("stale result");
+   PactWire.receive("&17|Chưa đủ điều kiện");a.paint(p,-1,-1);
+   if(a.awaiting!=0||!g.text.contains("Chưa đủ điều kiện")||g.text.stream().anyMatch(t->t.contains("trigger i2")||t.contains("Chuyển sinh")))throw new AssertionError("inline feedback "+a.result);
+   a.escape();a.escape();
    a.m_7933_(256,0,0);if(a.shownRows.size()!=9||a.tab!=0)throw new AssertionError("Esc from Tất cả must go home");
   }
   System.out.println("ATLAS SPACING PASS");

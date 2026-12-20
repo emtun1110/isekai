@@ -37,8 +37,12 @@ public class PactWire {
   if(type<2&&!text.startsWith("#"))return;
   channel.send(PacketDistributor.PLAYER.with(()->player),new Book("%"+type+(rare?"1":"0")+text));
  }
+ record Feature(int id,int serial){}
+ static int featureSerial;
+ static volatile String featureReply;
  static volatile int openTab=-1;
  static void receive(String value){
+  if(value.startsWith("&")){featureReply=value.substring(1);return;}
   if(value.matches("@atlas([1-9]|1[0-2])")){openTab=Integer.parseInt(value.substring(6));return;}
   if(value.startsWith("%")&&value.length()>3&&value.charAt(1)>='0'&&value.charAt(1)<='4'){
    palette=value.charAt(1)-48;rare=value.charAt(2)=='1';prize=value.substring(3);reveal=System.nanoTime();
@@ -62,7 +66,10 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"372","372"::equals,"372"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"007","007"::equals,"007"::equals);
+  channel.registerMessage(3,Feature.class,(f,b)->{b.m_130130_(f.id);b.m_130130_(f.serial);},b->new Feature(b.m_130242_(),b.m_130242_()),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->PactFeature.handle(ctx.getSender(),f.id,f.serial));ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_SERVER));
   channel.registerMessage(2,Book.class,(f,b)->b.m_130072_(f.data,16384),b->new Book(b.m_130136_(16384)),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->receive(f.data));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_CLIENT));

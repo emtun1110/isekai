@@ -105,6 +105,22 @@ public class Upgrade222 {
    }
    var sb=server.m_129896_();
    server.m_129892_().m_230957_(server.m_129893_(),"function i2:load");
+   {
+    p.m_19880_().add("i21");
+    for(String key:new String[]{"i2floor","i2coin","i2plus","i2"})sb.m_83471_("Check222",sb.m_83477_(key)).m_83402_(0);
+    var floor=sb.m_83471_("Check222",sb.m_83477_("i2floor"));floor.m_83402_(28);
+    if(PactFeature.run(p,15).startsWith("Đã"))throw new AssertionError("retired feature");
+    sb.m_83471_("Check222",sb.m_83477_("i2")).m_83402_(15);
+    server.m_129892_().m_230957_(server.m_129893_().m_81329_(p).m_81324_(),"function i2:request");
+    if(floor.m_83400_()!=28||PactStatus.personal(p,"coin")!=0)throw new AssertionError("legacy trigger");
+    String denied=PactFeature.run(p,2);
+    if(!denied.startsWith("Chưa đủ")||PactStatus.personal(p,"plus")!=0)throw new AssertionError("denied "+denied);
+    sb.m_83471_("Check222",sb.m_83477_("i2coin")).m_83402_(6);
+    if(!PactFeature.run(p,2).startsWith("Đã")||PactStatus.personal(p,"plus")!=1||PactStatus.personal(p,"coin")!=0)throw new AssertionError("menu cost");
+    floor.m_83402_(0);sb.m_83471_("Check222",sb.m_83477_("i2plus")).m_83402_(0);
+    p.m_19880_().remove("i21");
+    System.out.println("FEATURE007 PASS");
+   }
    sb.m_83471_("Check222",sb.m_83477_("i2coin")).m_83402_(337);
    var names=new java.util.HashSet<String>();
    for(int fl=5;fl<=500;fl+=5){
