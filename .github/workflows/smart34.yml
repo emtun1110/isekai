@@ -1,0 +1,54 @@
+name: Smart Clean 3.4
+on:
+  push:
+    branches: [smart-clean-34]
+permissions:
+  contents: write
+concurrency:
+  group: smart-clean-34
+  cancel-in-progress: false
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          java -jar work/ecj.jar -17 -proc:none -d work v2/Update.java v2/CleanTest.java
+          java -cp work CleanTest
+          python v2/updater.py
+          python v2/combined.py CAP-NHAT-BOTH.bat
+          python v2/live_triple.py ${{ matrix.side }} 0.0.7 0.0.8 CAP-NHAT-${{ matrix.side }}.bat
+  publish:
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python3 v2/updater.py
+          python3 v2/combined.py CAP-NHAT-BOTH.bat
+          sha256sum CAP-NHAT-*.bat > SMART-SHA256.txt
+          gh release create smart-3.4 --target "$GITHUB_SHA" --latest=false --prerelease --title 'ISEKAI Smart Updater 3.4' --notes 'Công cụ riêng cho 0.0.8. Chạy từ Downloads. Giữ 1 backup mod mỗi bộ cài, gồm cả mod riêng. Sao lưu riêng world và mod cá nhân trước khi dùng.' CAP-NHAT-*.bat SMART-SHA256.txt

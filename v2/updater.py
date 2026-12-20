@@ -13,10 +13,15 @@ def compile_updater():
 
 def launcher(side, payload):
     header = r'''@echo off
-::ISEKAI SIDE 3.3
+::ISEKAI SIDE 3.4
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
-title ISEKAI Smart Updater 3.3 - SIDE
+title ISEKAI Smart Updater 3.4 - SIDE
+color 0B
+echo ============================================================
+echo    ISEKAI   /   SMART UPDATE 3.4      [ SIDE ]
+echo    SHA-256   +   1 BACKUP   +   AUTO CLEAN
+echo ============================================================
 echo Dong Minecraft va dung server bang stop truoc khi cap nhat.
 set "J=java.exe"
 if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "J=%JAVA_HOME%\bin\java.exe"
@@ -27,7 +32,7 @@ for /f %%G in ('powershell.exe -NoProfile -NonInteractive -Command "[guid]::NewG
 if not defined UD exit /b 1
 mkdir "%UD%" || exit /b 1
 powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop';$b=(Get-Content -LiteralPath $env:SELF | Where-Object {$_.StartsWith('::DATA ')} | ForEach-Object {$_.Substring(7)}) -join ''; [IO.File]::WriteAllBytes((Join-Path $env:UD 'Update.class'),[Convert]::FromBase64String($b))"
-if errorlevel 1 (pause & exit /b 1)
+if errorlevel 1 (del "%UD%\Update.class" 2>nul & rmdir "%UD%" & pause & exit /b 1)
 (
  "%J%" -cp "%UD%" Update SIDE
  if errorlevel 42 (
