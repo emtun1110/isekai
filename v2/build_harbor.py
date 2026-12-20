@@ -1,12 +1,12 @@
-"""Upgrade the verified 0.0.8 release, including its generated index and Maya views."""
+"""Upgrade the verified 0.1.1 release, including its generated index and Maya views."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib, os, re, subprocess, sys
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.1.1'
+NEW='0.1.2'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
-    assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='7762017a448f66e79a4a83a5782c5d14fe93661a434e4aa47616508c3894fa92'
+    assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
 os.chdir(ROOT)
 out=Path('output/V2')
 classes=out/'classes341'
@@ -18,7 +18,7 @@ cp=os.pathsep.join(map(str,[base,*forge,*sorted(lib.rglob('*.jar')),*sorted((ser
 ecj=Path('work/ecj.jar')
 assert hashlib.sha256(ecj.read_bytes()).hexdigest()=='97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e'
 stubs=sorted(Path('work/v65/stubs').glob('*.java'))
-keep={'PactSafe','PactStatus','PactFrontier','PactSaga','PactAscent','PactEncounter','PactSummit','PactHarbor','PactHarborScreen','PactIsles','PactEstate','PactBloom','PactWire','PactAtlas','PactAwake','PactFeature'}
+keep={"PactCheckpoint",'PactSafe','PactStatus','PactFrontier','PactSaga','PactAscent','PactEncounter','PactSummit','PactHarbor','PactHarborScreen','PactIsles','PactEstate','PactBloom','PactWire','PactAtlas','PactAwake','PactFeature'}
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
 subprocess.run([sys.executable,'v2/build.py','--features'],check=True)
 src.append(classes/'PactIndex.java')
@@ -31,8 +31,8 @@ for p in (classes/'vn/isekai').glob('*.class'):
     if p.stem.split('$')[0] in keep:
         data[p.relative_to(classes).as_posix()]=p.read_bytes()
 toml=data['META-INF/mods.toml']
-assert toml.count(b'version="0.0.8"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.0.8"',b'version="0.1.1"')
+assert toml.count(b'version="0.1.1"')==2
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.1.2"')
 root='data/i2/functions/'
 with ZipFile(out/'features.zip') as bundle:
     fresh={p:bundle.read(p) for p in bundle.namelist()}

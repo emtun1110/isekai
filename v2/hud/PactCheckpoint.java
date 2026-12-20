@@ -50,6 +50,8 @@ final class PactCheckpoint {
   var t=Realm.child(Pact.world(ref),owner(id));
   t.m_128405_("red",r.plan.red?1:0);
   t.m_128405_("risk",r.plan.risk?1:0);
+  var map=PactFrontier.map(r);
+  t.m_128405_("special012",map.visited.contains(id)?map.kind:0);
   t.m_128359_("ticket",ticket);t.m_128359_("depth",r.plan.depth.toString());
  }
  static void claim(ServerPlayer p){
@@ -70,11 +72,12 @@ final class PactCheckpoint {
    if(next){book.advance(st.depth);Isekai.set(p,"gate",0);}
    book.add("coin",coins);
    book.add("starlight",next?st.light()+(relic>=5?2:0):2);
+   PactFrontier.award(p,st,true,t.m_128451_("special012"));
    PactAwake.loot(p,st);
    Isekai.xp(p,xp);
    Isekai.say(p,"§a"+(next?"Vượt tầng ":"Hỗ trợ tầng ")+st.depth+" • +"+coins+" xu • +"+xp+" EXP");
    Isekai.say(p,"§bĐội đã thắng khi bạn mất mạng • Đã nhận chiến lợi phẩm boss.");
   }
-  Pact.world(p);t.m_128473_("ticket");t.m_128473_("depth");t.m_128473_("red");t.m_128473_("risk");
+  Pact.world(p);t.m_128473_("special012");t.m_128473_("ticket");t.m_128473_("depth");t.m_128473_("red");t.m_128473_("risk");
  }
 }

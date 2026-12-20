@@ -93,11 +93,15 @@ final class PactAtlas extends Screen {
  }
  void update(){
   acceptFeature();
+  if(PactWire.reply!=null){
+   result=PactWire.reply;PactWire.reply=null;noticeUntil=System.nanoTime()+4000000000L;refreshAt=0;
+  }
   if(System.nanoTime()>refreshAt)refresh();
   if(PactWire.profile.length>0&&System.nanoTime()-PactWire.updated>11000000000L)PactWire.profile=new String[0];
   if(profileSeen!=PactWire.profile){
+   boolean had=profileSeen!=null&&profileSeen.length>27;
    profileSeen=PactWire.profile;
-   if((profileSeen.length>27&&(tab==20||tab==3||tab==13||tab==11))||tab==21||tab==22||tab==16||tab==8||tab==29||tab==36||tab==37)filter();
+   if(((had||profileSeen.length>27)&&(tab==20||tab==3||tab==13||tab==11))||tab==21||tab==22||tab==16||tab==8||tab==29||tab==36||tab==37)filter();
   }
   String book=PactWire.book;
   if(book==null)return;
@@ -304,7 +308,7 @@ final class PactAtlas extends Screen {
   if(tab==29&&k.isEmpty())wheels();
   if(k.isEmpty()&&info.length>27&&!info[27].isBlank()&&(tab==20||tab==16||tab==3||tab==11||tab==13)){
    int lineId=0;
-   for(String line:info[27].split("[|]"))shownRows.add(entry(tab,"@infoSaga"+lineId++,line));
+   for(String line:info[27].split("[|]"))if(!line.isBlank())shownRows.add(entry(tab,"@infoSaga"+lineId++,line));
   }
   int slot=tab==36?18:tab==37?19:tab==29?14:tab==21?8:tab==22?9:tab==16||tab==8?10:-1;
   if(slot>=0&&info.length>slot&&!info[slot].isBlank()){
@@ -506,7 +510,7 @@ final class PactAtlas extends Screen {
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
   else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.1.0":status):switch(tab){
+  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.1.2":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -551,6 +555,9 @@ final class PactAtlas extends Screen {
     String[] offer=info[21].split("[|]");
     if(offer.length==2)warn=offer[choice.cmd().endsWith("8")?1:0];
    }
+   if(choice.cmd().matches("khue tinh33 3[45]"))warn=choice.label();
+   if(pending.startsWith("khue tinh33 42 ")&&info.length>27)
+    for(String row:info[27].split("[|]"))if(row.startsWith(pending.substring(15)+" • "))warn=row;
    if(buy){
     int buyId=PactAtlasIcons.shopId(choice);
     var good=PactStore.goods[buyId];
@@ -602,7 +609,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.1.0 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 0.1.2 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){
@@ -672,7 +679,7 @@ final class PactAtlas extends Screen {
   if(cmd.startsWith("khue quay "))choice=entry(29,cmd,PactOrbit.names[PactOrbit.type(Pact.num(cmd.split(" ")[2]))]+" "+e.label());
   value="";error="";pending=Objects.toString(resolve(cmd,""),"");
   if(cmd.equals("trigger i2 set 51"))quote=price();
-  if(cmd.matches("khue tinh33 [238]"))quote=PactWire.profile.length>22?PactWire.profile[22]:"";
+  if(cmd.matches("khue tinh33 (?:[238]|3[45])"))quote=PactWire.profile.length>22?PactWire.profile[22]:"";
   if(cmd.equals("khue anthu")||quick(cmd)||cmd.startsWith("khue nova "))submit();
  }
  void submit(){
@@ -685,7 +692,7 @@ final class PactAtlas extends Screen {
     }return;}
    pending=cmd;error="";return;
   }
-  if(pending.matches("khue tinh33 [238]")){
+  if(pending.matches("khue tinh33 (?:[238]|3[45])")){
    var profile=PactWire.profile;
    if(profile.length<=22||quote.isEmpty()||!quote.equals(profile[22])){error="Mở lại Thức tỉnh và chọn lại món";return;}
    pending+=" "+quote;
@@ -707,7 +714,7 @@ final class PactAtlas extends Screen {
   if((cmd.startsWith("hoi vb")||cmd.equals("hoi vqmm"))&&HudLink.current!=null&&SmartDesk.valid(cmd.substring(4))){
    SmartDesk.journal(cmd.substring(4));return;
   }
-  if(cmd.equals("khue nhando36")||cmd.startsWith("khue mua ")||cmd.startsWith("khue quay ")||cmd.equals("khue anthu")||cmd.equals("khue tudong")||cmd.startsWith("khue linh ")){
+  if(cmd.matches("khue tinh33 (?:3[3-9]|40|4[234])(?: .*)?")||cmd.equals("khue nhando36")||cmd.startsWith("khue mua ")||cmd.startsWith("khue quay ")||cmd.equals("khue anthu")||cmd.equals("khue tudong")||cmd.startsWith("khue linh ")){
    if(mc.m_91403_()!=null)mc.m_91403_().m_246623_(cmd);
    refreshAt=System.nanoTime()+500000000L;return;
   }

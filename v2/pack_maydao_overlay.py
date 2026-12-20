@@ -1,11 +1,11 @@
-"""Repack the verified 0.0.8 install media with the same new mod for both sides."""
+"""Repack the verified 0.1.1 install media with the same new mod for both sides."""
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from shutil import copyfile
 import re, json, hashlib, sys
 from release_assets import assets, BATS, catalog, verify
 
-OLD,NEW='0.0.8','0.1.1'
+OLD,NEW='0.1.1','0.1.2'
 base,mod,out=map(Path,sys.argv[1:4])
 verify(base,OLD)
 out.mkdir(parents=True,exist_ok=True)
@@ -25,7 +25,7 @@ for side,n in enumerate(assets(OLD)[:2]):
             name=old_path
             data=src.read(name)
             if name==prefix+'mods/'+old_name:
-                assert sha(data)=='d0271dda58864b3f246c34ef9fdc0db49a482f5dece8f8e9e0939e9e61aa5d49'
+                assert sha(data)=='2b09d7708bd74368991ce269bc58b2c5b1a0573d1ab8acadbab013ce4e8dc6ed'
                 name=prefix+'mods/'+new_name
                 data=binary
                 changes+=1
@@ -45,7 +45,7 @@ for side,n in enumerate(assets(OLD)[:2]):
                 fields[:3]=['mods/'+new_name,str(len(binary)),hashlib.sha512(binary).hexdigest()]
                 rows[i]='\t'.join(fields);data=('\n'.join(rows)+'\n').encode()
             elif side and name=='Server/SHA256.txt':
-                old_hash='d0271dda58864b3f246c34ef9fdc0db49a482f5dece8f8e9e0939e9e61aa5d49'
+                old_hash='2b09d7708bd74368991ce269bc58b2c5b1a0573d1ab8acadbab013ce4e8dc6ed'
                 assert data.count(old_name.encode())==1 and data.count(old_hash.encode())==1
                 data=data.replace(old_name.encode(),new_name.encode()).replace(old_hash.encode(),sha(binary).encode())
             dst.writestr(ZipInfo(name),data,ZIP_DEFLATED,compresslevel=1)

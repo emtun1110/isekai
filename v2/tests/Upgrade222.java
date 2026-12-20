@@ -394,6 +394,7 @@ public class Upgrade222 {
     PactCheckpoint.claim(y);
     if(!book342.coin().equals(after342)||!book342.depth().equals(rr.plan.depth))throw new AssertionError("duplicate credit");
     if(newLevel342!=level342.getLevel()||newXp342!=level342.getXp())throw new AssertionError("duplicate XP");
+    if(Pact.n(y,"shards010")!=1)throw new AssertionError("offline shard");
     if(PactReturn.eligible(rr,xid))throw new AssertionError("online mail");
     PactReturn.away.put(yid,new PactReturn.Seat(rr,PactReturn.now()-1,null,1));
     if(PactReturn.eligible(rr,yid))throw new AssertionError("expired mail");
@@ -518,6 +519,39 @@ public class Upgrade222 {
     if(Pact.n(p,"shards010")!=18||Pact.n(p,"chapter010")!=3||Pact.n(p,"aura010")!=1)throw new AssertionError("season repeat");
     if(PactSaga.cost(p,19)!=0||PactSaga.cost(p,18)!=1||Pact.n(p,"shards010")!=0)throw new AssertionError("wallet");
     System.out.println("FRONTIER010 PASS");
+    var repeat012=new PactFrontier.MapRoll(frontierRoom);
+    if(roll.kind!=repeat012.kind||roll.biome!=repeat012.biome||roll.x!=repeat012.x||roll.z!=repeat012.z)throw new AssertionError("room reroll");
+    frontierRoom.seconds=10;
+    PactFrontier.step(level,frontierRoom,java.util.List.of(p,alpha330));
+    if(roll.size!=0)throw new AssertionError("premature party");
+    frontierRoom.seconds=30;
+    PactFrontier.step(level,frontierRoom,java.util.List.of(p));
+    if(roll.size!=1)throw new AssertionError("solo start");
+    var main012=p.m_21205_();
+    var off012=p.m_21206_();
+    int job012=Pact.n(p,"job");
+    var bow012=new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft:bow")));
+    p.m_21008_(net.minecraft.world.InteractionHand.MAIN_HAND,bow012);
+    var zombie012=new net.minecraft.world.entity.monster.Zombie(level);
+    var hit012=new net.minecraftforge.event.entity.living.LivingHurtEvent(zombie012,p.m_269291_().m_269333_(p),10);
+    if(PactSaga.weapon(p,hit012)!=null)throw new AssertionError("bow melee");
+    int quote012=PactAwake.token(p);
+    Pact.set(p,"job",1);
+    var armor012=boots.m_41777_();
+    armor012.m_41784_().m_128405_("set6",1);
+    int base012=PactSaga.setCount(p);
+    p.m_21008_(net.minecraft.world.InteractionHand.MAIN_HAND,armor012);
+    p.m_21008_(net.minecraft.world.InteractionHand.OFF_HAND,armor012.m_41777_());
+    if(PactSaga.setCount(p)>base012||PactAwake.act(p,34,quote012)!=0)throw new AssertionError("held armor or stale quote");
+    p.m_21008_(net.minecraft.world.InteractionHand.MAIN_HAND,sword);
+    if(PactSaga.weapon(p,hit012)!=sword)throw new AssertionError("sword detection");
+    p.m_21008_(net.minecraft.world.InteractionHand.MAIN_HAND,main012);
+    p.m_21008_(net.minecraft.world.InteractionHand.OFF_HAND,off012);
+    Pact.set(p,"job",job012);
+    PactSaga.offers.put(p,10000);PactSaga.serial=99999;
+    if(PactSaga.allocate()!=10001)throw new AssertionError("market collision");
+    PactSaga.offers.remove(p);
+    System.out.println("BALANCE012 PASS");
    }
    var cache=new ArenaCache();
    for(int floor:new int[]{5,15,55,105,500,525}){

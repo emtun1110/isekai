@@ -2,7 +2,7 @@ package vn.isekai;
 
 import java.math.BigInteger;
 import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.*;
 import vn.isekai.Isekai.Room;
@@ -19,9 +19,11 @@ final class PactFrontier {
   final int biome,kind,x,z;
   int size;
   boolean built;
+  final Set<String> credited=new HashSet<>();
   final Set<UUID> visited=new HashSet<>();
   MapRoll(Room r){
-   var rng=ThreadLocalRandom.current();
+   // A fresh Room for the same depth must not reroll its reward.
+   var rng=new Random(r.plan.depth.hashCode()*0x9E3779B97F4A7C15L+0x510ADE);
    biome=rng.nextInt(6);
    kind=r.training?0:event(rng.nextInt(100));
    x=rng.nextBoolean()?11:-11;z=rng.nextBoolean()?11:-11;
@@ -56,7 +58,7 @@ final class PactFrontier {
    PactSummit.expand(level,r);
    m.built=true;
   }
-  m.size=Math.max(m.size,Math.max(r.party.size(),players.size()));
+  if(m.size==0&&(r.seconds>=30||r.phase>0))m.size=Math.max(1,players.size());
   if(r.phase==0&&r.seconds==30)for(var p:players){
    String title=(r.plan.late?"Vô tận • "+CURSES[cycle(r.plan)]:"Vọng Tinh")+" • "+PactSummit.aspects[m.biome];
    Isekai.say(p,"§b"+title+" • T"+r.plan.depth);
@@ -97,20 +99,31 @@ final class PactFrontier {
  static String board(boolean team){return team?"frontierParty":"frontierSolo";}
  static void win(ServerPlayer p,Room r){
   var m=map(r);
-  boolean party=Math.max(m.size,r.finishers)>1;
-  var depth=r.plan.depth;
+  boolean party=(m.size==0?r.finishers:m.size)>1;
+  int kind=m.visited.contains(Isekai.id(p))?m.kind:0;
+  if(award(p,r.plan,party,kind)&&r.plan.boss)creditGuild(p,r);
+ }
+ static void creditGuild(ServerPlayer p,Room r){
+  String guild=team(p,true);
+  if(!guild.isEmpty()&&map(r).credited.add(guild))PactSaga.guild(p);
+ }
+ static boolean award(ServerPlayer p,Stage stage,boolean party,int kind){
+  var depth=stage.depth;
+  if(Isekai.book(p).best().compareTo(depth)<0)return false;
+  String personal=board(party)+"Best";
+  String prior=d(p).m_128461_(personal);
+  if(!prior.isEmpty()&&new BigInteger(prior).compareTo(depth)>=0)return false;
+  d(p).m_128359_(personal,depth.toString());
   record(Realm.child(world(p),board(party)),new Score(uuid(p),name(p),depth));
   String best=d(p).m_128461_("frontierBest");
-  if(!best.isEmpty()&&new BigInteger(best).compareTo(depth)>=0)return;
-  if(Isekai.book(p).best().compareTo(depth)<0)return;
+  if(!best.isEmpty()&&new BigInteger(best).compareTo(depth)>=0)return false;
   d(p).m_128359_("frontierBest",depth.toString());
-  int kind=m.visited.contains(Isekai.id(p))?m.kind:0;
-  int shards=(r.plan.late?3:1)+(kind==1?2:kind==2?4:0);
+  int shards=(stage.late?3:1)+(kind==1?2:kind==2?4:0);
   inc(p,"shards010",shards);
   if(kind==3)inc(p,"trader010",1);
   Isekai.say(p,"§b+"+shards+" mảnh Tinh Vân"+(kind==3?" • +1 phiếu thương nhân":"")+" • M → Tháp Vọng Tinh");
   if(depth.equals(BigInteger.valueOf(500)))Isekai.say(p,"§dMở Vô tận • T501 trở đi, dị biến đổi mỗi 10 tầng.");
-  PactSaga.progress(p,r.plan.boss?3:1);
-  if(!team(p,true).isEmpty()&&r.plan.boss)PactSaga.guild(p);
+  PactSaga.progress(p,stage.boss?3:1);
+  return true;
  }
 }

@@ -1,0 +1,102 @@
+name: ISEKAI 0.1.2
+on:
+  push:
+    branches: [publish-five-012]
+permissions:
+  contents: write
+concurrency:
+  group: isekai-release-012
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/windows375.py
+  release:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install verified baseline and test dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          mkdir -p baseline staging work/run
+          gh release download v0.1.1 --dir baseline
+          (cd baseline; sha256sum -c SHA256.txt)
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q baseline/Isekai-0.1.1-Server.zip 'Server/*' -d work/run
+          cd work/run/Server
+          "$JAVA_HOME_17_X64/bin/java" -jar forge-1.20.1-47.4.28-installer.jar --installServer
+          printf '%s\n' 'eula=true' > eula.txt
+          sed -i '/^server-ip=/d; /^server-port=/d; /^level-name=/d' server.properties
+          printf '\n%s\n' 'server-ip=127.0.0.1' 'server-port=29641' 'level-name=qa-341-only' >> server.properties
+          printf '%s\n' '-Xms768M' '-Xmx4G' > user_jvm_args.txt
+      - name: Build, test, and package
+        run: |
+          set -euo pipefail
+          java -version
+          python3 v2/build_harbor.py work/run/Server/mods/Isekai-0.1.1.jar work/run/Server
+          mv work/run/Server/mods/Isekai-0.1.1.jar work/run/baseline-mod.jar
+          cp work/run/Server/libraries/net/minecraft/server/1.20.1/server-1.20.1.jar work/run/parser-1.20.1.jar
+          python3 v2/verify.py
+          bash v2/tests/run.sh | tee staging-ui.log
+          grep -Fx 'MAY DAO HUB FLOW PASS' staging-ui.log
+          grep -Fx 'MAY DAO DATA PASS' staging-ui.log
+          grep -Fx 'MAY DAO VIEWS PASS' staging-ui.log
+          bash v2/tests/hud-editor.sh
+          java -cp "output/check222:output/V2/Isekai-0.1.2.jar" vn.isekai.DailyMarketCheck
+          java -cp "output/check222:output/V2/Isekai-0.1.2.jar" vn.isekai.DailyQuote341Check
+          bash v2/test341.sh work/run/Server output/probe.jar
+          grep -F 'ATTEND350 PASS' output/forge341.log
+          python3 v2/updater.py
+          python3 v2/combined.py CAP-NHAT-BOTH.bat
+          python3 v2/pack_maydao_overlay.py baseline output/V2/Isekai-0.1.2.jar staging
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p output/updater
+          java -jar work/ecj.jar -17 -proc:none -d output/updater v2/Update*.java v2/CleanTest.java
+          java -cp output/updater CleanTest
+          java -cp output/updater UpdateTest staging/ISEKAI-0.1.2-Client.mrpack staging/Isekai-0.1.2-Server.zip
+      - name: Publish verified client and server
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 v2/release_assets.py 0.1.2 "$GITHUB_SHA" 'ISEKAI 0.1.2 • Vọng Tinh và Mây Đào' v2/RELEASE-012.md
+  live-upgrade:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test public launcher through GitHub Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python v2/live_triple.py ${{ matrix.side }} 0.1.1 0.1.2

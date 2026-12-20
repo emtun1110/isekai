@@ -504,21 +504,7 @@ public final class Update {
  static javax.swing.JFrame frame;
  static javax.swing.JProgressBar gauge;
  static boolean rollback;
- static String chooseBuild(String latest,String current)throws Exception{
-  if(!gui())return latest;
-  String[] answer={latest};
-  javax.swing.SwingUtilities.invokeAndWait(()->{
-   var ram=java.lang.management.ManagementFactory.getOperatingSystemMXBean();
-   String memory=ram instanceof com.sun.management.OperatingSystemMXBean os?os.getTotalMemorySize()/1073741824L+" GiB":"?";
-   String message="ISEKAI    /    "+current+"   →   "+latest+"\nJava "+Runtime.version().feature()+"    •    RAM "+memory+"    •    ổ tạm "+new File(System.getProperty("java.io.tmpdir")).getUsableSpace()/1073741824L+" GiB\n\nMây Đào • Bếp, công trình, nghề rèn và linh thú\nKiểm tra SHA-256 • Giữ một bản sao mod\nHãy sao lưu world riêng trước khi đổi phiên bản.";
-   Object[] buttons=latest.equals("v0.1.1")&&current.equals("0.1.1")?new Object[]{"Kiểm tra","Về 0.1.0","Đóng"}:new Object[]{"Cập nhật","Đóng"};
-   int choice=javax.swing.JOptionPane.showOptionDialog(null,message,"ISEKAI    /    Smart Updater 4.0",javax.swing.JOptionPane.DEFAULT_OPTION,javax.swing.JOptionPane.PLAIN_MESSAGE,null,buttons,buttons[0]);
-   if(choice==1&&buttons.length==3&&javax.swing.JOptionPane.showConfirmDialog(null,"Tải lại gói 0.1.0? World không được hoàn tác. Chỉ mở với world đã sao lưu đúng phiên bản.","Khôi phục mod",javax.swing.JOptionPane.YES_NO_OPTION)==0)answer[0]="v0.1.0";
-   else if(choice!=0)answer[0]=null;
-  });
-  rollback=answer[0]!=null&&!latest.equals(answer[0]);
-  return answer[0];
- }
+ static String chooseBuild(String latest,String current){return latest;}
  static void progress(int percent,String text){
   if(!gui())return;
   javax.swing.SwingUtilities.invokeLater(()->{
@@ -700,7 +686,7 @@ public final class Update {
    require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}"),"Sai thu muc khoi dong");
    require(hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(digest),"BAT khoi dong khong khop");
    Files.createFile(ready);
-  }else if(gameVersion(tag.substring(1)).compareTo(gameVersion("0.1.0"))>0&&updateSelf(side,dir,sums))System.exit(42);
+  }else if(gameVersion(tag.substring(1)).compareTo(gameVersion("0.1.1"))>0&&updateSelf(side,dir,sums))System.exit(42);
   Path memory=Path.of(System.getProperty("user.home"),".isekai",side+".txt");
   var input=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
   var saved=new LinkedHashMap<Path,String>();

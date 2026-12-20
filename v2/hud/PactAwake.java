@@ -92,11 +92,11 @@ public final class PactAwake {
   if(!insured&&l>0)put(x,"L",l-1);
   return false;
  }
- static int fail(ServerPlayer p,String why){say(p,"§e"+why);return 0;}
+ static int fail(ServerPlayer p,String why){PactWire.feedback(p,why);say(p,"§e"+why);return 0;}
  static int act(ServerPlayer p,int op,int arg){
   var x=p.m_21205_();
   if(op==0){for(String line:view(p).split("[|]"))say(p,line);return 1;}
-  if(op==12){say(p,"§60.1.0 • Vô tận sau T500 • M → Tháp Vọng Tinh • Bấm ô hôm nay để điểm danh • Mốc 3, 7, 15 ngày • Tân làng Mây Đào • Đến làng rồi mở /vuondao");return 1;}
+  if(op==12){say(p,"§60.1.2 • Vô tận sau T500 • M → Tháp Vọng Tinh • Bấm ô hôm nay để điểm danh • Mốc 3, 7, 15 ngày • Tân làng Mây Đào • Đến làng rồi mở /vuondao");return 1;}
   if(op==11&&arg>=0&&arg<=6){set(p,"pin33",arg);say(p,arg==0?"Đã bỏ ghim":goal(p));return 1;}
   if(op==10)return cast(p);
   if(op==22){
@@ -139,7 +139,15 @@ public final class PactAwake {
    return 1;
   }
   if(!idle(p)||Star.deals.containsKey(id(p))||p.m_5833_())return fail(p,"Chỉ thao tác ngoài trận và giao dịch.");
-  if(op>=30&&op<=44)return PactSaga.act(p,op,arg);
+  if(op==34||op==35){
+   if(arg!=token(p))return fail(p,"Trang bị đã đổi, chọn lại.");
+   quotes.remove(p);
+  }
+  if(op>=30&&op<=44){
+   int done=PactSaga.act(p,op,arg);
+   if(done==1&&op>=33)PactWire.feedback(p,op==34?describe(x):"Đã thực hiện • Xem chi tiết trong chat");
+   return done;
+  }
   if(op==21&&arg>=1&&arg<=3){
    if(rank(p)==0)return fail(p,"Tiến hóa thú trước.");
    set(p,"petPath34_"+Eternal.pet(p),arg);say(p,"Linh thú • "+PATH[arg]);return 1;
@@ -251,7 +259,7 @@ public final class PactAwake {
   if(e.getAmount()<=0)return;
   PactSaga.hit(e);
   if(e.getSource().m_7639_() instanceof ServerPlayer p&&e.getEntity() instanceof Mob){
-   var x=p.m_21205_();
+   var x=PactSaga.weapon(p,e);if(x==null)x=ItemStack.f_41583_;
    int a=tier(x)+stat(x,1)+(branch(p)==1?5:0)+(mask(p)==63?3:0);
    int heal=stat(x,3)+(branch(p)==3?5:0);
    for(var armor:p.m_6168_()){a+=stat(armor,1);heal+=stat(armor,3);}

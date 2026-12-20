@@ -42,7 +42,12 @@ public class PactWire {
  static volatile String featureReply;
  record Harbor(int key,int slot){}
  static volatile int openTab=-1;
+ static volatile String reply;
+ static void feedback(ServerPlayer p,String text){
+  if(p.f_8906_!=null&&channel!=null)channel.send(PacketDistributor.PLAYER.with(()->p),new Book("~s"+text));
+ }
  static void receive(String value){
+  if(value.startsWith("~s")){reply=value.substring(2);return;}
   if(value.startsWith("~8")){PactHarborScreen.receive(value.substring(2));return;}
   if(value.startsWith("&")){featureReply=value.substring(1);return;}
   if(value.matches("@atlas([1-9]|1[0-2])")){openTab=Integer.parseInt(value.substring(6));return;}
@@ -68,7 +73,7 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"011","011"::equals,"011"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"012","012"::equals,"012"::equals);
   channel.registerMessage(4,Harbor.class,(f,b)->{b.m_130130_(f.key);b.m_130130_(f.slot);},b->new Harbor(b.m_130242_(),b.m_130242_()),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->PactHarbor.handle(ctx.getSender(),f.key,f.slot));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_SERVER));
@@ -96,7 +101,7 @@ public class PactWire {
    s.add(""+(learned?Math.max(0,n(p,"cd"+a)-now()):-1));
   }
   var r=runs.get(id(p));int m=n(p,"mission")-1;
-  s.add(n(p,"pin33")>0?PactAwake.goal(p):m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"");
+  String rhythm=PactSaga.rhythm(p);s.add(!rhythm.isEmpty()?rhythm:n(p,"pin33")>0?PactAwake.goal(p):m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"");
   var tower=PactEncounter.room(p);
   if(tower!=null){
    var run=PactAscent.runs.get(tower);
