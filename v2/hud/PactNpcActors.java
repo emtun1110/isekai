@@ -56,15 +56,19 @@ final class PactNpcActors {
   if(!level.m_46749_(anchor))return;
   var box=new AABB(home.x()-4,284,home.z()-4,home.x()+4,291,home.z()+4);
   Entity hit=null,model=null,plate=null;
+  final String title=name(id,false);
   var idTag="md_id"+id;var modelTag="md_vis"+id;var plateTag="md_name"+id;
   for(var e:level.m_6443_(Entity.class,box,e->e.m_19880_().contains(idTag)||e.m_19880_().contains(modelTag)||e.m_19880_().contains(plateTag))){
    var tags=e.m_19880_();
-   if(tags.contains(idTag)&&tags.contains("md_cast"))hit=e;
-   else if(tags.contains(modelTag))model=e;
-   else if(tags.contains(plateTag))plate=e;
+   if(tags.contains(idTag)&&tags.contains("md_cast")){
+    // Name all existing hit targets, including copies retained by older saves.
+    // Do not replace or despawn any of them to carry out the name change.
+    if(e.m_7770_()==null||!title.equals(e.m_7770_().getString()))e.m_6593_(Component.m_237113_(title));
+    if(hit==null)hit=e;
+   }else if(tags.contains(modelTag)&&model==null)model=e;
+   else if(tags.contains(plateTag)&&plate==null)plate=e;
   }
   if(hit==null||model==null)return;
-  final String title=name(id,false);
   String selector="execute positioned "+home.x()+" 286 "+home.z()+" run data merge entity @e[type=minecraft:item_display,tag="+modelTag+",distance=..5,limit=1] ";
   if(!fixed.contains(model)){
    // Preserve the same entity, model, pose/item tag and nameplate on existing saves.
@@ -73,7 +77,6 @@ final class PactNpcActors {
    model.m_6593_(Component.m_237113_(title));
    if(Isekai.cmd(p,selector+"{billboard:\"fixed\"}")>0)fixed.add(model);
   }
-  if(fixed.add(hit))hit.m_6593_(Component.m_237113_(title));
   long previous=VillageHours.stamp[id];
   VillageHours.stamp[id]=now;
   if(previous==0||previous>now||now-previous>40){

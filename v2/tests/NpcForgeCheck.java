@@ -30,20 +30,27 @@ public final class NpcForgeCheck {
    }
    var home=new Point(x+.5,z+.5);
    p.m_7678_(x+3.5,286,z+.5,0,0);
-   String at="execute positioned "+home.x()+" 286 "+home.z()+" run summon ";
-   check(Isekai.cmd(p,at+CloudCast.hit(id))>0,"Legacy interaction fixture");
-   check(Isekai.cmd(p,at+CloudCast.model(id))>0,"Legacy model fixture");
-   check(Isekai.cmd(p,at+CloudCast.plate(id))>0,"Legacy label fixture");
-   var es=l.m_6443_(Entity.class,new AABB(x-3,285,z-3,x+4,291,z+4),e->true);
-   var hit=es.stream().filter(e->e.m_19880_().contains("md_id3")).findFirst().orElseThrow();
+   String at="execute positioned "+home.x()+" 286 "+home.z()+" ";
+   var area=new AABB(x-4,284,z-4,x+5,291,z+5);
+   var original=l.m_6443_(Entity.class,area,e->true);
+   if(original.stream().noneMatch(e->e.m_19880_().contains("md_id3")))
+    check(Isekai.cmd(p,at+"run summon "+CloudCast.hit(id))>0,"Legacy interaction fixture");
+   if(original.stream().noneMatch(e->e.m_19880_().contains("md_vis3")))
+    check(Isekai.cmd(p,at+"run summon "+CloudCast.model(id))>0,"Legacy model fixture");
+   if(original.stream().noneMatch(e->e.m_19880_().contains("md_name3")))
+    check(Isekai.cmd(p,at+"run summon "+CloudCast.plate(id))>0,"Legacy label fixture");
+   var es=l.m_6443_(Entity.class,area,e->true);
+   var hits=es.stream().filter(e->e.m_19880_().contains("md_id3")&&e.m_19880_().contains("md_cast")).toList();
+   var hit=hits.get(0);
    var model=es.stream().filter(e->e.m_19880_().contains("md_vis3")).findFirst().orElseThrow();
    var label=es.stream().filter(e->e.m_19880_().contains("md_name3")).findFirst().orElseThrow();
+   var hitUuid=hit.m_20148_();var modelUuid=model.m_20148_();var labelUuid=label.m_20148_();
    var originalModel=tag(model).m_128469_("item");
    check(tag(model).m_128461_("billboard").equals("vertical"),"legacy save starts billboarded");
    long now=100;
    PactNpcActors.legacyTick(p,id,now,home);
    check(tag(model).m_128461_("billboard").equals("fixed"),"retrofit fixes camera-facing visual");
-   check(hit.m_7755_().getString().equals("Sora · Bưu tá")&&model.m_7755_().getString().equals("Sora · Bưu tá"),"both Jade ray targets expose Sora's real name (hit="+hit.m_7755_().getString()+", model="+model.m_7755_().getString()+", hit custom="+hit.m_7770_()+", model custom="+model.m_7770_()+")");
+   check(hits.stream().allMatch(e->e.m_7755_().getString().equals("Sora · Bưu tá"))&&model.m_7755_().getString().equals("Sora · Bưu tá"),"both Jade ray targets expose Sora's real name (hit="+hit.m_7755_().getString()+", model="+model.m_7755_().getString()+", hit custom="+hit.m_7770_()+", model custom="+model.m_7770_()+")");
    check(tag(model).m_128469_("item").m_128461_("id").equals(originalModel.m_128461_("id")),"keeps the original knowledge book backing model");
    check(PactNpcActors.pos(hit).distance(PactNpcActors.pos(model))<.001&&PactNpcActors.pos(hit).distance(PactNpcActors.pos(label))<.001,"three parts stay aligned");
    check(Math.abs(wrap(hit.m_146908_()-PactNpcActors.modelYaw(model.m_146908_())))<.1,"visual model front stays aligned with world yaw");
@@ -64,6 +71,7 @@ public final class NpcForgeCheck {
    check(Math.abs(wrap(hit.m_146908_()-toward(conversation,PactNpcActors.pos(p))))<1,"explicit greeting faces visitor");
    for(long tick=112+GREETING_TICKS;tick<=224;tick+=4)PactNpcActors.legacyTick(p,id,tick,home);
    check(PactNpcActors.pos(hit).distance(conversation)>.05,"work resumes after the greeting");
+   check(l.m_8791_(hitUuid)==hit&&l.m_8791_(modelUuid)==model&&l.m_8791_(labelUuid)==label,"Same legacy entity UUIDs survive the routine");
    System.out.println("MAY DAO NPC FORGE PASS");
   }catch(Throwable e){e.printStackTrace();System.out.println("MAY DAO NPC FORGE FAIL");}
  }
