@@ -20,6 +20,7 @@ title ISEKAI Smart Updater 3.3 - SIDE
 echo Dong Minecraft va dung server bang stop truoc khi cap nhat.
 set "J=java.exe"
 if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "J=%JAVA_HOME%\bin\java.exe"
+if /i "%~1"=="/reset" set "PAIR_RESET=1"
 set "SELF=%~f0"
 set "UD="
 for /f %%G in ('powershell.exe -NoProfile -NonInteractive -Command "[guid]::NewGuid().ToString()"') do set "UD=%TEMP%\isekai-%%G"

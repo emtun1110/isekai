@@ -22,16 +22,18 @@ public final class Pair {
    try(var f=Files.newInputStream(pair)){saved.load(f);}
    try{
     for(int i=0;i<2;i++){
-     roots[i]=Path.of(saved.getProperty("root"+i,"")).toRealPath();
+     roots[i]=Path.of(saved.getProperty("root"+i,""));
+     Update.require(roots[i].isAbsolute(),"Sai duong dan");
+     roots[i]=roots[i].toRealPath();
      Update.require(Update.version(roots[i],i==1)!=null,"Sai thu muc");
     }
     return roots;
-   }catch(IOException|InvalidPathException bad){System.out.println("Can chon lai thu muc");}
+   }catch(IOException|IllegalArgumentException bad){System.out.println("Can chon lai thu muc");}
   }
   for(int i=0;i<2;i++){
    String side=i==0?"client":"server";
    System.out.println("=== "+side.toUpperCase(Locale.ROOT)+" ===");
-   roots[i]=Update.choose(i==1,state.resolve(side+".txt"),in);
+   roots[i]=Update.choose(i==1,in);
    if(roots[i]==null)return null;
   }
   System.out.println("Client: "+roots[0]+"\nServer: "+roots[1]);
@@ -90,6 +92,10 @@ public final class Pair {
   Files.createDirectories(state);
   String restart=System.getenv("ISEKAI_RESTART");
   try(var single=restart==null?lock("both"):null){
+   try(var c=lock("client");var s=lock("server")){
+    if(Files.exists(done))finish();
+    Update.recover(false);Update.recover(true);
+   }
    Update.checkRestart("both");
    String tag=Update.retry(Update::latestTag),dir=Update.base+"download/"+tag+"/";
    String sums=Update.retry(()->Update.manifest(dir));
@@ -100,47 +106,15 @@ public final class Pair {
     Path ready=Path.of(restart);
     Update.require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}")&&Update.hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(Update.expectedBat(sums,"CAP-NHAT-BOTH.bat")),"Khoi dong lai that bai");
     Files.createFile(ready);
-   }else if(Update.number(version).compareTo(Update.number("3.8.2"))>=0&&Update.updateSelf("both",dir,sums))System.exit(42);
+   }else if(Update.number(version).compareTo(Update.number("3.8.3"))>=0&&Update.updateSelf("both",dir,sums))System.exit(42);
    try(var c=lock("client");var s=lock("server")){
     if(Files.exists(done))finish();
     Update.recover(false);Update.recover(true);
     var in=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
-    int option=1;
-    if(System.console()!=null&&File.separatorChar=='\\'){
-     System.out.println("[1] Cap nhat   [2] Kiem tra va sua   [3] Khoi phuc   [4] Chon lai thu muc   [5] Nhat ky   [0] Thoat");
-     option=new ProcessBuilder("choice.exe","/C","123450","/T","5","/D","1","/M","Tu dong sau 5 giay").inheritIO().start().waitFor();
-     if(option<1||option>5)return;
-     if(option==5){
-      Path log=state.resolve("updater.log");
-      if(Files.exists(log))new ProcessBuilder("notepad.exe",log.toString()).start();
-      else System.out.println("Chua co loi");
-      return;
-     }
-    }
-    var roots=select(in,option==4||"1".equals(System.getenv("PAIR_RESET")));
+    var roots=select(in,"1".equals(System.getenv("PAIR_RESET")));
     if(roots==null)return;
-    if(option==3){
-     System.out.println("1 Client / 2 Server / Enter huy");
-     String pick=in.readLine();
-     if(!"1".equals(pick)&&!"2".equals(pick))return;
-     boolean server=pick.equals("2");
-     Path root=roots[server?1:0];
-     try(var entries=Files.list(root)){
-      var list=entries.filter(p->p.getFileName().toString().matches("ISEKAI-backup-[0-9]+")&&Files.isDirectory(p.resolve(server?"Server/mods":"mods"),LinkOption.NOFOLLOW_LINKS)).toList();
-      for(int i=0;i<list.size();i++)System.out.println((i+1)+" "+list.get(i)+" "+Files.getLastModifiedTime(list.get(i)));
-      if(list.isEmpty()){System.out.println("Khong co ban sao");return;}
-      System.out.println("Chon so, Enter huy");
-      String sel=in.readLine();
-      if(sel==null||!sel.matches("[1-9][0-9]{0,4}")||Integer.parseInt(sel)>list.size())return;
-      Path b=list.get(Integer.parseInt(sel)-1);
-      System.out.println("Go Y de khoi phuc "+b);
-      if(!"Y".equalsIgnoreCase(in.readLine()))return;
-      Update.idle(root,server);Update.record(b,server);Update.recover(server);return;
-     }
-    }
     Path tmp=Files.createTempDirectory("isekai-pair-");
     try{
-     if(option==2)System.out.println("Kiem tra SHA-256 va sua mod thieu/hong");
      install(roots,tag,sums,tmp);
     }finally{Update.clean(tmp);}
    }

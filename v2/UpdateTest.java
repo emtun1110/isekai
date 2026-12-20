@@ -75,6 +75,11 @@ class UpdateTest {
     if(!expectedVersion.equals(Update.version(root,server))||Files.exists(mods.resolve("partial")))throw new AssertionError();
     Path index=archive.resolveSibling("MODS.txt");
     if(!Update.healthy(root,server,index))throw new AssertionError("mod index");
+    Path copy=Files.copy(mods.resolve("Isekai-"+expectedVersion+".jar"),mods.resolve("copy.jar"));
+    if(Update.healthy(root,server,index))throw new AssertionError("duplicate");
+    Path duplicate=Files.move(copy,mods.resolve("Isekai-duplicate.jar"));
+    if(!"can sua".equals(Update.version(root,server)))throw new AssertionError("duplicate core");
+    Files.delete(duplicate);
     Path victim;
     try(var list=Files.list(mods)){victim=list.filter(p->!p.getFileName().toString().startsWith("Isekai-")).findFirst().orElseThrow();}
     Files.writeString(victim,"invalid");

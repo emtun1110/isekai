@@ -47,11 +47,11 @@ with tempfile.TemporaryDirectory() as d:
         time.sleep(10)
     assert bat.read_bytes()==(new/name).read_bytes()
     history=Path.home()/'.isekai/backups'/side.lower()
-    if current=='3.8.2':assert sha(old/name)!=sha(new/name)
+    if current in ('3.8.2','3.8.3'):assert sha(old/name)!=sha(new/name)
     if sha(old/name)!=sha(new/name):
         assert any(sha(p)==sha(old/name) for p in history.glob('updater-*.bak'))
     before=set(history.glob('*.bak'))
-    log=run(bat,b'X\r\n' if both else b'1\r\n\r\nX\r\n')
+    log=run(bat,b'X\r\n')
     assert (b'OK - Client + Server' if both else b'Da la ban moi nhat') in log
     assert before==set(history.glob('*.bak')) and bat.read_bytes()==(new/name).read_bytes()
     for game,save in saves:
@@ -64,7 +64,7 @@ with tempfile.TemporaryDirectory() as d:
         damaged.append((victim,sha(victim)))
         if len(damaged)==1: victim.unlink()
         else: victim.write_bytes(b'broken')
-    log=run(bat,b'X\r\n' if both else b'1\r\nR\r\nX\r\n')
+    log=run(bat,b'X\r\n')
     assert b'Thieu hoac hong' in log and all(sha(p)==digest for p,digest in damaged)
     assert all(save.read_bytes()==b'keep' for _,save in saves)
     print(side,'REPAIR PASS')

@@ -11,6 +11,5 @@ with tempfile.TemporaryDirectory() as d:
             jar.writestr(zipfile.ZipInfo(path.name),path.read_bytes(),zipfile.ZIP_DEFLATED)
 bat=launcher('both',base64.b64encode(data.getvalue()))
 bat=bat.replace(b'Update.class',b'pair.jar').replace(b'"%UD%" Update both',b'"%UD%\\pair.jar" Pair')
-bat=bat.replace(b'set "SELF=',b'if /i "%~1"=="/reset" set "PAIR_RESET=1"\r\nset "SELF=')
 bat=bat.replace(b' - both',b' - CLIENT + SERVER')
 Path(sys.argv[1]).write_bytes(bat)

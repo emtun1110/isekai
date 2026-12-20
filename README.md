@@ -1,6 +1,6 @@
-# [ISEKAI 3.8.2 • Smart Updater 3.3 và HUD](v2/PLAY21.md)
+# [ISEKAI 3.8.3 • Cập nhật bằng một lần bấm](v2/PLAY21.md)
 
-[Tải Client, Server và ba BAT](https://github.com/emtun1110/isekai/releases/tag/v3.8.2) · [Ghi chú phát hành](v2/RELEASE-382.md)
+[Tải Client, Server và ba BAT](https://github.com/emtun1110/isekai/releases/tag/v3.8.3) · [Ghi chú phát hành](v2/RELEASE-383.md)
 
 Nếu vừa chơi vừa host trên cùng máy, dùng [CAP-NHAT-BOTH.bat](https://github.com/emtun1110/isekai/releases/latest/download/CAP-NHAT-BOTH.bat). Chỉ chơi thì dùng CLIENT, chỉ host thì dùng SERVER. Cả ba BAT tự kiểm tra bản mới khi mở.
 Mở **M → Sổ tinh ấn** để ghi nhận B1–B12 và kiểm tra thành tựu Thiên Vương, Thiên Đế.
@@ -15,7 +15,7 @@ Mở M → Tháp Vọng Tinh để xem mốc, bỏ phiếu chơi lại và bật
 
 [Mã nguồn v3.3.0](https://github.com/emtun1110/isekai/tree/v3.3.0) · [Ghi chú phát hành](v2/TEST-330.md)
 
-Dừng game và server trước khi chạy BAT. BAT 3.8.2 có thể chạy từ Downloads. Chọn đúng thư mục rồi gõ Y. Chủ máy vừa host vừa chơi cập nhật cả hai. Sao lưu world riêng trước khi nâng cấp.
+Dừng game và server trước khi chạy BAT. BAT 3.8.3 có thể chạy từ Downloads. Chọn đúng thư mục rồi gõ Y lần đầu. Lần sau BAT tự chạy. Chủ máy vừa host vừa chơi cập nhật cả hai. Sao lưu world riêng trước khi nâng cấp.
 
 # [ISEKAI 3.0.0 • Vọng Tinh](v2/PLAY21.md)
 

@@ -125,7 +125,7 @@ public final class Update {
    if(!server&&!clientMod&&!Files.isRegularFile(root.resolve("DANH-SACH-MOD.tsv"))&&!Files.isRegularFile(root.resolve("ISEKAI-CLIENT.txt")))return null;
    var jars=all.stream().filter(p->p.getFileName().toString().matches("(?i)isekai-.*[.]jar")).toList();
    boolean known=Files.isRegularFile(root.resolve(server?"ISEKAI-SERVER.txt":"ISEKAI-CLIENT.txt"));
-   if(known&&jars.isEmpty())return "can sua";
+   if(known&&jars.size()!=1)return "can sua";
    if(jars.size()!=1||!Files.isRegularFile(jars.get(0),LinkOption.NOFOLLOW_LINKS))return null;
    try(var z=new ZipFile(jars.get(0).toFile())){
     var entry=z.getEntry("META-INF/mods.toml");
@@ -166,18 +166,8 @@ public final class Update {
    }catch(IOException|DirectoryIteratorException ignored){}
   }
  }
- static Path choose(boolean server,Path memory,BufferedReader input)throws IOException{
+ static Path choose(boolean server,BufferedReader input)throws IOException{
   var found=new LinkedHashMap<Path,String>();
-  if(Files.isRegularFile(memory))try{inspect(found,Path.of(Files.readString(memory).strip()),server);}catch(IOException|InvalidPathException ignored){}
-  if(found.size()==1){
-   Path saved=found.keySet().iterator().next();
-   System.out.println("[1] "+saved+" ("+found.get(saved)+") | S: quet lai | 0: nhap duong dan | Enter: huy");
-   String choice=input.readLine();
-   if(choice==null||choice.isBlank())return null;
-   if(choice.equals("1"))return saved;
-   if(choice.equals("0"))return manual(server,input);
-   require(choice.equalsIgnoreCase("S"),"Lua chon khong hop le");
-  }
   Path cwd=Path.of("").toRealPath(),home=Path.of(System.getProperty("user.home"));
   System.out.println("Dang tim ISEKAI "+(server?"Server":"Client")+" ...");
   scan(found,cwd,server,2,180);
@@ -262,7 +252,8 @@ public final class Update {
  }
  static boolean healthy(Path root,boolean server,Path index)throws Exception{
   Path mods=root.resolve(server?"Server/mods":"mods");
-  int count=0;
+  var names=new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
+  var hashes=new HashSet<String>();
   for(String line:Files.readAllLines(index)){
    String[] fields=line.split("\\t",3);
    if(!fields[0].equals(server?"SERVER":"CLIENT"))continue;
@@ -271,9 +262,18 @@ public final class Update {
    if(!Files.isRegularFile(jar,LinkOption.NOFOLLOW_LINKS)||!hash(jar).equalsIgnoreCase(fields[1])){
     System.out.println("Thieu hoac hong: "+jar.getFileName());return false;
    }
-   count++;
+   names.add(fields[2]);hashes.add(fields[1].toLowerCase(Locale.ROOT));
   }
-  require(count>0,"Thieu danh sach mod");return true;
+  require(!names.isEmpty(),"Thieu danh sach mod");
+  try(var list=Files.list(mods)){
+   for(Path extra:list.toList()){
+    String name=extra.getFileName().toString();
+    if(!names.contains(name)&&name.toLowerCase(Locale.ROOT).endsWith(".jar")&&Files.isRegularFile(extra,LinkOption.NOFOLLOW_LINKS)&&hashes.contains(hash(extra))){
+     System.out.println("Trung mod: "+name);return false;
+    }
+   }
+  }
+  return true;
  }
  static void space(Path tmp,Path... roots)throws IOException{
   var bytes=new HashMap<FileStore,Long>();
@@ -289,7 +289,11 @@ public final class Update {
   if(!Files.exists(pending))return;
   var lines=Files.readAllLines(pending);
   Path self=Path.of(System.getenv("SELF")).toRealPath();
-  require(lines.size()==4&&lines.get(0).equals(self.toString()),"Hay chay lai BAT dang cap nhat: "+lines.get(0));
+  if(lines.size()!=4||!lines.get(0).equals(self.toString())||!lines.get(2).matches("[a-fA-F0-9]{64}")||!lines.get(3).matches("[a-fA-F0-9]{64}")){
+   Files.move(pending,state.resolve(side+"-"+UUID.randomUUID()+".restart.old"));
+   System.out.println("Da tach nhat ky BAT cu, kiem tra lai tu GitHub");
+   return;
+  }
   Path backup=Path.of(lines.get(1));
   String current=hash(self);
   if(!current.equals(lines.get(2))&&!current.equals(lines.get(3))){
@@ -473,10 +477,15 @@ public final class Update {
    require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}"),"Sai thu muc khoi dong");
    require(hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(digest),"BAT khoi dong khong khop");
    Files.createFile(ready);
-  }else if(number(tag.substring(1)).compareTo(number("3.8.2"))>=0&&updateSelf(side,dir,sums))System.exit(42);
+  }else if(number(tag.substring(1)).compareTo(number("3.8.3"))>=0&&updateSelf(side,dir,sums))System.exit(42);
   Path memory=Path.of(System.getProperty("user.home"),".isekai",side+".txt");
   var input=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
-  Path root=choose(server,memory,input);
+  var saved=new LinkedHashMap<Path,String>();
+  if(!"1".equals(System.getenv("PAIR_RESET"))&&Files.isRegularFile(memory))try{
+   Path previous=Path.of(Files.readString(memory).strip());
+   if(previous.isAbsolute())inspect(saved,previous,server);
+  }catch(IOException|InvalidPathException ignored){}
+  Path root=saved.isEmpty()?choose(server,input):saved.keySet().iterator().next();
   if(root==null)return;
   String current=version(root,server);
   require(current!=null,"Khong dung ban ISEKAI");
@@ -489,8 +498,12 @@ public final class Update {
    boolean same=tag.equals("v"+current);
    boolean repair=current.equals("can sua")||same&&!healthy(root,server,catalog(dir,sums));
    if(!same&&!repair)require(Runtime.Version.parse(tag.substring(1).replaceFirst("([.]0)+$","")).compareTo(Runtime.Version.parse(current.replaceFirst("([.]0)+$","")))>=0,"Tu choi ha phien ban");
-   System.out.println(repair?"Can sua mod. Go R de sua, Enter de huy":same?"Da la ban moi nhat. Go R de sua lai, Enter de bo qua":"Go Y de cap nhat "+root+" (mod rieng se chuyen vao sao luu), Enter de huy");
-   if(!(same||repair?"R":"Y").equalsIgnoreCase(input.readLine()))return;
+   if(saved.isEmpty()){
+    System.out.println("Go Y de nho va tu cap nhat "+root+". Mod rieng se chuyen vao sao luu.");
+    if(!"Y".equalsIgnoreCase(input.readLine()))return;
+    Files.writeString(memory,root.toString());
+   }
+   if(same&&!repair){System.out.println("Da la ban moi nhat");return;}
    Path checkedIndex=catalog(dir,sums);
    space(Path.of(System.getProperty("java.io.tmpdir")),root);
    System.out.println("Dang tai "+pack);
@@ -502,8 +515,6 @@ public final class Update {
     require(current.equals(version(root,server)),"Thu muc da thay doi");
     apply(root,server,archive,packDigest);
     require(tag.equals("v"+version(root,server))&&healthy(root,server,checkedIndex),"Kiem tra lai mod");
-    try{Files.createDirectories(memory.getParent());Files.writeString(memory,root.toString());}
-    catch(IOException e){System.out.println("Khong luu duoc duong dan");}
     System.out.println("Hoan tat "+tag);
    }finally{Files.deleteIfExists(archive);}
   }
