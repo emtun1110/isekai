@@ -32,6 +32,9 @@ public final class Update {
   apply(root,server,archive,expected,p->{} );
  }
  static void apply(Path root,boolean server,Path archive,String expected,java.util.function.Consumer<Path> beforeInstall)throws Exception{
+  apply(root,server,archive,expected,beforeInstall,false);
+ }
+ static void apply(Path root,boolean server,Path archive,String expected,java.util.function.Consumer<Path> beforeInstall,boolean defer)throws Exception{
   require(hash(archive).equalsIgnoreCase(expected),"Sai SHA-256. Khong thay doi ban dang dung.");
   Path stage=Files.createTempDirectory(root,".isekai-new-");
   String prefix=server?"Server/":"overrides/";
@@ -94,7 +97,7 @@ public final class Update {
      if(Files.exists(dest)){swap(dest,backup.resolve(n));saved.add(n);}
      beforeInstall.accept(dest);swap(stage.resolve(n),dest);installed.add(n);
     }
-    Files.delete(journal(server));
+    if(!defer)Files.delete(journal(server));
     System.out.println("Da dong bo mods. Ban cu: "+backup);
    }catch(Exception failure){
     Collections.reverse(installed);Collections.reverse(saved);

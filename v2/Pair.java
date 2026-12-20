@@ -1,0 +1,111 @@
+import java.io.*;
+import java.nio.channels.*;
+import java.nio.file.*;
+import java.util.*;
+import static java.nio.file.StandardOpenOption.*;
+
+public final class Pair {
+ static final Path state=Update.state, pair=state.resolve("pair.properties"), done=state.resolve("pair.done");
+ static FileChannel lock(String name)throws IOException{
+  var ch=FileChannel.open(state.resolve(name+".lock"),CREATE,WRITE);
+  if(ch.tryLock()==null){ch.close();throw new IOException("Updater dang chay: "+name);}
+  return ch;
+ }
+ static void finish()throws IOException{
+  Files.deleteIfExists(Update.journal(false));
+  Files.deleteIfExists(Update.journal(true));
+  Files.delete(done);
+ }
+ static Path[] select(BufferedReader in,boolean reset)throws Exception{
+  Path[] roots=new Path[2];
+  if(!reset&&Files.isRegularFile(pair)){
+   Properties saved=new Properties();
+   try(var f=Files.newInputStream(pair)){saved.load(f);}
+   try{
+    for(int i=0;i<2;i++){
+     roots[i]=Path.of(saved.getProperty("root"+i,"")).toRealPath();
+     Update.require(Update.version(roots[i],i==1)!=null,"Sai thu muc");
+    }
+    return roots;
+   }catch(IOException|InvalidPathException bad){System.out.println("Can chon lai thu muc");}
+  }
+  for(int i=0;i<2;i++){
+   String side=i==0?"client":"server";
+   System.out.println("=== "+side.toUpperCase(Locale.ROOT)+" ===");
+   roots[i]=Update.choose(i==1,state.resolve(side+".txt"),in);
+   if(roots[i]==null)return null;
+  }
+  System.out.println("Client: "+roots[0]+"\nServer: "+roots[1]);
+  System.out.println("Go Y de nho va tu cap nhat ca hai. Mod rieng se chuyen vao sao luu.");
+  if(!"Y".equalsIgnoreCase(in.readLine()))return null;
+  return roots;
+ }
+ static void install(Path[] roots,String tag,String sums,Path tmp)throws Exception{
+  String version=tag.substring(1);
+  String[] files={"ISEKAI-"+version+"-Client.mrpack","Isekai-"+version+"-Server.zip"};
+  String[] old=new String[2],digest=new String[2];
+  Update.require(!roots[0].equals(roots[1])&&!roots[0].startsWith(roots[1].resolve("Server"))&&!roots[1].startsWith(roots[0].resolve("mods")),"Thu muc trung nhau");
+  for(int i=0;i<2;i++){
+   old[i]=Update.version(roots[i],i==1);
+   Update.require(old[i]!=null&&Update.number(old[i]).compareTo(Update.number(version))<=0,"Khong the ha phien ban");
+   System.out.println((i==0?"Client ":"Server ")+old[i]+" "+roots[i]);
+   digest[i]=Update.expectedBat(sums,files[i]);
+   if(!version.equals(old[i])){
+    Update.idle(roots[i],i==1);
+    Update.require(Files.getFileStore(roots[i]).getUsableSpace()>1073741824L,"Can 1 GiB trong o game");
+   }
+  }
+  for(int i=0;i<2;i++)if(!version.equals(old[i])){
+   String name=files[i];
+   Path dst=tmp.resolve(name);
+   if(!Files.exists(dst))Update.retry(()->{Update.download(Update.base+"download/"+tag+"/"+name,dst);return true;});
+   Update.require(Update.hash(dst).equalsIgnoreCase(digest[i]),"Sai SHA-256 "+name);
+  }
+  try(var c=FileChannel.open(roots[0].resolve(".isekai-update.lock"),CREATE,WRITE);var cl=c.tryLock();
+      var s=FileChannel.open(roots[1].resolve(".isekai-update.lock"),CREATE,WRITE);var sl=s.tryLock()){
+   Update.require(cl!=null&&sl!=null,"Dang co cap nhat khac");
+   for(int i=0;i<2;i++)if(!version.equals(old[i])){
+    Update.idle(roots[i],i==1);
+    Update.require(old[i].equals(Update.version(roots[i],i==1)),"Thu muc da thay doi");
+    Update.apply(roots[i],i==1,tmp.resolve(files[i]),digest[i],p->{},true);
+    Update.require(version.equals(Update.version(roots[i],i==1)),"Sai ban cai");
+   }
+   Files.createFile(done);
+  }catch(Exception e){
+   for(boolean side:new boolean[]{true,false})try{Update.recover(side);}catch(Exception failure){e.addSuppressed(failure);}
+   throw e;
+  }
+  finish();
+  Properties saved=new Properties();
+  for(int i=0;i<2;i++)saved.setProperty("root"+i,roots[i].toString());
+  Path next=Files.createTempFile(state,"pair-",".tmp");
+  try(var out=Files.newOutputStream(next)){saved.store(out,null);}
+  Files.move(next,pair,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+  System.out.println("OK - Client + Server "+tag);
+ }
+ public static void main(String[] args)throws Exception{
+  Files.createDirectories(state);
+  String restart=System.getenv("ISEKAI_RESTART");
+  try(var single=restart==null?lock("both"):null){
+   String tag=Update.retry(Update::latestTag),dir=Update.base+"download/"+tag+"/";
+   String sums=Update.retry(()->Update.manifest(dir));
+   if(restart!=null){
+    Path ready=Path.of(restart);
+    Update.require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}")&&Update.hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(Update.expectedBat(sums,"CAP-NHAT-BOTH.bat")),"Khoi dong lai that bai");
+    Files.createFile(ready);
+   }else if(sums.contains("CAP-NHAT-BOTH.bat")&&Update.updateSelf("both",dir,sums))System.exit(42);
+   try(var c=lock("client");var s=lock("server")){
+    if(Files.exists(done))finish();
+    Update.recover(false);Update.recover(true);
+    var in=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
+    var roots=select(in,"1".equals(System.getenv("PAIR_RESET")));
+    if(roots==null)return;
+    Path tmp=Files.createTempDirectory("isekai-pair-");
+    try{install(roots,tag,sums,tmp);}finally{Update.clean(tmp);}
+   }
+  }catch(Exception e){
+   try(var log=new PrintWriter(Files.newBufferedWriter(state.resolve("updater.log"),CREATE,APPEND))){log.println(java.time.Instant.now());e.printStackTrace(log);}
+   throw e;
+  }
+ }
+}
