@@ -31,6 +31,41 @@ public final class HudEditorScreenCheck {
     if(control.stream().noneMatch(h->h.cmd().equals(required)))throw new AssertionError("missing "+required);
     PactHudEditor.action(s,d,"simpleGeneralPane");
    }
+   if(PactBattleHud.foodFits(width,height)){
+    var initial=PactFood.live;
+    PactHudEditor.draw(s,d);
+    var handle=d.zones.stream().filter(h->h.cmd().equals("~hudfoodMove")).findFirst().orElseThrow();
+    d.mouseX=handle.x()+5;d.mouseY=handle.y()+5;
+    PactHudEditor.action(s,d,"foodMove");
+    PactHudEditor.dragFood(s,d,42,53);
+    PactHudEditor.stopFood(s);
+    PactHudEditor.dragFood(s,d,0,0);
+    PactHudEditor.draw(s,d);
+    var moved=d.zones.get(0);
+    if(moved.x()!=37||moved.y()!=48)throw new AssertionError("drag "+moved);
+    for(int i=0;i<=8;i++){
+     PactHudEditor.action(s,d,"simpleSize"+i);
+     PactHudEditor.draw(s,d);
+     var hot=d.zones.get(0);
+     if(hot.w()!=Math.round(124*(70+i*10)/100f)||hot.y()+hot.h()>height-65)throw new AssertionError("scale "+hot);
+    }
+    PactHudEditor.action(s,d,"show");
+    PactHudEditor.draw(s,d);
+    if(d.zones.stream().anyMatch(h->h.cmd().equals("~hudfoodMove"))||!PactFood.live.equals(initial))throw new AssertionError("draft");
+    PactHudEditor.action(s,d,"save");
+    var saved=PactFood.load();
+    if(saved.enabled()||saved.size()!=150||saved.x()<0||saved.y()==1000)throw new AssertionError("save "+saved);
+    PactHudEditor.action(s,d,"simpleGeneralPane");
+    PactHudEditor.draw(s,d);
+    if(d.zones.stream().noneMatch(h->h.cmd().equals("~hudfoodPick")))throw new AssertionError("hidden recovery");
+    PactHudEditor.action(s,d,"foodPick");
+    PactHudEditor.action(s,d,"show");
+    PactHudEditor.action(s,d,"foodReset");
+    PactHudEditor.action(s,d,"undo");
+    PactHudEditor.action(s,d,"save");
+    if(!PactFood.load().enabled()||PactFood.load().size()!=150)throw new AssertionError("undo");
+    PactFood.save(initial);
+   }
   }
   System.out.println("HUD EDITOR SCREEN PASS");
  }

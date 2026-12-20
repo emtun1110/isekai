@@ -12,9 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class PactBattleHud {
  static final int NAVY=0xff15162e, BRASS=0xffbb905b, TOP=0xff333154, GOLD=0xffffd998;
  static boolean foodFits(int width,int height){return width>=312&&height>=200;}
- static boolean food(Minecraft mc,GuiGraphics g){return ClientHud.visible(mc)&&foodFits(g.m_280182_(),g.m_280206_());}
- static int foodX(int width,boolean right){return right?width-131:7;}
- static int foodY(int height){return height-69;}
+ static boolean food(Minecraft mc,GuiGraphics g){return PactFood.live.enabled()&&ClientHud.visible(mc)&&foodFits(g.m_280182_(),g.m_280206_());}
  static void rectangle(GuiGraphics g,int x,int y,int w,int h,int c){g.m_280509_(x,y,x+w,y+h,c);}
  static void plate(GuiGraphics g,net.minecraft.client.gui.Font font,int x,int y,int food,int armor){
   food=Math.min(20,Math.max(0,food));
@@ -23,10 +21,13 @@ public final class PactBattleHud {
   g.m_280056_(font,"Đói "+food+"/20",x+6,y+3,GOLD,false);
   g.m_280056_(font,"Giáp "+Math.max(0,armor),x+69,y+3,0xffcad8ef,false);
   for(int i=0;i<10;i++){
-   int xx=x+7+i*11;
-   rectangle(g,xx,y+13,8,4,TOP);
+   int xx=x+6+i*5;
+   rectangle(g,xx,y+13,4,4,TOP);
    int n=Math.max(0,Math.min(2,food-i*2));
-   if(n>0)rectangle(g,xx,y+13,4*n,4,food<=6?0xfff88375:GOLD);
+   if(n>0)rectangle(g,xx,y+13,2*n,4,food<=6?0xfff88375:GOLD);
+   rectangle(g,xx+63,y+13,4,4,TOP);
+   int shield=Math.max(0,Math.min(2,armor-i*2));
+   if(shield>0)rectangle(g,xx+63,y+13,2*shield,4,0xff91d9ff);
   }
  }
  @SubscribeEvent public static void skipVanillaFood(RenderGuiOverlayEvent.Pre e){
@@ -34,8 +35,21 @@ public final class PactBattleHud {
  }
  @SubscribeEvent public static void drawFood(RenderGuiEvent.Post e){
   var mc=Minecraft.m_91087_();var g=e.getGuiGraphics();
-  if(food(mc,g))plate(g,mc.f_91062_,foodX(g.m_280182_(),ClientHud.right),foodY(g.m_280206_()),
+  var v=PactFood.live;
+  if(food(mc,g))PactFood.draw(g,mc.f_91062_,v,v.left(g.m_280182_(),ClientHud.right),v.top(6,g.m_280206_()-49),
      mc.f_91074_.m_36324_().m_38702_(),mc.f_91074_.m_21230_());
+ }
+ @SubscribeEvent public static void dragFood(net.minecraftforge.client.event.ScreenEvent.MouseDragged.Pre e){
+  if(e.getMouseButton()==0&&e.getScreen() instanceof SmartDesk d){
+   var s=Studio.drafts.get(d);
+   if(s!=null&&d.gui!=null)PactHudEditor.dragFood(s,d,(int)e.getMouseX(),(int)e.getMouseY());
+  }
+ }
+ @SubscribeEvent public static void releaseFood(net.minecraftforge.client.event.ScreenEvent.MouseButtonReleased.Pre e){
+  if(e.getScreen() instanceof SmartDesk d){
+   var s=Studio.drafts.get(d);
+   if(s!=null)PactHudEditor.stopFood(s);
+  }
  }
  static boolean bossActive(HudLink.Frame frame){return frame!=null&&frame.max()>0&&frame.hp()>0;}
  static boolean[] targetLayers(){
