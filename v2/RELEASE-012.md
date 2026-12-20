@@ -7,3 +7,4 @@ Dùng Java 17. Đóng game, dừng máy chủ bằng `stop`, sao lưu thư mục
 - Tháp chốt số người lúc bắt đầu đánh, giữ bố cục khi vào lại cùng tầng, tách kỷ lục cá nhân theo chế độ. Thưởng kỷ lục dùng chung để tránh nhận hai lần. Thư thắng boss khi mất kết nối bổ sung thưởng Tinh Vân. Mỗi bang được tính tối đa một lần trên cùng boss qua thành viên online.
 - HUD kiểm tra trang bị khi tái luyện và đóng ấn. Chợ Hồng II hiển thị người bán, mã tin, giá và giao dịch gần nhất. Mở chợ xem tin trước khi mua.
 - Lịch săn thử lại trong 10 phút đầu giờ khi đủ điều kiện. Boss bang vẫn dùng vị trí boss thế giới chung. Chỉ trừ lượt gọi sau khi boss xuất hiện.
+- Mây Đào bổ sung cách giao vật phẩm riêng cho 10 nhiệm vụ cư dân. Mỗi việc chọn giao vật phẩm hoặc phần ăn, chỉ nhận thưởng một lần. Lò rèn so sánh đúng tay phụ và kiểm tra lại cả thuộc tính trước khi phân rã.

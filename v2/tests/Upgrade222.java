@@ -115,6 +115,21 @@ public class Upgrade222 {
      var worker=new PactBloom(economy,"worker");worker.put("staff0",1);PactHarbor.passive(worker,100);PactHarbor.passive(worker,5500);worker.put("staff1",1);worker.put("clock111",5500);PactHarbor.passive(worker,10900);
      if(worker.g("m0")!=3||worker.g("m3")!=1)throw new AssertionError("partial hours");
      try{PactSafe.save(java.nio.file.Files.createTempDirectory("ledger11"),economy);}catch(Exception bad){throw new AssertionError(bad);}
+     var sim012=new PactHarbor(null,new PactBloom(new net.minecraft.nbt.CompoundTag(),"life012"));
+     sim012.kitchen();
+     if(!sim012.lines.get(4).contains("ẩn"))throw new AssertionError("recipe gate");
+     for(int npc=0;npc<10;npc++){
+      String key012=PactHarbor.REQUEST[npc];int qty012=PactHarbor.AMOUNT[npc];
+      sim012.put("bond"+npc,3);sim012.put(key012,qty012);sim012.put("meal",9);
+      sim012.deliver(npc,key012,qty012);sim012.deliver(npc,"meal",2);
+      if(sim012.g("tasks11")!=npc+1||sim012.g("meal")!=9)throw new AssertionError("duplicate errand");
+     }
+     sim012.lines.clear();sim012.actions.clear();sim012.put("m3",6);sim012.town();
+     for(int step012=0;step012<7;step012++)sim012.actions.get(0).get();
+     if(sim012.w("hall0")!=1||sim012.g("m3")!=0)throw new AssertionError("hall");
+     sim012.actions.clear();sim012.put("meal",0);sim012.put("batch",5);sim012.put("m0",3);sim012.kitchen();
+     sim012.actions.get(4).get();sim012.actions.get(4).get();
+     if(sim012.g("meal")!=8||sim012.g("batch")!=0)throw new AssertionError("feast");
      System.out.println("LIFE011 PASS");
      for(int i=0;i<32;i++){
       if(!PactHarbor.grow(first,0,i,100,true)||PactHarbor.grow(first,0,i,100,true)||PactHarbor.harvest(first,0,101,0)!=-1||PactHarbor.harvest(first,0,600,0)!=5||PactHarbor.harvest(first,0,600,0)!=-1)throw new AssertionError("crop "+i);
@@ -533,8 +548,11 @@ public class Upgrade222 {
     var bow012=new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft:bow")));
     p.m_21008_(net.minecraft.world.InteractionHand.MAIN_HAND,bow012);
     var zombie012=new net.minecraft.world.entity.monster.Zombie(level);
-    var hit012=new net.minecraftforge.event.entity.living.LivingHurtEvent(zombie012,p.m_269291_().m_269333_(p),10);
+    var hit012=new net.minecraftforge.event.entity.living.LivingHurtEvent(zombie012,p.m_269291_().m_269075_(p),10);
     if(PactSaga.weapon(p,hit012)!=null)throw new AssertionError("bow melee");
+    var arrow012=new net.minecraft.world.entity.projectile.Arrow(level,p);
+    PactSaga.launched(new net.minecraftforge.event.entity.EntityJoinLevelEvent(arrow012,level));
+    var shot012=new net.minecraftforge.event.entity.living.LivingHurtEvent(zombie012,p.m_269291_().m_269418_(arrow012,p),10);
     int quote012=PactAwake.token(p);
     Pact.set(p,"job",1);
     var armor012=boots.m_41777_();
@@ -544,6 +562,7 @@ public class Upgrade222 {
     p.m_21008_(net.minecraft.world.InteractionHand.OFF_HAND,armor012.m_41777_());
     if(PactSaga.setCount(p)>base012||PactAwake.act(p,34,quote012)!=0)throw new AssertionError("held armor or stale quote");
     p.m_21008_(net.minecraft.world.InteractionHand.MAIN_HAND,sword);
+    if(PactSaga.weapon(p,shot012)==null||PactSaga.weapon(p,shot012).m_41720_()!=bow012.m_41720_())throw new AssertionError("arrow snapshot");
     if(PactSaga.weapon(p,hit012)!=sword)throw new AssertionError("sword detection");
     p.m_21008_(net.minecraft.world.InteractionHand.MAIN_HAND,main012);
     p.m_21008_(net.minecraft.world.InteractionHand.OFF_HAND,off012);

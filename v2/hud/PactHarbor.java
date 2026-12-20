@@ -396,7 +396,10 @@ final class PactHarbor {
   }
   row("Phân rã "+marked.size()+" món","Mỗi món → 1 đá • xác nhận",()->{
    if(marked.isEmpty()||Star.deals.containsKey(Star.id(p)))return "Chưa chọn đồ hoặc đang giao dịch";
-   confirm=new LinkedHashMap<>(marked);tab=15;return "Kiểm tra kỹ • không hoàn tác";
+   confirm=new LinkedHashMap<>(marked);
+   frozen.clear();
+   confirm.forEach((slot,item)->frozen.put(slot,item.m_41777_()));
+   tab=15;return "Kiểm tra kỹ • không hoàn tác";
   });
   for(var e:marked.entrySet())info("Ô "+(e.getKey()+1),e.getValue().m_41786_().getString());
  }
@@ -406,13 +409,14 @@ final class PactHarbor {
   for(int k=1;k<=3;k++)if(x.m_41783_().m_128441_("hands34_"+k))return false;
   return true;
  }
+ final Map<Integer,net.minecraft.world.item.ItemStack> frozen=new HashMap<>();
  void confirmRecycle(){
   row("Hủy","Giữ nguyên đồ",()->{tab=14;confirm=Map.of();return "Đã hủy";});
   row("Xóa "+confirm.size()+" vũ khí","Không hoàn tác",()->{
    tab=14;
    var inv=p.m_150109_();
    if(confirm.isEmpty()||Star.deals.containsKey(Star.id(p)))return "Không thể phân rã";
-   for(var e:confirm.entrySet())if(e.getValue()!=inv.m_8020_(e.getKey())||!eligible(e.getValue(),g("limit11")%6))return "Đồ đã thay đổi";
+   for(var e:confirm.entrySet())if(e.getValue()!=inv.m_8020_(e.getKey())||!net.minecraft.world.item.ItemStack.m_41728_(e.getValue(),frozen.get(e.getKey()))||!eligible(e.getValue(),g("limit11")%6))return "Đồ đã thay đổi";
    for(int i:confirm.keySet())inv.m_6836_(i,net.minecraft.world.item.ItemStack.f_41583_);
    add("m3",confirm.size());confirm=Map.of();return "Đã phân rã";
   });
@@ -444,16 +448,29 @@ final class PactHarbor {
   }
   row("Giao thương","Quay lại",()->{tab=6;return "";});
  }
+ static final String[] REQUEST=list("m2|hybrid|m1|m3|m0|batch|rare|m2|m3|batch");
+ static final int[] AMOUNT={2,2,3,4,3,6,2,4,5,8};
+ static final String[] GIFT=list("trà|hạt lai|linh thảo|đá|đào|nông sản|hạt quý|trà|đá|nông sản");
+ String errand(int j,boolean meal){
+  if(g("task11"+j)>0)return "Đã xong • bạn của "+CloudCast.NAME[j^1];
+  String key=meal?"meal":REQUEST[j];
+  int cost=meal?2+j%4:AMOUNT[j];
+  if(g("bond"+j)<3||g(key)<cost)return "Cần 3 tim và "+cost+" "+(meal?"phần ăn":GIFT[j]);
+  var actor=PactEstate.actors.get("n"+j);
+  if(actor==null||!actor.m_6084_()||!PactEstate.here(p)||p.m_20280_(actor)>49)return "Đến gần "+CloudCast.NAME[j];
+  return deliver(j,key,cost);
+ }
+ String deliver(int j,String key,int cost){
+  if(g("task11"+j)>0||g("bond"+j)<3||g(key)<cost)return LOW;
+  add(key,-cost);put("task11"+j,1);add("bond"+(j^1),2);add("rare",2);add("tasks11",1);
+  return "Bạn thân +2 tim • 2 hạt quý";
+ }
  void errands(){
   for(int i=0;i<10;i++){
-   int j=i,cost=2+i%4;
-   String name=list("Tiệc trà|Tìm giống|Cứu trợ|Giao gỗ|Bánh hoa|Cơm thợ|Quà vui|Thư nhà|Tiếp tế|Cháo ấm")[i];
-   row(name+" • "+CloudCast.NAME[i],g("task11"+i)>0?"Bạn thân "+CloudCast.NAME[i^1]:cost+" phần ăn • cần 3 tim",()->{
-    if(g("task11"+j)>0)return "Đã xong • bạn của "+CloudCast.NAME[j^1];
-    if(g("bond"+j)<3||g("meal")<cost)return "Cần 3 tim và "+cost+" phần ăn";
-    if(!PactEstate.here(p)||!PactEstate.actors.containsKey("n"+j)||p.m_20280_(PactEstate.actors.get("n"+j))>49)return "Đến gần "+CloudCast.NAME[j];
-    add("meal",-cost);put("task11"+j,1);add("bond"+(j^1),2);add("rare",2);add("tasks11",1);return "Bạn thân +2 tim • 2 hạt quý";
-   });
+   int j=i;
+   String name=list("Tiệc trà|Tìm giống|Cứu trợ|Sửa nhà|Bánh hoa|Cơm thợ|Quà vui|Thư nhà|Tiếp tế|Cháo ấm")[i];
+   row(name+" • "+CloudCast.NAME[i],g("task11"+i)>0?"Bạn thân "+CloudCast.NAME[i^1]:(2+i%4)+" phần ăn • cần 3 tim",()->errand(j,true));
+   if(g("task11"+i)==0)row("Hoặc • "+CloudCast.NAME[i],AMOUNT[i]+" "+GIFT[i]+" • cần 3 tim",()->errand(j,false));
   }
  }
  void town(){
@@ -500,7 +517,7 @@ final class PactHarbor {
   for(int i=1;i<=2;i++){
    int j=i;
    row(i==1?"Mộc • tự tưới":"Thạch • +2 đá","♥8 + 3 hạt • chọn lại được",()->{
-    if(away(b,t)||bond<8||path==j||g("rare")<3)return "Cần thú rảnh, 8 tim và 3 hạt";
+    if(g("pickPet")%14!=t||g("path11"+t)!=path||away(b,t)||g("pet"+t)<8||path==j||g("rare")<3)return "Cần thú rảnh, 8 tim và 3 hạt";
     add("rare",-3);put("path11"+t,j);return "Đã tiến hóa";
    });
   }
@@ -528,7 +545,7 @@ final class PactHarbor {
   var x=p.m_21205_();
   if(x.m_41619_()||PactSaga.style(x.m_41720_())==4){info("Kiếm, rìu hoặc cung","Cầm vũ khí rồi mở lại");return;}
   int rank=stat(x,"rank"),fee=10+rank*5-w("hall2");
-  info(x.m_41786_().getString(),"+"+power(x)+"% • tay phụ +"+power(p.m_21211_())+"%");
+  info(x.m_41786_().getString(),"+"+power(x)+"% • tay phụ +"+power(p.m_21206_())+"%");
   row(Pact.locked(x)?"Mở khóa":"Khóa trang bị","Ngăn sửa tại lò",()->{
    if(x!=p.m_21205_()||Star.deals.containsKey(Star.id(p)))return "Đang giao dịch hoặc đã đổi đồ";
    Dawn.put(x,"Lock",Pact.locked(x)?0:1);return "Đã đổi khóa";
