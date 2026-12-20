@@ -1,8 +1,15 @@
-# ISEKAI 3.8.4 • Cập nhật bằng một lần bấm
+# ISEKAI 0.0.1 • Aurora Reborn
 
-Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-384.md).
+**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.0.1.**
+
+Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-001.md).
 
 Nếu vừa chơi vừa host trên cùng máy, dùng [CAP-NHAT-BOTH.bat](https://github.com/emtun1110/isekai/releases/latest/download/CAP-NHAT-BOTH.bat). Chỉ chơi thì dùng CLIENT, chỉ host thì dùng SERVER. Cả ba BAT tự kiểm tra bản mới khi mở.
+
+## HUD Aurora
+
+Mở **HUD chung → Nhân vật** để di chuyển và chỉnh cỡ cả cụm. Chọn **Kiểu: Tách** để chỉnh riêng như bên dưới.
+
 ## Chỉnh riêng khung Đói/Giáp
 Trong **HUD chung**, dùng Né, Tự xếp, Mặc định, Xuất, Nhập hoặc Làm lại. Xem [cách sửa mod và lưu HUD](RELEASE-382.md).
 
@@ -21,7 +28,7 @@ Thoát game, dừng máy chủ bằng `stop`, sao lưu world rồi chạy BAT c�
 - Giữ mốc thưởng riêng B1–B10 kể cả khi đã có B11 hoặc B12. Nếu đủ bộ gốc mà thiếu huy chương hoàn thành, máy chủ cấp huy chương và 2 vé sao một lần.
 - Giảm xử lý lặp trên HUD và bỏ dữ liệu đếm trượt khỏi bản tin vòng quay. Giá, tỷ lệ, số vé, đồ chờ nhận và lượt quay đang xử lý giữ nguyên theo 3.7.1.
 
-**Nâng cấp** — [Hướng dẫn tìm thư mục và khôi phục](RELEASE-382.md). Chạy BAT từ 3.7.4 trở lên ngay tại Downloads, chọn đúng bản cài và gõ Y. Chọn 0 để dán đường dẫn.
+**Nâng cấp** — [Hướng dẫn tìm thư mục và khôi phục](RELEASE-382.md). Chạy BAT mới 0.0.1 ngay tại Downloads, chọn đúng bản cài và gõ Y. Chọn 0 để dán đường dẫn.
 
 [Ghi chú bản 3.8.2](RELEASE-382.md)
 ## Tinh Luân • Giá vé và tỷ lệ 3.7.2

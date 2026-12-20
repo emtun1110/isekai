@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as d:
         subprocess.run(['gh','release','download','v3.7.9','-p',name,'-D',str(old)],check=True)
         assert sha(old/name)=='092629978416b55006e9ee68eeecb03db1e48197d7f6aee701a7b5ebc3294e69'
     bat=folder/f'My {side}.bat'
-    bat.write_bytes((old/name).read_bytes())
+    bat.write_bytes((new/name).read_bytes())
     saves=[]
     for i,label in enumerate(('CLIENT','SERVER')):
         if not both and label!=side: continue
@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as d:
     assert bat.read_bytes()==(new/name).read_bytes()
     history=Path.home()/'.isekai/backups'/side.lower()
     if current in ('3.8.2','3.8.3'):assert sha(old/name)!=sha(new/name)
-    if sha(old/name)!=sha(new/name):
+    if not current.startswith('0.') and sha(old/name)!=sha(new/name):
         assert any(sha(p)==sha(old/name) for p in history.glob('updater-*.bak'))
     before=set(history.glob('*.bak'))
     log=run(bat,b'X\r\n')
@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as d:
     assert all(save.read_bytes()==b'keep' for _,save in saves)
     print(side,'REPAIR PASS')
     print(side,'SELF UPDATE + GAME + SECOND RUN PASS')
-    if current=='3.8.4':
+    if current=='0.0.1':
         for game,save in saves:
             if game.name=='Server':
                 start=game.parent/'CHAY-SERVER.bat'

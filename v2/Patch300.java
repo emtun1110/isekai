@@ -4,6 +4,34 @@ import org.objectweb.asm.*;
 
 // Extend the pinned legacy classes at their return points. Keep their original logic.
 public class Patch300 implements Opcodes {
+ // Keep the old split layout as the fall-through. Jump over its four groups
+ // only when Aurora has drawn the whole card. Reuse the existing join frame.
+ static void aurora(Path root)throws Exception{
+  Path path=root.resolve(NS+"Overlay.class");
+  var node=new org.objectweb.asm.tree.ClassNode();
+  new ClassReader(Files.readAllBytes(path)).accept(node,0);
+  var method=node.methods.stream().filter(m->m.name.equals("paint")).findFirst().orElseThrow();
+  var code=method.instructions;
+  var groups=new java.util.ArrayList<org.objectweb.asm.tree.MethodInsnNode>();
+  for(var ins:code)if(ins instanceof org.objectweb.asm.tree.MethodInsnNode call&&call.owner.equals(NS+"Painter")&&call.name.equals("group"))groups.add(call);
+  var first=groups.get(0);
+  var join=groups.get(2).getNext();
+  while(join!=null&&join.getOpcode()!=IF_ICMPLE)join=join.getNext();
+  if(join==null||code.indexOf(join)>code.indexOf(groups.get(3))||!(join.getPrevious() instanceof org.objectweb.asm.tree.IntInsnNode bound)||bound.operand!=40)throw new IllegalStateException("Aurora join");
+  var height=(org.objectweb.asm.tree.VarInsnNode)join.getPrevious().getPrevious();
+  var y=(org.objectweb.asm.tree.VarInsnNode)first.getPrevious();
+  var add=new org.objectweb.asm.tree.MethodNode();
+  add.visitVarInsn(ALOAD,1);
+  add.visitVarInsn(ILOAD,4);
+  add.visitVarInsn(DLOAD,5);add.visitVarInsn(DLOAD,7);
+  for(int i=9;i<=13;i++)add.visitVarInsn(ILOAD,i);
+  add.visitVarInsn(ILOAD,height.var);
+  add.visitMethodInsn(INVOKESTATIC,NS+"PactAurora","render","(Lvn/isekai/SmartPanel;IIILvn/isekai/HudLink$Frame;IDDIIIIII)Z",false);
+  add.instructions.add(new org.objectweb.asm.tree.JumpInsnNode(IFNE,((org.objectweb.asm.tree.JumpInsnNode)join).label));
+  add.visitVarInsn(ALOAD,0);add.visitInsn(ICONST_0);add.visitInsn(ICONST_0);add.visitVarInsn(ILOAD,y.var);
+  code.insertBefore(first,add.instructions);
+  var out=new ClassWriter(ClassWriter.COMPUTE_MAXS);node.accept(out);Files.write(path,out.toByteArray());
+ }
  static void ascent(Path root,String cls)throws Exception{
   String room="Lvn/isekai/Isekai$Room;", player="Lnet/minecraft/server/level/ServerPlayer;";
   Path p=root.resolve(NS+cls+".class");
@@ -347,6 +375,7 @@ public class Patch300 implements Opcodes {
   String summit="PactSummit";
   hudKeys(root);
   hudAppearance(root,"Overlay");
+  aurora(root);
   hudAppearance(root,"Compass");
   adapt(root,"Aurora","overlay");
   adapt(root,"Expedition","summon");

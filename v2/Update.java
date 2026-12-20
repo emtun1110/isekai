@@ -387,6 +387,11 @@ public final class Update {
    System.out.println("Da phuc hoi sau gian doan: "+root);
   }
  }
+ // Game releases restarted at 0.0.1 after 3.8.4. Launcher versions keep their own ordering.
+ static Runtime.Version gameVersion(String v){
+  if(!v.matches("[0-9]+[.][0-9]+[.][0-9]+")||v.equals("0.0.0"))throw new IllegalArgumentException(v);
+  return number((v.startsWith("0.")?"2.":"1.")+v);
+ }
  static Runtime.Version number(String v){return Runtime.Version.parse(v.replaceFirst("([.]0)+$",""));}
  static void trim(Path folder)throws IOException{
   try(var entries=Files.list(folder)){
@@ -542,7 +547,7 @@ public final class Update {
    require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}"),"Sai thu muc khoi dong");
    require(hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(digest),"BAT khoi dong khong khop");
    Files.createFile(ready);
-  }else if(number(tag.substring(1)).compareTo(number("3.8.4"))>=0&&updateSelf(side,dir,sums))System.exit(42);
+  }else if(gameVersion(tag.substring(1)).compareTo(gameVersion("3.8.4"))>=0&&updateSelf(side,dir,sums))System.exit(42);
   Path memory=Path.of(System.getProperty("user.home"),".isekai",side+".txt");
   var input=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
   var saved=new LinkedHashMap<Path,String>();
@@ -562,7 +567,7 @@ public final class Update {
    System.out.println("Ban moi nhat: "+tag);
    boolean same=tag.equals("v"+current);
    boolean repair=current.equals("can sua")||same&&!healthy(root,server,catalog(dir,sums));
-   if(!same&&!repair)require(Runtime.Version.parse(tag.substring(1).replaceFirst("([.]0)+$","")).compareTo(Runtime.Version.parse(current.replaceFirst("([.]0)+$","")))>=0,"Tu choi ha phien ban");
+   if(!same&&!repair)require(gameVersion(tag.substring(1)).compareTo(gameVersion(current))>=0,"Tu choi ha phien ban");
    if(saved.isEmpty()){
     System.out.println("Go Y de nho va tu cap nhat "+root+". Mod rieng se chuyen vao sao luu.");
     if(!"Y".equalsIgnoreCase(input.readLine()))return;

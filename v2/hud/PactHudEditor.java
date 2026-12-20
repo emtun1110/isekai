@@ -13,7 +13,7 @@ final class PactHudEditor {
   int size=HudPrefs.size,mode=ClientHud.mode;
   boolean right=ClientHud.right,open,dirty;
   final ArrayDeque<Properties> past=new ArrayDeque<>(),future=new ArrayDeque<>();
-  boolean safe=PactFood.avoid;
+  boolean safe=PactFood.avoid,joined=PactFood.unified;
   int fx,fy;
   final PactFood.Draft food=new PactFood.Draft();
  }
@@ -26,6 +26,7 @@ final class PactHudEditor {
  static Properties snapshot(Studio s,General g){
   Properties p=s.edit.encode();
   var v=g.food.value;
+  p.setProperty("aurora",""+g.joined);
   p.setProperty("hud382",v.x()+","+v.y()+","+v.size()+","+v.enabled()+","+g.mode+","+g.size+","+g.right+","+g.safe);
   return p;
  }
@@ -36,7 +37,7 @@ final class PactHudEditor {
   var value=new PactFood.Settings(Plan.clamp(Integer.parseInt(a[0]),-1,1000),Plan.clamp(Integer.parseInt(a[1]),0,1000),
     Plan.clamp(Integer.parseInt(a[2]),70,150),Boolean.parseBoolean(a[3]));
   int mode=Plan.clamp(Integer.parseInt(a[4]),0,2),size=Plan.clamp(Integer.parseInt(a[5]),0,2);
-  s.edit=book;g.food.value=value;g.mode=mode;g.size=size;g.right=Boolean.parseBoolean(a[6]);g.safe=Boolean.parseBoolean(a[7]);
+  g.joined=Boolean.parseBoolean(p.getProperty("aurora","false"));s.edit=book;g.food.value=value;g.mode=mode;g.size=size;g.right=Boolean.parseBoolean(a[6]);g.safe=Boolean.parseBoolean(a[7]);
   g.dirty=true;s.changed=true;s.drag=-1;
  }
  static void remember(Studio s,General g){
@@ -71,10 +72,10 @@ final class PactHudEditor {
    p.setProperty("mode",""+g.mode);p.setProperty("side",g.right?"right":"left");
    p.setProperty("size",""+g.size);p.setProperty("story",""+ClientHud.story);write(next[1],p);
    var v=g.food.value;
-   Files.writeString(next[2],"x="+v.x()+"\ny="+v.y()+"\nsize="+v.size()+"\nenabled="+v.enabled()+"\navoid="+g.safe+"\n");
+   Files.writeString(next[2],"x="+v.x()+"\ny="+v.y()+"\nsize="+v.size()+"\nenabled="+v.enabled()+"\navoid="+g.safe+"\naurora="+g.joined+"\n");
    for(;count<3;count++)Files.move(next[count],paths[count],StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
    Plan.live=book;Lantern.classic=false;Style.profile=book.active().profile;Style.map=book.active().parts[11].enabled;
-   HudPrefs.size=g.size;ClientHud.mode=g.mode;ClientHud.right=g.right;PactFood.live=v;PactFood.avoid=g.safe;
+   HudPrefs.size=g.size;ClientHud.mode=g.mode;ClientHud.right=g.right;PactFood.live=v;PactFood.avoid=g.safe;PactFood.unified=g.joined;
    Painter.invalidate();s.history.clear();g.food.history.clear();g.past.clear();g.future.clear();g.dirty=false;s.changed=false;
    s.say("Đã lưu HUD");
   }catch(Exception error){
@@ -121,6 +122,12 @@ final class PactHudEditor {
    try(var in=Files.newInputStream(share)){var p=new Properties();p.load(in);restore(s,draft,p);s.say("Đã nhập • Nhấn Lưu");}
    catch(Exception e){s.say("Lỗi nhập HUD");}return;
   }
+  if(cmd.equals("aurora")){
+   remember(s,draft);draft.joined=!draft.joined;f.selected=false;s.selected=0;s.drag=-1;
+   if(draft.joined)s.edit.active().parts[0].enabled=true;
+   s.changed=true;return;
+  }
+  if(cmd.equals("foodPick")&&draft.joined){draft.open=false;f.selected=false;s.selected=0;s.drag=-1;return;}
   if(cmd.equals("safe")){draft.safe=!draft.safe;return;}
   if(cmd.equals("defaults")||cmd.equals("auto")){
    if(cmd.equals("defaults")){s.edit=new Plan.Book();draft.size=1;draft.mode=0;draft.right=false;}
@@ -184,7 +191,7 @@ final class PactHudEditor {
   int width=d.gui.m_280182_(),height=d.gui.m_280206_();
   var general=general(s);
   var food=general.food;var v=food.value;
-  boolean fits=PactBattleHud.foodFits(width,height);
+  boolean fits=!general.joined&&PactBattleHud.foodFits(width,height);
   boolean chosen=food.selected&&!general.open;
   float natural=Math.min(1f,Math.min(width/610f,height/340f));
   float f=Math.min(natural*(general.size==0?.83f:general.size==2?1.19f:1f),Math.min(width/496f,height/289f));
@@ -199,7 +206,7 @@ final class PactHudEditor {
   s.w=Math.round(s.worldW*f);s.h=Math.round(s.worldH*f);
   s.mirror=general.right;
   var plan=s.edit.active();
-  s.placed=plan.solve(s.worldW,s.worldH,s.mirror);
+  s.placed=PactFood.solve(plan,s.worldW,s.worldH,s.mirror,general.joined);
   d.zones.clear();
   d.box(0,0,width,height,0xff111725);
   d.box(0,0,width,24,INK);
@@ -221,9 +228,10 @@ final class PactHudEditor {
     if(w<1||h<1)continue;
     d.zones.add(new SmartDesk.Hot(x,y,w,h,"~hudmove"+i));
     Painter.group(panel,i,0,0);
-    Demo.sample(panel,i,Plan.COLORS[Plan.BASE[i]]);
+    if(i==0&&general.joined)PactAurora.card(panel,0,"9","E",36,16,20,4,72,100,14,12,false,true);
+    else Demo.sample(panel,i,Plan.COLORS[Plan.BASE[i]]);
     if(!chosen&&i==s.selected){
-     int cardW=Plan.width(i),cardH=Plan.H[i];
+     int cardW=Plan.width(i),cardH=i==0&&general.joined?54:Plan.H[i];
      panel.box(0,0,cardW,1,GOLD);panel.box(0,cardH-1,cardW,1,GOLD);
     }
    }
@@ -255,21 +263,22 @@ final class PactHudEditor {
   d.box(0,bottom,width,1,0xffbb905b);
   int column=Math.min(170,width/2+22);
   if(general.open){
-   d.label("HUD CHUNG • Chỉ áp dụng khi Lưu",7,bottom+6,width-10,GOLD);
+   d.label("HUD CHUNG",7,bottom+6,width-134,GOLD);
+   button(s,d,"aurora",general.joined?"Kiểu: Aurora":"Kiểu: Tách",width-121,bottom+2,114,general.joined);
    int bw=(width-20)/3;
    button(s,d,"simpleGeneralMode",new String[]{"Đầy đủ","Gọn","Ẩn"}[general.mode],6,bottom+22,bw,false);
    button(s,d,"simpleGeneralSize",new String[]{"Cỡ nhỏ","Cỡ vừa","Cỡ lớn"}[general.size],10+bw,bottom+22,bw,false);
    button(s,d,"simpleGeneralSide",general.right?"Bên phải":"Bên trái",14+bw*2,bottom+22,bw,false);
    button(s,d,"simpleGeneralPane","‹ Từng bảng",7,bottom+42,83,false);
    button(s,d,"save","Lưu",width-63,bottom+42,56,true);
-   button(s,d,"foodPick","Đói/Giáp",94,bottom+42,78,false);
+   button(s,d,"foodPick",general.joined?"Nhân vật":"Đói/Giáp",94,bottom+42,78,false);
    if(width>=335&&!s.message.isEmpty())d.label(s.message,176,bottom+46,width-241,ICE);
    return;
   }
   var part=plan.parts[s.selected];
   int pct=chosen?v.size():part.size;
   boolean on=chosen?v.enabled():part.enabled;
-  d.label((chosen?"Đói/Giáp":partName(s.selected))+" "+pct+"%",7,bottom+5,chosen?width-149:column-10,GOLD);
+  d.label((chosen?"Đói/Giáp":general.joined&&s.selected==0?"Aurora":partName(s.selected))+" "+pct+"%",7,bottom+5,chosen?width-149:column-10,GOLD);
   if(chosen)button(s,d,"foodReset","Đặt lại",width-139,bottom+3,59,false);
   button(s,d,"show",on?"Đang bật":"Đang ẩn",width-75,bottom+3,68,on);
   int step=sliderStep(width);

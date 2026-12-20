@@ -1,0 +1,76 @@
+package vn.isekai;
+import net.minecraft.client.Minecraft;
+final class PactAurora {
+ static final int MINT=0xff6bead0,GOLD=0xffffd68b,WHITE=0xffeaf5ff,RED=0xffff7897,BLUE=0xff68caff;
+ static long last;
+ static double hpBar,mpBar;
+ static Object player;
+ static double fraction(int n,int max){return max<=0?0:Math.min(1,Math.max(0,n/(double)max));}
+ static double smooth(double a,double b,double dt){return dt<0||dt>.5?b:a+(b-a)*(1-Math.exp(-13*dt));}
+ static void frame(SmartPanel p,int y,int h,int accent){
+  p.box(0,y,182,h,0xe7446075);
+  p.box(1,y+1,180,h-2,0xea0e1d30);
+  p.box(2,y+2,178,Math.min(14,h-4),0xe4254056);
+  p.box(4,y,38,1,accent);p.box(43,y,4,1,accent);
+  p.box(1,y+2,2,Math.min(9,h-3),accent);
+ }
+ static final int[][] icons={
+  {0,54,127,127,62,28,8},{8,8,28,62,62,62,28},
+  {8,28,54,99,54,28,8},{73,107,127,62,62,0,62}};
+ static void glyph(SmartPanel p,int id,int x,int y,int c){
+  for(int r=0;r<7;r++)for(int j=0;j<7;j++)if((icons[id][r]&(64>>j))!=0)
+   p.box(x+j,y+r,1,1,r<=2&&j==2?WHITE:c);
+ }
+ static void cell(SmartPanel p,int x,int y,int icon,int val,int max,double ratio,int color){
+  if(icon==2)Aurora.food(p,x,y+1);else glyph(p,icon,x+2,y+3,color);
+  p.txt(Aurora.num(val)+"/"+Aurora.num(max),x+13,y+2,41,color);
+  p.bar(x,y+13,53,4,ratio,1,color);
+ }
+ static void card(SmartPanel p,int y,String level,String rank,int xp,int hp,int max,int shield,int mp,int cap,int food,int armor,boolean compact,boolean sample){
+  long now=System.nanoTime();double dt=(now-last)/1e9;
+  double a=fraction(hp,max),b=fraction(mp,cap);
+  if(!sample){
+   var me=Minecraft.m_91087_().f_91074_;
+   if(player!=me){player=me;dt=1;}
+   last=now;hpBar=smooth(hpBar,a,dt);mpBar=smooth(mpBar,b,dt);a=hpBar;b=mpBar;
+  }
+  boolean blink=(now/350000000L%2)==0;
+  int red=hp<=max*.3&&blink?0xffff463c:RED;
+  int hunger=food<=6&&blink?0xffff6349:0xffffbd61;
+  frame(p,y,compact?40:54,hp<=max*.3?red:food<=6?hunger:MINT);
+  glyph(p,3,7,y+5,GOLD);p.txt("Cấp "+level,20,y+5,52,WHITE);
+  glyph(p,2,76,y+5,GOLD);p.txt("Hạng "+rank,87,y+5,47,GOLD);
+  p.end("XP "+xp+"%",177,y+5,42,MINT);
+  p.bar(2,y+17,178,2,xp,100,MINT);
+  cell(p,6,y+20,0,hp,max,a,red);
+  cell(p,65,y+20,1,mp,cap,b,BLUE);
+  cell(p,124,y+20,2,food,20,fraction(food,20),hunger);
+  if(!compact){
+   p.txt("Giáp "+armor,7,y+41,79,0xffb9d9fa);
+   p.txt("Khiên "+shield,95,y+41,81,GOLD);
+   p.bar(6,y+51,82,2,armor,20,BLUE);p.bar(94,y+51,82,2,shield,Math.max(1,max),GOLD);
+  }
+ }
+ static boolean render(SmartPanel p,int id,int x,int y,HudLink.Frame f,int level,double xp,double need,int hp,int max,int shield,int mp,int cap,int height){
+  if(!PactFood.unified)return false;
+  var me=Minecraft.m_91087_().f_91074_;
+  if(me==null)return false;
+  Painter.group(p,0,0,y);
+  boolean voyage=!f.voyage().level().isBlank();
+  int pct=Plan.clamp((int)(voyage?f.voyage().percent():need>0?xp*100/need:0),0,100);
+  card(p,y,voyage?f.voyage().level():""+level,Rules.RANK[SmartPanel.bound(f.rank(),Rules.RANK.length)],pct,
+    hp,max,shield,mp,cap,me.m_36324_().m_38702_(),me.m_21230_(),!Painter.running&&height<=40,false);
+  if(!f.floor().isBlank()){
+   if(Painter.running){
+    Painter.group(p,4,0,0);frame(p,0,17,GOLD);
+    p.txt("T"+f.floor()+" • "+SmartPanel.time(f.time()),6,4,86,WHITE);
+    p.end("Alt+G "+(f.cd()>0?f.cd()+"s":"✓")+" • Alt+B",177,4,84,GOLD);
+   }else{
+    p.box(3,y+3,176,13,0xff253d52);
+    p.txt("T"+f.floor()+" • "+SmartPanel.time(f.time()),6,y+5,86,WHITE);
+    p.end("Alt+G "+(f.cd()>0?f.cd()+"s":"✓")+" • Alt+B",177,y+5,84,GOLD);
+   }
+  }
+  return true;
+ }
+}

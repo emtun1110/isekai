@@ -3,7 +3,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.Font;
 import com.mojang.blaze3d.vertex.PoseStack;
 public final class HudEditorScreenCheck {
- public static void main(String[] args){
+ public static void main(String[] args)throws Exception{
+  Class.forName("vn.isekai.Overlay");
   for(int width:new int[]{250,280,320,500,854})for(int height:new int[]{155,200,315}){
    var d=new SmartDesk((HudLink.Frame)null);d.w=width-12;
    var f=new Font(){public int m_92895_(String s){return s.codePointCount(0,s.length())*5;}};
@@ -14,6 +15,7 @@ public final class HudEditorScreenCheck {
     public int m_280206_(){return height;}
    };
    d.surface=new ClientHud.Surface(d.gui,f);
+   PactFood.unified=true;
    var s=Studio.of(d);
    for(int panel=0;panel<2;panel++){
     PactHudEditor.draw(s,d);
@@ -32,6 +34,10 @@ public final class HudEditorScreenCheck {
     PactHudEditor.action(s,d,"simpleGeneralPane");
    }
    if(PactBattleHud.foodFits(width,height)){
+    if(d.zones.stream().anyMatch(h->h.cmd().equals("~hudfoodMove")))throw new AssertionError("duplicated food");
+    var united=PactFood.solve(s.edit.active(),600,300,false,true);
+    if(united[0]==null||united[1]!=null||united[2]!=null||united[3]!=null)throw new AssertionError("combined panels");
+    PactHudEditor.action(s,d,"aurora");
     for(int size:new int[]{70,100,150})for(int ax:new int[]{0,500,1000})for(int ay:new int[]{0,500,1000}){
      var value=new PactFood.Settings(ax,ay,size,true);
      float scale=SmartPanel.scale(width,height);

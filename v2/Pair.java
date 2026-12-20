@@ -50,7 +50,7 @@ public final class Pair {
   Update.require(!roots[0].equals(roots[1])&&!roots[0].startsWith(roots[1].resolve("Server"))&&!roots[1].startsWith(roots[0].resolve("mods")),"Thu muc trung nhau");
   for(int i=0;i<2;i++){
    old[i]=Update.version(roots[i],i==1);
-   Update.require(old[i]!=null&&(old[i].equals("can sua")||Update.number(old[i]).compareTo(Update.number(version))<=0),"Khong the ha phien ban");
+   Update.require(old[i]!=null&&(old[i].equals("can sua")||Update.gameVersion(old[i]).compareTo(Update.gameVersion(version))<=0),"Khong the ha phien ban");
    System.out.println((i==0?"Client ":"Server ")+old[i]+" "+roots[i]);
    digest[i]=Update.expectedBat(sums,files[i]);
    change[i]=!version.equals(old[i])||!Update.healthy(roots[i],i==1,index);
@@ -106,7 +106,7 @@ public final class Pair {
     Path ready=Path.of(restart);
     Update.require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}")&&Update.hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(Update.expectedBat(sums,"CAP-NHAT-BOTH.bat")),"Khoi dong lai that bai");
     Files.createFile(ready);
-   }else if(Update.number(version).compareTo(Update.number("3.8.4"))>=0&&Update.updateSelf("both",dir,sums))System.exit(42);
+   }else if(Update.gameVersion(version).compareTo(Update.gameVersion("3.8.4"))>=0&&Update.updateSelf("both",dir,sums))System.exit(42);
    try(var c=lock("client");var s=lock("server")){
     if(Files.exists(done))finish();
     Update.recover(false);Update.recover(true);

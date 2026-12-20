@@ -11,14 +11,30 @@ final class PactFood {
   int top(int min,int max){return min+Math.round(Math.max(0,max-min-height())*y/1000f);}
  }
  static final Settings defaults=new Settings(-1,1000,100,true);
- static boolean avoid=true;
+ static boolean avoid=true,unified=true;
+ static Plan.Rect[] solve(Plan plan,int w,int h,boolean right,boolean joined){
+  if(!joined)return plan.solve(w,h,right);
+  int old=Plan.H[0];boolean[] saved=new boolean[4];
+  for(int i=1;i<=3;i++){saved[i]=plan.parts[i].enabled;plan.parts[i].enabled=false;}
+  Plan.H[0]=54;
+  try{return plan.solve(w,h,right);}
+  finally{Plan.H[0]=old;for(int i=1;i<=3;i++)plan.parts[i].enabled=saved[i];}
+ }
  static int reserve(int height,float scale,Settings value,boolean enabled){
   if(!enabled||!value.enabled())return 0;
   int lane=(int)Math.ceil((value.height()+6)/scale);
   return height-lane-(int)Math.ceil(49/scale)-11>=115?lane:0;
  }
  static void start(int w,int h,float scale,boolean right){
-  boolean active=avoid&&PactBattleHud.foodFits(Math.round(w*scale),Math.round(h*scale));
+  if(unified&&Plan.current()){
+   var plan=Plan.live.active();int old=Plan.H[0];boolean[] saved=new boolean[4];
+   for(int i=1;i<=3;i++){saved[i]=plan.parts[i].enabled;plan.parts[i].enabled=false;}
+   Plan.H[0]=54;
+   try{Painter.start(w,h,scale,right);}
+   finally{Plan.H[0]=old;for(int i=1;i<=3;i++)plan.parts[i].enabled=saved[i];}
+   return;
+  }
+  boolean active=!unified&&avoid&&PactBattleHud.foodFits(Math.round(w*scale),Math.round(h*scale));
   Painter.start(w,h-reserve(h,scale,live,active),scale,right);
  }
  static boolean overlaps(int x,int y,Settings v,Plan.Rect[] boxes,float scale){
@@ -67,7 +83,7 @@ final class PactFood {
  static Settings load(){
   var props=new Properties();
   if(Files.exists(path))try(var in=Files.newInputStream(path)){
-   props.load(in);avoid=!"false".equals(props.getProperty("avoid"));
+   props.load(in);unified=!"false".equals(props.getProperty("aurora"));avoid=!"false".equals(props.getProperty("avoid"));
    return new Settings(Plan.clamp(Integer.parseInt(props.getProperty("x")),-1,1000),
     Plan.clamp(Integer.parseInt(props.getProperty("y")),0,1000),
     Plan.clamp(Integer.parseInt(props.getProperty("size")),70,150),!"false".equals(props.getProperty("enabled")));
