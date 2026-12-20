@@ -38,6 +38,59 @@ public class Upgrade222 {
     if(CloudMap.XZ.length<10||VillageHours.DAY.length<10)throw new AssertionError("locations");
     System.out.println("BLOOM003 PASS");
    }
+   {
+    net.minecraft.server.level.ServerLevel land=null;
+    for(var l:server.m_129785_())if(Isekai.dim(l).equals("isekai:maydao"))land=l;
+    if(land==null)throw new AssertionError("dimension");
+    var model=new PactVale();
+    var root=new net.minecraft.nbt.CompoundTag();
+    var b=new PactBloom(root,"a");
+    b.xp(3000);b.put("pet1",4);b.put("pet4",3);b.put("gene1",2);b.put("rare",1);
+    if(!PactEstate.estate(b,51,1,0)||PactEstate.estate(b,52,1,2)||!PactEstate.estate(b,52,4,2)||b.g("trait")!=2||PactEstate.estate(b,53,4,180))throw new AssertionError("inherit");
+    for(int k=0;k<180;k++)b.advance();
+    if(!PactEstate.estate(b,53,4,180)||b.g("baby")==0||b.g("rare")!=0)throw new AssertionError("hatch");
+    var marker=PactVale.at(0,15,0);
+    land.m_7731_(marker,Island.block("diamond_block"),2);
+    if(PactVale.vacant(land,PactVale.section(marker)))throw new AssertionError("overwrite");
+    land.m_7731_(marker,Island.block("air"),2);
+    Realm.put(b.w,"vale",1);
+    for(int step=1;step<=32;step++){
+     PactEstate.step(land,b);
+     if(PactEstate.status(b)!=step+1)throw new AssertionError("preflight "+step);
+    }
+    int total=0;
+    try(var out=new java.io.PrintWriter("vale004.tsv")){
+     for(int k=0;k<16;k++){
+
+      for(var entry:model.sections.get(k).entrySet()){
+       var q=entry.getKey();var state=land.m_8055_(q);
+       if(state.m_60795_())throw new AssertionError("missing "+q);
+       out.println(q.m_123341_()+" "+(q.m_123342_()-285)+" "+(q.m_123343_()+96)+" "+state.m_60734_());
+       total++;
+      }
+     }
+    }
+    if(!Retreat.safe(land,0,286,-86)||total<5000)throw new AssertionError("arrival "+total);
+    for(var a:PactEstate.DEST)if(!Retreat.safe(land,a[0],286,a[1]-96))throw new AssertionError("site "+a[0]+","+a[1]);
+    b.put("due0",b.time()+90);PactEstate.crops(land,b,0);
+    var bed=PactVale.at(-10,1,4);
+    if(land.m_8055_(bed)!=Island.block("grass"))throw new AssertionError("seedling");
+    b.put("due0",b.time()+10);PactEstate.crops(land,b,0);
+    if(land.m_8055_(bed)!=Island.block("fern"))throw new AssertionError("growth");
+    b.put("due0",b.time());PactEstate.crops(land,b,0);
+    if(land.m_8055_(bed)!=Island.block("poppy"))throw new AssertionError("fruit");
+    if(!b.harvest(0))throw new AssertionError("harvest");
+    for(int i=0;i<5;i++)PactEstate.crops(land,b,i);
+    if(!land.m_8055_(bed).m_60795_())throw new AssertionError("clear");
+    var animal=PactEstate.create(land,"fox","test",7,7);
+    if(animal==null)throw new AssertionError("pet");
+    animal.m_146870_();
+    var keys=new java.util.HashSet<String>();PactEstate.animate(land,keys,20);
+    if(PactEstate.actors.size()!=10)throw new AssertionError("residents "+PactEstate.actors.size());
+    PactEstate.pulse(java.util.List.of(),40);
+    if(!PactEstate.actors.isEmpty())throw new AssertionError("cleanup");
+    System.out.println("VALE004 PASS "+total);
+   }
    var sb=server.m_129896_();
    server.m_129892_().m_230957_(server.m_129893_(),"function i2:load");
    sb.m_83471_("Check222",sb.m_83477_("i2coin")).m_83402_(337);

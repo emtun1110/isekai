@@ -1,10 +1,10 @@
-# ISEKAI 0.0.3 • Mây Đào Tiên Cảnh
+# ISEKAI 0.0.4 • Tân làng Mây Đào
 
-Đến làng Mây Đào và gõ `/vuondao` để quản lý vườn, cư dân, linh thú, sự kiện và Đào Ngọc.
+Đến làng Mây Đào cũ, gõ `/vuondao`, chọn **Khởi tạo Tân làng** ở hàng cuối. Khi hoàn tất, bấm **Đến Tân làng**.
 
-**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.0.3.**
+**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.0.4.**
 
-Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-003.md).
+Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-004.md).
 
 Nếu vừa chơi vừa host trên cùng máy, dùng [CAP-NHAT-BOTH.bat](https://github.com/emtun1110/isekai/releases/latest/download/CAP-NHAT-BOTH.bat). Chỉ chơi thì dùng CLIENT, chỉ host thì dùng SERVER. Cả ba BAT tự kiểm tra bản mới khi mở.
 

@@ -38,25 +38,32 @@ final class PactBloom {
    for(int i=0;i<4;i++)Realm.put(w,"s"+i,shared("s"+i)/2);
   }
  }
+ static int[] spot(ServerPlayer p,int i){
+  var d=PactEstate.DEST[i];return PactEstate.here(p)?new int[]{d[0],d[1]+PactVale.Z}:CloudMap.XZ[i];
+ }
+ static int[] resident(ServerPlayer p,int i){
+  var d=PactEstate.NPC[i];return PactEstate.here(p)?new int[]{d[0],d[1]+PactVale.Z}:CloudCast.POS[i];
+ }
  static boolean near(ServerPlayer p,int x,int z){
   return Math.abs(p.m_20186_()-286)<6&&Math.hypot(p.m_20185_()-x-.5,p.m_20189_()-z-.5)<7;
  }
  static void tick(List<ServerPlayer> players){
   boolean first=true;
-  for(var p:players)if(MoonFair.live(p)&&Star.free(p)){
+  for(var p:players)if(PactEstate.active(p)&&Star.free(p)){
    var b=new PactBloom(world(p),p.m_20148_().toString());
    if(first){b.advance();first=false;}
    int e=b.event();
+   if(PactEstate.here(p))PactEstate.weather(p,b);
    if(b.g("seen")==0||b.time()-b.g("seen")>60)Isekai.say(p,"§dVườn Mây Đào §f• /vuondao để trồng cây, giao hàng và xem sự kiện");
    b.put("seen",b.time());
    if(e>=0&&b.g("news")!=b.shared("end")){
-    b.put("news",b.shared("end"));Isekai.say(p,"§6"+EVENTS[e]+" • "+CloudMap.N[SITE[e]]+" • /vuondao");
+    b.put("news",b.shared("end"));Isekai.say(p,"§6"+EVENTS[e]+" • "+(PactEstate.here(p)?"Tân làng":CloudMap.N[b.site(e)])+" • /vuondao");
    }
    if(e>=0&&b.time()%5==0){
-    int[] pos=CloudMap.XZ[b.site(e)];
+    int[] pos=spot(p,b.site(e));
     Isekai.cmd(p,"particle minecraft:"+FX[e]+" "+pos[0]+" 288 "+pos[1]+" 2 1 2 0.02 16 normal @s");
    }
-   if(b.time()%20==1)build(p,b);
+   if(!PactEstate.here(p)&&b.time()%20==1)build(p,b);
   }
  }
  // Floating gardens above the village. Never load chunks or clear a block.
@@ -135,12 +142,16 @@ final class PactBloom {
   xp(25);return true;
  }
  static int open(ServerPlayer p,int slot,int quote){
-  if(!MoonFair.live(p)){Isekai.say(p,"Hãy đến làng Mây Đào rồi mở /vuondao.");return 0;}
+  if(!PactEstate.active(p)){Isekai.say(p,"Hãy đến làng Mây Đào rồi mở /vuondao.");return 0;}
   var b=new PactBloom(world(p),p.m_20148_().toString());
   if(slot>=0&&!b.use(p,slot,quote))Isekai.say(p,"§eChưa đủ điều kiện hoặc giá đã đổi. Xem lại bảng.");
   b.show(p);return 1;
  }
  boolean use(ServerPlayer p,int s,int q){
+  if(s==43)return PactEstate.shop(p,this,q%3,q/3);
+  if(s==44)return true;
+  if(s==49)return PactEstate.travel(p,this);
+  if(s>=50&&s<=53)return PactEstate.estate(this,s,Eternal.pet(p),q);
   if(s>=9&&s<=12){
    int i=(s-9)/2,t=(s-9)%2;
    if(i==1&&level()<5||g("due"+i)>0)return false;
@@ -157,7 +168,7 @@ final class PactBloom {
   if(s==26&&g("jade")>=60){add("jade",-60);xp(50);return true;}
   if(s>=27&&s<37){
    int i=s-27,t=(i+Cycle.day())%2;
-   var pos=CloudCast.POS[i];
+   var pos=resident(p,i);
    if(!near(p,pos[0],pos[1])||g("gift"+i)==Cycle.day()+1||g("m"+t)<2||q!=t)return false;
    put("gift"+i,Cycle.day()+1);add("m"+t,-2);add("bond"+i,1);
    add("jade",20+Math.min(20,g("bond"+i)));xp(20);
@@ -177,20 +188,20 @@ final class PactBloom {
     add("m3",2+(g("gene"+g("who"))==2?3:0)+Math.min(5,g("pet"+g("who"))/5));put("trip",0);xp(18);return true;
    }
   }
-  if(s==41&&level()>=40&&g("bless")!=Cycle.day()+1&&near(p,0,-29)){
+  if(s==41&&level()>=40&&g("bless")!=Cycle.day()+1&&near(p,0,PactEstate.here(p)?PactVale.Z-27:-29)){
    put("bless",Cycle.day()+1);add("rare",2);xp(20);return true;
   }
   if(s==42&&level()>=30&&g("pet"+pet)>=5&&g("rare")>=2&&g("gene"+pet)==0){
    add("rare",-2);put("gene"+pet,1+rng.nextInt(2));return true;
   }
   if(s==39&&event()>=0){
-   var a=CloudMap.XZ[site(event())];
+   var a=spot(p,site(event()));
    if(event()==4&&g("trail")!=q&&q==shared("end")&&near(p,a[0],a[1])){
     put("trail",q);Isekai.say(p,"Đã thắp đèn xuyên sương. Đến Điện Nguyệt!");return true;
    }
    return near(p,a[0],a[1])&&claim(event(),q);
   }
-  if(s==40&&level()>=20&&g("fish")<=time()&&near(p,38,7)&&Isekai.cmd(p,"clear @s minecraft:cod 1")>0){
+  if(s==40&&level()>=20&&g("fish")<=time()&&near(p,PactEstate.here(p)?-26:38,PactEstate.here(p)?PactVale.Z:7)&&Isekai.cmd(p,"clear @s minecraft:cod 1")>0){
    put("fish",time()+60);add("jade",18);xp(10);return true;
   }
   if(s>=45&&s<=48){
@@ -224,7 +235,7 @@ final class PactBloom {
   }
   button(26,"beacon","Góp 60 ngọc → 50 XP đảo",0);
   for(int i=0;i<10;i++){
-   int t=(i+Cycle.day())%2;var a=CloudCast.POS[i];
+   int t=(i+Cycle.day())%2;var a=resident(p,i);
    button(27+i,list("bread|fishing_rod|poppy|paper|bell|cod|spyglass|bowl|wheat|oak_boat")[i],
     CloudCast.NAME[i]+" ♥"+g("bond"+i)+" • "+VillageHours.DAY[i][VillageHours.period(p)]+" • "+a[0]+","+a[1]+" • "+(g("gift"+i)==Cycle.day()+1?"Đã tặng":"Tặng 2 "+GOODS[t]),t);
   }
@@ -232,12 +243,13 @@ final class PactBloom {
   button(38,"lead","Cấp 30 • "+(g("trip")==0?"Cho ăn rồi cử đi tìm đá":"Nhận đá • "+waitFor(g("trip"))),g("trip"));
   int e=event();
   if(e>=0){
-   int i=site(e);var a=CloudMap.XZ[i];
-   button(39,"firework_rocket",EVENTS[e]+" • "+CloudMap.N[i]+" "+a[0]+","+a[1]+" • "+(g("claim")==shared("end")?"Đã nhận":(e==3?"Đổi 1 đào • ":e==4&&i==7?"Thắp đèn • ":"Nhận • ")+waitFor(shared("end"))),shared("end"));
+   int i=site(e);var a=spot(p,i);
+   button(39,"firework_rocket",EVENTS[e]+" • "+(PactEstate.here(p)?list("Cổng|Cầu đền|Thác|Đền|Chợ|Vườn|Bến|Cầu|Nhà Tây|Nhà Đông")[i]:CloudMap.N[i])+" "+a[0]+","+a[1]+" • "+(g("claim")==shared("end")?"Đã nhận":(e==3?"Đổi 1 đào • ":e==4&&i==7?"Thắp đèn • ":"Nhận • ")+waitFor(shared("end"))),shared("end"));
   }else button(39,"compass","Sự kiện sau • "+waitFor(shared("next")),0);
-  button(40,"salmon","Cấp 20 • Hồ Lưu Ly • Giao 1 cá tuyết sống lấy 18 ngọc • "+waitFor(g("fish")),0);
+  button(40,"salmon","Cấp 20 • "+(PactEstate.here(p)?"Thác phía tây":"Hồ Lưu Ly")+" • Giao 1 cá tuyết sống lấy 18 ngọc • "+waitFor(g("fish")),0);
   button(41,"end_crystal","Cấp 40 • Cầu phúc tại Điện Nguyệt mỗi ngày",0);
   button(42,"glow_ink_sac",list("Thức tỉnh • 5 tim + 2 hạt quý|Nhanh nhẹn • Đi nhanh hơn 60s|Thợ mỏ • +3 đá mỗi chuyến")[g("gene"+Eternal.pet(p))],0);
+  PactEstate.buttons(this,p);
   p.m_5893_(new SimpleMenuProvider((i,inv,user)->new Panel(i,inv,links),Component.m_237113_("Mây Đào "+level()+" • "+g("jade")+" ngọc")));
  }
 }

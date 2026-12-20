@@ -7,8 +7,8 @@ grep -qx 'server-ip=127.0.0.1' "$server/server.properties"
 grep -qx 'level-name=qa-341-only' "$server/server.properties"
 cd "$server"
 test ! -e mods/Isekai-3.4.0.jar
-test ! -e mods/Isekai-0.0.3.jar
-probe=mods/Isekai-0.0.3-probe.jar
+test ! -e mods/Isekai-0.0.4.jar
+probe=mods/Isekai-0.0.4-probe.jar
 cp "$archive" "$probe"
 tmp="$(mktemp -d)"
 mkfifo "$tmp/input"
@@ -29,7 +29,7 @@ trap cleanup EXIT
 for _ in $(seq 1 180); do
   if grep -q 'UPGRADE300 FAIL' "$root/output/forge341.log"; then tail -60 "$root/output/forge341.log"; exit 1; fi
   if grep -q 'UPGRADE300 PASS' "$root/output/forge341.log"; then
-    for gate in BLOOM003 BOSS310 ASCENT320 RESCUE321 RETURN330 CHECKPOINT340 MAIL342 AWAKE330 LUCK300 FORGE300 STORE310 DAILY341 ATTEND350 ORBIT360 PRICE370 ALBUM372 RESUME372; do
+    for gate in VALE004 BLOOM003 BOSS310 ASCENT320 RESCUE321 RETURN330 CHECKPOINT340 MAIL342 AWAKE330 LUCK300 FORGE300 STORE310 DAILY341 ATTEND350 ORBIT360 PRICE370 ALBUM372 RESUME372; do
       grep "$gate PASS" "$root/output/forge341.log"
     done
     exit 0
