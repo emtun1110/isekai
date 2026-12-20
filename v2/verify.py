@@ -49,7 +49,15 @@ with ZipFile(jar) as z:
     functions={p[len(root):-11]:z.read(p).decode() for p in z.namelist()
                if p.startswith(root) and p.endswith('.mcfunction')}
     posts={k[5:] for k in functions if k.startswith('post/')}
-    assert len(posts)==116
+    goods=re.findall(r'^  new Good\("([a-z0-9_]*)",(\d+),',Path("hud/PactStore.java").read_text(encoding="utf-8"),re.M)
+    assert len(goods)==45 and [i for i,(key,qty) in enumerate(goods) if not key]==[20,21]
+    parcels={f"shop{i}":f"minecraft:{key}"+(f" {qty}" if qty!="1" else "")
+             for i,(key,qty) in enumerate(goods) if key}
+    assert {k for k in posts if k.startswith("shop")}==set(parcels)
+    assert len(posts-set(parcels))==96
+    for key,item in parcels.items():
+        assert f"give @s {item}" == functions["take/"+key].splitlines()[1].removeprefix(
+            "execute store success score @s i2temp run ")
     assert posts=={k[5:] for k in functions if k.startswith('take/')}
     for key in posts:
         assert 'function i2:take/'+key in functions['unpack']
@@ -64,7 +72,7 @@ with ZipFile(jar) as z:
     assert 'i2grace 60' in functions['check_party']
     for end in ['finish','abort']:
         assert 'forceload remove -16 -16 63 15' in functions[end]
-    print('116 mailbox variants, tower eligibility and dungeon cleanup OK')
+    print(f'{len(posts)} mailbox variants, including {len(parcels)} shop items, tower eligibility and dungeon cleanup OK')
     for i in range(48):
         key='forge'+str(i)
         action=functions['do/'+str(201+i)]

@@ -16,3 +16,7 @@ java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.HudCheck outpu
 mkdir -p output/desk376
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$cp" -d output/desk376 v2/tests/desk/JourneyCheck.java
 java -cp "output/desk376:$cp" vn.isekai.JourneyCheck
+mkdir -p output/hub-check
+java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/hub-check v2/tests/menu/net/minecraft/client/gui/screens/Screen.java v2/tests/menu/net/minecraft/client/Minecraft.java v2/tests/menu/HubFlowCheck.java v2/hud/PactMenuHub.java v2/hud/PactHudKeys.java v2/tests/desk/HudShortcutCheck.java
+java -cp output/hub-check vn.isekai.HubFlowCheck
+java -cp output/hub-check vn.isekai.HudShortcutCheck

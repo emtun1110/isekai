@@ -393,5 +393,6 @@ public class Patch300 implements Opcodes {
   hudEditor(root,"Style","prefs","draw","("+DESK+")V");
   hudEditor(root,"Lantern","click","click","("+DESK+STR+")V");
   PatchDailyShop.applyToBuild(root);
+  PatchMayDao.applyHints(root);
  }
 }

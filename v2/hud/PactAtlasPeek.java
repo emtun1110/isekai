@@ -11,7 +11,8 @@ final class PactAtlasPeek {
   int i=Integer.parseInt(number);
   return i>=min&&i<=max?i:-1;
  }
- static Detail detail(PactIndex.Entry entry){
+ static Detail detail(PactIndex.Entry entry){return detail(entry,new String[0]);}
+ static Detail detail(PactIndex.Entry entry,String[] info){
   int id=index(entry.cmd(),"khue nv ","",1,30)-1;
   if(id>=0){
    int kind=id%10,goal=Pact.goals[kind]*(1+id/10);
@@ -23,11 +24,11 @@ final class PactAtlasPeek {
   int item=index(entry.cmd(),"khue mua "," #",0,PactStore.goods.length-1);
   if(item>=0){
    var good=PactStore.goods[item];
-   String[] uses={"Hồi đói","Hồi đói","Hồi đói","Hồi phục khi giao tranh","Thắp sáng","Đạn cho cung","Dắt thú","Đặt tên sinh vật",
-     "Bay với cánh cứng","Dịch chuyển","Quan sát xa","Xác định hướng","Xây dựng","Thắp sáng và trang trí","Vật liệu xây dựng","Vật liệu xây dựng",
-     "Chế tạo trang bị","Nguyên liệu chế tạo","Mạch đá đỏ","Phù phép","Quay vòng thường","Quay vòng cao"};
-   return new Detail(good.label(),good.price()+" xu",List.of("Giá "+PactStore.total(item,1)+" xu/gói • "+uses[item],
-      item<20?"Nhận qua thư • 5+ giảm 5%":"Cộng vé vào ví • Không giảm giá"));
+   var lines=new java.util.ArrayList<String>();
+   lines.add("Giá "+good.price()+" xu/gói • "+good.use());
+   if(good.cap()>0)lines.add(PactStore.quotaText(info,item));
+   lines.add(good.ticket()?"Cộng vé vào ví • Không giảm giá":good.cap()>0?"Nhận qua thư • Không giảm theo lô":"Nhận qua thư • 5+ giảm 5% • 20+ giảm 10%");
+   return new Detail(good.label(),good.price()+" xu",lines);
   }
   return null;
  }

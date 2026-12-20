@@ -396,6 +396,24 @@ public class Upgrade222 {
    var wallet=Isekai.book(p).coin();
    if(PactStore.buy(p,0,0)!=0||PactStore.buy(p,0,65)!=0||PactStore.buy(p,0,5)!=1||
       !Isekai.book(p).coin().equals(wallet.subtract(java.math.BigInteger.valueOf(86)))||PactStatus.personal(p,"qshop0")<5)throw new AssertionError("basket");
+   var bagShop=Shop14.bag(p);int dayShop=Cycle.day();
+   Realm.put(bagShop,"atlasDay3",dayShop-1);Realm.put(bagShop,"atlasUsed3",2);
+   int mail3=PactStatus.personal(p,"qshop3");
+   var beforeApple=Isekai.book(p).coin();
+   if(PactStore.buy(p,3,2)!=1||PactStatus.personal(p,"qshop3")!=mail3+2)throw new AssertionError("Capped item delivery");
+   var afterApple=Isekai.book(p).coin();
+   if(!afterApple.equals(beforeApple.subtract(java.math.BigInteger.valueOf(240)))||
+      PactStore.buy(p,3,1)!=0||!Isekai.book(p).coin().equals(afterApple)||PactStatus.personal(p,"qshop3")!=mail3+2)
+     throw new AssertionError("Cap failed to reject without debit");
+   if(PactStore.buy(p,7,1)!=1||PactStore.remaining(Shop14.bag(p),7,dayShop)!=0)
+     throw new AssertionError("Per-product cap");
+   Realm.put(Shop14.bag(p),"atlasDay3",dayShop-1);
+   if(PactStore.buy(p,3,1)!=1||PactStore.remaining(Shop14.bag(p),3,dayShop)!=1)throw new AssertionError("Next day allowance");
+   int salmon=PactStatus.personal(p,"qshop24");
+   if(PactStore.buy(p,24,1)!=1||PactStatus.personal(p,"qshop24")!=salmon+1||!PactMarket.mailbox(p).contains("Cá hồi nướng"))
+     throw new AssertionError("New catalog mail");
+   if(!PactStatus.summary(p).contains("shopq:3=1,7=0"))throw new AssertionError("Quota sync");
+   System.out.println("ATLAS SHOP TRADE PASS");
    int before=Realm.get(Shop14.bag(p),"total");
    int tm=Star.now();
    if(PactStore.spin(p,2,10)!=1||PactStore.spin(p,2,1)!=0)throw new AssertionError("spin lock");

@@ -44,7 +44,7 @@ final class PactMarket {
   StringJoiner rows=new StringJoiner("|");
   row(rows,p,"mail","Khối ngọc lục bảo");
   if(personal(p,"pending")>0){
-   for(int i=0;i<20;i++)row(rows,p,"qshop"+i,PactStore.goods[i].label());
+   for(int i=0;i<PactStore.goods.length;i++)if(!PactStore.goods[i].ticket())row(rows,p,"qshop"+i,PactStore.goods[i].label());
    int forge=0;
    for(var item:PactIndex.recipes.values())row(rows,p,"qforge"+forge++,item.name());
    String[] labels={"Thạch anh tím (4)","Kim cương","Gạch (32)","Gạch đá (32)","Đèn lồng","Táo vàng (3)","Ngọc Ender (8)","Kim cương đổi điểm"};

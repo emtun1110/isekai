@@ -49,7 +49,7 @@ public class HudCheck extends GuiGraphics {
    for(int n=0;n<Math.min(a.capacity,a.shownRows.size());n++){
     var e=a.shownRows.get(n);
     if(!e.label().contains("Nhiệm vụ")&&!e.label().contains("Tùy chỉnh"))continue;
-    rightPanel(g,a,p,a.left+10+(n%a.cols)*a.cw,a.top+45+(n/a.cols)*24,false,wide);
+    rightPanel(g,a,p,a.left+10+(n%a.cols)*a.cw,a.top+45+(n/a.cols)*PactAtlas.ROW_STEP,false,wide);
     tested++;
    }
    if(tested!=2)throw new AssertionError("Missing Nhiệm vụ/Tùy chỉnh fixtures: "+tested);
@@ -106,7 +106,7 @@ public class HudCheck extends GuiGraphics {
    for(int i=0;i<Math.min(a.capacity,a.shownRows.size());i++){
     var e=a.shownRows.get(i);
     if(PactInspect.hint(e).startsWith("/"))throw new AssertionError("Raw command help: "+e.cmd());
-    g.text.clear();a.paint(p,a.left+8+i%a.cols*a.cw,a.top+45+i/a.cols*24);
+    g.text.clear();a.paint(p,a.left+8+i%a.cols*a.cw,a.top+45+i/a.cols*PactAtlas.ROW_STEP);
     if(g.text.stream().anyMatch(s->s.startsWith("/")))throw new AssertionError("Raw command hover: "+e.cmd());
    }
   }
@@ -163,6 +163,24 @@ public class HudCheck extends GuiGraphics {
    }
   }
   System.out.println("ATLAS HOVER DETAILS PASS");
+ }
+ static void checkAtlasSpacing(){
+  for(int width:new int[]{240,320,600,854}){
+   var g=new HudCheck(width,340);
+   var f=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
+   var a=new PactAtlas(null);var p=new PactOverlay(g,f);
+   a.select(0);a.paint(p,-1,-1);
+   if(a.shownRows.size()!=9||g.text.contains("Theo dõi tiến độ nhiệm vụ"))throw new AssertionError("Cluttered home");
+   if(!a.shownRows.get(8).cmd().equals(PactMenuHub.ENTRY)||PactHudKeys.legacyKey(86)!=-1||PactHudKeys.legacyKey(71)!=71)throw new AssertionError("M-only Mây Đào entry");
+   if(a.hit(a.left+10,a.top+46)!=0||a.hit(a.left+10,a.top+68)!=-1)
+    throw new AssertionError("Card gaps must not accept a click");
+   a.pick(a.shownRows.stream().filter(e->e.label().equals("Tất cả")).findFirst().orElseThrow());
+   var expected=PactIndex.all.stream().filter(e->e.tab()==0).map(PactIndex.Entry::cmd).collect(java.util.stream.Collectors.toSet());
+   var directory=a.shownRows.stream().map(PactIndex.Entry::cmd).collect(java.util.stream.Collectors.toSet());
+   if(!directory.equals(expected))throw new AssertionError("Missing entries in directory");
+   a.m_7933_(256,0,0);if(a.shownRows.size()!=9||a.tab!=0)throw new AssertionError("Esc from Tất cả must go home");
+  }
+  System.out.println("ATLAS SPACING PASS");
  }
  static void checkAttendanceButton(){
   for(int width:new int[]{240,320,640})for(int height:new int[]{170,240,340}){
@@ -243,6 +261,8 @@ public class HudCheck extends GuiGraphics {
   checkAtlasFriendlyCopy();
   checkAtlasNavigation();
   checkAtlasHover();
+  checkAtlasSpacing();
+  AtlasShopCheck.run();
   checkAttendanceButton();
   checkOrbitSkip();
   checkAllWheelOdds();
@@ -266,7 +286,7 @@ public class HudCheck extends GuiGraphics {
    new PactOverlay(g,font).draw(f);
    var a=new PactAtlas(null);
    var pen=new PactOverlay(g,font);
-   for(int i=0;i<PactIndex.tabs.length;i++){a.select(i);a.paint(pen,14,52);if(i!=23&&i!=24&&a.shownRows.isEmpty())throw new AssertionError(i);}
+   for(int i=0;i<PactIndex.tabs.length;i++){a.select(i);a.paint(pen,14,52);if(i!=23&&i!=24&&i!=PactMenuHub.TAB&&a.shownRows.isEmpty())throw new AssertionError(i);}
    a.select(38);PactWire.profile=java.util.Arrays.copyOf(PactWire.profile,24);PactWire.profile[23]="15,30,60,2,1,1,0,1,0";a.paint(pen,72,82);
    if(w==480&&h==290)ImageIO.write(g.image,"png",new File(args[0]+"-calendar.png"));
    PactWire.receive("!Kiếm sĩ Lv4 • HP 20/20 • MP 82\n337 Tinh sa • 85 ★ • 50 xu • Thư 2\nGiá 15 • 20s • Mảnh 3 • Tầng 7\nTốc độ II\n35s • Hầm 2/5 • 4 quái\n77\n42 20\nThể lực 100 • Nộ 20\nThư trống\nDẫn đầu • Nam\nKiếm\n337\n1");

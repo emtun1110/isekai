@@ -3,7 +3,7 @@ import java.text.Normalizer;
 import java.util.*;
 
 final class PactIndex {
- static final String[] tabs=("Sổ dị giới|Kỹ năng|Tổ đội|Nhiệm vụ|Bang hội|Boss raid|Đấu trường|Kho • thư|Nhân vật|Tìm đội|Nhật ký|Linh thú|Đảo bang|Giao dịch|Tinh tú|Hội cũ|Trang bị|Thế giới|Tùy chỉnh|Hầm Sao|Tháp Vọng Tinh|Hộp thư|Đấu giá|Yêu thích|Gần đây|I • Ban Mai|II • Lam Triều|III • Nhật Thực|IV • Thiên Đỉnh|VQMM • Rương|Cửa hàng|Nhu yếu phẩm|Thám hiểm|Xây dựng|Nguyên liệu|Vé quay|Thức tỉnh|Sổ tinh ấn|Điểm danh").split("[|]");
+ static final String[] tabs=("Sổ dị giới|Kỹ năng|Tổ đội|Nhiệm vụ|Bang hội|Boss raid|Đấu trường|Kho • thư|Nhân vật|Tìm đội|Nhật ký|Linh thú|Đảo bang|Giao dịch|Tinh tú|Hội cũ|Trang bị|Thế giới|Tùy chỉnh|Hầm Sao|Tháp Vọng Tinh|Hộp thư|Đấu giá|Yêu thích|Gần đây|I • Ban Mai|II • Lam Triều|III • Nhật Thực|IV • Thiên Đỉnh|VQMM • Rương|Cửa hàng|Nhu yếu phẩm|Thám hiểm|Xây dựng|Nguyên liệu|Vé quay|Thức tỉnh|Sổ tinh ấn|Điểm danh|Trồng trọt|Máy đá đỏ|Mây Đào").split("[|]");
  record Entry(int tab,String cmd,String label,String key){}
  static final List<Entry> all=new ArrayList<>();
  static String fold(String s){
@@ -26,14 +26,16 @@ final class PactIndex {
  static {
   // RECIPES
   for(int i=31;i<=35;i++)add(30,"@"+i+";"+tabs[i]);
+  for(int i:new int[]{39,40})add(30,"@"+i+";"+tabs[i]);
   for(int i=0;i<PactStore.goods.length;i++){
    var item=PactStore.goods[i];
-   add(i<4?31:i<12?32:i<16?33:i<20?34:35,"mua "+i+" #;"+item.label()+" • "+item.price()+" xu");
+   add(item.tab(),"mua "+i+" #;"+item.label()+" • "+item.price()+" xu");
   }
-  add(30,"hoi vb;Vạn Bảo • chợ cũ|@22;Đấu giá|@13;Giao dịch sao|@21;Nhận hàng|@29;Vòng quay");
+  add(30,"hoi vb;Vạn Bảo • chợ cũ|hoi farm;Bán nông sản|@22;Đấu giá|@13;Giao dịch sao|@21;Nhận hàng|@29;Vòng quay");
   add(38,"@21;Quà điểm danh trong thư");
   add(29,"hoi vbbag;Kho quà|hoi vbchance;Tỷ lệ thưởng|@38;Điểm danh|hoi vbticket;Đổi vé|hoi vbopen0;Rương Gỗ|hoi vbopen1;Rương Bạc|hoi vbopen2;Rương Sao|hoi vbh0;Lịch sử");
   for(int i:new int[]{38,36,37,8,3,1,2,19,20,30,29,11,21,4,16,17,18,25,26,27,28,5,6,7,9,10,12,13,14,15,22,23,24})add(0,"@"+i+";"+tabs[i]);
+  add(0,PactMenuHub.ENTRY+";Mây Đào");
   add(11,"tinh33 21 1;Nhánh thú • Sức mạnh|tinh33 21 2;Nhánh thú • Kháng đòn|tinh33 21 3;Nhánh thú • Hồi phục|tinh33 22;Chiêu linh thú • 60s");
   for(int i=1;i<=3;i++)add(16,"tinh33 23 "+i+";Lưu hai tay "+i+"|tinh33 24 "+i+";Đổi hai tay "+i);
   add(20,"tinh33 20;Xem mốc tháp|tinh33 17;Bỏ phiếu chơi từ đầu|tinh33 18;Bật/tắt thử thách luyện boss|tinh33 19;Kỷ lục tuần");

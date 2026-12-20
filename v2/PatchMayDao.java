@@ -16,6 +16,20 @@ public final class PatchMayDao implements Opcodes {
     var m=super.visitMethod(a,n,desc,sig,e);
     return new MethodVisitor(ASM9,m){
      public void visitMethodInsn(int op,String cls,String fn,String d,boolean itf){
+      if(owner.equals("SmartDesk")){
+       String hub=null;
+       if(n.equals("show")&&cls.equals("net/minecraft/client/Minecraft")&&fn.equals("m_91152_"))hub="show";
+       if(n.equals("m_7933_")&&cls.equals(NS+"Finder")&&fn.equals("key"))hub="key";
+       if(n.equals("m_6375_")&&cls.equals(NS+"Lantern")&&fn.equals("click"))hub="click";
+       if(hub!=null){
+        found.add("hub:"+hub);
+        super.visitMethodInsn(INVOKESTATIC,NS+"PactMenuHub",hub,op==INVOKESTATIC?d:"(L"+cls+";"+d.substring(1),false);
+        return;
+       }
+      }
+      if(owner.equals("Lantern")&&n.equals("home")&&cls.equals(NS+"Lantern")&&fn.equals("chip")){
+       found.add("hub:chip");super.visitMethodInsn(INVOKESTATIC,NS+"PactMenuHub","chip",d,false);return;
+      }
       if(owner.equals("SmartDesk")&&cls.equals("net/minecraft/client/gui/GuiGraphics")){
        if(n.equals("box")&&fn.equals("m_280509_")&&d.equals("(IIIII)V")){
         found.add("fill");super.visitVarInsn(ALOAD,0);
@@ -46,8 +60,8 @@ public final class PatchMayDao implements Opcodes {
    }
   },0);
   var expected=switch(owner){
-   case "SmartDesk"->Set.of("header","row","fill","gradient");
-   case "Lantern"->Set.of("tile","status","homeLabel");
+   case "SmartDesk"->Set.of("header","row","fill","gradient","hub:show","hub:key","hub:click");
+   case "Lantern"->Set.of("tile","status","homeLabel","hub:chip");
    case "Boutique"->Set.of("shopLabelAt","shopGlyph");
    default->throw new IllegalArgumentException(owner);
   };
@@ -58,6 +72,32 @@ public final class PatchMayDao implements Opcodes {
   for(String owner:List.of("SmartDesk","Boutique","Lantern")){
    Path path=root.resolve(NS+owner+".class");
    Files.write(path,patch(owner,Files.readAllBytes(path)));
+  }
+ }
+ static void applyHints(Path root)throws Exception{
+  for(String owner:List.of("CloudMap","SmartPanel","SmartLog","Overlay","Saga","Isekai","DeskGuide",
+                           "Lantern","Retreat","Special","Plan","Spire","TowerKit","Demo")){
+   Path path=root.resolve(NS+owner+".class");
+   var r=new ClassReader(Files.readAllBytes(path));var w=new ClassWriter(r,0);int[] changes={0};
+   r.accept(new ClassVisitor(ASM9,w){
+    Object hint(Object v){
+     if(!(v instanceof String s))return v;
+     String t=s.replace("Alt + V","M → Mây Đào").replace("Alt+V","M → Mây Đào");
+     if(!t.equals(s))changes[0]++;
+     return t;
+    }
+    public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){
+     var m=super.visitMethod(a,n,d,s,e);
+     return new MethodVisitor(ASM9,m){
+      public void visitLdcInsn(Object v){super.visitLdcInsn(hint(v));}
+      public void visitInvokeDynamicInsn(String n,String d,Handle h,Object... a){
+       Object[] copy=a.clone();for(int i=0;i<copy.length;i++)copy[i]=hint(copy[i]);
+       super.visitInvokeDynamicInsn(n,d,h,copy);
+      }
+     };
+    }
+   },0);
+   if(changes[0]>0)Files.write(path,w.toByteArray());
   }
  }
  public static void main(String[] a)throws Exception{

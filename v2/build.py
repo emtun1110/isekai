@@ -232,8 +232,12 @@ fn('online',add('turn',1,'#world'),
 exec(compile(Path("five.py").read_text(), "five.py", "exec"))
 exec(compile(Path("rooms.py").read_text(), "rooms.py", "exec"))
 exec(compile(Path("arsenal.py").read_text(), "arsenal.py", "exec"))
-for i,item in enumerate(['bread 8','cooked_beef 8','golden_carrot 4','golden_apple','torch 32','arrow 16','lead 2','name_tag','firework_rocket 8','ender_pearl 2','spyglass','compass','glass 16','lantern 4','cherry_log 16','stone_bricks 32','iron_ingot 4','amethyst_shard 8','redstone 16','lapis_lazuli 8']):
-    mail('shop'+str(i),'minecraft:'+item)
+# IDs match the canonical Java catalog; preserve the two ticket slots.
+goods = re.findall(r'^  new Good\("([a-z0-9_]*)",(\d+),',Path('hud/PactStore.java').read_text(encoding='utf-8'),re.M)
+assert 22<=len(goods)<=100 and [i for i,(key,qty) in enumerate(goods) if not key]==[20,21]
+for i,(key,qty) in enumerate(goods):
+    if key:
+        mail('shop'+str(i),'minecraft:'+key+(' '+qty if qty!='1' else ''))
 for key,item in parcels.items():
     obj='q'+key
     extend('load','scoreboard objectives add i2'+obj+' dummy')
@@ -271,7 +275,7 @@ cp=os.pathsep.join(map(str,[previous,jar,*libraries.parent.glob('mods/rpglevelin
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(tmp),str(tmp/'PactIndex.java'),'TowerDeath.java','Patch300.java','PatchMayDao.java','PatchDailyShop.java',
     *map(str,sorted(p for p in Path('hud').glob('*.java') if p.stem!='PactIndex')),
     *map(str,sorted((cache/'v65/stubs').glob('*.java')))],check=True)
-legacy=['vn/isekai/'+name+'.class' for name in ('SmartPanel','ClientHud','Overlay','Compass','Artisan','TowerKit','Stage','Titan$Life','Sculpt$Shape','Isekai','Star','Rift','Zones','Boutique','Luck','SmartDesk','Titan','Expedition','Aurora','Keeper','Menagerie','Style','Lantern','Cards','Shop14')]
+legacy=['vn/isekai/'+name+'.class' for name in ('SmartPanel','ClientHud','Overlay','Compass','Artisan','TowerKit','Stage','Titan$Life','Sculpt$Shape','Isekai','Star','Rift','Zones','Boutique','Luck','SmartDesk','Titan','Expedition','Aurora','Keeper','Menagerie','Style','Lantern','Cards','Shop14','CloudMap','SmartLog','Saga','DeskGuide','Retreat','Special','Plan','Spire','Demo')]
 for name in legacy:
     (tmp/name).write_bytes(files[name])
 subprocess.run(['java','-cp',str(tmp)+os.pathsep+cp,'Patch300',str(tmp)],check=True)

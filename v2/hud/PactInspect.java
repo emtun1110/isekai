@@ -26,6 +26,8 @@ final class PactInspect {
   "Xưởng • mở sẵn","Xưởng • đỉnh Vân Mây 4","Xưởng • đỉnh Vân Mây 8","Xưởng • đỉnh Vân Mây 16","Vé, tỷ lệ và lịch sử thưởng","Chọn nhóm hàng • thanh toán bằng xu","Thực phẩm và hồi phục","Đi đường và chiến đấu","Vật liệu trang trí","Nguyên liệu chế tạo","Vé không giảm giá","Rèn và tiến hóa • dùng sao","Sưu tầm 6 chiến lợi phẩm • ghim mục tiêu","Bấm để nhận quà ngày • Xem chuỗi và mở rương"
  };
  static String hint(PactIndex.Entry e){
+  if(e.cmd().equals(PactMenuHub.ENTRY))return "Bảng Hành trình Mây Đào: solo, tổ đội, Vạn Bảo, thế giới và chỉnh HUD";
+  if(e.cmd().equals("@directory"))return "Mở danh mục đầy đủ của Sổ Dị Giới";
   if(e.cmd().equals(PactSecretCatalog.COMMAND))return "Xem 7 nghề, hiệu ứng và điều kiện mở khóa";
   if(e.cmd().equals("khue tinh33 17"))return "Cả đội chọn lúc chuẩn bị • giữ mốc nếu thua";
   if(e.cmd().equals("khue tinh33 18"))return "Cả đội bật trước khi luyện • về tâm sau cảnh báo";
@@ -45,6 +47,9 @@ final class PactInspect {
   if(e.cmd().startsWith("khue quay "))return "Xác nhận số lượt và chi phí";
   if(prizeType(e.cmd())>=0)return "Xem tỷ lệ trước khi dùng 1 vé hoặc rương";
   return switch(e.cmd()){
+   case "@39"->"Hạt giống và vật tư gieo trồng";
+   case "@40"->"Linh kiện mạch và vận chuyển tự động";
+   case "hoi farm"->"Xem nông sản quầy đang thu mua";
    case "khue doi tao"->"Lập đội và mời bạn";
    case "khue doi nhan"->"Vào đội đã mời bạn";
    case "khue doi huy"->"Từ chối lời mời đang chờ";
