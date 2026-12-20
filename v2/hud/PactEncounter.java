@@ -92,6 +92,7 @@ public final class PactEncounter {
   UUID id=Isekai.id(q);
   if(a==null||!r.rewarded.contains(id)||!a.paid.add(id))return;
   if(r.training){PactChallenge.win(q,r,a);return;}
+  if(a.hits.contains(id)&&(!r.plan.boss||a.victory))PactFrontier.win(q,r);
   PactCheckpoint.migrate(q,r);
   PactCheckpoint.clear(q,id,r);
   if(!r.plan.bossWave(r.phase)||!a.victory)return;

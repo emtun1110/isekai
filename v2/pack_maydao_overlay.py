@@ -1,11 +1,11 @@
-"""Repack the verified 0.0.7 install media with the same new mod for both sides."""
+"""Repack the verified 0.0.8 install media with the same new mod for both sides."""
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from shutil import copyfile
-import json, hashlib, sys
+import re, json, hashlib, sys
 from release_assets import assets, BATS, catalog, verify
 
-OLD,NEW='0.0.7','0.0.8'
+OLD,NEW='0.0.8','0.1.0'
 base,mod,out=map(Path,sys.argv[1:4])
 verify(base,OLD)
 out.mkdir(parents=True,exist_ok=True)
@@ -25,12 +25,16 @@ for side,n in enumerate(assets(OLD)[:2]):
             name=old_path
             data=src.read(name)
             if name==prefix+'mods/'+old_name:
-                assert sha(data)=='5a3401e765f87b32cd3ac8cc2b96e39bd74fc13abff9671e56f6cdaf68b79dfa'
+                assert sha(data)=='d0271dda58864b3f246c34ef9fdc0db49a482f5dece8f8e9e0939e9e61aa5d49'
                 name=prefix+'mods/'+new_name
                 data=binary
                 changes+=1
+            elif side and name=='CHAY-SERVER.bat':
+                data=re.sub(rb'Isekai-[0-9.]+[.]jar',new_name.encode(),data)
+                data=re.sub(rb'title ISEKAI [0-9.]+',b'title ISEKAI '+NEW.encode(),data)
+                assert new_name.encode() in data
             elif name=='modrinth.index.json':
-                index=json.loads(data);index.update(versionId=NEW,name=f'ISEKAI {NEW} • Mây Đào bốn mùa')
+                index=json.loads(data);index.update(versionId=NEW,name=f'ISEKAI {NEW} • Kỷ nguyên Tinh Vân')
                 data=json.dumps(index,ensure_ascii=False).encode()
             elif name==prefix+'DANH-SACH-MOD.tsv':
                 rows=data.decode().splitlines()
@@ -39,7 +43,7 @@ for side,n in enumerate(assets(OLD)[:2]):
                 fields[:3]=['mods/'+new_name,str(len(binary)),hashlib.sha512(binary).hexdigest()]
                 rows[i]='\t'.join(fields);data=('\n'.join(rows)+'\n').encode()
             elif side and name=='Server/SHA256.txt':
-                old_hash='5a3401e765f87b32cd3ac8cc2b96e39bd74fc13abff9671e56f6cdaf68b79dfa'
+                old_hash='d0271dda58864b3f246c34ef9fdc0db49a482f5dece8f8e9e0939e9e61aa5d49'
                 assert data.count(old_name.encode())==1 and data.count(old_hash.encode())==1
                 data=data.replace(old_name.encode(),new_name.encode()).replace(old_hash.encode(),sha(binary).encode())
             dst.writestr(ZipInfo(name),data,ZIP_DEFLATED,compresslevel=1)

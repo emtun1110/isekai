@@ -96,7 +96,7 @@ public final class PactAwake {
  static int act(ServerPlayer p,int op,int arg){
   var x=p.m_21205_();
   if(op==0){for(String line:view(p).split("[|]"))say(p,line);return 1;}
-  if(op==12){say(p,"§60.0.8 • Mây Đào có giao diện và màn thao tác mới • Bấm ô hôm nay để điểm danh • Mốc 3, 7, 15 ngày • Tân làng Mây Đào • Đến làng rồi mở /vuondao");return 1;}
+  if(op==12){say(p,"§60.1.0 • Vô tận sau T500 • M → Tháp Vọng Tinh • Bấm ô hôm nay để điểm danh • Mốc 3, 7, 15 ngày • Tân làng Mây Đào • Đến làng rồi mở /vuondao");return 1;}
   if(op==11&&arg>=0&&arg<=6){set(p,"pin33",arg);say(p,arg==0?"Đã bỏ ghim":goal(p));return 1;}
   if(op==10)return cast(p);
   if(op==22){
@@ -106,7 +106,7 @@ public final class PactAwake {
    if(wait>0)return fail(p,"Linh thú còn hồi "+wait+"s");
    set(p,"petReady34",Star.now()+60);
    String fx=new String[]{"","strength","resistance","regeneration"}[path];
-   Isekai.fx(p,fx,2+rank(p),0);
+   Isekai.fx(p,fx,2+rank(p)+Math.min(3,n(p,"bond010_"+Eternal.pet(p))),0);
    var r=PactEncounter.room(p);
    if(path==3&&r!=null&&r.plan.bossWave(r.phase)){
     for(var id:r.party){
@@ -139,6 +139,7 @@ public final class PactAwake {
    return 1;
   }
   if(!idle(p)||Star.deals.containsKey(id(p))||p.m_5833_())return fail(p,"Chỉ thao tác ngoài trận và giao dịch.");
+  if(op>=30&&op<=44)return PactSaga.act(p,op,arg);
   if(op==21&&arg>=1&&arg<=3){
    if(rank(p)==0)return fail(p,"Tiến hóa thú trước.");
    set(p,"petPath34_"+Eternal.pet(p),arg);say(p,"Linh thú • "+PATH[arg]);return 1;
@@ -239,13 +240,16 @@ public final class PactAwake {
   if(job(p)<0||b==0||floor(p)<100||PactRescue.fallen(p)||p.m_5833_())return fail(p,"Cần nhánh nghề và tầng 100.");
   if(n(p,"burst33")>Star.now())return fail(p,"Đang hồi chiêu.");
   set(p,"burst33",Star.now()+60);
-  Isekai.fx(p,new String[]{"","strength","resistance","regeneration"}[b],6,0);return 1;
+  Isekai.fx(p,new String[]{"","strength","resistance","regeneration"}[b],6,0);
+  Isekai.fx(p,new String[]{"","speed","absorption","haste"}[b],6,0);
+  Isekai.cmd(p,"particle minecraft:end_rod ~ ~1 ~ 1 0.6 1 0.05 34");return 1;
  }
  static int stat(ItemStack x,int type){
   return (value(x,"A")==type?value(x,"V"):0)+(value(x,"G")==type?2*value(x,"Q"):0);
  }
  @SubscribeEvent public static void combat(LivingHurtEvent e){
   if(e.getAmount()<=0)return;
+  PactSaga.hit(e);
   if(e.getSource().m_7639_() instanceof ServerPlayer p&&e.getEntity() instanceof Mob){
    var x=p.m_21205_();
    int a=tier(x)+stat(x,1)+(branch(p)==1?5:0)+(mask(p)==63?3:0);

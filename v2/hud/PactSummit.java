@@ -33,7 +33,7 @@ final class PactSummit {
  }
  // Coordinates remain inside the original 2x2 chunk ticket. Leave the spawn and puzzle core intact.
  static void expand(ServerLevel l,Room r){
-  int i=theme(r.plan);
+  int i=r.training?theme(r.plan):PactFrontier.map(r).biome;
   for(int d:new int[]{-1,1}){
    int a=d*13,b=d*15;
    fill(l,r,b,79,-15,b,91,15,walls[i]);
@@ -46,6 +46,8 @@ final class PactSummit {
    fill(l,r,-12,80,a,12,90,14*d,"air");
    for(int e:new int[]{-1,1}){
     int x=12*d,z=12*e;
+    fill(l,r,9*d,80,9*e,14*d,86,14*e,"air");
+    fill(l,r,9*d,79,9*e,14*d,79,14*e,floors[i]);
     boolean terrace=(r.plan.layout%3==0||d==e)==(i%2==0);
     if(terrace){
      fill(l,r,9*d,80,9*e,14*d,80,14*e,floors[i]);
@@ -58,6 +60,7 @@ final class PactSummit {
     fill(l,r,3*e,82,b,10*e,82,b,lights[i]);
    }
   }
+  if(!r.training){PactFrontier.build(l,r);PactFrontier.map(r).built=true;}
  }
  static boolean danger(int i,double x,double z){
   double radius=x*x+z*z;
@@ -74,8 +77,9 @@ final class PactSummit {
  static final String[] curses={"slowness","weakness","blindness","slowness","mining_fatigue","weakness"};
  static void pulse(ServerLevel l,Room r,List<ServerPlayer> party){
   PactAscent.pulse(l,r,party);
-  if(r.chief==null||!r.chief.m_6084_()||r.plan.local%10!=5||r.seconds<5||party.isEmpty())return;
-  int tick=r.seconds%15,i=theme(r.plan);
+  int difficulty=PactFrontier.danger(r.plan);
+  if(r.chief==null||!r.chief.m_6084_()||(r.plan.local%10!=5&&difficulty==0)||r.seconds<5||party.isEmpty())return;
+  int period=15-difficulty*2,tick=r.seconds%period,i=(theme(r.plan)+difficulty*(r.seconds/period))%6;
   if(tick<5||tick>8)return;
   for(var p:party){
    if(p.m_284548_()!=l||!p.m_6084_())continue;

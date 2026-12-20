@@ -73,6 +73,7 @@ public final class PactAscent {
  }
  static boolean camp(ServerLevel l,Room r,List<ServerPlayer> players){
   Run a=runs.computeIfAbsent(r,k->new Run());
+  PactFrontier.step(l,r,players);
   if(r.phase==0){
    if(!a.preview||a.members!=players.size()){
     a.members=players.size();

@@ -1,0 +1,251 @@
+package vn.isekai;
+
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.*;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.*;
+import net.minecraftforge.eventbus.api.*;
+import net.minecraftforge.fml.common.Mod;
+import static vn.isekai.Pact.*;
+
+@Mod.EventBusSubscriber(modid="isekai")
+public final class PactSaga {
+ static final String[] chapters={"Dấu chân lữ khách","Người giữ tháp","Vương miện sao"};
+ static final int[] goals={5,15,30};
+ static int season(){return Star.now()/86400/28;}
+ static void seasonCheck(ServerPlayer p){
+  if(n(p,"season010")==season())return;
+  set(p,"season010",season());set(p,"points010",0);set(p,"chapter010",0);
+ }
+ static void progress(ServerPlayer p,int points){
+  seasonCheck(p);
+  int score=Math.min(30,n(p,"points010")+points);
+  set(p,"points010",score);
+  int c=n(p,"chapter010");
+  while(c<3&&score>=goals[c]){
+   inc(p,"shards010",3*(c+1));
+   Isekai.say(p,new String[]{"§bTín hiệu từ đảo Mây Đào dẫn bạn tới tháp. Tìm người giữ cổng.","§bCánh cổng đã mở. Góp đủ 30 điểm để thắp sáng vương miện.","§dBạn thắp sáng vương miện. Mở Thế giới để bật đôi cánh Tinh Vân."}[c]);
+   Isekai.say(p,"§d"+chapters[c]+" • +"+(3*(c+1))+" mảnh Tinh Vân");
+   set(p,"chapter010",++c);
+   if(c==3)set(p,"aura010",1);
+  }
+ }
+ static void guild(ServerPlayer p){
+  var g=group(p,true);world(p);
+  if(g.m_128451_("cycle010")!=season())g.m_128405_("boss010",0);
+  int v=g.m_128451_("cycle010")==season()?g.m_128451_("stars010"):0;
+  g.m_128405_("cycle010",season());g.m_128405_("stars010",v+1);
+  if(v%5==4){fund(p,5);Isekai.say(p,"§aBang hội • Hạ 5 boss tháp mới, +5 sao vào quỹ.");}
+ }
+ static int setCount(ServerPlayer p){
+  int k=job(p)+1,count=0;
+  if(k<=0)return 0;
+  for(var x:p.m_6168_())if(mark(x)==k)count++;
+  if(mark(p.m_21205_())==k)count++;
+  if(mark(p.m_21206_())==k)count++;
+  return count;
+ }
+ static int mark(ItemStack x){return x.m_41783_()==null?0:x.m_41783_().m_128451_("set6");}
+ static int cost(ServerPlayer p,int price){
+  if(n(p,"shards010")<price)return 0;
+  inc(p,"shards010",-price);return 1;
+ }
+ static String info(ServerPlayer p){
+  int points=n(p,"season010")==season()?n(p,"points010"):0;
+  return "Tinh Vân • "+n(p,"shards010")+" mảnh • "+n(p,"trader010")+" phiếu|Mùa "+season()+" • "+points+"/30 • "+target()+" "+(n(p,"day010")==day()?n(p,"kills010"):0)+"/8|Bộ nghề "+setCount(p)+"/6 • Liên kết thú "+n(p,"bond010_"+Eternal.pet(p))+"/3";
+ }
+ // Online offers reserve nothing. Both balances are checked on the game thread at purchase.
+ static final Map<ServerPlayer,Boolean> offers=new WeakHashMap<>();
+ static int market(ServerPlayer p,int op,int index){
+  var sellers=Star.all().stream().filter(q->offers.containsKey(q)&&n(q,PactAwake.key(1,2))>0).sorted(Comparator.comparing(Pact::uuid)).toList();
+  if(op==40){
+   if(offers.remove(p)!=null){Isekai.say(p,"Đã gỡ tin.");return 1;}
+   if(n(p,PactAwake.key(1,2))<1)return PactAwake.fail(p,"Cần một ngọc Hồng II.");
+   offers.put(p,true);Isekai.say(p,"Đang bán Hồng II • 4 mảnh • Bấm lại để gỡ.");return 1;
+  }
+  if(op==41){
+   if(sellers.isEmpty())Isekai.say(p,"Chưa có người bán.");
+   for(var q:sellers)Isekai.say(p,"§b"+name(q)+" • Hồng II • 4 mảnh • mã "+offerCode(q));
+   return 1;
+  }
+  var rows=sellers.stream().filter(q->offerCode(q)==index).toList();
+  if(rows.size()!=1)return PactAwake.fail(p,"Vui lòng xem lại tin.");
+  var q=rows.get(0);
+  if(q==p||!idle(q)||!Star.free(q)||q.f_36096_!=q.f_36095_||Star.deals.containsKey(Isekai.id(q))||cost(p,4)==0)
+   return PactAwake.fail(p,"Người bán bận, trùng người mua hoặc thiếu 4 mảnh.");
+  offers.remove(q);inc(q,PactAwake.key(1,2),-1);inc(q,"shards010",4);inc(p,PactAwake.key(1,2),1);
+  Isekai.say(q,"Đã bán Hồng II • +4 mảnh");Isekai.say(p,"Đã mua Hồng II • −4 mảnh");return 1;
+ }
+ static int offerCode(ServerPlayer p){return 10000+Math.floorMod(Isekai.id(p).hashCode(),90000);}
+ static int act(ServerPlayer p,int op,int arg){
+  if(op>=40&&op<=42)return market(p,op,arg);
+  if(op==44){
+   if(!Star.open(p))return PactAwake.fail(p,"Đứng ở thế giới chính để đăng ký.");
+   int hour=Star.now()/3600+1;
+   set(p,"autoHunt010",n(p,"autoHunt010")==hour?0:hour);
+   Isekai.say(p,n(p,"autoHunt010")==hour?"Đã hẹn săn đầu giờ tới • ở nơi trống, xa nhà • bấm lại để hủy.":"Đã hủy hẹn săn.");
+   return 1;
+  }
+  if(op==43){
+   if(team(p,true).isEmpty())return PactAwake.fail(p,"Cần bang hội.");
+   var g=group(p,true);
+   if(g.m_128451_("cycle010")!=season()||g.m_128451_("stars010")/5<=g.m_128451_("boss010"))
+    return PactAwake.fail(p,"Mỗi 5 tầng boss mới của bang mở một lần gọi.");
+   if(Star.wild!=null||Star.all().stream().noneMatch(q->q!=p&&Star.near(p,q,16)&&team(p,true).equals(team(q,true))))return PactAwake.fail(p,"Cần đồng môn gần bạn và chưa có boss thế giới.");
+   Star.hunt(p,4);
+   if(Star.wild==null)return 0;
+   world(p);g.m_128405_("boss010",g.m_128451_("boss010")+1);
+   debuff(Star.wild,"resistance",120,0);return 1;
+  }
+  seasonCheck(p);
+  var x=p.m_21205_();
+  if(op==30||op==31){
+   var rows=PactFrontier.top(db(p).root.m_128469_(PactFrontier.board(op==31)));
+   Isekai.say(p,"§6Top 10 • "+(op==30?"Solo":"Tổ đội")+" • Kỷ lục từng người từ 0.1.0");
+   if(rows.isEmpty())Isekai.say(p,"Chưa có thành tích.");
+   int i=0;for(var row:rows)Isekai.say(p,"§e"+(++i)+". "+row.name()+" §bT"+row.depth());
+   return 1;
+  }
+  if(op==32){
+   int c=n(p,"chapter010");
+   Isekai.say(p,"§6Mùa "+season()+" • "+n(p,"points010")+"/30 • "+(c<3?chapters[c]+" "+goals[c]:"Hoàn thành"));
+   Isekai.say(p,"§bMảnh Tinh Vân "+n(p,"shards010")+" • Phiếu "+n(p,"trader010")+" • Bộ nghề "+setCount(p)+"/6");
+   Isekai.say(p,"Tầng kỷ lục mới +1 • Boss +3 • Săn quái mỗi ngày +2 • Sau T500 mở Vô tận");
+   Isekai.say(p,"Nhiệm vụ ngày • "+target()+" "+(n(p,"day010")==day()?n(p,"kills010"):0)+"/8");
+   if(!team(p,true).isEmpty()){
+    var g=group(p,true);Isekai.say(p,"Boss bang mùa này "+(g.m_128451_("cycle010")==season()?g.m_128451_("stars010"):0)+" • Mỗi 5 boss +5 sao quỹ");
+   }
+   return 1;
+  }
+  if(op==33){
+   if(n(p,"trader010")<1)return PactAwake.fail(p,"Tìm thương nhân trong tháp để nhận phiếu.");
+   inc(p,"trader010",-1);int color=day()%3+1;
+   inc(p,PactAwake.key(color,2),1);Isekai.say(p,"§aThương nhân • Ngọc "+PactAwake.GEM[color]+" II");return 1;
+  }
+  if(op==34||op==35){
+   if(!PactAwake.gear(x)||locked(x))return PactAwake.fail(p,"Cầm trang bị bền, chưa khóa.");
+   if(op==34){
+    if(PactAwake.value(x,"A")==0)return PactAwake.fail(p,"Giám định trước.");
+    if(cost(p,3)==0)return PactAwake.fail(p,"Cần 3 mảnh.");
+    var rng=ThreadLocalRandom.current();
+    PactAwake.put(x,"A",rng.nextInt(1,4));PactAwake.put(x,"V",rng.nextInt(1,6));
+    Isekai.say(p,PactAwake.describe(x));return 1;
+   }
+   if(job(p)<0||mark(x)==job(p)+1||x.m_41720_() instanceof ArmorItem)return PactAwake.fail(p,"Cần nghề và món cầm tay chưa mang ấn nghề này.");
+   if(cost(p,5)==0)return PactAwake.fail(p,"Cần 5 mảnh.");
+   x.m_41784_().m_128405_("set6",job(p)+1);Isekai.say(p,"§aẤn "+role(p)+" • "+setCount(p)+"/6");return 1;
+  }
+  if(op==36){
+   if(n(p,"aura010")==0)return PactAwake.fail(p,"Hoàn thành 30 điểm mùa để mở.");
+   set(p,"glow010",1-n(p,"glow010"));Isekai.say(p,"Tinh quang "+(n(p,"glow010")==1?"bật":"tắt"));return 1;
+  }
+  if(op==37){
+   if(Star.now()%3600>=600)return PactAwake.fail(p,"Săn thế giới mở 10 phút đầu mỗi giờ.");
+   int boss=Star.now()/3600%Star.bosses.length;
+   Star.hunt(p,boss);return 1;
+  }
+  if(op==38){
+   String k="bond010_"+Eternal.pet(p);
+   if(PactAwake.rank(p)<1||n(p,k)>=3||cost(p,4)==0)return PactAwake.fail(p,"Thú đã tiến hóa, tối đa 3 liên kết, cần 4 mảnh.");
+   Isekai.say(p,"§aLiên kết "+inc(p,k,1)+" • tăng thời gian chiêu thú");return 1;
+  }
+  if(op==39){
+   if(cost(p,6)==0)return PactAwake.fail(p,"Cần 6 mảnh.");
+   int made=inc(p,"crafted010",1);
+   if(made%3==0){inc(p,PactAwake.key(day()%3+1,2),1);Isekai.say(p,"§dNghề ngọc • mỗi 3 lần nhận thêm ngọc II");}
+   inc(p,PactAwake.key(1,1),1);inc(p,PactAwake.key(2,1),1);inc(p,PactAwake.key(3,1),1);
+   Isekai.say(p,"§bChế tác • Ba ngọc màu bậc I");return 1;
+  }
+  return 0;
+ }
+ static int day(){return Star.now()/86400;}
+ static String target(){return new String[]{"Zombie","Bộ xương","Nhện"}[day()%3];}
+ @SubscribeEvent public static void slain(LivingDeathEvent e){
+  if(!(e.getEntity() instanceof Monster m)||!(e.getSource().m_7639_() instanceof ServerPlayer p)||p.m_5833_()||p.m_7500_()||!Star.open(p))return;
+  if(!(switch(day()%3){
+   case 0->m instanceof net.minecraft.world.entity.monster.Zombie;
+   case 1->m instanceof net.minecraft.world.entity.monster.AbstractSkeleton;
+   default->m instanceof net.minecraft.world.entity.monster.Spider;
+  }))return;
+  if(n(p,"day010")!=day()){set(p,"day010",day());set(p,"kills010",0);}
+  if(n(p,"kills010")<8&&inc(p,"kills010",1)==8){
+   progress(p,2);inc(p,"shards010",2);Isekai.say(p,"§aSăn "+target()+" • +2 điểm mùa, +2 mảnh");
+  }
+ }
+ static final class Rhythm {
+  long sprint=-100,dodge=-100,ready,until,last=-100,crack;
+  boolean sneak;
+  UUID enemy;
+  int hits,style;
+ }
+ static final Map<ServerPlayer,Rhythm> rhythms=new WeakHashMap<>();
+ @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e){
+  if(e.phase!=TickEvent.Phase.END||!(e.player instanceof ServerPlayer p)||!p.m_6084_()||p.m_5833_())return;
+  var a=rhythms.computeIfAbsent(p,k->new Rhythm());
+  long t=p.m_9236_().m_46467_();
+  boolean crouch=p.m_6144_();
+  if(t%20==0&&Star.now()%3600<5&&n(p,"huntHour010")!=Star.now()/3600){
+   int hour=Star.now()/3600;
+   set(p,"huntHour010",hour);
+   if(n(p,"autoHunt010")==hour){
+    set(p,"autoHunt010",0);
+    if(Star.open(p)&&idle(p)&&Star.wild==null)Star.hunt(p,hour%Star.bosses.length);
+   }
+   Isekai.say(p,"§6Săn thế giới • "+Star.bosses[Star.now()/3600%Star.bosses.length]+" • M → Thế giới • 10 phút");
+  }
+  if(t%40==0&&n(p,"glow010")==1&&n(p,"aura010")==1&&p.f_8906_!=null&&!p.m_6144_()){
+   Isekai.cmd(p,"particle minecraft:end_rod ^0.45 ^1.3 ^-0.35 0.15 0.28 0.1 0.002 5");
+   Isekai.cmd(p,"particle minecraft:end_rod ^-0.45 ^1.3 ^-0.35 0.15 0.28 0.1 0.002 5");
+  }
+  if(p.m_20142_())a.sprint=t;
+  if(crouch&&!a.sneak&&t-a.sprint<=5&&t>=a.ready)a.dodge=t;
+  a.sneak=crouch;
+ }
+ static int style(Item item){return item instanceof SwordItem?1:item instanceof AxeItem?2:item instanceof BowItem||item instanceof CrossbowItem?3:4;}
+ static int need(int style){return style==2?2:style==1?4:3;}
+ static int next(int hits,long delta,boolean same,int style){
+  if(!same||delta<0||delta> (style==3?65:38))return 1;
+  return delta<5?hits:hits%need(style)+1;
+ }
+ @SubscribeEvent(priority=EventPriority.HIGH) public static void evade(LivingAttackEvent e){
+  if(!(e.getEntity() instanceof ServerPlayer p)||!(e.getSource().m_7639_() instanceof Monster)||PactRescue.fallen(p)||p.m_5833_())return;
+  var a=rhythms.get(p);long t=p.m_9236_().m_46467_();
+  if(a==null||t<a.ready||t<a.dodge||t-a.dodge>4)return;
+  a.ready=t+100;a.until=t+32;e.setCanceled(true);
+  Isekai.bar(p,"§bNé hoàn hảo • Phản công trong 1,6s");
+  Isekai.cmd(p,"particle minecraft:cloud ~ ~1 ~ 0.4 0.3 0.4 0.02 12");
+ }
+ static void hit(LivingHurtEvent e){
+  if(e.getEntity() instanceof ServerPlayer q&&e.getSource().m_7639_() instanceof Mob mob){
+   if(setCount(q)>=4)e.setAmount(e.getAmount()*.96f);
+   if(mob.m_19880_().contains("ik_elite")&&n(q,"elite010")<=Star.now()){
+    set(q,"elite010",Star.now()+5);
+    Isekai.fx(q,mob.m_20148_().hashCode()%2==0?"weakness":"slowness",2,0);
+   }
+  }
+  if(!(e.getSource().m_7639_() instanceof ServerPlayer p)||!(e.getEntity() instanceof Monster m)||PactRescue.fallen(p))return;
+  var a=rhythms.computeIfAbsent(p,k->new Rhythm());long t=p.m_9236_().m_46467_();
+  int s=style(p.m_21205_().m_41720_()),set=setCount(p);
+  UUID id=m.m_20148_();
+  boolean same=id.equals(a.enemy)&&s==a.style;
+  float bonus=(set>=2?.03f:0)+(set>=6?.05f:0)+(same&&a.crack>t?.08f:0);
+  if(t<a.until){bonus+=.3f;a.until=0;Isekai.bar(p,"§6Phản công +30%");}
+  if(!same||t-a.last>=5){
+   a.hits=next(a.hits,t-a.last,same,s);a.last=t;a.enemy=id;a.style=s;
+   if(!same)a.crack=0;
+   if(a.hits==need(s)){
+    bonus+=s==1?.25f:s==3?.20f:.12f;
+    if(s==2)a.crack=t+60;
+    if(s==3)debuff(m,"slowness",2,0);
+    if(set>=6)PactAscent.drain(p,1);
+    Isekai.bar(p,"§6"+new String[]{"","Kiếm • Chí mạng","Rìu • Phá giáp","Cung • Hãm chân","Liên kích"}[s]);
+    Isekai.cmd(p,"particle minecraft:"+(n(p,"glow010")==1?"end_rod":"crit")+" ~ ~1 ~ 0.6 0.5 0.6 0.08 14");
+   }
+  }
+  e.setAmount(e.getAmount()*(1+bonus));
+ }
+}

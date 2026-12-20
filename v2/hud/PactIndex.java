@@ -38,6 +38,13 @@ final class PactIndex {
   add(0,PactMenuHub.ENTRY+";Mây Đào");
   add(11,"tinh33 21 1;Nhánh thú • Sức mạnh|tinh33 21 2;Nhánh thú • Kháng đòn|tinh33 21 3;Nhánh thú • Hồi phục|tinh33 22;Chiêu linh thú • 60s");
   for(int i=1;i<=3;i++)add(16,"tinh33 23 "+i+";Lưu hai tay "+i+"|tinh33 24 "+i+";Đổi hai tay "+i);
+  add(20,"tinh33 30;Top 10 Solo|tinh33 31;Top 10 Tổ đội|tinh33 32;Tinh Vân • Vô tận sau T500|tinh33 33;Thương nhân • Đổi 1 phiếu lấy ngọc II");
+  add(13,"tinh33 40;Đăng / gỡ Hồng II • 4 mảnh|tinh33 41;Xem tin Hồng II|tinh33 42 #;Mua Hồng II • 4 mảnh • nhập mã");
+  add(4,"tinh33 43;Gọi Umbra bang hội • cần đồng môn");
+  add(3,"tinh33 32;Hành trình mùa • Săn quái ngày");
+  add(17,"tinh33 37;Săn boss • 10 phút đầu giờ|tinh33 44;Hẹn / hủy săn đầu giờ tới • đứng xa nhà|tinh33 36;Bật / tắt hào quang mùa");
+  add(11,"tinh33 38;Liên kết thú • 4 mảnh");
+  add(16,"tinh33 34;Tái luyện ngẫu nhiên • 3 mảnh|tinh33 35;Đóng ấn bộ cầm tay • 5 mảnh|tinh33 39;Chế tác ba ngọc I • 6 mảnh");
   add(20,"tinh33 20;Xem mốc tháp|tinh33 17;Bỏ phiếu chơi từ đầu|tinh33 18;Bật/tắt thử thách luyện boss|tinh33 19;Kỷ lục tuần");
   add(1,"nova 1;Lướt • 35 thể lực|nova 2;Đỡ • 25 thể lực|nova 3;Bùng nộ • 100|nova 4;Cứu trợ • 20 MP");
   add(21,"@7;Thư vật phẩm • gửi và rút|@13;Giao dịch|vi;Ví tiền");
@@ -76,6 +83,7 @@ final class PactIndex {
  static int limit(String op){
   if(op.matches("mua [0-9]{1,2}"))return 64;
   return switch(op){
+   case "tinh33 42"->99999;
    case "nghe"->6;
    case "chuyen","bo","luu","mac","linh","sao mo","sao ten"->3;
    case "hoc","gan"->15;

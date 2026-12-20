@@ -489,6 +489,31 @@ public class Upgrade222 {
    PactStatus.summary(p);
    System.out.println("LUCK300 PASS");
    var level=Isekai.tower(server);
+   {
+    var b=new net.minecraft.nbt.CompoundTag();
+    for(int i=1;i<=15;i++)PactFrontier.record(b,new PactFrontier.Score("p"+i,"P"+i,java.math.BigInteger.valueOf(i)));
+    PactFrontier.record(b,new PactFrontier.Score("p15","P15",java.math.BigInteger.ONE));
+    if(PactFrontier.top(b).size()!=10||PactFrontier.top(b).get(0).depth().intValue()!=15||
+      PactFrontier.board(true).equals(PactFrontier.board(false)))throw new AssertionError("ranking");
+    for(int i:new int[]{500,501,510,511,521,531}){
+     var st=new Stage(java.math.BigInteger.valueOf(i),false,false);
+     if(PactFrontier.cycle(st)!=(i==500?-1:(i-501)/10%3))throw new AssertionError("infinite threshold");
+    }
+    if(PactSaga.next(1,6,true,2)!=2||PactSaga.next(2,7,true,2)!=1||PactSaga.next(1,40,true,1)!=1||
+       PactSaga.next(2,42,true,3)!=3||PactSaga.next(2,5,false,3)!=1)throw new AssertionError("combos");
+    if(PactFrontier.event(11)!=1||PactFrontier.event(12)!=2||PactFrontier.event(26)!=3||PactFrontier.event(38)!=0)throw new AssertionError("rooms");
+    var frontierRoom=new Isekai.Room(7,new Stage(java.math.BigInteger.valueOf(501),false,true),false);
+    new ArenaCache().prepare(level,frontierRoom);
+    var roll=PactFrontier.map(frontierRoom);
+    if(!roll.built||PactFrontier.map(frontierRoom)!=roll||PactFrontier.danger(frontierRoom.plan)!=3)throw new AssertionError("map");
+    if(roll.kind>0&&Isekai.at(level,frontierRoom,"execute if block ~"+roll.x+" 79 ~"+roll.z+" "+PactFrontier.SIGNS[roll.kind])==0)throw new AssertionError("room marker");
+    if(!"khue tinh33 42 12345".equals(PactIndex.resolve("khue tinh33 42 #","12345")))throw new AssertionError("offer input");
+    PactSaga.progress(p,30);
+    PactSaga.progress(p,1);
+    if(Pact.n(p,"shards010")!=18||Pact.n(p,"chapter010")!=3||Pact.n(p,"aura010")!=1)throw new AssertionError("season repeat");
+    if(PactSaga.cost(p,19)!=0||PactSaga.cost(p,18)!=1||Pact.n(p,"shards010")!=0)throw new AssertionError("wallet");
+    System.out.println("FRONTIER010 PASS");
+   }
    var cache=new ArenaCache();
    for(int floor:new int[]{5,15,55,105,500,525}){
     var stage=new Stage(java.math.BigInteger.valueOf(floor),false,false);
