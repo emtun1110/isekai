@@ -36,7 +36,9 @@ public final class PactBattleHud {
  @SubscribeEvent public static void drawFood(RenderGuiEvent.Post e){
   var mc=Minecraft.m_91087_();var g=e.getGuiGraphics();
   var v=PactFood.live;
-  if(food(mc,g))PactFood.draw(g,mc.f_91062_,v,v.left(g.m_280182_(),ClientHud.right),v.top(6,g.m_280206_()-49),
+  if(!food(mc,g))return;
+  long at=PactFood.screen(g.m_280182_(),g.m_280206_());
+  PactFood.draw(g,mc.f_91062_,v,(int)(at>>32),(int)at,
      mc.f_91074_.m_36324_().m_38702_(),mc.f_91074_.m_21230_());
  }
  @SubscribeEvent public static void dragFood(net.minecraftforge.client.event.ScreenEvent.MouseDragged.Pre e){

@@ -1,6 +1,7 @@
 package vn.isekai;
 
-import java.util.Map;
+import java.util.*;
+import java.nio.file.*;
 import java.util.WeakHashMap;
 
 /** Preview-only controls for the original HUD draft. Nothing applies without Save. */
@@ -11,6 +12,9 @@ final class PactHudEditor {
  private static final class General {
   int size=HudPrefs.size,mode=ClientHud.mode;
   boolean right=ClientHud.right,open,dirty;
+  final ArrayDeque<Properties> past=new ArrayDeque<>(),future=new ArrayDeque<>();
+  boolean safe=PactFood.avoid;
+  int fx,fy;
   final PactFood.Draft food=new PactFood.Draft();
  }
  private static General general(Studio s){return preferences.computeIfAbsent(s,k->new General());}
@@ -18,20 +22,118 @@ final class PactHudEditor {
  static int sliderStep(int width){return Math.max(5,Math.min(Math.min(170,width/2+22)-8,width-152)/9);}
  static String partName(int i){return i==7?"Thanh máu boss":i==14?"Máu quái đang ngắm":Plan.NAME[i];}
  static boolean isAdvanced(Studio s){return Boolean.TRUE.equals(advanced.get(s));}
+ static final Path share=Path.of("config","isekai-hud-export.properties");
+ static Properties snapshot(Studio s,General g){
+  Properties p=s.edit.encode();
+  var v=g.food.value;
+  p.setProperty("hud382",v.x()+","+v.y()+","+v.size()+","+v.enabled()+","+g.mode+","+g.size+","+g.right+","+g.safe);
+  return p;
+ }
+ static void restore(Studio s,General g,Properties p){
+  String[] a=p.getProperty("hud382","").split(",");
+  if(a.length!=8||!p.containsKey("slot"))throw new IllegalArgumentException();
+  var book=Plan.Book.decode(p);
+  var value=new PactFood.Settings(Plan.clamp(Integer.parseInt(a[0]),-1,1000),Plan.clamp(Integer.parseInt(a[1]),0,1000),
+    Plan.clamp(Integer.parseInt(a[2]),70,150),Boolean.parseBoolean(a[3]));
+  int mode=Plan.clamp(Integer.parseInt(a[4]),0,2),size=Plan.clamp(Integer.parseInt(a[5]),0,2);
+  s.edit=book;g.food.value=value;g.mode=mode;g.size=size;g.right=Boolean.parseBoolean(a[6]);g.safe=Boolean.parseBoolean(a[7]);
+  g.dirty=true;s.changed=true;s.drag=-1;
+ }
+ static void remember(Studio s,General g){
+  var p=snapshot(s,g);
+  if(!p.equals(g.past.peekLast())){
+   if(g.past.size()>=32)g.past.removeFirst();
+   g.past.addLast(p);
+  }
+  g.future.clear();
+ }
+ static void write(Path path,Properties data)throws Exception{
+  try(var out=Files.newOutputStream(path)){data.store(out,"ISEKAI HUD");}
+ }
+ static void saveAll(Studio s,General g){
+  Path[] paths={Plan.FILE,HudPrefs.file(),PactFood.path};
+  Path[] next=new Path[3],old=new Path[3];
+  int count=0;
+  try{
+   Files.createDirectories(Plan.FILE.getParent());
+   for(int i=0;i<3;i++){
+    Path p=paths[i];
+    if(Files.exists(p,LinkOption.NOFOLLOW_LINKS)){
+     if(!Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)||!Files.isWritable(p))throw new java.io.IOException();
+     old[i]=Files.createTempFile(p.getParent(),"hud-original-",".bak");
+     Files.copy(p,old[i],StandardCopyOption.REPLACE_EXISTING);
+    }
+    next[i]=Files.createTempFile(p.getParent(),"hud-next-",".tmp");
+   }
+   var book=Plan.Book.decode(s.edit.encode());book.custom=true;
+   book.save(next[0]);
+   var p=new Properties();
+   p.setProperty("mode",""+g.mode);p.setProperty("side",g.right?"right":"left");
+   p.setProperty("size",""+g.size);p.setProperty("story",""+ClientHud.story);write(next[1],p);
+   var v=g.food.value;
+   Files.writeString(next[2],"x="+v.x()+"\ny="+v.y()+"\nsize="+v.size()+"\nenabled="+v.enabled()+"\navoid="+g.safe+"\n");
+   for(;count<3;count++)Files.move(next[count],paths[count],StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+   Plan.live=book;Lantern.classic=false;Style.profile=book.active().profile;Style.map=book.active().parts[11].enabled;
+   HudPrefs.size=g.size;ClientHud.mode=g.mode;ClientHud.right=g.right;PactFood.live=v;PactFood.avoid=g.safe;
+   Painter.invalidate();s.history.clear();g.food.history.clear();g.past.clear();g.future.clear();g.dirty=false;s.changed=false;
+   s.say("Đã lưu HUD");
+  }catch(Exception error){
+   boolean failed=false;
+   while(count>0){
+    int i=--count;
+    try{
+     if(old[i]==null)Files.deleteIfExists(paths[i]);
+     else Files.move(old[i],paths[i],StandardCopyOption.REPLACE_EXISTING);
+    }catch(Exception ex){failed=true;old[i]=null;}
+   }
+   s.say(failed?"Kiểm tra bản sao HUD":"Lỗi lưu • Chưa áp dụng");
+  }finally{
+   for(Path[] files:new Path[][]{next,old})for(Path file:files)if(file!=null)try{Files.deleteIfExists(file);}catch(Exception ignored){}
+  }
+ }
+ static float zoom(int h){return (h-92f)/(h-55f);}
  static void dragFood(Studio s,SmartDesk d,int x,int y){
   var f=general(s).food;
-  if(f.selected&&f.dragging&&!isAdvanced(s))f.drag(d.gui.m_280182_(),d.gui.m_280206_(),x,y);
+  if(f.selected&&f.dragging&&!isAdvanced(s)){
+   int w=d.gui.m_280182_(),h=d.gui.m_280206_();
+   float z=zoom(h);
+   f.drag(w,h,Math.round((x-(w-w*z)/2)/z),Math.round((y-27)/z)+6);
+  }
  }
  static void stopFood(Studio s){general(s).food.dragging=false;}
  static void action(Studio s,SmartDesk d,String cmd){
   var draft=general(s);var f=draft.food;var v=f.value;
   f.dragging=false;
+  if(cmd.equals("save")){saveAll(s,draft);return;}
+  if(cmd.equals("undo")||cmd.equals("redo")){
+   var from=cmd.equals("undo")?draft.past:draft.future;
+   var to=cmd.equals("undo")?draft.future:draft.past;
+   if(!from.isEmpty()){to.addLast(snapshot(s,draft));restore(s,draft,from.removeLast());}
+   return;
+  }
+  if(cmd.equals("export")){
+   try{Files.createDirectories(share.getParent());write(share,snapshot(s,draft));s.say("Đã xuất HUD");}
+   catch(Exception e){s.say("Lỗi xuất HUD");}return;
+  }
+  if(cmd.startsWith("move")||cmd.startsWith("slot")||cmd.startsWith("tone")||cmd.matches("reset|grid|mode|larger|smaller|dim|lit|origin")||cmd.equals("foodMove")||cmd.startsWith("simpleSize")||cmd.equals("show")||
+     cmd.equals("foodReset")||cmd.matches("simpleGeneral(Mode|Size|Side)")||cmd.matches("import|defaults|auto|safe"))remember(s,draft);
+  if(cmd.equals("import")){
+   try(var in=Files.newInputStream(share)){var p=new Properties();p.load(in);restore(s,draft,p);s.say("Đã nhập • Nhấn Lưu");}
+   catch(Exception e){s.say("Lỗi nhập HUD");}return;
+  }
+  if(cmd.equals("safe")){draft.safe=!draft.safe;return;}
+  if(cmd.equals("defaults")||cmd.equals("auto")){
+   if(cmd.equals("defaults")){s.edit=new Plan.Book();draft.size=1;draft.mode=0;draft.right=false;}
+   else{s.edit.plans[s.edit.slot]=new Plan(s.edit.slot);}
+   draft.safe=true;draft.food.value=PactFood.defaults;draft.open=false;draft.food.selected=false;s.changed=true;return;
+  }
   if(cmd.equals("foodPick")||cmd.equals("foodMove")){
    draft.open=false;f.selected=true;s.drag=-1;s.message="";
    if(cmd.equals("foodMove")){
     f.dragging=true;f.moved=false;
-    f.dx=d.mouseX-v.left(d.gui.m_280182_(),draft.right);
-    f.dy=d.mouseY-v.top(27,d.gui.m_280206_()-65);
+    float z=zoom(d.gui.m_280206_());
+    f.dx=Math.round((d.mouseX-draft.fx)/z);
+    f.dy=Math.round((d.mouseY-draft.fy)/z);
    }
    return;
   }
@@ -40,7 +142,6 @@ final class PactHudEditor {
    if(cmd.matches("simpleSize[0-8]")){
     f.remember();f.value=new PactFood.Settings(v.x(),v.y(),percent(cmd.charAt(cmd.length()-1)-48),v.enabled());return;
    }
-   if(cmd.equals("undo")){if(!f.history.isEmpty())f.value=f.history.removeLast();return;}
    if(cmd.equals("foodReset")){f.remember();f.value=PactFood.defaults;return;}
    if(cmd.startsWith("move")||cmd.startsWith("pick")||cmd.equals("simpleAdvanced")||cmd.equals("simpleGeneralPane"))f.selected=false;
   }
@@ -52,24 +153,6 @@ final class PactHudEditor {
     case "simpleGeneralSize"->{g.size=(g.size+1)%3;g.dirty=true;}
     case "simpleGeneralSide"->{g.right=!g.right;g.dirty=true;}
     default->{}
-   }
-   return;
-  }
-  if(cmd.equals("save")){
-   s.click(d,cmd);
-   var g=general(s);
-   if(s.message.startsWith("Đã lưu")&&!v.equals(PactFood.live)){
-    if(!PactFood.save(v)){s.say("Lỗi lưu Đói/Giáp");return;}
-    f.history.clear();
-   }
-   if(g.dirty&&s.message.startsWith("Đã lưu")){
-    int oldSize=HudPrefs.size,oldMode=ClientHud.mode;boolean oldRight=ClientHud.right;
-    HudPrefs.size=g.size;ClientHud.mode=g.mode;ClientHud.right=g.right;
-    String saved=HudPrefs.save("Đã lưu");
-    if(!saved.equals("Đã lưu")){
-     HudPrefs.size=oldSize;ClientHud.mode=oldMode;ClientHud.right=oldRight;
-     s.say("Đã lưu từng bảng • Chưa lưu HUD chung");
-    }else{g.dirty=false;Painter.invalidate();}
    }
    return;
   }
@@ -106,9 +189,12 @@ final class PactHudEditor {
   float natural=Math.min(1f,Math.min(width/610f,height/340f));
   float f=Math.min(natural*(general.size==0?.83f:general.size==2?1.19f:1f),Math.min(width/496f,height/289f));
   int bottom=height-61;
-  int left=8,top=27;
-  s.worldW=(int)((width-16)/f);
-  s.worldH=(int)((bottom-top-(fits&&v.enabled()?v.height()+8:5))/f);
+  float real=f,z=zoom(height);
+  int left=Math.round((width-width*z)/2+8*real*z),top=27+Math.round((7*real-6)*z);
+  int rawH=(int)(height/real);
+  f=real*z;
+  s.worldW=(int)(width/real)-16;
+  s.worldH=rawH-(int)Math.ceil(49/real)-11-PactFood.reserve(rawH,real,v,fits&&general.safe);
   s.x=left;s.y=top;
   s.w=Math.round(s.worldW*f);s.h=Math.round(s.worldH*f);
   s.mirror=general.right;
@@ -143,11 +229,27 @@ final class PactHudEditor {
    }
   }finally{Painter.end();Painter.trial=null;Painter.invalidate();transform.m_85849_();}
   if(!general.open&&fits&&v.enabled()&&general.mode!=2){
-   int x=v.left(width,general.right),y=v.top(top,bottom-4);
-   if(chosen)d.box(x-2,y-2,v.width()+4,v.height()+4,ICE);
+   long pos=PactFood.position(v,width,height,general.right,s.placed,real,general.safe&&!food.dragging);
+   int px=(int)(pos>>32),py=(int)pos;
+   int x=general.fx=Math.round((width-width*z)/2+px*z),y=general.fy=27+Math.round((py-6)*z);
+   int fw=Math.round(v.width()*z),fh=Math.round(v.height()*z);
+   boolean conflict=PactFood.overlaps(px,py,v,s.placed,real);
+   if(chosen||conflict)d.box(x-2,y-2,fw+4,fh+4,conflict?0xffff4444:ICE);
    var player=net.minecraft.client.Minecraft.m_91087_().f_91074_;
-   PactFood.draw(d.gui,d.surface.font(),v,x,y,player==null?14:player.m_36324_().m_38702_(),player==null?12:player.m_21230_());
-   d.zones.add(0,new SmartDesk.Hot(x,y,v.width(),v.height(),"~hudfoodMove"));
+   transform.m_85836_();
+   try{
+    transform.m_85837_(x,y,0);transform.m_85841_(z,z,1);
+    PactFood.draw(d.gui,d.surface.font(),v,0,0,player==null?14:player.m_36324_().m_38702_(),player==null?12:player.m_21230_());
+   }finally{transform.m_85849_();}
+   d.zones.add(0,new SmartDesk.Hot(x,y,fw,fh,"~hudfoodMove"));
+  }
+  if(general.open){
+   d.box(0,25,width,bottom-25,INK);d.zones.removeIf(h->h.cmd().startsWith("~hudmove"));
+   int step=(width-16)/3;
+   String[] names={general.safe?"Né: bật":"Né: tắt","Tự xếp","Mặc định","Xuất","Nhập","Làm lại"};
+   String[] cmds={"safe","auto","defaults","export","import","redo"};
+   for(int i=0;i<6;i++)button(s,d,cmds[i],names[i],6+i%3*step,29+i/3*20,step-3,false);
+   d.label(s.message,7,71,width-12,ICE);
   }
   d.box(0,bottom,width,61,INK);
   d.box(0,bottom,width,1,0xffbb905b);
@@ -183,6 +285,7 @@ final class PactHudEditor {
   button(s,d,"undo","Hoàn tác",55,bottom+42,63,false);
   button(s,d,"save","Lưu",width-63,bottom+42,56,true);
   button(s,d,"simpleGeneralPane","HUD chung",123,bottom+42,61,false);
-  if(width>=350)d.label(chosen&&!fits?"Cửa sổ nhỏ • dùng thanh gốc":s.message.isEmpty()?"Kéo bảng để di chuyển":s.message,190,bottom+46,width-257,ICE);
+  if(width>=310)button(s,d,"redo","Làm lại",187,bottom+42,53,false);
+  if(width>=420)d.label(chosen&&!fits?"Cửa sổ nhỏ • dùng thanh gốc":s.message.isEmpty()?"Kéo bảng để di chuyển":s.message,244,bottom+46,width-311,ICE);
  }
 }

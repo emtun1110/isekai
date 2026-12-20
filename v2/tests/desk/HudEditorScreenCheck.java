@@ -32,6 +32,16 @@ public final class HudEditorScreenCheck {
     PactHudEditor.action(s,d,"simpleGeneralPane");
    }
    if(PactBattleHud.foodFits(width,height)){
+    for(int size:new int[]{70,100,150})for(int ax:new int[]{0,500,1000})for(int ay:new int[]{0,500,1000}){
+     var value=new PactFood.Settings(ax,ay,size,true);
+     float scale=SmartPanel.scale(width,height);
+     int wh=(int)(height/scale);
+     var boxes=s.edit.active().solve((int)(width/scale)-16,wh-(int)Math.ceil(49/scale)-11-PactFood.reserve(wh,scale,value,true),false);
+     long pos=PactFood.position(value,width,height,false,boxes,scale,true);
+     int px=(int)(pos>>32),py=(int)pos;
+     if(px<0||py<0||px+value.width()>width||py+value.height()>height-49||PactFood.overlaps(px,py,value,boxes,scale))
+      throw new AssertionError("collision at "+width+"x"+height+" "+value);
+    }
     var initial=PactFood.live;
     PactHudEditor.draw(s,d);
     var handle=d.zones.stream().filter(h->h.cmd().equals("~hudfoodMove")).findFirst().orElseThrow();
@@ -42,12 +52,13 @@ public final class HudEditorScreenCheck {
     PactHudEditor.dragFood(s,d,0,0);
     PactHudEditor.draw(s,d);
     var moved=d.zones.get(0);
-    if(moved.x()!=37||moved.y()!=48)throw new AssertionError("drag "+moved);
+    if(moved.equals(handle)||moved.y()<27||moved.y()+moved.h()>height-65)throw new AssertionError("drag "+moved);
     for(int i=0;i<=8;i++){
      PactHudEditor.action(s,d,"simpleSize"+i);
      PactHudEditor.draw(s,d);
      var hot=d.zones.get(0);
-     if(hot.w()!=Math.round(124*(70+i*10)/100f)||hot.y()+hot.h()>height-65)throw new AssertionError("scale "+hot);
+     for(var b:d.zones)if(b.cmd().startsWith("~hudmove")&&hot.x()<b.x()+b.w()&&hot.x()+hot.w()>b.x()&&hot.y()<b.y()+b.h()&&hot.y()+hot.h()>b.y())throw new AssertionError(hot+" overlaps "+b);
+     if(hot.w()!=Math.round(Math.round(124*(70+i*10)/100f)*PactHudEditor.zoom(height))||hot.y()+hot.h()>height-65)throw new AssertionError("scale "+hot);
     }
     PactHudEditor.action(s,d,"show");
     PactHudEditor.draw(s,d);
@@ -64,6 +75,13 @@ public final class HudEditorScreenCheck {
     PactHudEditor.action(s,d,"undo");
     PactHudEditor.action(s,d,"save");
     if(!PactFood.load().enabled()||PactFood.load().size()!=150)throw new AssertionError("undo");
+    PactHudEditor.action(s,d,"export");
+    PactHudEditor.action(s,d,"defaults");
+    PactHudEditor.action(s,d,"undo");
+    PactHudEditor.action(s,d,"redo");
+    PactHudEditor.action(s,d,"import");
+    PactHudEditor.action(s,d,"save");
+    if(!PactFood.load().enabled()||PactFood.load().size()!=150)throw new AssertionError("exchange");
     PactFood.save(initial);
    }
   }

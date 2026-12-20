@@ -69,8 +69,21 @@ class UpdateTest {
     Update.swap(mods,interrupted.resolve(modDir));
     Files.createDirectories(mods);
     Files.createFile(mods.resolve("partial"));
+    Files.writeString(Update.committed,"ISEKAI-backup-0000");
+    if(Update.completed(server)||!Files.exists(Update.journal(server)))throw new AssertionError("stale commit");
     Update.recover(server);
     if(!expectedVersion.equals(Update.version(root,server))||Files.exists(mods.resolve("partial")))throw new AssertionError();
+    Path index=archive.resolveSibling("MODS.txt");
+    if(!Update.healthy(root,server,index))throw new AssertionError("mod index");
+    Path victim;
+    try(var list=Files.list(mods)){victim=list.filter(p->!p.getFileName().toString().startsWith("Isekai-")).findFirst().orElseThrow();}
+    Files.writeString(victim,"invalid");
+    if(Update.healthy(root,server,index))throw new AssertionError("corrupt jar");
+    Files.delete(victim);
+    if(Update.healthy(root,server,index))throw new AssertionError("missing jar");
+    Update.record(interrupted,server);
+    Update.commitPair();
+    if(!Update.completed(server)||Files.exists(Update.journal(server)))throw new AssertionError("commit");
     if(!server){
      Files.createFile(root.resolve("CHAY-SERVER.bat"));
      if(Update.version(other,false)==null)throw new AssertionError();

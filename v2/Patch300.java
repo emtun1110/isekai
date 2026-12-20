@@ -185,6 +185,26 @@ public class Patch300 implements Opcodes {
   if(sites[0]!=8)throw new IllegalStateException("ClientHud legacy shortcut sites "+sites[0]);
   Files.write(path,writer.toByteArray());
  }
+ static void foodLayout(Path root)throws Exception{
+  Path file=root.resolve(NS+"SmartPanel.class");
+  ClassReader reader=new ClassReader(Files.readAllBytes(file));
+  ClassWriter writer=new ClassWriter(reader,0);
+  int[] hits={0};
+  reader.accept(new ClassVisitor(ASM9,writer){
+   public MethodVisitor visitMethod(int a,String n,String d,String sig,String[] ex){
+    return new MethodVisitor(ASM9,super.visitMethod(a,n,d,sig,ex)){
+     public void visitMethodInsn(int op,String owner,String name,String desc,boolean itf){
+      if(owner.equals(NS+"Painter")&&name.equals("start")&&desc.equals("(IIFZ)V")){
+       owner=NS+"PactFood";hits[0]++;
+      }
+      super.visitMethodInsn(op,owner,name,desc,itf);
+     }
+    };
+   }
+  },0);
+  if(hits[0]!=1)throw new IllegalStateException("HUD reservation hook "+hits[0]);
+  Files.write(file,writer.toByteArray());
+ }
  static void hudEditor(Path root,String cls,String method,String callee,String expected)throws Exception{
   Path path=root.resolve(NS+cls+".class");
   ClassReader reader=new ClassReader(Files.readAllBytes(path));
@@ -340,6 +360,7 @@ public class Patch300 implements Opcodes {
   patch(root,"Luck","log",log,RETURN,"PactWire","prize",log,0,1,-2);
   patch(root,"SmartDesk","m_88315_","(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",RETURN,"PactWheel","banner","("+DESK+")V",0);
   PatchMayDao.applyToBuild(root);
+  foodLayout(root);
   hudEditor(root,"Style","prefs","draw","("+DESK+")V");
   hudEditor(root,"Lantern","click","click","("+DESK+STR+")V");
   PatchDailyShop.applyToBuild(root);

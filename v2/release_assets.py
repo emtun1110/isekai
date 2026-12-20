@@ -9,9 +9,21 @@ BATS = tuple('CAP-NHAT-'+side+'.bat' for side in SIDES)
 def assets(version):
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         raise ValueError(version)
-    return (f'ISEKAI-{version}-Client.mrpack', f'Isekai-{version}-Server.zip', *BATS)
+    return (f'ISEKAI-{version}-Client.mrpack', f'Isekai-{version}-Server.zip', *BATS, "MODS.txt")
+
+def catalog(directory,version):
+    rows=[]
+    for name,side,prefix in zip(assets(version),SIDES,['overrides/mods/','Server/mods/']):
+        with ZipFile(directory/name) as archive:
+            for path in sorted(archive.namelist()):
+                if path.startswith(prefix) and path.endswith('.jar'):
+                    digest=hashlib.sha256(archive.read(path)).hexdigest()
+                    rows.append(f'{side}\t{digest}\t{path[len(prefix):]}\n')
+    return ''.join(rows).encode()
 
 def verify(directory, version):
+    if (directory/'MODS.txt').read_bytes()!=catalog(directory,version):
+        raise ValueError('Incorrect mod index')
     names = assets(version)
     rows = (directory/'SHA256.txt').read_text().splitlines()
     expected = [f'{hashlib.sha256((directory/name).read_bytes()).hexdigest()}  {name}' for name in names]

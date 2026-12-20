@@ -33,6 +33,8 @@ def plan(releases, tags, latest):
                     'CAP-NHAT-CLIENT.bat', 'CAP-NHAT-SERVER.bat', 'SHA256.txt'}
         if tuple(map(int, version.split('.'))) >= (3,8,1):
             required.add('CAP-NHAT-BOTH.bat')
+        if tuple(map(int,version.split('.'))) >= (3,8,2):
+            required.add('MODS.txt')
         if not required <= {a['name'] for a in r['assets']
                             if a['state'] == 'uploaded' and a['size'] > 0}:
             raise ValueError('Incomplete release ' + version)

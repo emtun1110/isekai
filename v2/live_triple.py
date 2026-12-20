@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as d:
         time.sleep(10)
     assert bat.read_bytes()==(new/name).read_bytes()
     history=Path.home()/'.isekai/backups'/side.lower()
-    if current=='3.8.1':assert sha(old/name)!=sha(new/name)
+    if current=='3.8.2':assert sha(old/name)!=sha(new/name)
     if sha(old/name)!=sha(new/name):
         assert any(sha(p)==sha(old/name) for p in history.glob('updater-*.bak'))
     before=set(history.glob('*.bak'))
@@ -58,4 +58,14 @@ with tempfile.TemporaryDirectory() as d:
         assert save.read_bytes()==b'keep'
         assert (game/f'mods/Isekai-{current}.jar').exists()
         assert not (game/f'mods/Isekai-{previous}.jar').exists()
+    damaged=[]
+    for game,_ in saves:
+        victim=next(f for f in (game/'mods').glob('*.jar') if not f.name.lower().startswith('isekai-'))
+        damaged.append((victim,sha(victim)))
+        if len(damaged)==1: victim.unlink()
+        else: victim.write_bytes(b'broken')
+    log=run(bat,b'X\r\n' if both else b'1\r\nR\r\nX\r\n')
+    assert b'Thieu hoac hong' in log and all(sha(p)==digest for p,digest in damaged)
+    assert all(save.read_bytes()==b'keep' for _,save in saves)
+    print(side,'REPAIR PASS')
     print(side,'SELF UPDATE + GAME + SECOND RUN PASS')

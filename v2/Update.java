@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/3.2").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/3.3").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -76,6 +76,7 @@ public final class Update {
    boolean same=true;
    for(String n:targets){
     Path before=root.resolve(n),after=stage.resolve(n);
+    if(!Files.exists(before)){same=false;break;}
     if(n.equals(mods)){
      try(var list=Files.list(before);var wanted=Files.list(after)){
       Set<String> old=new HashSet<>(),fresh=new HashSet<>();
@@ -111,6 +112,8 @@ public final class Update {
  }
  static String version(Path root,boolean server)throws IOException{
   Path game=server?root.resolve("Server"):root, mods=game.resolve("mods");
+  if(!Files.exists(mods,LinkOption.NOFOLLOW_LINKS)&&Files.isRegularFile(root.resolve(server?"ISEKAI-SERVER.txt":"ISEKAI-CLIENT.txt"))
+    &&server==Files.isRegularFile(root.resolve("CHAY-SERVER.bat"))&&game.toRealPath().equals(game))return "can sua";
   if(!Files.isDirectory(mods)||!mods.toRealPath().equals(mods)
     ||server!=Files.isRegularFile(root.resolve("CHAY-SERVER.bat"))
     ||(!server&&(Files.exists(game.resolve("server.properties"))||Files.exists(game.resolve("Server/mods"))
@@ -121,21 +124,23 @@ public final class Update {
    if(server&&Files.exists(root.resolve("ISEKAI-CLIENT.txt")))return null;
    if(!server&&!clientMod&&!Files.isRegularFile(root.resolve("DANH-SACH-MOD.tsv"))&&!Files.isRegularFile(root.resolve("ISEKAI-CLIENT.txt")))return null;
    var jars=all.stream().filter(p->p.getFileName().toString().matches("(?i)isekai-.*[.]jar")).toList();
+   boolean known=Files.isRegularFile(root.resolve(server?"ISEKAI-SERVER.txt":"ISEKAI-CLIENT.txt"));
+   if(known&&jars.isEmpty())return "can sua";
    if(jars.size()!=1||!Files.isRegularFile(jars.get(0),LinkOption.NOFOLLOW_LINKS))return null;
    try(var z=new ZipFile(jars.get(0).toFile())){
     var entry=z.getEntry("META-INF/mods.toml");
-    if(entry==null)return null;
+    if(entry==null)return known?"can sua":null;
     try(var in=z.getInputStream(entry)){
      String meta=new String(in.readNBytes(65536),java.nio.charset.StandardCharsets.UTF_8);
      var m=Pattern.compile("(?m)^modId=\"isekai\"\\Rversion=\"([0-9]+[.][0-9]+[.][0-9]+)\"").matcher(meta);
-     return m.find()?m.group(1):null;
+     return m.find()?m.group(1):known?"can sua":null;
     }
-   }
+   }catch(ZipException e){return known?"can sua":null;}
   }
  }
  static void inspect(Map<Path,String> found,Path dir,boolean server){
   try{
-   if(!Files.isDirectory(dir.resolve(server?"Server/mods":"mods")))return;
+   if(!Files.isDirectory(dir.resolve(server?"Server/mods":"mods"))&&!Files.isRegularFile(dir.resolve(server?"ISEKAI-SERVER.txt":"ISEKAI-CLIENT.txt")))return;
    Path real=dir.toRealPath();
    for(Path p:real)if(p.toString().matches("(?i)(ISEKAI-backup-.*|[.]isekai-new-.*|ISEKAI-backups)"))return;
    if(!found.containsKey(real)){
@@ -228,6 +233,76 @@ public final class Update {
   }
  }
  static final Path state=Path.of(System.getProperty("user.home"),".isekai");
+ static final Path committed=state.resolve("pair.done");
+ static void commitPair()throws IOException{
+  var names=new ArrayList<String>();
+  for(boolean side:new boolean[]{false,true})if(Files.exists(journal(side)))names.add(Files.readString(journal(side)));
+  Path tmp=Files.createTempFile(state,"commit-",".tmp");
+  Files.write(tmp,names,StandardOpenOption.WRITE,StandardOpenOption.SYNC);
+  Files.move(tmp,committed,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+ }
+ static boolean completed(boolean server)throws IOException{
+  Path j=journal(server);
+  if(!Files.isRegularFile(committed)||!Files.exists(j))return false;
+  if(!Files.readAllLines(committed).contains(Files.readString(j)))return false;
+  Files.delete(j);return true;
+ }
+ static Path catalog(String dir,String sums)throws Exception{
+  String digest=expectedBat(sums,"MODS.txt");
+  Path index=state.resolve("mods-"+digest+".txt");
+  if(!Files.isRegularFile(index)||!hash(index).equalsIgnoreCase(digest)){
+   Path tmp=Files.createTempFile(state,"check-",".tmp");
+   try{
+    retry(()->{fetchBat(dir+"MODS.txt",tmp);return true;});
+    require(hash(tmp).equalsIgnoreCase(digest),"Sai SHA-256 MODS.txt");
+    Files.move(tmp,index,StandardCopyOption.REPLACE_EXISTING);
+   }finally{Files.deleteIfExists(tmp);}
+  }
+  return index;
+ }
+ static boolean healthy(Path root,boolean server,Path index)throws Exception{
+  Path mods=root.resolve(server?"Server/mods":"mods");
+  int count=0;
+  for(String line:Files.readAllLines(index)){
+   String[] fields=line.split("\\t",3);
+   if(!fields[0].equals(server?"SERVER":"CLIENT"))continue;
+   require(fields.length==3&&fields[2].endsWith(".jar")&&Path.of(fields[2]).getNameCount()==1&&!Path.of(fields[2]).isAbsolute(),"Sai MODS.txt");
+   Path jar=mods.resolve(fields[2]);
+   if(!Files.isRegularFile(jar,LinkOption.NOFOLLOW_LINKS)||!hash(jar).equalsIgnoreCase(fields[1])){
+    System.out.println("Thieu hoac hong: "+jar.getFileName());return false;
+   }
+   count++;
+  }
+  require(count>0,"Thieu danh sach mod");return true;
+ }
+ static void space(Path tmp,Path... roots)throws IOException{
+  var bytes=new HashMap<FileStore,Long>();
+  for(Path root:roots)if(root!=null){
+   bytes.merge(Files.getFileStore(root),1073741824L,Long::sum);
+   bytes.merge(Files.getFileStore(tmp),536870912L,Long::sum);
+  }
+  for(var e:bytes.entrySet())require(e.getKey().getUsableSpace()>=e.getValue(),"Thieu dung luong "+e.getKey()+" (can "+e.getValue()/1048576+" MiB)");
+ }
+ static Path receipt(String side){return state.resolve(side+".restart");}
+ static void checkRestart(String side)throws Exception{
+  Path pending=receipt(side);
+  if(!Files.exists(pending))return;
+  var lines=Files.readAllLines(pending);
+  Path self=Path.of(System.getenv("SELF")).toRealPath();
+  require(lines.size()==4&&lines.get(0).equals(self.toString()),"Hay chay lai BAT dang cap nhat: "+lines.get(0));
+  Path backup=Path.of(lines.get(1));
+  String current=hash(self);
+  if(!current.equals(lines.get(2))&&!current.equals(lines.get(3))){
+   require(backup.toRealPath().getParent().equals(state.resolve("backups").resolve(side))&&hash(backup).equals(lines.get(2)),"Kiem tra ban sao BAT");
+   Path tmp=Files.createTempFile(self.getParent(),".recover-",".tmp");
+   Files.copy(backup,tmp,StandardCopyOption.REPLACE_EXISTING);
+   Files.move(tmp,self,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+   Files.delete(pending);
+   throw new IOException("Da phuc hoi BAT. Hay mo lai.");
+  }
+  Files.delete(pending);
+  System.out.println("Da xac minh BAT sau gian doan");
+ }
  static Path journal(boolean server){return state.resolve(server?"server.pending":"client.pending");}
  static void record(Path backup,boolean server)throws IOException{
   Files.createDirectories(state);
@@ -237,7 +312,7 @@ public final class Update {
  }
  static void recover(boolean server)throws Exception{
   Path pending=journal(server);
-  if(!Files.exists(pending))return;
+  if(!Files.exists(pending)||completed(server))return;
   Path backup=Path.of(Files.readString(pending));
   require(backup.getFileName().toString().matches("ISEKAI-backup-[0-9]+")&&backup.toRealPath().equals(backup),"Kiem tra "+pending);
   Path root=backup.getParent();
@@ -277,11 +352,12 @@ public final class Update {
    require(size<0||Files.getFileStore(archive).getUsableSpace()>size,"Thieu cho trong o tam");
    try(var out=Files.newOutputStream(archive)){
     byte[] buf=new byte[131072];
-    long n=0,report=0;
+    long n=0,report=0,start=System.nanoTime();
     for(int k;(k=in.read(buf))!=-1;){
      out.write(buf,0,k);n+=k;
      if(n>=report||n==size){
-      System.out.println(size>0?"Da tai "+(100*n/size)+"%":"Da tai "+n/1048576+" MiB");
+      double speed=n/Math.max(0.001,(System.nanoTime()-start)/1e9);
+      System.out.printf(Locale.ROOT,"Da tai %s | %.1f MiB/s | %s%n",size>0?(100*n/size)+"%":n/1048576+" MiB",speed/1048576,size>0?"con "+(long)((size-n)/speed)+" s":"");
       report=n+4194304;
      }
     }
@@ -319,13 +395,18 @@ public final class Update {
       .filter(line->line.startsWith(marker)).findFirst().orElse("");
   require(header.matches(marker+"[0-9]+[.][0-9]+"),"Sai loai BAT");
   System.out.println("Smart Updater moi: "+header.substring(marker.length()));
-  require(number(header.substring(marker.length())).compareTo(number("3.2"))>=0,"Tu choi ha Updater");
+  require(number(header.substring(marker.length())).compareTo(number("3.3"))>=0,"Tu choi ha Updater");
   Path folder=Files.createDirectories(state.resolve("backups").resolve(side));
   Path backup=Files.createTempFile(folder,"updater-", ".bak");
   Files.copy(self,backup,StandardCopyOption.REPLACE_EXISTING);
   require(hash(backup).equals(hash(self)),"Sao luu BAT that bai");
   System.out.println("Ban sao BAT: "+backup);
   Path ready=Path.of(System.getenv("UD"),"started");
+  Path mark=Files.createTempFile(state,"self-",".tmp");
+  try(var ch=java.nio.channels.FileChannel.open(next,StandardOpenOption.WRITE)){ch.force(true);}
+  try(var ch=java.nio.channels.FileChannel.open(backup,StandardOpenOption.WRITE)){ch.force(true);}
+  Files.write(mark,List.of(self.toString(),backup.toString(),hash(backup),digest),StandardOpenOption.WRITE,StandardOpenOption.SYNC);
+  Files.move(mark,receipt(side),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
   Files.move(next,self,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
   try{
    var cmd=new ProcessBuilder("cmd.exe","/d","/v:off","/c","if","defined","SELF","\"%SELF%\"").inheritIO();
@@ -333,6 +414,7 @@ public final class Update {
    cmd.environment().put("ISEKAI_RESTART",ready.toString());
    int result=cmd.start().waitFor();
    require(Files.deleteIfExists(ready),"BAT moi khong khoi dong duoc");
+   Files.deleteIfExists(receipt(side));
    try{trim(folder);}catch(IOException e){System.err.println(e);}
    if(result!=0)System.exit(1);
    return true;
@@ -341,6 +423,7 @@ public final class Update {
     Path restore=Files.createTempFile(self.getParent(),".restore-",".tmp");
     Files.copy(backup,restore,StandardCopyOption.REPLACE_EXISTING);
     Files.move(restore,self,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+    Files.deleteIfExists(receipt(side));
     System.err.println("Da khoi phuc BAT cu");
    }
    throw failure;
@@ -376,7 +459,8 @@ public final class Update {
   }
  }
  static void run(String side,boolean server,String restart)throws Exception{
-  System.out.println("ISEKAI Smart Updater 3.2 - "+side);
+  System.out.println("ISEKAI Smart Updater 3.3 - "+side);
+  checkRestart(side);
   recover(server);
   String tag=retry(Update::latestTag),dir=base+"download/"+tag+"/";
   String sums=retry(()->manifest(dir));
@@ -389,7 +473,7 @@ public final class Update {
    require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}"),"Sai thu muc khoi dong");
    require(hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(digest),"BAT khoi dong khong khop");
    Files.createFile(ready);
-  }else if(number(tag.substring(1)).compareTo(number("3.8.1"))>=0&&updateSelf(side,dir,sums))System.exit(42);
+  }else if(number(tag.substring(1)).compareTo(number("3.8.2"))>=0&&updateSelf(side,dir,sums))System.exit(42);
   Path memory=Path.of(System.getProperty("user.home"),".isekai",side+".txt");
   var input=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
   Path root=choose(server,memory,input);
@@ -403,10 +487,12 @@ public final class Update {
    require(held!=null,"Dang co mot ban cap nhat khac");
    System.out.println("Ban moi nhat: "+tag);
    boolean same=tag.equals("v"+current);
-   if(!same)require(Runtime.Version.parse(tag.substring(1).replaceFirst("([.]0)+$","")).compareTo(Runtime.Version.parse(current.replaceFirst("([.]0)+$","")))>=0,"Tu choi ha phien ban");
-   System.out.println(same?"Da la ban moi nhat. Go R de sua lai, Enter de bo qua":"Go Y de cap nhat "+root+" (mod rieng se chuyen vao sao luu), Enter de huy");
-   if(!(same?"R":"Y").equalsIgnoreCase(input.readLine()))return;
-   require(Files.getFileStore(root).getUsableSpace()>1073741824L,"Can 1 GiB trong o game");
+   boolean repair=current.equals("can sua")||same&&!healthy(root,server,catalog(dir,sums));
+   if(!same&&!repair)require(Runtime.Version.parse(tag.substring(1).replaceFirst("([.]0)+$","")).compareTo(Runtime.Version.parse(current.replaceFirst("([.]0)+$","")))>=0,"Tu choi ha phien ban");
+   System.out.println(repair?"Can sua mod. Go R de sua, Enter de huy":same?"Da la ban moi nhat. Go R de sua lai, Enter de bo qua":"Go Y de cap nhat "+root+" (mod rieng se chuyen vao sao luu), Enter de huy");
+   if(!(same||repair?"R":"Y").equalsIgnoreCase(input.readLine()))return;
+   Path checkedIndex=catalog(dir,sums);
+   space(Path.of(System.getProperty("java.io.tmpdir")),root);
    System.out.println("Dang tai "+pack);
    Path archive=Files.createTempFile("isekai-",".zip");
    try{
@@ -415,6 +501,7 @@ public final class Update {
     idle(root,server);
     require(current.equals(version(root,server)),"Thu muc da thay doi");
     apply(root,server,archive,packDigest);
+    require(tag.equals("v"+version(root,server))&&healthy(root,server,checkedIndex),"Kiem tra lai mod");
     try{Files.createDirectories(memory.getParent());Files.writeString(memory,root.toString());}
     catch(IOException e){System.out.println("Khong luu duoc duong dan");}
     System.out.println("Hoan tat "+tag);

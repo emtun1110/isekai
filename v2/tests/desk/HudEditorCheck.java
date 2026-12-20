@@ -1,6 +1,6 @@
 package vn.isekai;
 public final class HudEditorCheck {
- public static void main(String[] args){
+ public static void main(String[] args)throws Exception{
   if(!PactHudEditor.partName(7).equals("Thanh máu boss")||!PactHudEditor.partName(14).equals("Máu quái đang ngắm"))
    throw new AssertionError("Health controls must be distinguishable");
   for(int i=0;i<9;i++)if(PactHudEditor.percent(i)!=70+10*i)throw new AssertionError("slider");
@@ -38,6 +38,17 @@ public final class HudEditorCheck {
   if(Plan.live.active().parts[14].enabled==initial||Plan.Book.load(Plan.FILE).active().parts[14].enabled==initial)
    throw new AssertionError("Save must persist the target toggle");
   if(Plan.Book.load(Plan.FILE).active().parts[1].x!=part.x)throw new AssertionError("Saved drag position");
+  var disk=java.nio.file.Files.readAllBytes(Plan.FILE);
+  var live=Plan.live;
+  java.nio.file.Files.delete(PactFood.path);
+  java.nio.file.Files.createDirectory(PactFood.path);
+  PactHudEditor.action(studio,desk,"simpleSize0");
+  PactHudEditor.action(studio,desk,"foodPick");
+  PactHudEditor.action(studio,desk,"simpleSize8");
+  PactHudEditor.action(studio,desk,"save");
+  if(live!=Plan.live||!java.util.Arrays.equals(disk,java.nio.file.Files.readAllBytes(Plan.FILE))||!studio.message.startsWith("Lỗi"))throw new AssertionError("Partial save");
+  java.nio.file.Files.delete(PactFood.path);
+  System.out.println("HUD ATOMIC SAVE PASS");
   System.out.println("HUD EDITOR PASS");
  }
 }
