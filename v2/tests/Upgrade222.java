@@ -56,7 +56,19 @@ public class Upgrade222 {
     Realm.put(b.w,"vale",1);
     for(int step=1;step<=32;step++){
      PactEstate.step(land,b);
-     if(PactEstate.status(b)!=step+1)throw new AssertionError("preflight "+step);
+     if(PactEstate.status(b)!=step+1){
+      int n=step-1;
+      if(n<16){
+       int x=(n%4-2)*16,z=(n/4-8)*16;
+       for(int dx=0;dx<16;dx++)for(int dz=0;dz<16;dz++)for(int y=273;y<=305;y++){
+        var cell=new net.minecraft.core.BlockPos(x+dx,y,z+dz);
+        var state=land.m_8055_(cell);
+        boolean inBorder=land.m_6857_().m_61937_(cell);
+        if(!inBorder||!state.m_60795_())throw new AssertionError("preflight "+step+" at "+cell+" state="+state+" inBorder="+inBorder);
+       }
+      }
+      throw new AssertionError("preflight "+step+" status="+PactEstate.status(b));
+     }
     }
     int total=0;
     try(var out=new java.io.PrintWriter("vale004.tsv")){
