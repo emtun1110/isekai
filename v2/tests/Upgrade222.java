@@ -102,6 +102,42 @@ public class Upgrade222 {
     PactEstate.pulse(java.util.List.of(),40);
     if(!PactEstate.actors.isEmpty())throw new AssertionError("cleanup");
     System.out.println("VALE004 PASS "+total);
+    {
+     var economy=new net.minecraft.nbt.CompoundTag();
+     var first=new PactBloom(economy,"one");var second=new PactBloom(economy,"two");
+     if(PactHarbor.assign(first)!=1||PactHarbor.assign(first)!=1||PactHarbor.assign(second)!=2)throw new AssertionError("land ownership");
+     for(int i=3;i<=6;i++)if(PactHarbor.assign(new PactBloom(economy,"owner"+i))!=i%6)throw new AssertionError("home limit");
+     Realm.put(first.w,"lot81",1);Realm.put(first.w,"price81",30);second.put("jade",90);
+     if(PactHarbor.buy(second,1,29)||PactHarbor.buy(first,1,30)||!PactHarbor.buy(second,1,30)||PactHarbor.buy(second,1,30)||second.g("jade")!=60||first.shared("sale81")!=30||second.g("batch")!=5)throw new AssertionError("one lot");
+     first.put("staff0",1);first.put("staff1",1);first.put("interest",200);first.put("bank",1250);
+     first.put("work8",100);PactHarbor.passive(first,50000);PactHarbor.passive(first,50000);
+     if(first.g("jade")!=41||first.g("m3")!=8||first.g("m0")!=8)throw new AssertionError("offline double income");
+     for(int i=0;i<32;i++){
+      if(!PactHarbor.grow(first,0,i,100,true)||PactHarbor.grow(first,0,i,100,true)||PactHarbor.harvest(first,0,101,0)!=-1||PactHarbor.harvest(first,0,600,0)!=5||PactHarbor.harvest(first,0,600,0)!=-1)throw new AssertionError("crop "+i);
+      first.put("seed0",0);
+     }
+     if(PactHarbor.count(first,"crop8",32)!=32||PactHarbor.CROPS.length!=32||PactHarbor.FISH.length!=56)throw new AssertionError("catalog");
+     var variants=new java.util.HashSet<Integer>();
+     for(int day=0;day<28;day++)for(int hr=0;hr<4;hr++)for(int luck=0;luck<6;luck++)for(int roll=0;roll<7;roll++)variants.add(PactHarbor.catchId(PactHarbor.season(day),hr,false,luck,roll));
+     if(variants.size()!=56||PactHarbor.reel(-1)||!PactHarbor.reel(1)||PactHarbor.reel(4))throw new AssertionError("catch");
+     int tiles=0;
+     for(int port=0;port<12;port++){
+      var site=new PactIsles(port);
+      for(var e:site.cells.entrySet()){
+       if(Island.block(e.getValue()).m_60795_())throw new AssertionError("block "+e);
+       if(e.getKey().m_123342_()==285)tiles++;
+      }
+      if(port==1||port==3||port==7){
+       Realm.put(first.w,"port"+port,1);Realm.put(first.w,"building8",port+1);
+       for(int k=1;k<=8;k++){
+        PactIsles.step(land,first);if(PactIsles.state(first,port)!=k+1)throw new AssertionError("port "+port+" stage "+k);
+       }
+       if(!Retreat.safe(land,PactIsles.x(port),286,PactIsles.Z+10))throw new AssertionError("pier "+port);
+      }
+     }
+     if(!PactIsles.improve(land,7,0)||!PactIsles.improve(land,7,1)||PactIsles.improve(land,7,0)||!PactIsles.decorate(land,7,1))throw new AssertionError("home upgrades");
+     System.out.println("HARBOR008 PASS "+tiles+" tiles, 3 world builds, 12 plans");
+    }
    }
    var sb=server.m_129896_();
    server.m_129892_().m_230957_(server.m_129893_(),"function i2:load");

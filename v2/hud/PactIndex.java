@@ -61,7 +61,7 @@ final class PactIndex {
   add(37,"album372 0;Sổ trang bị B1–B12|album372 1;Ghi nhận tay chính");
   add(37,"tinh33 13;Tìm ấn boss còn thiếu|tinh33 11 0;Bỏ ghim|tinh33 0;Xem bộ sưu tập|tinh33 12;Nhật ký 0.0.5");
   add(11,"anthu;Ẩn / hiện thú đi theo|linh #;Chế độ 0–3|goi;Dùng kỹ năng thú|tudong;Tự động|tinhlinh;Tinh linh|tienhoa;Tiến hóa|sao pet;Xem thú|sao pet 1;Nâng thú");
-  add(12,"dao;Xem đảo|vuondao;Vườn Mây Đào|nhahoi;Vào nhà hội|bang nha;Đặt nhà hội|bang ve;Về nhà hội|vesanh;Về sảnh");
+  add(12,"vuondao 3;Mây Đào bốn mùa|dao;Xem đảo|vuondao;Vườn Mây Đào|nhahoi;Vào nhà hội|bang nha;Đặt nhà hội|bang ve;Về nhà hội|vesanh;Về sảnh");
   add(13,"sao doi ?;Giao dịch với|sao ok #;Xác nhận theo mã|sao huy;Hủy giao dịch|sao do 1;Vũ khí|sao do 2;Bùa|sao mua #;Mua món 1–20|vi;Ví tiền");
   add(14,"sao;Hội sao|sao kho;Kho báu|sao an;Bí mật|sao ten #;Danh hiệu trang 1–3|sao chon #;Đeo 1–30 • 0 tháo|sao bat;Bật tắt cứu hộ|sao cuu;Cứu người");
   add(15,"hoi;Hội Vọng Tinh|hoi hd;Hướng dẫn|hoi hanhtrinh;Hành trình|hoi skill;Kỹ năng cũ|hoi md;Nhật trình đảo|hoi ve;Rút lui|hoi ~;Mã hành động Hội");

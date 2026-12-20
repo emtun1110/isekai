@@ -40,8 +40,10 @@ public class PactWire {
  record Feature(int id,int serial){}
  static int featureSerial;
  static volatile String featureReply;
+ record Harbor(int key,int slot){}
  static volatile int openTab=-1;
  static void receive(String value){
+  if(value.startsWith("~8")){PactHarborScreen.receive(value.substring(2));return;}
   if(value.startsWith("&")){featureReply=value.substring(1);return;}
   if(value.matches("@atlas([1-9]|1[0-2])")){openTab=Integer.parseInt(value.substring(6));return;}
   if(value.startsWith("%")&&value.length()>3&&value.charAt(1)>='0'&&value.charAt(1)<='4'){
@@ -66,7 +68,10 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"007","007"::equals,"007"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"008","008"::equals,"008"::equals);
+  channel.registerMessage(4,Harbor.class,(f,b)->{b.m_130130_(f.key);b.m_130130_(f.slot);},b->new Harbor(b.m_130242_(),b.m_130242_()),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->PactHarbor.handle(ctx.getSender(),f.key,f.slot));ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_SERVER));
   channel.registerMessage(3,Feature.class,(f,b)->{b.m_130130_(f.id);b.m_130130_(f.serial);},b->new Feature(b.m_130242_(),b.m_130242_()),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->PactFeature.handle(ctx.getSender(),f.id,f.serial));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_SERVER));

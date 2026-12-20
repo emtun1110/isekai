@@ -177,7 +177,7 @@ public class HudCheck extends GuiGraphics {
    a.pick(a.shownRows.stream().filter(e->e.label().equals("Tất cả")).findFirst().orElseThrow());
    var expected=PactIndex.all.stream().filter(e->e.tab()==0).map(PactIndex.Entry::cmd).collect(java.util.stream.Collectors.toSet());
    var directory=a.shownRows.stream().map(PactIndex.Entry::cmd).collect(java.util.stream.Collectors.toSet());
-   expected.add("@feature0");
+   expected.add("@feature0");expected.add("khue vuondao 3");
    if(!directory.equals(expected))throw new AssertionError("Missing entries in directory");
    a.pick(a.shownRows.get(0));
    if(a.featureGroup!=0||a.shownRows.size()!=12)throw new AssertionError("feature catalog");
@@ -276,6 +276,19 @@ public class HudCheck extends GuiGraphics {
   System.out.println("ALL WHEEL ODDS PASS");
  }
  public static void main(String[] args)throws Exception{
+  for(int sw:new int[]{240,320,480,640})for(int tab=0;tab<9;tab++){
+   var h=new PactHarborScreen();var g=new HudCheck(sw,sw==240?160:240);
+   var font=new Font(){public int m_92895_(String t){return g.ctx.getFontMetrics().stringWidth(t);}};
+   StringBuilder packet=new StringBuilder("17\n"+tab+"\nXuân • 35 ngọc\nKhông đủ nguyên liệu");
+   for(int i=0;i<(tab==0?8:14);i++)packet.append("\nĐảo thiên không\tĐến quầy "+i);
+   h.load(packet.toString());var seen=new java.util.HashSet<Integer>();
+   do{
+    h.paint(new PactOverlay(g,font),0,0);
+    for(var hit:h.hits)if(hit.slot()>=0&&hit.slot()<97&&!seen.add(hit.slot()))throw new AssertionError("duplicate card");
+   }while(++h.page<h.pages);
+   if(seen.size()!=(tab==0?8:14))throw new AssertionError("lost card");
+  }
+  System.out.println("HARBOR UI PASS");
   checkRightPanel();
   checkCharacterSummary();
   checkAtlasFriendlyCopy();

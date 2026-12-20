@@ -22,10 +22,11 @@ final class PactEstate {
  static PactVale plan;
  static int status(PactBloom b){return b.shared("vale");}
  static boolean here(ServerPlayer p){return Retreat.here(p)&&zone(p.m_20183_());}
- static boolean active(ServerPlayer p){return MoonFair.live(p)||here(p)&&Retreat.player(p)&&p.m_6084_()&&!p.m_20159_();}
+ static boolean active(ServerPlayer p){return MoonFair.live(p)||(here(p)||PactIsles.here(p))&&Retreat.player(p)&&p.m_6084_()&&!p.m_20159_();}
  static boolean protectedAt(ServerLevel l,BlockPos pos){
-  if(!zone(pos)||!Isekai.dim(l).equals("isekai:maydao"))return false;
+  int isle=PactIsles.location(pos);if(isle<0&&!zone(pos)||!Isekai.dim(l).equals("isekai:maydao"))return false;
   var data=l.m_7654_().m_129783_().m_8895_().m_164861_(t->new Pact(t.m_128469_("pact")),()->new Pact(new net.minecraft.nbt.CompoundTag()),"isekai_pact6");
+  if(isle>=0){int progress=Realm.get(data.root.m_128469_("garden003"),"port"+isle);return progress>=5&&progress<=9;}
   int n=Realm.get(data.root.m_128469_("garden003"),"vale");
   return n>=17&&n<=33;
  }
@@ -42,6 +43,7 @@ final class PactEstate {
  }
  static boolean travel(ServerPlayer p,PactBloom b){
   if(!p.m_20096_()||p.m_20160_()||Isekai.val(p,"battle")>0||Isekai.val(p,"inside")!=0||Isekai.val(p,"transit")>0)return false;
+  if(PactIsles.here(p)){Isekai.say(p,PactIsles.home(p,b));return true;}
   boolean back=here(p);
   if(status(b)==0&&!back){
    Realm.put(b.w,"vale",1);
@@ -75,6 +77,7 @@ final class PactEstate {
       b.g("egg")!=0||b.g("baby")!=0||quote!=first+1)return false;
    b.add("rare",-1);b.put("egg",b.time()+180);
    b.put("breed",1+(PactBloom.rng.nextBoolean()?first:pet));
+   b.put("babyColor",PactBloom.rng.nextInt(1000)==0?4:b.g("color"+(PactBloom.rng.nextBoolean()?first:pet)));
    int a=b.g("gene"+first),c=b.g("gene"+pet);
    b.put("trait",a*c>0?(PactBloom.rng.nextBoolean()?a:c):Math.max(a,c));b.put("parent",0);return true;
   }
@@ -84,7 +87,7 @@ final class PactEstate {
   if(slot==53&&quote==0&&b.g("baby")>0&&b.g("care")<=b.time()&&b.g("m0")>0){
    b.add("m0",-1);b.add("growth",1);b.put("care",b.time()+60);
    if(b.g("growth")>=5){
-    int t=b.g("baby")-1;b.add("pet"+t,5);
+    int t=b.g("baby")-1;b.add("pet"+t,5);b.put("color"+t,b.g("babyColor"));
     if(b.g("gene"+t)==0)b.put("gene"+t,b.g("trait"));
     b.put("baby",0);b.put("growth",0);b.add("rare",2);b.xp(50);
    }
@@ -167,9 +170,17 @@ final class PactEstate {
   for(int i=0;i<NPC.length;i++){
    int x=NPC[i][0],z=NPC[i][1];
    double offset=phase==3?0:Math.sin(ticks*.04+i)*(i<3?1:i==8?.45:1.25);
-   String desc=phase==3?"Nghỉ đêm":phase==0?"Dạo sáng":JOB[i];
+   // Central workers return to the houses and stop at the tea lane at dusk.
+   boolean commute=i<2||i==5||i==6;
+   if(commute&&phase==3){x=(i==0||i==5?-8:8);z=i<2?-8:-6;offset=0;}
+   if(commute&&phase==2){x=i==0||i==5?-4:4;z=i<2?-2:0;offset=0;}
+   String desc=commute&&phase==2?"Dùng trà":phase==3?"Nghỉ đêm":phase==0?"Dạo sáng":JOB[i];
    var m=actor(keep,l,"n"+i,i==2?"wandering_trader":"villager",CloudCast.NAME[i],x+.5+offset,z+.5);
    if(m==null)continue;
+   if(m instanceof net.minecraft.world.entity.npc.Villager v){
+    var job=ForgeRegistries.VILLAGER_PROFESSIONS.getValue(new ResourceLocation("minecraft",Pact.list("butcher|farmer|cleric|shepherd|toolsmith|farmer|leatherworker|cleric|fisherman|cartographer")[i]));
+    if(job!=null&&v.m_7141_().m_35571_()!=job)v.m_34375_(v.m_7141_().m_35565_(job));
+   }
    m.m_6593_(Component.m_237113_("§e"+CloudCast.NAME[i]+" §f• "+desc));
    m.m_146926_(phase==3?42:phase==0?0:15);
    if(phase==3)m.m_21008_(InteractionHand.MAIN_HAND,net.minecraft.world.item.ItemStack.f_41583_);
@@ -191,14 +202,16 @@ final class PactEstate {
   }
  }
  static void pulse(List<ServerPlayer> online,int ticks){
+  PactHarbor.open.values().removeIf(h->h.expires<PactHarbor.now()||!online.contains(h.p));
   var keep=new HashSet<String>();boolean once=false,building=false;
   var visitors=online.stream().filter(p->active(p)&&Star.free(p)).toList();
   for(var p:visitors){
    var b=new PactBloom(Pact.world(p),p.m_20148_().toString());var l=p.m_284548_();
    if(!building){
-    int prev=status(b);step(l,b);building=true;
+    int prev=status(b);PactIsles.step(l,b);if(here(p)||MoonFair.live(p))step(l,b);building=true;
     if(prev!=status(b)&&status(b)>=33)Isekai.say(p,"§d"+travelLabel(b,false)+" • /vuondao");
    }
+   if(PactIsles.here(p)){PactIsles.exhibit(p,b,keep,ticks);continue;}
    if(!here(p)||status(b)!=33)continue;
    if(!once){
     animate(l,keep,ticks);once=true;
@@ -214,9 +227,10 @@ final class PactEstate {
    if(b.g("free")==1){
     for(int j=0;j<2;j++){
      int t=j==0?Eternal.pet(p):b.g("baby")-1;
-     if(t<0||j==0&&b.g("trip")!=0)continue;
+     if(t<0||j==0&&PactHarbor.away(b,t))continue;
      double angle=ticks*.027+r*2+j*3;
-     var m=actor(keep,l,id+":"+j+":"+t,TYPES[t],Menagerie.PET[t]+(j==1?" con":"")+" • "+Pact.name(p),7.2+1.6*Math.sin(angle),7.2+1.7*Math.cos(angle));
+     int coat=j==1?b.g("babyColor"):b.g("color"+t);
+     var m=actor(keep,l,id+":"+j+":"+t+":"+coat,TYPES[t],"§"+"db6f5".charAt(coat)+Menagerie.PET[t]+(j==1?" con":"")+" • "+Pact.name(p),7.2+1.6*Math.sin(angle),7.2+1.7*Math.cos(angle));
      if(m instanceof AgeableMob a&&j==1)a.m_6863_(true);
     }
    }

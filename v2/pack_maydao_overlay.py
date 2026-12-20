@@ -1,11 +1,11 @@
-"""Repack the verified 0.0.6 install media with the same new mod for both sides."""
+"""Repack the verified 0.0.7 install media with the same new mod for both sides."""
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from shutil import copyfile
 import json, hashlib, sys
 from release_assets import assets, BATS, catalog, verify
 
-OLD,NEW='0.0.6','0.0.7'
+OLD,NEW='0.0.7','0.0.8'
 base,mod,out=map(Path,sys.argv[1:4])
 verify(base,OLD)
 out.mkdir(parents=True,exist_ok=True)
@@ -25,12 +25,12 @@ for side,n in enumerate(assets(OLD)[:2]):
             name=old_path
             data=src.read(name)
             if name==prefix+'mods/'+old_name:
-                assert sha(data)=='5f59be6827588b2e4491b361c563adf9b51041526d6cc8f688b30ed4a6f6d954'
+                assert sha(data)=='5a3401e765f87b32cd3ac8cc2b96e39bd74fc13abff9671e56f6cdaf68b79dfa'
                 name=prefix+'mods/'+new_name
                 data=binary
                 changes+=1
             elif name=='modrinth.index.json':
-                index=json.loads(data);index.update(versionId=NEW,name=f'ISEKAI {NEW} • Danh mục tính năng')
+                index=json.loads(data);index.update(versionId=NEW,name=f'ISEKAI {NEW} • Mây Đào bốn mùa')
                 data=json.dumps(index,ensure_ascii=False).encode()
             elif name==prefix+'DANH-SACH-MOD.tsv':
                 rows=data.decode().splitlines()
@@ -39,7 +39,7 @@ for side,n in enumerate(assets(OLD)[:2]):
                 fields[:3]=['mods/'+new_name,str(len(binary)),hashlib.sha512(binary).hexdigest()]
                 rows[i]='\t'.join(fields);data=('\n'.join(rows)+'\n').encode()
             elif side and name=='Server/SHA256.txt':
-                old_hash='5f59be6827588b2e4491b361c563adf9b51041526d6cc8f688b30ed4a6f6d954'
+                old_hash='5a3401e765f87b32cd3ac8cc2b96e39bd74fc13abff9671e56f6cdaf68b79dfa'
                 assert data.count(old_name.encode())==1 and data.count(old_hash.encode())==1
                 data=data.replace(old_name.encode(),new_name.encode()).replace(old_hash.encode(),sha(binary).encode())
             dst.writestr(ZipInfo(name),data,ZIP_DEFLATED,compresslevel=1)

@@ -53,6 +53,7 @@ final class PactBloom {
    var b=new PactBloom(world(p),p.m_20148_().toString());
    if(first){b.advance();first=false;}
    int e=b.event();
+   PactIsles.ambient(p,b);
    if(PactEstate.here(p))PactEstate.weather(p,b);
    if(b.g("seen")==0||b.time()-b.g("seen")>60)Isekai.say(p,"§dVườn Mây Đào §f• /vuondao để trồng cây, giao hàng và xem sự kiện");
    b.put("seen",b.time());
@@ -144,6 +145,7 @@ final class PactBloom {
  static int open(ServerPlayer p,int slot,int quote){
   if(!PactEstate.active(p)){Isekai.say(p,"Hãy đến làng Mây Đào rồi mở /vuondao.");return 0;}
   var b=new PactBloom(world(p),p.m_20148_().toString());
+  if(slot==3){PactHarbor.start(p,b);return 1;}
   if(slot>=0&&!b.use(p,slot,quote))Isekai.say(p,"§eChưa đủ điều kiện hoặc giá đã đổi. Xem lại bảng.");
   b.show(p);return 1;
  }
@@ -181,7 +183,7 @@ final class PactBloom {
    add("m0",-1);add("pet"+pet,1);put("feed",time()+60);xp(5);return true;
   }
   if(s==38&&level()>=30&&q==g("trip")){
-   if(g("trip")==0&&g("pet"+pet)>0){
+   if(g("trip")==0&&!PactHarbor.away(this,pet)&&g("pet"+pet)>0){
     put("who",pet);put("trip",time()+(level()>=50?180:300)-(g("gene"+pet)==1?60:0));return true;
    }
    if(g("trip")>0&&g("trip")<=time()){
@@ -219,6 +221,7 @@ final class PactBloom {
  String waitFor(int t){return t<=time()?"Sẵn sàng":(t-time())+" giây";}
  void show(ServerPlayer p){
   int next=0;while(next<LEVEL.length&&level()>=LEVEL[next])next++;
+  button(3,"compass","Mây Đào bốn mùa • Hải đồ và quản lý",0);
   button(0,"cherry_sign","Đảo "+level()+" • "+shared("xp")+" XP • "+(next==LEVEL.length?"Tối đa":"Cấp "+LEVEL[next]+" mở "+PERK[next]),0);
   button(4,"clock","Làm mới • Nghề vườn "+g("skill")+" • Hạt quý "+g("rare"),0);
   button(8,"emerald",g("jade")+" Đào Ngọc • Kho riêng",0);
