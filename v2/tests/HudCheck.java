@@ -183,27 +183,34 @@ public class HudCheck extends GuiGraphics {
   System.out.println("ATLAS SPACING PASS");
  }
  static void checkAttendanceButton(){
-  for(int width:new int[]{240,320,640})for(int height:new int[]{170,240,340}){
+  for(int width:new int[]{240,320,640,854})for(int height:new int[]{170,240,340}){
    var g=new HudCheck(width,height);
    var f=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
    var a=new PactAtlas(null);var p=new PactOverlay(g,f);
-   PactWire.profile=java.util.Arrays.copyOf(new String[]{"","","",""},24);
-   java.util.Arrays.fill(PactWire.profile,"");
+   PactWire.profile=new String[24];java.util.Arrays.fill(PactWire.profile,"");
    a.select(38);
-   PactWire.profile[23]="1,1,1,1,0,0,0,0,0,1,20810,2,1";
-   PactWire.updated=System.nanoTime();
+   PactWire.profile[23]="1,1,1,1,0,0,0,0,0,1,20810,2,1,1,0";
+   PactWire.updated=System.nanoTime();a.paint(p,1,1);
+   int x=a.left+8,col=(a.width-16)/6,y=a.top+41,b=a.top+a.height;
+   if(!a.calendarAction(x+col+5,y,a.days()).equals("khue diemdanh 20810")||
+      !a.calendarAction(x+5,y,a.days()).isEmpty()||
+      !a.calendarAction(x+2*col-1,y,a.days()).isEmpty()||
+      !a.calendarAction(x+5,b-66,a.days()).isEmpty())throw new AssertionError("Only today's visible cell must claim");
+   if(!g.text.contains("Mốc 3 ngày")||!g.text.contains("Mốc 7 ngày")||!g.text.contains("Mốc 15 ngày"))
+    throw new AssertionError("Milestones must be visible");
+   PactWire.profile[23]="2,2,2,1,0,0,0,0,0,2,20810,2,0,3,0";
    a.paint(p,1,1);
-   if(g.claimToday!=1||g.claimedToday!=0)throw new AssertionError("missing explicit attendance button");
-   int x=a.left+9,b=a.top+a.height;
-   if(!a.calendarAction(x,b-66,a.days()).equals("khue diemdanh 20810")||
-      !a.calendarAction(x,a.top+41,a.days()).isEmpty()||
-      !a.calendarAction(a.left+2,b-66,a.days()).isEmpty())throw new AssertionError("wrong attendance hitbox");
-   PactWire.profile[23]="2,2,2,1,0,0,0,0,0,2,20810,2,0";
-   a.paint(p,1,1);
-   if(g.claimToday!=1||g.claimedToday!=1||!a.calendarAction(x,b-66,a.days()).isEmpty())throw new AssertionError("missing claimed attendance mark");
+   if(!a.calendarAction(x+col+5,y,a.days()).isEmpty()||g.image.getRGB(x+2*col-5,a.top+37)!=PactOverlay.ice)
+    throw new AssertionError("Confirmed cell needs a visible check and no repeat action");
   }
+  if(PactAttendance.bonus(3)!=300||PactAttendance.bonus(7)!=700||PactAttendance.bonus(15)!=1500)
+   throw new AssertionError("Do not change milestone rewards");
+  var bridge=PactAttendance.advanceMarks(1,1,0,false,true);
+  if(bridge[0]!=5||bridge[1]!=2)throw new AssertionError("A pass is not a recorded click");
+  var reset=PactAttendance.advanceMarks(29,3,4,false,true);
+  if(reset[0]!=1||reset[1]!=0)throw new AssertionError("Cycle rollover across a pass");
   PactWire.profile=new String[0];
-  System.out.println("ATTENDANCE BUTTON PASS");
+  System.out.println("ATTENDANCE GRID PASS");
  }
  static void checkOrbitSkip(){
   for(int width:new int[]{240,320,640}){

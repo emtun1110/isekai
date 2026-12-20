@@ -23,12 +23,30 @@ final class PactAttendance {
   if(last>=today)return slot(chain);
   return slot(bridge(last,today,passes)?chain+2:last==today-1?chain+1:1);
  }
+ // Legacy saves know the latest real claim, but not which earlier slots used a pass.
+ static int bit(int slot){return slot>=1&&slot<=30?1<<(slot-1):0;}
+ static int marks(ServerPlayer p,int chain){
+  return n(p,"marksReady35")>0?n(p,"marked35"):bit(slot(chain));
+ }
+ static int[] advanceMarks(int oldChain,int marked,int excused,boolean reset,boolean bridge){
+  int prev=reset?0:oldChain;
+  if(reset){marked=0;excused=0;}
+  if(bridge){
+   int target=slot(++prev);
+   if(target==1){marked=0;excused=0;}
+   excused|=bit(target);
+  }
+  int target=slot(prev+1);
+  if(target==1){marked=0;excused=0;}
+  int flag=bit(target);
+  return new int[]{marked|flag,excused&~flag};
+ }
  static String profile(ServerPlayer p){
   int today=Cycle.day(),last=n(p,"date35"),chain=n(p,"chain35"),passes=n(p,"pass35");
   int status=last>=today?2:Star.free(p)&&p.m_19880_().contains("i2ready")?1:0;
   return chain+","+n(p,"best35")+","+n(p,"days35")+","+passes+","+
     n(p,"chest351")+","+n(p,"chest352")+","+n(p,"chest353")+","+n(p,"cycle35")+","+n(p,"open35")+","+
-    status+","+today+","+nextSlot(last,today,chain,passes)+","+(Realm.get(Shop14.bag(p),"free")<today?1:0);
+    status+","+today+","+nextSlot(last,today,chain,passes)+","+(Realm.get(Shop14.bag(p),"free")<today?1:0)+","+marks(p,chain)+","+n(p,"excused35");
  }
  static int claimToday(ServerPlayer p,int requestDay){
   int today=Cycle.day();
@@ -65,7 +83,9 @@ final class PactAttendance {
   int chain=n(p,"chain35");
   boolean bridge=bridge(last,today,n(p,"pass35"));
   if(last==0)set(p,"pass35",1);
-  if(!bridge&&today-last!=1)chain=0;
+  boolean reset=!bridge&&today-last!=1;
+  int[] marks=advanceMarks(chain,marks(p,chain),n(p,"excused35"),reset,bridge);
+  if(reset)chain=0;
   set(p,"date35",today);
   if(bridge){
    inc(p,"pass35",-1);
@@ -73,6 +93,7 @@ final class PactAttendance {
    Isekai.say(p,"§bĐã dùng 1 vé bù để giữ chuỗi.");
   }
   set(p,"chain35",++chain);
+  set(p,"marked35",marks[0]);set(p,"excused35",marks[1]);set(p,"marksReady35",1);
   set(p,"best35",Math.max(chain,n(p,"best35")));
   inc(p,"days35",1);
   Realm.credit(p,50);

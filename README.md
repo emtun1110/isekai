@@ -1,10 +1,10 @@
-# [ISEKAI 0.0.4 • Tân làng Mây Đào](v2/PLAY21.md)
+# [ISEKAI 0.0.5 • Điểm danh trên lịch](v2/PLAY21.md)
 
 Đến làng Mây Đào cũ, gõ `/vuondao`, chọn **Khởi tạo Tân làng** ở hàng cuối. Khi hoàn tất, bấm **Đến Tân làng**.
 
-**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.0.4.**
+**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.0.5.**
 
-[Tải Client, Server và ba BAT](https://github.com/emtun1110/isekai/releases/latest) · [Ghi chú phát hành](v2/RELEASE-004.md)
+[Tải Client, Server và ba BAT](https://github.com/emtun1110/isekai/releases/latest) · [Ghi chú phát hành](v2/RELEASE-005.md)
 
 Nếu vừa chơi vừa host trên cùng máy, dùng [CAP-NHAT-BOTH.bat](https://github.com/emtun1110/isekai/releases/latest/download/CAP-NHAT-BOTH.bat). Chỉ chơi thì dùng CLIENT, chỉ host thì dùng SERVER. Cả ba BAT tự kiểm tra bản mới khi mở.
 Mở **M → Mây Đào** để dùng toàn bộ bảng hành trình cũ. Alt+V không còn mở menu.
@@ -13,7 +13,7 @@ Mở **M → Sổ tinh ấn** để ghi nhận B1–B12 và kiểm tra thành t�
 
 **M → VQMM • Rương** có vòng vũ khí, phụ kiện và sự kiện ngẫu nhiên kéo dài 4 giờ.
 
-Mở **M → Điểm danh** để xem quà tự nhận mỗi ngày, các mốc 1, 3, 7, 15, 30 và danh hiệu tích lũy.
+Mở **M → Điểm danh**, bấm ô hôm nay để nhận quà. Ô đã nhận có dấu ✓; các mốc 3, 7 và 15 ngày có khung xem quà riêng.
 
 Mở M → Tháp Vọng Tinh để xem mốc, bỏ phiếu chơi lại và bật thử thách luyện boss. HUD 5.0 hiển thị pha, cảnh báo đòn và trạng thái đội. Dừng server bằng `stop`, đóng game, sao lưu world rồi cập nhật cả hai bên.
 

@@ -1,0 +1,2 @@
+# Ô lịch Điểm danh
+Giữ lịch 30 ngày, chuỗi, vé bù và quà hiện có. Thay nút dưới bằng ba mốc chuỗi 3/7/15 cho xem quà. Chỉ ô hiện tại gửi lệnh ngày VN; không tự nhận khi mở. Hiện dấu tích góc phải sau phản hồi máy chủ; ngày vé bù dùng dấu cộng, không giả định lịch sử trước nâng cấp. Dùng bài kiểm kích thước, click nhầm, dấu xác nhận và giới hạn ngày; chạy server test quà/chuỗi cũ; xuất hai ảnh trực tiếp từ trình render với hồ sơ mẫu. Bản thử, không push.

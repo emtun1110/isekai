@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as d:
         subprocess.run(['gh','release','download','v3.7.9','-p',name,'-D',str(old)],check=True)
         assert sha(old/name)=='092629978416b55006e9ee68eeecb03db1e48197d7f6aee701a7b5ebc3294e69'
     bat=folder/f'My {side}.bat'
-    bat.write_bytes(((old if current=='0.0.4' else new)/name).read_bytes())
+    bat.write_bytes(((old if current in ('0.0.4','0.0.5') else new)/name).read_bytes())
     saves=[]
     for i,label in enumerate(('CLIENT','SERVER')):
         if not both and label!=side: continue
@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as d:
     assert all(save.read_bytes()==b'keep' for _,save in saves)
     print(side,'REPAIR PASS')
     print(side,'SELF UPDATE + GAME + SECOND RUN PASS')
-    if current in ('0.0.1','0.0.2','0.0.3','0.0.4'):
+    if current in ('0.0.1','0.0.2','0.0.3','0.0.4','0.0.5'):
         for game,save in saves:
             if game.name=='Server':
                 start=game.parent/'CHAY-SERVER.bat'

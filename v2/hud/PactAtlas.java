@@ -299,50 +299,77 @@ final class PactAtlas extends Screen {
   paint(new PactOverlay(g,Minecraft.m_91087_().f_91062_),mx,my);
  }
  int[] days(){
-  int[] a=new int[13];
+  int[] a=new int[15];
   var info=PactWire.profile;
   if(info.length>23){
    String[] parts=info[23].split(",");
-   if(parts.length==9||parts.length==a.length)for(int i=0;i<parts.length;i++)a[i]=Math.max(0,Pact.num(parts[i]));
+   if(parts.length==9||parts.length==13||parts.length==a.length)for(int i=0;i<parts.length;i++)a[i]=Math.max(0,Pact.num(parts[i]));
   }
   return a;
+ }
+ int calendarSlot(int x,int y){
+  int col=(width-16)/6,row=(height-110)/5;
+  int u=x-left-8,v=y-top-35;
+  if(col<3||row<9||u<0||v<0||u>=6*col||v>=5*row||u%col>=col-2||v%row>=row-1)return 0;
+  return 1+u/col+6*(v/row);
  }
  String calendarAction(int x,int y,int[] a){
   int offset=x-left-8,b=top+height,w=width-16;
   if(offset<0||offset>=w)return "";
-  if(y>=b-73&&y<b-56)
-   return a[9]==1&&a[10]>0?"khue diemdanh "+a[10]:"";
+  int slot=calendarSlot(x,y);
+  if(slot!=0&&slot==a[11]&&a[9]==1&&a[10]>0)return "khue diemdanh "+a[10];
   if(y>=b-30&&y<b-17){
    int i=1+offset/(w/3);
    if(i<=3&&a[i+3]>0)return "khue ruongngay "+i+" "+a[8];
   }
   return "";
  }
+ static final int[] streakMilestones={3,7,15};
+ static void checkMark(PactOverlay p,int x,int y,int color){
+  p.rect(x,y+2,2,2,color);p.rect(x+2,y+4,2,2,color);
+  p.rect(x+3,y+3,2,2,color);p.rect(x+5,y+1,2,2,color);p.rect(x+7,y,1,2,color);
+ }
  void calendar(PactOverlay p,int mx,int my){
   int[] a=days();
   int x=left+8,w=width-16,y=top+22,b=top+height;
   int day=PactAttendance.slot(a[0]),col=w/6,row=(height-110)/5;
-  p.label("Chuỗi "+a[0]+"   •   Kỷ lục "+a[1]+"   •   Vé bù "+a[3],x,y,w,ice);
-  int show=0;
+  boolean canClaim=a[9]==1&&a[10]>0;
+  p.label("Chuỗi "+a[0]+" • Kỷ lục "+a[1]+" • Vé bù "+a[3],x,y,w,ice);
+  int show=calendarSlot(mx,my);
+  int mask=a[13],excused=a[14];
+  // Pre-upgrade servers do not expose exact history. Only the last confirmed slot is known.
+  if(mask==0&&excused==0)mask=PactAttendance.bit(day);
   for(int i=1;row>=9&&i<=30;i++){
    int u=x+(i-1)%6*col,v=y+13+(i-1)/6*row;
-   boolean bonus=PactAttendance.bonus(i)>0,hot=mx>=u&&mx<u+col&&my>=v&&my<v+row;
-   if(hot)show=i;
-   p.rect(u,v,col-2,row-1,hot?glow:i<=day?0xff18504f:bonus?0xff513148:0xff222843);
-   boolean next=a[9]==1&&a[11]==i;
-   if(i==day||bonus||next)p.rect(u,v,col-2,1,i==day||next?ice:edge);
-   p.label((bonus?"★ ":"")+i,u+4,v+(row-9)/2,col-7,bonus?gold:i<=day?ice:paper);
+   int bit=PactAttendance.bit(i);
+   boolean next=canClaim&&a[11]==i,done=!next&&(mask&bit)!=0,pass=!next&&(excused&bit)!=0;
+   boolean bonus=PactAttendance.bonus(i)>0,hot=i==show;
+   int fill=next?(hot?0xff336762:0xff224954):done?0xff18504f:pass?0xff365473:hot?glow:bonus?0xff513148:0xff222843;
+   p.rect(u,v,col-2,row-1,fill);
+   if(next)p.rect(u,v,col-2,1,ice);
+   else if(bonus)p.rect(u,v,col-2,1,edge);
+   String title=(bonus&&col>=33?"★ ":"")+i;
+   p.label(title,u+4,v+(row-9)/2,col-7-(done||pass?9:0),bonus?gold:next||done?ice:paper);
+   if(done)checkMark(p,u+col-12,v+2,ice);
+   else if(pass){p.rect(u+col-11,v+4,6,1,gold);p.rect(u+col-9,v+2,1,5,gold);}
+   else if(next&&row>=24&&col>=48)p.label("Bấm nhận",u+4,v+row-11,col-8,ice);
+  }
+  for(int i=0;i<streakMilestones.length;i++){
+   int goal=streakMilestones[i],cw=w/3,u=x+i*cw;
+   boolean hit=mx>=u&&mx<u+cw-3&&my>=b-73&&my<b-56;
+   if(hit)show=goal;
+   boolean reached=day>=goal&&a[0]>0;
+   frame(p,u,b-73,cw-3,16,hit?0xff3b4156:reached?0xff205347:glow);
+   p.label("Mốc "+goal+" ngày",u+4,b-69,cw-10-(reached?11:0),reached?ice:gold);
+   if(reached)checkMark(p,u+cw-15,b-68,ice);
   }
   if(show==0)show=a[11]>0?a[11]:Math.max(1,day);
-  int buttonY=b-73;
-  boolean canClaim=a[9]==1&&a[10]>0;
-  boolean hot=mx>=x&&mx<x+w&&my>=buttonY&&my<buttonY+17;
-  frame(p,x,buttonY,w,17,canClaim?(hot?0xff296356:0xff205347):0xff243349);
-  p.label(canClaim?"Điểm danh hôm nay":a[9]==2?"Đã điểm danh hôm nay":"Chưa thể điểm danh",x+6,buttonY+4,w-12,canClaim?gold:ice);
-  String when=(a[11]==show&&canClaim?"Hôm nay • ":"Ngày "+show+" • ");
-  p.label(when+"50 xu + 5 Tinh sa"+(a[11]!=show||a[12]>0?" + vé thường":""),x,b-53,w,paper);
+  boolean showingToday=canClaim&&a[11]==show;
+  int flag=PactAttendance.bit(show);
+  String when=showingToday?"Bấm ô "+show+" để nhận":(mask&flag)!=0?"Ngày "+show+" đã nhận":(excused&flag)!=0?"Ngày "+show+" dùng vé bù":"Ngày "+show;
+  p.label(when+" • 50 xu + 5 Tinh sa"+(a[11]!=show||a[12]>0?" + vé thường":""),x,b-53,w,showingToday?ice:paper);
   int tier=PactAttendance.tier(show);
-  String extra=PactAttendance.bonus(show)==0?"Mốc thưởng: ngày 1, 3, 7, 15, 30":
+  String extra=PactAttendance.bonus(show)==0?"Quà chuỗi: mốc 3, 7, 15 ngày":
    "Mốc +"+PactAttendance.bonus(show)+" xu • "+(show==1?"2 vé thường":PactAttendance.gold(show)+" vé cao")+
    (tier>0?" • Rương "+PactAttendance.boxes[tier]:"");
   p.label(extra,x,b-42,w,gold);
@@ -421,7 +448,7 @@ final class PactAtlas extends Screen {
   frame(p,x,y,width,height,ink);
   p.label(tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.0.4":status):switch(tab){
+  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.0.5":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -517,7 +544,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.0.4 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 0.0.5 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){

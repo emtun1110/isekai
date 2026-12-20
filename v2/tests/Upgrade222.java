@@ -624,6 +624,9 @@ public class Upgrade222 {
     if(Pact.action(manual,"diemdanh "+day)!=1||Pact.action(manual,"diemdanh "+day)!=0||
        Pact.n(manual,"days35")!=1||!Isekai.book(manual).coin().subtract(beforeClaim).equals(java.math.BigInteger.valueOf(150)))
      throw new AssertionError("attendance must claim once on explicit click");
+    if(Pact.n(manual,"marked35")!=1||Pact.n(manual,"excused35")!=0||
+       !PactAttendance.profile(manual).endsWith(",1,0"))
+     throw new AssertionError("Only a confirmed claim stamps today's cell");
     System.out.println("ATTENDANCE MANUAL PASS");
     var bag=Shop14.bag(user);
     int sand=PactStatus.personal(user,"coin");
@@ -656,8 +659,12 @@ public class Upgrade222 {
     PactAttendance.claim(second,day+1);
     PactAttendance.claim(second,day+3);
     if(Pact.n(second,"chain35")!=4||Pact.n(second,"days35")!=3||Realm.get(b35,"gold")!=1||Pact.n(second,"pass35")!=0)throw new AssertionError("bridge");
+    if(Pact.n(second,"marked35")!=11||Pact.n(second,"excused35")!=4)
+     throw new AssertionError("Excused day must not masquerade as a click");
     PactAttendance.claim(second,day+5);
     if(Pact.n(second,"chain35")!=1||Pact.n(second,"best35")!=4||Pact.n(second,"days35")!=4)throw new AssertionError("break");
+    if(Pact.n(second,"marked35")!=1||Pact.n(second,"excused35")!=0)
+     throw new AssertionError("Chain restart clears old calendar markers");
     System.out.println("ATTEND350 PASS");
    }
    System.out.println("UPGRADE300 PASS "+data);
