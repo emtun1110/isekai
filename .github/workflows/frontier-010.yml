@@ -67,10 +67,13 @@ jobs:
           java -cp "output/check222:output/V2/Isekai-0.1.0.jar" vn.isekai.DailyQuote341Check
           bash v2/test341.sh work/run/Server output/probe.jar
           grep -F 'ATTEND350 PASS' output/forge341.log
+          python3 v2/updater.py
+          python3 v2/combined.py CAP-NHAT-BOTH.bat
           python3 v2/pack_maydao_overlay.py baseline output/V2/Isekai-0.1.0.jar staging
           (cd staging; sha256sum -c SHA256.txt)
           mkdir -p output/updater
-          java -jar work/ecj.jar -17 -proc:none -d output/updater v2/Update*.java
+          java -jar work/ecj.jar -17 -proc:none -d output/updater v2/Update*.java v2/CleanTest.java
+          java -cp output/updater CleanTest
           java -cp output/updater UpdateTest staging/ISEKAI-0.1.0-Client.mrpack staging/Isekai-0.1.0-Server.zip
       - name: Publish verified client and server
         env:

@@ -8,13 +8,14 @@ public class CleanTest {
   try{
    for(boolean server:new boolean[]{true,false}){
     Path root=Files.createDirectory(home.resolve(""+server));
-    Path[] a=new Path[4];
-    for(int i=0;i<4;i++){
+    Path[] a=new Path[5];
+    for(int i=0;i<5;i++){
      a[i]=Files.createTempDirectory(root,"ISEKAI-backup-");
      Files.createFile(a[i].resolve(".absent"));
      Path mods=Files.createDirectories(a[i].resolve(server?"Server/mods":"mods"));
      Files.createFile(mods.resolve("Isekai-0.0.7.jar"));
     }
+    Path privateMod=Files.createFile(a[4].resolve(server?"Server/mods/mine.jar":"mods/mine.jar"));
     Path custom=Files.createFile(a[2].resolve("notes.txt"));
     Path world=Files.createFile(root.resolve("level.dat"));
     Path cache=Files.writeString(Update.state.resolve("test"),"index");
@@ -24,7 +25,7 @@ public class CleanTest {
     Update.tidy(root,server,null,a[0]);check(Files.exists(a[3]));
     Files.delete(Update.journal(server));
     Update.tidy(root,server,null,a[0]);
-    check(Files.exists(a[0])&&Files.exists(custom)&&Files.exists(world)&&Files.notExists(a[1])&&Files.notExists(a[3])&&Files.notExists(cache));
+    check(Files.exists(privateMod)&&Files.exists(a[0])&&Files.exists(custom)&&Files.exists(world)&&Files.notExists(a[1])&&Files.notExists(a[3])&&Files.notExists(cache));
    }
    System.out.println("SMART CLEAN PASS");
   }finally{Update.clean(home);}

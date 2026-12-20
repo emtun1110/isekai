@@ -29,6 +29,8 @@ for side,n in enumerate(assets(OLD)[:2]):
                 name=prefix+'mods/'+new_name
                 data=binary
                 changes+=1
+            elif name==('' if side else 'overrides/')+BATS[side]:
+                data=Path(BATS[side]).read_bytes()
             elif side and name=='CHAY-SERVER.bat':
                 data=re.sub(rb'Isekai-[0-9.]+[.]jar',new_name.encode(),data)
                 data=re.sub(rb'title ISEKAI [0-9.]+',b'title ISEKAI '+NEW.encode(),data)
@@ -59,7 +61,7 @@ for side,n in enumerate(assets(OLD)[:2]):
         else:
             assert hashlib.sha512(binary).hexdigest().encode() in z.read('overrides/DANH-SACH-MOD.tsv')
 for bat in BATS:
-    copyfile(base/bat,out/bat)
+    copyfile(bat,out/bat)
 (out/'MODS.txt').write_bytes(catalog(out,NEW))
 (out/'SHA256.txt').write_text(''.join(f'{sha((out/x).read_bytes())}  {x}\n' for x in assets(NEW)),encoding='ascii')
 verify(out,NEW)

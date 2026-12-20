@@ -1,6 +1,8 @@
 # ISEKAI 0.1.0 • Kỷ nguyên Tinh Vân
 
 Đóng game, gõ `stop` trên server và sao lưu world trước khi cập nhật. Cần Client và Server cùng phiên bản. Từ 0.0.8 mở **CAP-NHAT-BOTH.bat** nếu vừa host vừa chơi, hoặc **CLIENT** hay **SERVER** nếu chỉ dùng một bên. Từ 3.8.4 trở về trước tải lại BAT một lần. Khi đồng bộ, mod riêng chuyển vào ISEKAI-backup. Giữ bản cài và world đã sao lưu cùng nhau nếu cần quay lại.
+Smart Updater 3.4 giữ bản sao mod gần nhất, bỏ qua bản sao có JAR phụ khác danh mục. Hãy lưu riêng mod cá nhân và world ngoài thư mục cài đặt.
+
 
 ## Bắt đầu
 

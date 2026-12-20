@@ -430,6 +430,11 @@ public final class Update {
   try{
    if(!Files.notExists(journal(server))||!Files.notExists(committed))return;
    Path real=root.toRealPath();
+   var expected=new HashMap<String,String>();
+   if(index!=null)for(String line:Files.readAllLines(index)){
+    String[] f=line.split("\t",3);
+    if(f.length==3&&f[0].equals(server?"SERVER":"CLIENT"))expected.put(f[2],f[1]);
+   }
    List<Path> old=new ArrayList<>();
    try(var dirs=Files.newDirectoryStream(real,"ISEKAI-backup-*")){
     for(Path dir:dirs)if(dir.getFileName().toString().matches("ISEKAI-backup-[0-9]+")){
@@ -446,6 +451,15 @@ public final class Update {
     for(Path d:old)if(!d.equals(keep)){
      long size=backupSize(d,server);
      if(size<0||backupSize(keep,server)<0)break;
+     boolean custom=false;
+     try(var files=Files.newDirectoryStream(d.resolve(server?"Server/mods":"mods"))){
+      for(Path f:files){
+       String name=f.getFileName().toString();
+       if(name.matches("Isekai-[0-9]+[.][0-9]+[.][0-9]+[.]jar"))continue;
+       if(!expected.containsKey(name)||!hash(f).equalsIgnoreCase(expected.get(name))){custom=true;break;}
+      }
+     }
+     if(custom){System.out.println("Giu backup co mod rieng: "+d);continue;}
      clean(d);bytes+=size;count++;
     }
    }

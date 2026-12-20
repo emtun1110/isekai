@@ -50,8 +50,8 @@ with tempfile.TemporaryDirectory() as d:
         time.sleep(10)
     assert bat.read_bytes()==(new/name).read_bytes()
     history=Path.home()/'.isekai/backups'/side.lower()
-    if current in ('3.8.2','3.8.3'):assert sha(old/name)!=sha(new/name)
-    if not current.startswith('0.') and sha(old/name)!=sha(new/name):
+    if current in ('3.8.2','3.8.3','0.1.0'):assert sha(old/name)!=sha(new/name)
+    if (not current.startswith('0.') or current=='0.1.0') and sha(old/name)!=sha(new/name):
         assert any(sha(p)==sha(old/name) for p in history.glob('updater-*.bak'))
     before=set(history.glob('*.bak'))
     log=run(bat,b'X\r\n')
