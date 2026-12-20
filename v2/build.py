@@ -275,7 +275,7 @@ cp=os.pathsep.join(map(str,[previous,jar,*libraries.parent.glob('mods/rpglevelin
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(tmp),str(tmp/'PactIndex.java'),'TowerDeath.java','Patch300.java','PatchMayDao.java','PatchDailyShop.java',
     *map(str,sorted(p for p in Path('hud').glob('*.java') if p.stem!='PactIndex')),
     *map(str,sorted((cache/'v65/stubs').glob('*.java')))],check=True)
-legacy=['vn/isekai/'+name+'.class' for name in ('SmartPanel','ClientHud','Overlay','Compass','Artisan','TowerKit','Stage','Titan$Life','Sculpt$Shape','Isekai','Star','Rift','Zones','Boutique','Luck','SmartDesk','Titan','Expedition','Aurora','Keeper','Menagerie','Style','Lantern','Cards','Shop14','CloudMap','SmartLog','Saga','DeskGuide','Retreat','Special','Plan','Spire','Demo')]
+legacy=['vn/isekai/'+name+'.class' for name in ('SmartPanel','ClientHud','Overlay','Compass','Artisan','TowerKit','Stage','Titan$Life','Sculpt$Shape','Isekai','Star','Rift','Zones','Boutique','Luck','SmartDesk','Titan','Expedition','Aurora','Keeper','Menagerie','Style','Lantern','Cards','Shop14','CloudMap','SmartLog','Saga','DeskGuide','Retreat','Special','Plan','Spire','Demo','JournalScreen','JournalScreen$Tab')]
 for name in legacy:
     (tmp/name).write_bytes(files[name])
 subprocess.run(['java','-cp',str(tmp)+os.pathsep+cp,'Patch300',str(tmp)],check=True)

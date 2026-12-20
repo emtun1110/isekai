@@ -25,7 +25,7 @@ final class PactMenuHub {
   Minecraft.m_91087_().m_91152_(parent);parent.refresh();return true;
  }
  static boolean key(SmartDesk desk,int key){return Finder.key(desk,key)||(key==256&&back(desk));}
- static void click(SmartDesk desk,String action){if(!action.equals("!close")||!back(desk))Lantern.click(desk,action);}
+ static void click(SmartDesk desk,String action){if(PactMayaViews.localClick(desk,action))return;if(!action.equals("!close")||!back(desk))Lantern.click(desk,action);}
  static void chip(SmartDesk desk,int x,int y,int w,int h,String command,String label,int color,boolean active){
   Lantern.chip(desk,x,y,w,h,command,command.equals("!close")&&parents.containsKey(desk)?"‹ Về Sổ":label,color,active);
  }

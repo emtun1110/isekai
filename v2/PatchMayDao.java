@@ -16,6 +16,20 @@ public final class PatchMayDao implements Opcodes {
     var m=super.visitMethod(a,n,desc,sig,e);
     return new MethodVisitor(ASM9,m){
      public void visitMethodInsn(int op,String cls,String fn,String d,boolean itf){
+      String gfx="net/minecraft/client/gui/GuiGraphics";
+      if(owner.equals("SmartDesk")&&n.equals("m_88315_")&&cls.equals(NS+"DeskGuide")&&fn.equals("results")){
+       found.add("modern:results");super.visitMethodInsn(INVOKESTATIC,NS+"PactMayaViews","results",d,false);return;
+      }
+      if((owner.equals("JournalScreen")||owner.equals("JournalScreen$Tab"))&&cls.equals(gfx)){
+       if(fn.equals("m_280509_")||fn.equals("m_280024_")){
+        found.add(fn);
+        super.visitMethodInsn(INVOKESTATIC,NS+"PactMayaViews",fn.equals("m_280509_")?"journalFill":"journalGradient","(L"+gfx+";"+d.substring(1),false);return;
+       }
+       if(owner.equals("JournalScreen")&&fn.equals("m_280137_")&&d.equals("(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V")){
+        found.add("journalText");super.visitVarInsn(ALOAD,0);
+        super.visitMethodInsn(INVOKESTATIC,NS+"PactMayaViews","journalText","(L"+gfx+";"+d.substring(1,d.length()-2)+"L"+NS+"JournalScreen;)V",false);return;
+       }
+      }
       if(owner.equals("SmartDesk")){
        String hub=null;
        if(n.equals("show")&&cls.equals("net/minecraft/client/Minecraft")&&fn.equals("m_91152_"))hub="show";
@@ -60,16 +74,18 @@ public final class PatchMayDao implements Opcodes {
    }
   },0);
   var expected=switch(owner){
-   case "SmartDesk"->Set.of("header","row","fill","gradient","hub:show","hub:key","hub:click");
+   case "SmartDesk"->Set.of("header","row","fill","gradient","hub:show","hub:key","hub:click","modern:results");
    case "Lantern"->Set.of("tile","status","homeLabel","hub:chip");
    case "Boutique"->Set.of("shopLabelAt","shopGlyph");
+   case "JournalScreen"->Set.of("m_280509_","m_280024_","journalText");
+   case "JournalScreen$Tab"->Set.of("m_280509_","m_280024_");
    default->throw new IllegalArgumentException(owner);
   };
   if(!found.equals(expected))throw new IllegalArgumentException(owner+" render routes "+found);
   return w.toByteArray();
  }
  static void applyToBuild(Path root)throws Exception{
-  for(String owner:List.of("SmartDesk","Boutique","Lantern")){
+  for(String owner:List.of("SmartDesk","Boutique","Lantern","JournalScreen","JournalScreen$Tab")){
    Path path=root.resolve(NS+owner+".class");
    Files.write(path,patch(owner,Files.readAllBytes(path)));
   }

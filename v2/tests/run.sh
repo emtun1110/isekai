@@ -20,3 +20,10 @@ mkdir -p output/hub-check
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/hub-check v2/tests/menu/net/minecraft/client/gui/screens/Screen.java v2/tests/menu/net/minecraft/client/Minecraft.java v2/tests/menu/HubFlowCheck.java v2/hud/PactMenuHub.java v2/hud/PactHudKeys.java v2/tests/desk/HudShortcutCheck.java
 java -cp output/hub-check vn.isekai.HubFlowCheck
 java -cp output/hub-check vn.isekai.HudShortcutCheck
+
+mkdir -p output/maydao-model
+java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/maydao-model v2/tests/menu/MayaDataCheck.java v2/hud/PactMayaData.java
+java -cp output/maydao-model vn.isekai.MayaDataCheck
+mkdir -p output/maydao-views
+java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/maydao-views v2/tests/maydao/net/minecraft/client/gui/*.java v2/tests/maydao/MayaViewsCheck.java v2/hud/PactMayaViews.java v2/hud/PactMayaData.java
+java -cp output/maydao-views vn.isekai.MayaViewsCheck
