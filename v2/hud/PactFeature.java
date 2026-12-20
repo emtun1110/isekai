@@ -28,6 +28,10 @@ final class PactFeature {
   return cmd.startsWith("trigger i2 set ")?Pact.num(cmd.substring(15)):-1;
  }
  static String run(ServerPlayer p,int id){
+  if(PactTowerMenu.valid(id)){
+   if(!p.m_6084_()||p.m_5833_()||p.f_36096_!=p.f_36095_)return "Chưa sẵn sàng • thử lại sau";
+   return PactAwake.towerMenu(p,id-900);
+  }
   if(group(id)<0||menu(id)>=0||id==51)return "Tính năng chưa khả dụng";
   if(!p.m_19880_().contains("i21")||!p.m_6084_()||p.m_5833_()||p.f_36096_!=p.f_36095_)return "Chưa sẵn sàng • thử lại sau";
   var board=p.m_20194_().m_129896_();

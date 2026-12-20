@@ -2,9 +2,10 @@ package vn.isekai;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 class PactAtlas extends Screen {int refreshed;void refresh(){refreshed++;}}
-class SmartDesk extends Screen {final int kind;SmartDesk(int n){kind=n;}}
+class SmartDesk extends Screen {int x,y;final int kind;SmartDesk(int n){kind=n;}}
 class HudLink {static Object current=new Object();}
-class PactMayaViews {static boolean localClick(SmartDesk desk,String action){return false;}}
+class PactMayDao {static String block="";static int dim=0;static String soloBlock(SmartDesk d){return block;}}
+class PactMayaViews {static void button(SmartDesk d,String cmd,String label,int x,int y,int w,int h,int c){Lantern.last="Disabled:"+label;}static boolean localClick(SmartDesk desk,String action){return false;}}
 class Finder {static boolean key(SmartDesk desk,int key){return key==257;}}
 class Lantern {
  static String last;
@@ -23,6 +24,12 @@ public class HubFlowCheck {
   check(desk.kind==0,"Open home tab");
   PactMenuHub.chip(desk,0,0,51,23,"!close","Đóng",0,false);
   check(Lantern.last.equals("!close:‹ Về Sổ"),"Back button");
+  PactMenuHub.chip(desk,0,0,75,20,"~yes","Vào ngay",0,true);
+  check(Lantern.last.equals("~yes:Vào ngay"),"Eligible player keeps Solo confirmation");
+  PactMayDao.block="Đang chờ đội";
+  PactMenuHub.chip(desk,0,0,75,20,"~yes","Vào ngay",0,true);
+  check(Lantern.last.equals("Disabled:Chưa thể vào"),"Blocked Solo has no active button");
+  PactMayDao.block="";
   for(String a:new String[]{"~solo","!team","scmap","~8","nv","qua","vbdaily","~hudsave","farm","vbi20","~mktprice","~7"}){
    PactMenuHub.click(desk,a);check(a.equals(Lantern.last),"Preserve route "+a);
   }

@@ -124,20 +124,7 @@ public final class PactAwake {
    return 1;
   }
   if(op==18||op==19)return PactChallenge.show(p,op==18);
-  if(op==20){
-   var room=PactEncounter.room(p);
-   if(room==null)return fail(p,"Hãy vào phòng tháp để xem mốc.");
-   say(p,"T"+room.plan.depth+" • Đợt "+(PactAscent.saved(p,room)+1)+" • P"+PactEncounter.saved(p,room)+" • "+PactCheckpoint.value(p,room,"elapsed")+"s");
-   return 1;
-  }
-  if(op==17){
-   var r=PactEncounter.room(p);
-   if(r==null||r.phase!=0||r.training)return fail(p,"Chỉ chọn khi đang chuẩn bị trong tháp.");
-   var a=PactAscent.runs.get(r);
-   if(!a.votes.add(Isekai.id(p)))a.votes.remove(Isekai.id(p));
-   say(p,"Chơi lại từ đầu • "+a.votes.size()+"/"+r.party.size()+" phiếu • cần cả đội, bấm lại để hủy.");
-   return 1;
-  }
+  if(op==20||op==17){var lines=new java.util.ArrayList<String>();boolean ok=towerCheck(p,op,lines::add);if(!ok)return fail(p,lines.get(0));say(p,lines.get(0));return 1;}
   if(!idle(p)||Star.deals.containsKey(id(p))||p.m_5833_())return fail(p,"Chỉ thao tác ngoài trận và giao dịch.");
   if(op==34||op==35){
    if(arg!=token(p))return fail(p,"Trang bị đã đổi, chọn lại.");
@@ -284,5 +271,39 @@ public final class PactAwake {
    var x=e.getEntity().m_32055_();
    if(locked(x)&&p.m_150109_().m_36054_(x)){e.setCanceled(true);say(p,"Đồ đã khóa • /khue khoa để mở");}
   }
+ }
+ static boolean towerCheck(ServerPlayer p,int op,java.util.function.Consumer<String> reply){
+  if(op==20){
+   var room=PactEncounter.room(p);
+   if(room==null){reply.accept("Hãy vào phòng tháp để xem mốc.");return false;}
+   reply.accept("T"+room.plan.depth+" • Đợt "+(PactAscent.saved(p,room)+1)+" • P"+PactEncounter.saved(p,room)+" • "+PactCheckpoint.value(p,room,"elapsed")+"s");
+   return true;
+  }
+  if(op==17){
+   var r=PactEncounter.room(p);
+   if(r==null||r.phase!=0||r.training){reply.accept("Chỉ chọn khi đang chuẩn bị trong tháp.");return false;}
+   var a=PactAscent.runs.get(r);
+   if(a==null){reply.accept("Phòng đang thay đổi • thử lại sau.");return false;}
+   if(!a.votes.add(Isekai.id(p)))a.votes.remove(Isekai.id(p));
+   reply.accept("Chơi lại từ đầu • "+a.votes.size()+"/"+r.party.size()+" phiếu • cần cả đội, bấm lại để hủy.");
+   return true;
+  }
+  return false;
+ }
+ static String towerRoomSummary(ServerPlayer p){
+  var r=PactEncounter.room(p);
+  return r==null?"Ngoài phòng tháp":"Tầng "+r.plan.depth+(r.phase==0?" • Đang chuẩn bị":" • Đợt "+r.phase+"/"+r.plan.waves);
+ }
+ static String towerMenu(ServerPlayer p,int op){
+  var lines=new java.util.ArrayList<String>();
+  if(op==17||op==20)towerCheck(p,op,lines::add);
+  else if(op==18||op==19)PactChallenge.info(p,op==18,lines::add);
+  else if(op>=30&&op<=32)PactSaga.towerInfo(p,op,lines::add);
+  else if(op==33){
+   if(!idle(p)||Star.deals.containsKey(id(p))||p.m_5833_())return "Chỉ thao tác ngoài trận và giao dịch.";
+   PactSaga.seasonCheck(p);
+   PactSaga.trader(p,lines::add);
+  }
+  return String.join("\n",lines.stream().map(line->line.replaceAll("§[0-9a-fk-or]","")).toList());
  }
 }

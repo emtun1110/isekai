@@ -27,3 +27,8 @@ java -cp output/maydao-model vn.isekai.MayaDataCheck
 mkdir -p output/maydao-views
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/maydao-views v2/tests/maydao/net/minecraft/client/gui/*.java v2/tests/maydao/MayaViewsCheck.java v2/hud/PactMayaViews.java v2/hud/PactMayaData.java
 java -cp output/maydao-views vn.isekai.MayaViewsCheck
+
+mkdir -p output/tower
+java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/tower v2/tests/tower/TowerMenuCheck.java v2/hud/PactTowerMenu.java
+java -cp output/tower vn.isekai.TowerMenuCheck
+java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.TowerBoardCheck

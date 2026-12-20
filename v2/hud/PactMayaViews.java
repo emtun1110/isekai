@@ -78,13 +78,13 @@ final class PactMayaViews {
   var info=rows.stream().filter(r->r.id().isEmpty()).toList();
   var links=rows.stream().filter(r->!r.id().isEmpty()).toList();
   if(info.size()>5||links.size()!=3)return false;
-  int w=d.w-18,x=d.x+9,y=d.y+27,b=d.y+d.h,step=Math.min(25,(b-y-63)/Math.max(1,info.size()));
+  int w=d.w-18,x=d.x+9,y=d.y+39,b=d.y+d.h,step=Math.min(26,(b-y-53)/Math.max(1,info.size()));
   if(step<14)return false;
+  d.label("XEM TRƯỚC  •  KHÔNG VÀO TRẬN",x+4,y-14,w-8,jade);
   for(int i=0;i<info.size();i++){
    frame(d,x,y+i*step,w,step-2,i==0?soft:ink);
    d.label(PactMayaData.clean(info.get(i).label()),x+6,y+i*step+(step-9)/2,w-12,i==0?gold:white);
   }
-  d.label("Xem thông tin • Chưa bắt đầu trận",x+4,b-58,w-8,jade);
   int c=w/3;
   for(int i=0;i<3;i++){var link=links.get(i);button(d,link.id(),link.label(),x+i*c,b-44,c-3,17,white);}
   button(d,"!home","‹ Bảng chính",x,b-22,94,17,dim);
@@ -110,14 +110,19 @@ final class PactMayaViews {
  }
  static void center(GuiGraphics g,Font font,String msg,int x,int y,int color){g.m_280056_(font,msg,x-font.m_92895_(msg)/2,y,color,true);}
  static void journalText(GuiGraphics g,Font font,String msg,int x,int y,int color,JournalScreen screen){
-  if(screen.page!=2||!msg.startsWith("Chờ 120 giây")){
-   center(g,font,msg,x,y,color);return;
-  }
+  if(screen.page!=2){center(g,font,msg,x,y,color);return;}
   var f=HudLink.current==null?screen.state:HudLink.current;
+  if(f==null){center(g,font,msg,x,y,color);return;}
   var rows=f.group().rows();
-  if(rows.isEmpty()){center(g,font,msg,x,y,dim);return;}
+  if(msg.startsWith("Đang tập hợp")){
+   center(g,font,"Đã vào phòng "+rows.size()+"/"+f.group().target()+" người",x,y,jade);return;
+  }
+  if(msg.startsWith("Cả đội cùng bấm")){
+   center(g,font,"Chọn cùng cỡ đội để tìm nhau",x,y,jade);return;
+  }
+  if(!msg.startsWith("Chờ 120 giây")||rows.isEmpty()||rows.size()>5){center(g,font,msg,x,y,color);return;}
   int ready=(int)rows.stream().filter(Squad.Row::ready).count();
-  center(g,font,"Sẵn sàng "+ready+"/"+rows.size()+" • Mục tiêu "+f.group().target(),x,y-10,jade);
+  center(g,font,"Sẵn sàng "+ready+"/"+rows.size()+" • "+(ready==rows.size()?"Chờ đủ điều kiện":"Từng người bấm Sẵn sàng"),x,y-10,jade);
   for(int i=0;i<rows.size();i++){
    var row=rows.get(i);
    String name=row.name();while(font.m_92895_(name)>31&&name.length()>1)name=name.substring(0,name.length()-1);

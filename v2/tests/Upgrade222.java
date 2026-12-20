@@ -254,6 +254,24 @@ public class Upgrade222 {
     @Override public boolean m_143403_(net.minecraft.world.level.GameType value){mode=value;return true;}
     @Override public void m_9213_(net.minecraft.world.entity.Entity e){}
    }
+   {
+    var visitor=new Ally(299);
+    if(!PactFeature.run(visitor,920).contains("vào phòng tháp"))throw new AssertionError("tower no room feedback");
+    var room=new Isekai.Room(199,new Stage(java.math.BigInteger.valueOf(38),false,false),false);
+    var run=new PactAscent.Run();
+    room.party.add(Isekai.id(visitor));room.phase=0;PactAscent.runs.put(room,run);
+    if(!PactFeature.run(visitor,920).startsWith("T38 • Đợt")||!run.votes.isEmpty())throw new AssertionError("tower read-only checkpoint");
+    if(!PactFeature.run(visitor,917).contains("1/1 phiếu")||run.votes.size()!=1)throw new AssertionError("tower vote");
+    if(!PactFeature.run(visitor,917).contains("0/1 phiếu")||!run.votes.isEmpty())throw new AssertionError("tower vote undo");
+    PactAscent.runs.remove(room);
+    int oldWeekly=Pact.n(visitor,"weekly34");
+    if(PactFeature.run(visitor,919).isBlank()||Pact.n(visitor,"weekly34")!=oldWeekly)throw new AssertionError("tower weekly read-only");
+    if(!PactFeature.run(visitor,933).contains("nhận phiếu"))throw new AssertionError("tower merchant no ticket");
+    Pact.set(visitor,"trader010",1);
+    if(!PactFeature.run(visitor,933).contains("Ngọc")||Pact.n(visitor,"trader010")!=0)throw new AssertionError("tower merchant charge once");
+    if(!PactFeature.run(visitor,933).contains("nhận phiếu"))throw new AssertionError("tower merchant duplicate charge");
+    System.out.println("TOWER MENU FORGE PASS");
+   }
    var restPlayer=new Ally(39);
    var restRoom=new Isekai.Room(91,new Stage(java.math.BigInteger.valueOf(6),false,false),false);
    restRoom.party.add(Isekai.id(restPlayer));

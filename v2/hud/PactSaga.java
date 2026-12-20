@@ -134,29 +134,8 @@ public final class PactSaga {
   }
   seasonCheck(p);
   var x=p.m_21205_();
-  if(op==30||op==31){
-   var rows=PactFrontier.top(db(p).root.m_128469_(PactFrontier.board(op==31)));
-   Isekai.say(p,"§6Top 10 • "+(op==30?"Solo":"Tổ đội")+" • Kỷ lục từng người từ 0.1.0");
-   if(rows.isEmpty())Isekai.say(p,"Chưa có thành tích.");
-   int i=0;for(var row:rows)Isekai.say(p,"§e"+(++i)+". "+row.name()+" §bT"+row.depth());
-   return 1;
-  }
-  if(op==32){
-   int c=n(p,"chapter010");
-   Isekai.say(p,"§6Mùa "+seasonLabel()+" • "+n(p,"points010")+"/30 • "+(c<3?chapters[c]+" "+goals[c]:"Hoàn thành"));
-   Isekai.say(p,"§bMảnh Tinh Vân "+n(p,"shards010")+" • Phiếu "+n(p,"trader010")+" • Bộ nghề "+setCount(p)+"/6");
-   Isekai.say(p,"Tầng kỷ lục mới +1 • Boss +3 • Săn quái mỗi ngày +2 • Sau T500 mở Vô tận");
-   Isekai.say(p,"Nhiệm vụ ngày • "+target()+" "+(n(p,"day010")==day()?n(p,"kills010"):0)+"/8");
-   if(!team(p,true).isEmpty()){
-    var g=group(p,true);Isekai.say(p,"Boss bang mùa này "+(g.m_128451_("cycle010")==season()?g.m_128451_("stars010"):0)+" • Mỗi 5 boss +5 sao quỹ");
-   }
-   return 1;
-  }
-  if(op==33){
-   if(n(p,"trader010")<1)return PactAwake.fail(p,"Tìm thương nhân trong tháp để nhận phiếu.");
-   inc(p,"trader010",-1);int color=day()%3+1;
-   inc(p,PactAwake.key(color,2),1);Isekai.say(p,"§aThương nhân • Ngọc "+PactAwake.GEM[color]+" II");return 1;
-  }
+  if(op>=30&&op<=32){towerInfo(p,op,line->Isekai.say(p,line));return 1;}
+  if(op==33){var lines=new ArrayList<String>();if(!trader(p,lines::add))return PactAwake.fail(p,lines.get(0));Isekai.say(p,lines.get(0));return 1;}
   if(op==34||op==35){
    if(!PactAwake.gear(x)||locked(x))return PactAwake.fail(p,"Cầm trang bị bền, chưa khóa.");
    if(op==34){
@@ -315,5 +294,31 @@ public final class PactSaga {
    }
   }
   e.setAmount(e.getAmount()*(1+bonus));
+ }
+ static void towerInfo(ServerPlayer p,int op,java.util.function.Consumer<String> reply){
+  if(op==30||op==31){
+   var rows=PactFrontier.top(db(p).root.m_128469_(PactFrontier.board(op==31)));
+   reply.accept("§6Top 10 • "+(op==30?"Solo":"Tổ đội")+" • Kỷ lục từng người từ 0.1.0");
+   if(rows.isEmpty())reply.accept("Chưa có thành tích.");
+   int i=0;for(var row:rows)reply.accept("§e"+(++i)+". "+row.name()+" §bT"+row.depth());
+   return;
+  }
+  if(op==32){
+   boolean current=n(p,"season010")==season();
+   int c=current?n(p,"chapter010"):0;
+   reply.accept("§6Mùa "+seasonLabel()+" • "+(current?n(p,"points010"):0)+"/30 • "+(c<3?chapters[c]+" "+goals[c]:"Hoàn thành"));
+   reply.accept("§bMảnh Tinh Vân "+n(p,"shards010")+" • Phiếu "+n(p,"trader010")+" • Bộ nghề "+setCount(p)+"/6");
+   reply.accept("Tầng kỷ lục mới +1 • Boss +3 • Săn quái mỗi ngày +2 • Sau T500 mở Vô tận");
+   reply.accept("Nhiệm vụ ngày • "+target()+" "+(n(p,"day010")==day()?n(p,"kills010"):0)+"/8");
+   if(!team(p,true).isEmpty()){
+    var g=group(p,true);reply.accept("Boss bang mùa này "+(g.m_128451_("cycle010")==season()?g.m_128451_("stars010"):0)+" • Mỗi 5 boss +5 sao quỹ");
+   }
+   return;
+  }
+ }
+ static boolean trader(ServerPlayer p,java.util.function.Consumer<String> reply){
+  if(n(p,"trader010")<1){reply.accept("Tìm thương nhân trong tháp để nhận phiếu.");return false;}
+  inc(p,"trader010",-1);int color=day()%3+1;
+  inc(p,PactAwake.key(color,2),1);reply.accept("§aThương nhân • Ngọc "+PactAwake.GEM[color]+" II");return true;
  }
 }

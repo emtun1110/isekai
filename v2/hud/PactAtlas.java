@@ -21,6 +21,58 @@ final class PactAtlas extends Screen {
  int featureGroup=-1,awaiting;
  long deadline;
  String result="";
+ String towerTitle="",towerResult="";
+ int towerWaiting,towerOffset,towerLineCount,towerGroup;
+ boolean towerLanding(){return tab==20&&featureGroup<0;}
+ boolean towerGroups(){return towerLanding()&&width>=188&&height>=156;}
+ int gridTop(){return PactTowerMenu.gridTop(towerGroups());}
+ void groupTower(int index){
+  if(index<0||index>=PactTowerMenu.GROUPS.length)return;
+  towerGroup=index;page=0;cursor=-1;filter();
+ }
+ void paintTowerGroups(PactOverlay p,int x,int y,int w){
+  var info=PactWire.profile;
+  String room=info.length>28&&!info[28].isBlank()?info[28]:"Xem mốc tháp để kiểm tra phòng";
+  int depth=info.length>2?info[2].lastIndexOf("Tầng "):-1;
+  if(w>=330&&depth>=0)room+="  |  Tiến độ: "+info[2].substring(depth);
+  frame(p,x+6,y+40,w-12,14,0xff172d40);
+  p.label(room,x+11,y+43,w-22,ice);
+  for(int i=0;i<4;i++){
+   int a=x+6+(w-12)*i/4,b=x+6+(w-12)*(i+1)/4;
+   frame(p,a,y+57,b-a-2,16,i==towerGroup?glow:0xff1b273e);
+   p.label(PactTowerMenu.GROUPS[i],a+5,y+61,b-a-10,i==towerGroup?gold:paper);
+  }
+ }
+ void closeTowerResult(){towerTitle="";towerResult="";towerOffset=0;}
+ void openTowerResult(String label,int id){
+  if(awaiting!=0){
+   error=result="Đang xử lý thao tác trước • thử lại sau";noticeUntil=System.nanoTime()+4000000000L;return;
+  }
+  towerTitle=label;towerResult="Đang lấy phản hồi…";towerOffset=0;
+  choice=null;pending="";value="";error="";
+  sendFeature(id);towerWaiting=awaiting;
+  if(awaiting==0)towerResult=result;
+ }
+ int towerVisible(){return Math.max(1,(height-77)/17);}
+ void scrollTower(int direction){
+  towerOffset=PactTowerMenu.offset(towerLineCount,towerVisible(),towerOffset+direction);
+ }
+ void paintTower(PactOverlay p,int x,int y,int w,int b){
+  frame(p,x+8,y+24,w-16,20,glow);
+  p.label(towerTitle,x+14,y+30,w-28,gold);
+  var lines=PactTowerMenu.wrap(towerResult,w-28,p.font::m_92895_);
+  towerLineCount=lines.size();
+  int visible=towerVisible();
+  towerOffset=PactTowerMenu.offset(lines.size(),visible,towerOffset);
+  for(int i=towerOffset;i<Math.min(lines.size(),towerOffset+visible);i++){
+   int yy=y+49+(i-towerOffset)*17;
+   if((i&1)==0)p.rect(x+8,yy-2,w-16,15,glow);
+   p.label(lines.get(i),x+14,yy,w-28,paper);
+  }
+  frame(p,x+8,b-24,w-16,17,glow);
+  p.label("‹ Quay lại",x+14,b-20,80,gold);
+  if(lines.size()>visible)p.label((towerOffset+1)+"–"+Math.min(lines.size(),towerOffset+visible)+"/"+lines.size()+"  •  Cuộn",x+w-105,b-20,92,ice);
+ }
  void group(int n){
   if(featureGroup<0)navigate(17);
   featureGroup=n;choice=null;pending="";page=0;cursor=-1;query="";filter();
@@ -32,6 +84,10 @@ final class PactAtlas extends Screen {
    result=reply.substring(reply.indexOf('|')+1);PactWire.featureReply=null;
   }else if(System.nanoTime()>deadline)result="Chưa nhận phản hồi • kiểm tra lại";
   else return;
+  if(towerWaiting==awaiting){
+   if(!towerTitle.isEmpty())towerResult=result;
+   towerWaiting=0;result="";
+  }
   awaiting=0;noticeUntil=System.nanoTime()+5000000000L;refreshAt=0;
  }
  void sendFeature(int id){
@@ -87,7 +143,7 @@ final class PactAtlas extends Screen {
  }
  public boolean m_7043_(){return false;}
  void select(int n){
-  featureGroup=-1;if(awaiting==0)result="";
+  closeTowerResult();towerGroup=0;featureGroup=-1;if(awaiting==0)result="";
   directory=false;wheel=-1;oddsView=-1;secretSelected=-1;secretOffset=0;cursor=-1;quote="";status="";tab=n;page=0;query="";live.clear();choice=null;pending="";value="";error="";
   filter();refresh();
  }
@@ -303,10 +359,13 @@ final class PactAtlas extends Screen {
    }
    return;
   }
+  if(towerLanding()&&k.isEmpty()){
+   for(Entry e:all)if(e.cmd().equals(PactMenuHub.ENTRY)){shownRows.add(e);break;}
+  }
   var seen=new HashSet<String>();
   var info=PactWire.profile;
   if(tab==29&&k.isEmpty())wheels();
-  if(k.isEmpty()&&info.length>27&&!info[27].isBlank()&&(tab==20||tab==16||tab==3||tab==11||tab==13)){
+  if(k.isEmpty()&&(!towerLanding()||towerGroup==0||towerGroup==2)&&info.length>27&&!info[27].isBlank()&&(tab==20||tab==16||tab==3||tab==11||tab==13)){
    int lineId=0;
    for(String line:info[27].split("[|]"))if(!line.isBlank())shownRows.add(entry(tab,"@infoSaga"+lineId++,line));
   }
@@ -321,9 +380,13 @@ final class PactAtlas extends Screen {
   for(Entry e:live)if(!e.cmd().startsWith("khue menu ")&&!e.cmd().equals("khue hud")&&e.key().contains(k)&&seen.add(e.cmd()))shownRows.add(e);
   for(Entry e:all){
    int section=section(e);
-   if(k.isEmpty()?(section>=0?section:e.tab())!=tab:!e.key().contains(k))continue;
+   if((k.isEmpty()||towerLanding())&&(section>=0?section:e.tab())!=tab||!k.isEmpty()&&!e.key().contains(k))continue;
    if(!live.isEmpty()&&e.cmd().endsWith(" #")&&live.stream().anyMatch(v->v.cmd().startsWith(e.cmd().substring(0,e.cmd().length()-1))))continue;
    if(seen.add(e.cmd()))shownRows.add(e);
+  }
+  if(towerLanding()){
+   shownRows.removeIf(e->!PactTowerMenu.inGroup(e.cmd(),towerGroup));
+   shownRows.sort(java.util.Comparator.comparingInt(e->PactTowerMenu.group(e.cmd())==0?4:PactTowerMenu.group(e.cmd())));
   }
  }
  void geometry(int w,int h){
@@ -331,12 +394,13 @@ final class PactAtlas extends Screen {
   rail=w>=480&&h>=220?92:0;detail=w>=600&&h>=220?142:0;
   width=Math.min(w-12-rail-detail,526);height=Math.min(h-10,340);
   left=(w-width-rail-detail)/2+rail;top=(h-height)/2;
-  cols=tab==1&&width>=420?3:2;cw=(width-12)/cols;capacity=cols*Math.max(1,(height-93)/ROW_STEP);
+  cols=tab==1&&width>=420?3:2;cw=(width-12)/cols;capacity=cols*Math.max(1,(height-(gridTop()+48))/ROW_STEP);
+  if(towerLanding()&&!towerGroups()&&towerGroup!=0)groupTower(0);
   page=clamp(page,last());if(cursor>=shownRows.size())cursor=-1;
  }
  int last(){return Math.max(0,(shownRows.size()-1)/capacity);}
  int hit(int x,int y){
-  int a=x-left-6,b=y-top-GRID_TOP;
+  int a=x-left-6,b=y-top-gridTop();
   if(a<0||a>=cols*cw||b<0||b>=capacity/cols*ROW_STEP||
      a%cw>=cw-COLUMN_GAP||b%ROW_STEP>=CARD_HEIGHT)return -1;
   int id=page*capacity+b/ROW_STEP*cols+a/cw;
@@ -522,6 +586,7 @@ final class PactAtlas extends Screen {
   if(!feedback&&(!profileOwnsSummary||contextualHeadline))p.label(headline,x+108,y+7,width-159,ice);
   p.label("⌂",r-39,y+7,13,gold);
   p.label("×",r-16,y+7,12,paper);
+  if(!towerTitle.isEmpty()){paintTower(p,x,y,width,b);rightSidebar(p,mx,my,null);return;}
   if(tab==29&&orbitPaint(p)){rightSidebar(p,mx,my,null);return;}
   if(tab==29&&oddsView>=0){oddsPanel(p);rightSidebar(p,mx,my,null);return;}
   if(tab==38){calendar(p,mx,my);rightSidebar(p,mx,my,null);return;}
@@ -550,7 +615,8 @@ final class PactAtlas extends Screen {
    String hint=choice.cmd().endsWith("?")?"Nhập tên":choice.cmd().endsWith("# #")?"Hai số cách nhau bằng dấu cách":choice.cmd().endsWith("#")?"Nhập số":"Nhập nội dung";
    String input=value;
    while(input.length()>1&&p.font.m_92895_(input+"_")>width-28)input=input.substring(1);
-   String warn=item!=null?item.price():choice.cmd().startsWith("khue rut ")?"Rút đồ • để trống tay chính":choice.cmd().equals("trigger i2 set 63")?"Mất thưởng phòng hiện tại":choice.cmd().equals("trigger i2 set 51")?"Giữ số tiền bằng giá hiện tại + 5":"Kiểm tra trước khi thực hiện";
+   int tower=PactTowerMenu.request(choice.cmd());
+   String warn=PactTowerMenu.confirm(tower)?PactTowerMenu.warning(tower):item!=null?item.price():choice.cmd().startsWith("khue rut ")?"Rút đồ • để trống tay chính":choice.cmd().equals("trigger i2 set 63")?"Mất thưởng phòng hiện tại":choice.cmd().equals("trigger i2 set 51")?"Giữ số tiền bằng giá hiện tại + 5":"Kiểm tra trước khi thực hiện";
    if(info.length>21&&choice.cmd().matches("khue tinh33 [238]")){
     String[] offer=info[21].split("[|]");
     if(offer.length==2)warn=offer[choice.cmd().endsWith("8")?1:0];
@@ -580,13 +646,14 @@ final class PactAtlas extends Screen {
   }
   frame(p,x+6,y+21,width-12,16,0xff172d40);
   p.label(query.isEmpty()?"⌕  Gõ tên để tìm":query+"_",x+11,y+25,width-24,ice);
+  if(towerGroups())paintTowerGroups(p,x,y,width);
   if(mx!=lastMouseX||my!=lastMouseY){cursor=-1;lastMouseX=mx;lastMouseY=my;}
   int hover=cursor>=0?cursor:hit(mx,my);
   rightSidebar(p,mx,my,hover>=0&&hover<shownRows.size()?shownRows.get(hover):null);
   for(int k=0;k<capacity;k++){
    int id=page*capacity+k;if(id>=shownRows.size())break;
    Entry e=shownRows.get(id);
-   int a=x+6+k%cols*cw,t=y+GRID_TOP+k/cols*ROW_STEP,cardW=cw-COLUMN_GAP;
+   int a=x+6+k%cols*cw,t=y+gridTop()+k/cols*ROW_STEP,cardW=cw-COLUMN_GAP;
    boolean focus=id==hover;
    boolean node=tab==1&&cols==3&&query.isEmpty()&&e.cmd().startsWith("khue hoc ");
    if(node&&k>=3)p.rect(a+cardW/2,t-5,1,5,gold);
@@ -599,7 +666,7 @@ final class PactAtlas extends Screen {
    if(pinned.contains(e.cmd()))p.rect(a+4,t+18,5,1,gold);
    var recipe=recipes.get(e.cmd());
    var peek=PactAtlasPeek.detail(e,info);
-   String title=peek!=null?peek.title():recipe!=null?recipe.name():label(e);
+   String title=towerLanding()&&e.cmd().equals(PactMenuHub.ENTRY)?"Solo • Ghép đội • Xem tầng":peek!=null?peek.title():recipe!=null?recipe.name():label(e);
    String badge=peek!=null?peek.count():recipe!=null?recipe.price():"";
    int badgeWidth=badge.isEmpty()?0:p.font.m_92895_(badge)+10;
    // On narrow windows the complete price remains in the preview.
@@ -674,6 +741,8 @@ final class PactAtlas extends Screen {
    PactOverlay.lastW=0;save();return;
   }
   if(cmd.matches("khue menu ([1-9]|1[012])")){navigate(Integer.parseInt(cmd.substring(10)));return;}
+  int tower=PactTowerMenu.request(cmd);
+  if(tower!=0&&!PactTowerMenu.confirm(tower)){openTowerResult(e.label(),tower);return;}
   choice=e;
   if(secrets()){secretOffset=0;secretSelected=-1;value="";pending="";error="";return;}
   if(cmd.startsWith("khue quay "))choice=entry(29,cmd,PactOrbit.names[PactOrbit.type(Pact.num(cmd.split(" ")[2]))]+" "+e.label());
@@ -683,6 +752,9 @@ final class PactAtlas extends Screen {
   if(cmd.equals("khue anthu")||quick(cmd)||cmd.startsWith("khue nova "))submit();
  }
  void submit(){
+  if(choice==null)return;
+  int tower=PactTowerMenu.request(pending);
+  if(PactTowerMenu.confirm(tower)){openTowerResult(choice.label(),tower);return;}
   if(pending.isEmpty()){
    String cmd=resolve(choice.cmd(),value);
    if(cmd==null||cmd.length()>(cmd.startsWith("sao ")?68:150)){error="Kiểm tra tên, số hoặc nội dung";
@@ -722,11 +794,13 @@ final class PactAtlas extends Screen {
   if(mc.m_91403_()!=null)mc.m_91403_().m_246623_(cmd);
  }
  void back(){
+  if(!towerTitle.isEmpty()){closeTowerResult();return;}
   if(moving){moving=false;lastW=0;save();}
   else if(oddsView>=0){oddsView=-1;}
   else if(secrets()&&secretSelected>=0){secretSelected=-1;error="";}
   else if(choice!=null){choice=null;pending="";}
   else if(!query.isEmpty()){query="";page=0;filter();}
+  else if(towerLanding()&&towerGroup!=0){groupTower(0);}
   else if(featureGroup>0){group(0);}
   else if(tab==0&&directory){switchTab(0);}
   else if(tab==29&&wheel>=0){wheel=-1;page=0;filter();}
@@ -737,6 +811,7 @@ final class PactAtlas extends Screen {
  }
  boolean leaveCurrentFeature(){
   trail.clear();
+  if(!towerTitle.isEmpty()){closeTowerResult();return true;}
   if(moving){moving=false;drag=-1;lastW=0;save();return true;}
   if(featureGroup>=0&&choice==null){if(featureGroup>0)group(0);else{select(0);directory=true;filter();}return true;}
   if(tab==0&&directory&&choice==null){switchTab(0);return true;}
@@ -759,6 +834,14 @@ final class PactAtlas extends Screen {
    if(index<shortcuts.length)switchTab(shortcuts[index]);return true;
   }
   if(button==1){back();return true;}
+  if(!towerTitle.isEmpty()){
+   if(button==0&&x>=left&&x<left+width){
+    if(y>=top&&y<top+20&&x>=left+width-24){rememberPage();Minecraft.m_91087_().m_91152_(null);}
+    else if(y>=top&&y<top+20&&x>=left+width-46)switchTab(0);
+    else if(y>=top+height-24&&y<top+height)back();
+   }
+   return true;
+  }
   if(orbitActive()&&y>=top+20){if(button==0&&skipHit(x,y))skipOrbit();return true;}
   if(tab==29&&oddsView>=0){
    if(button==0&&x>=left&&x<left+width&&((y>=top+height-24&&y<top+height)||(y>=top&&y<top+20&&x>=left+width-24)))back();
@@ -810,6 +893,8 @@ final class PactAtlas extends Screen {
    }
   }else if(choice!=null){
    if(y>=top+height-32&&y<top+height-8){if(x<left+width/2)back();else submit();}
+  }else if(towerGroups()&&y>=top+57&&y<top+73){
+   groupTower(PactTowerMenu.groupHit(x-left-6,width-12));
   }else if(y>=top+height-20){
    if(x<left+width-103)switchTab(0);
    else if(x<left+width-55)page=Math.max(0,page-1);else page=Math.min(last(),page+1);
@@ -825,15 +910,18 @@ final class PactAtlas extends Screen {
   return true;
  }
  public boolean m_6050_(double x,double y,double d){
+  if(!towerTitle.isEmpty()){if(d!=0)scrollTower(d>0?-1:1);return true;}
   if(secrets()){if(secretSelected<0)scrollSecret(d>0?-1:1);return true;}
   cursor=-1;if(!moving&&choice==null)page=clamp(page+(d>0?-1:1),last());
   return true;
  }
  public boolean m_7933_(int key,int scan,int mods){
   if(key==256){escape();return true;}
+  if(!towerTitle.isEmpty()){if(key==264||key==265)scrollTower(key==264?1:-1);return true;}
   if(key==32&&skipOrbit())return true;
   if(secrets()){if(secretSelected<0&&(key==264||key==265))scrollSecret(key==264?1:-1);return true;}
   if(moving||tab==38||oddsView>=0||orbitActive())return true;
+  if(choice==null&&towerGroups()&&(mods&2)!=0&&key>=49&&key<=52){groupTower(key-49);return true;}
   if(choice==null&&key>=262&&key<=265&&!shownRows.isEmpty()&&capacity>0){
    int delta=key==262?1:key==263?-1:key==264?cols:-cols;
    cursor=clamp(cursor<0?page*capacity:cursor+delta,shownRows.size()-1);
@@ -850,6 +938,7 @@ final class PactAtlas extends Screen {
   return true;
  }
  public boolean m_5534_(char c,int mods){
+  if(!towerTitle.isEmpty())return true;
   if(secrets())return true;
   if(tab==38||oddsView>=0||orbitActive())return true;
   if(!moving&&c>=32&&c!=127&&c!='§'&&!Character.isSurrogate(c)){

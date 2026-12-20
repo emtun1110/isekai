@@ -98,7 +98,26 @@ final class PactMayDao {
   if(!compact)d.label(detail(cmd,sub,w),x+21,y+18,w-27,focus?jade:dim);
   if(w>=95)d.label("›",x+w-10,y+5,8,focus?jade:dim);
  }
+ static String soloBlock(SmartDesk d){
+  if(!Lantern.state(d).confirm.equals("~solo"))return "";
+  var f=HudLink.current;
+  return f==null?"Chưa có dữ liệu máy chủ":PactTowerMenu.soloBlock(f.floor(),f.job(),f.group().waiting(),f.group().replay());
+ }
+ static boolean soloConfirmation(SmartDesk d,int x,int y){
+  return x==d.x+14&&y>=d.y+85&&y<=d.y+105&&Lantern.state(d).confirm.equals("~solo");
+ }
  static void homeLabel(SmartDesk d,String text,int x,int y,int w,int color){
+  if(soloConfirmation(d,x,y)){
+   String block=soloBlock(d);
+   if(y==d.y+85){
+    frame(d,x-5,y-4,d.w-18,16,soft);
+    d.label("SOLO  •  Chơi một mình",x,y,w,gold);
+   }else{
+    d.label(block.isEmpty()?"Kiểm tra trang bị và chỗ trống trong túi.":block,x,y,w,block.isEmpty()?white:gold);
+    PactMayaViews.button(d,"scmap","Xem tầng kế ↗",x,d.y+118,Math.min(108,w),16,jade);
+   }
+   return;
+  }
   Lantern.State s=Lantern.state(d);
   HudLink.Frame f=HudLink.current;
   if(f==null||y!=d.y+187||x!=d.x+15||!s.confirm.isEmpty()){d.label(text,x,y,w,color);return;}

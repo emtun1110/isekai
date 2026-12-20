@@ -29,6 +29,9 @@ final class PactInspect {
   if(e.cmd().equals(PactMenuHub.ENTRY))return "Bảng Hành trình Mây Đào: solo, tổ đội, Vạn Bảo, thế giới và chỉnh HUD";
   if(e.cmd().equals("@directory"))return "Mở danh mục đầy đủ của Sổ Dị Giới";
   if(e.cmd().equals(PactSecretCatalog.COMMAND))return "Xem 7 nghề, hiệu ứng và điều kiện mở khóa";
+  if(e.cmd().equals("khue tinh33 33"))return "Đổi tại thương nhân trong tháp • cần 1 phiếu";
+  if(e.cmd().equals("khue tinh33 20"))return "Xem tầng, đợt và mốc đã lưu trong phòng tháp";
+  if(e.cmd().equals("khue tinh33 19"))return "Xem kết quả luyện boss theo nhóm tuần này";
   if(e.cmd().equals("khue tinh33 17"))return "Cả đội chọn lúc chuẩn bị • giữ mốc nếu thua";
   if(e.cmd().equals("khue tinh33 18"))return "Cả đội bật trước khi luyện • về tâm sau cảnh báo";
   if(e.cmd().equals("khue tinh33 22"))return "Thú tiến hóa • hồi 60s • Y sư hồi cả đội trong 8 ô khi đánh boss";

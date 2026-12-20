@@ -50,18 +50,21 @@ final class PactChallenge {
   }
  }
  static int show(ServerPlayer p,boolean toggle){
+  info(p,toggle,line->Isekai.say(p,line));
+  return 1;
+ }
+ static void info(ServerPlayer p,boolean toggle,java.util.function.Consumer<String> reply){
   if(!toggle)for(String g:List.of("Đơn","Đôi","3–5")){
    var records=db(p).root.m_128469_("records34/"+g);
    var line=new StringJoiner(" • ");
    for(String k:List.of("Cứu","Hồi","Sạch"))if(records.m_128451_(k)>0)
     line.add(k+" "+records.m_128461_(k+"name")+" "+records.m_128451_(k));
-   if(line.length()>0)Isekai.say(p,g+" • "+line);
+   if(line.length()>0)reply.accept(g+" • "+line);
   }
   if(toggle)set(p,"weekly34",1-n(p,"weekly34"));
-  Isekai.say(p,"§b"+names[week()%3]+" • "+(n(p,"weekly34")==1?"Bật":"Tắt")+" • Cả đội bật trước khi luyện boss • "+(n(p,"weeklyPaid34")==week()?"Đã nhận":"Ngọc II"));
+  reply.accept("§b"+names[week()%3]+" • "+(n(p,"weekly34")==1?"Bật":"Tắt")+" • Cả đội bật trước khi luyện boss • "+(n(p,"weeklyPaid34")==week()?"Đã nhận":"Ngọc II"));
   var b=db(p).root.m_128469_("weekly34");
   if(b.m_128451_("week")==week())for(String k:List.of("Đơn","Đôi","3–5"))
-   if(b.m_128451_(k)>0)Isekai.say(p,k+" • "+b.m_128461_(k+"name")+" • T"+b.m_128451_(k)+" • "+b.m_128451_(k+"time")+"s");
-  return 1;
+   if(b.m_128451_(k)>0)reply.accept(k+" • "+b.m_128461_(k+"name")+" • T"+b.m_128451_(k)+" • "+b.m_128451_(k+"time")+"s");
  }
 }

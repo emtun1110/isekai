@@ -27,6 +27,9 @@ final class PactMenuHub {
  static boolean key(SmartDesk desk,int key){return Finder.key(desk,key)||(key==256&&back(desk));}
  static void click(SmartDesk desk,String action){if(PactMayaViews.localClick(desk,action))return;if(!action.equals("!close")||!back(desk))Lantern.click(desk,action);}
  static void chip(SmartDesk desk,int x,int y,int w,int h,String command,String label,int color,boolean active){
+  if(command.equals("~yes")&&!PactMayDao.soloBlock(desk).isEmpty()){
+   PactMayaViews.button(desk,"","Chưa thể vào",desk.x+x,desk.y+y,w,h,PactMayDao.dim);return;
+  }
   Lantern.chip(desk,x,y,w,h,command,command.equals("!close")&&parents.containsKey(desk)?"‹ Về Sổ":label,color,active);
  }
 }

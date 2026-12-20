@@ -23,9 +23,9 @@ class Style {
  static int icon(String id){return 1;}
  static void glyph(SmartDesk d,int icon,int x,int y,int c,int scale){}
 }
-class Squad {record View(int waiting){}}
+class Squad {record View(int waiting){public boolean replay(){return false;}}}
 class HudLink {
- record Frame(String floor,Squad.View group){}
+ record Frame(String floor,Squad.View group){public int job(){return 1;}}
  static Frame current=new Frame("",new Squad.View(0));
 }
 class Lantern {

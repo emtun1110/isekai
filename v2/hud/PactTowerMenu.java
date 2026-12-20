@@ -1,0 +1,67 @@
+package vn.isekai;
+
+import java.util.List;
+
+/** Exact allowlist for the tower menu, never a generic command bridge. */
+final class PactTowerMenu {
+ private PactTowerMenu(){}
+ static int request(String command){
+  return switch(command){
+   case "khue tinh33 17"->917; case "khue tinh33 18"->918;
+   case "khue tinh33 19"->919; case "khue tinh33 20"->920;
+   case "khue tinh33 30"->930; case "khue tinh33 31"->931;
+   case "khue tinh33 32"->932; case "khue tinh33 33"->933;
+   default->0;
+  };
+ }
+ static boolean valid(int id){return (id>=917&&id<=920)||(id>=930&&id<=933);}
+ static boolean confirm(int id){return id==917||id==918||id==933;}
+ static String warning(int id){
+  return switch(id){
+   case 917->"Đổi phiếu chơi lại • chỉ bắt đầu lại khi cả đội đồng ý.";
+   case 918->"Thay đổi lựa chọn luyện boss • cả đội phải bật để áp dụng.";
+   case 933->"Dùng 1 phiếu thương nhân để nhận 1 ngọc II.";
+   default->"";
+  };
+ }
+ static List<String> lines(String result){
+  return result.isBlank()?List.of("Chưa có dữ liệu để hiển thị."):List.of(result.split("\\R"));
+ }
+ static List<String> wrap(String source,int width,java.util.function.ToIntFunction<String> measure){
+  var out=new java.util.ArrayList<String>();
+  for(String row:lines(source)){
+   String line="";
+   for(String word:row.split(" +")){
+    String next=line.isEmpty()?word:line+" "+word;
+    if(!line.isEmpty()&&measure.applyAsInt(next)>width){out.add(line);line=word;}
+    else line=next;
+   }
+   out.add(line);
+  }
+  return out;
+ }
+ static final String[] GROUPS={"Tất cả","Vào tháp","Tiến độ","Luyện & quà"};
+ static int group(String cmd){
+  return switch(cmd){
+   case "trigger i2 set 20","trigger i2 set 21","trigger i2 set 22","trigger i2 set 23","khue tinh33 17","@41"->1;
+   case "khue tinh33 19","khue tinh33 20","khue tinh33 30","khue tinh33 31","khue tinh33 32"->2;
+   case "khue tinh33 18","khue tinh33 33"->3;
+   default->0;
+  };
+ }
+ static boolean inGroup(String cmd,int pick){return pick==0||pick==group(cmd);}
+ static int groupHit(int offset,int width){
+  if(offset<0||offset>=width||width<4)return -1;
+  for(int i=0;i<4;i++)if(offset<width*(i+1)/4)return i;
+  return -1;
+ }
+ static int gridTop(boolean tower){return tower?79:45;}
+ static String soloBlock(String floor,int job,int waiting,boolean replay){
+  if(!floor.isBlank())return "Đang ở trong tháp";
+  if(job<=0)return "Chọn nghề trước khi vào tháp";
+  if(replay)return "Đang có lượt đi tiếp của tổ đội";
+  if(waiting>0)return "Đang chờ đội • rời hàng chờ trước";
+  return "";
+ }
+ static int offset(int size,int visible,int desired){return Math.max(0,Math.min(desired,size-visible));}
+}
