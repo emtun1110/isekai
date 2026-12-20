@@ -3,7 +3,7 @@ on:
   push:
     branches: [combined379]
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify:
     runs-on: windows-latest
@@ -27,3 +27,7 @@ jobs:
           name: tested-bat
           path: CAP-NHAT-BOTH.bat
           retention-days: 1
+      - name: Add verified launcher without replacing existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v3.7.9 CAP-NHAT-BOTH.bat
