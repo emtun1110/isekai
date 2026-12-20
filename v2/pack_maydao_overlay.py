@@ -5,7 +5,7 @@ from shutil import copyfile
 import re, json, hashlib, sys
 from release_assets import assets, BATS, catalog, verify
 
-OLD,NEW='0.1.1','0.1.4'
+OLD,NEW='0.1.1','0.1.5'
 base,mod,out=map(Path,sys.argv[1:4])
 verify(base,OLD)
 out.mkdir(parents=True,exist_ok=True)
@@ -15,7 +15,7 @@ binary=mod.read_bytes()
 with ZipFile(mod) as game:
     assert game.testzip() is None
     assert f'version="{NEW}"'.encode() in game.read('META-INF/mods.toml')
-    assert {'vn/isekai/PactMayaViews.class','vn/isekai/PactMayaData.class','vn/isekai/PactTowerMenu.class','vn/isekai/PactSkillPulse.class'}<=set(game.namelist())
+    assert {'vn/isekai/PactMayaViews.class','vn/isekai/PactMayaData.class','vn/isekai/PactTowerMenu.class','vn/isekai/PactSkillPulse.class','vn/isekai/PactMenuFlow.class'}<=set(game.namelist())
 for side,n in enumerate(assets(OLD)[:2]):
     target=out/assets(NEW)[side]
     prefix=('overrides/','Server/')[side]
@@ -36,7 +36,7 @@ for side,n in enumerate(assets(OLD)[:2]):
                 data=re.sub(rb'title ISEKAI [0-9.]+',b'title ISEKAI '+NEW.encode(),data)
                 assert new_name.encode() in data
             elif name=='modrinth.index.json':
-                index=json.loads(data);index.update(versionId=NEW,name=f'ISEKAI {NEW} • Thông báo hotbar')
+                index=json.loads(data);index.update(versionId=NEW,name=f'ISEKAI {NEW} • Sổ Dị Giới')
                 data=json.dumps(index,ensure_ascii=False).encode()
             elif name==prefix+'DANH-SACH-MOD.tsv':
                 rows=data.decode().splitlines()

@@ -22,6 +22,8 @@ final class PactAtlas extends Screen {
  long deadline;
  String result="";
  String towerTitle="",towerResult="";
+ final PactMenuFlow menuFlow=new PactMenuFlow();
+ boolean showingResult(){return !towerTitle.isEmpty()||!menuFlow.title().isEmpty();}
  int towerWaiting,towerOffset,towerLineCount,towerGroup;
  boolean towerLanding(){return tab==20&&featureGroup<0;}
  boolean towerGroups(){return towerLanding()&&width>=188&&height>=156;}
@@ -43,7 +45,7 @@ final class PactAtlas extends Screen {
    p.label(PactTowerMenu.GROUPS[i],a+5,y+61,b-a-10,i==towerGroup?gold:paper);
   }
  }
- void closeTowerResult(){towerTitle="";towerResult="";towerOffset=0;}
+ void closeTowerResult(){towerTitle="";towerResult="";towerOffset=0;menuFlow.clear();}
  void openTowerResult(String label,int id){
   if(awaiting!=0){
    error=result="Đang xử lý thao tác trước • thử lại sau";noticeUntil=System.nanoTime()+4000000000L;return;
@@ -59,8 +61,9 @@ final class PactAtlas extends Screen {
  }
  void paintTower(PactOverlay p,int x,int y,int w,int b){
   frame(p,x+8,y+24,w-16,20,glow);
-  p.label(towerTitle,x+14,y+30,w-28,gold);
-  var lines=PactTowerMenu.wrap(towerResult,w-28,p.font::m_92895_);
+  p.label(towerTitle.isEmpty()?menuFlow.title():towerTitle,x+14,y+30,w-28,gold);
+  String feedback=towerTitle.isEmpty()?String.join("\n",menuFlow.lines(System.nanoTime())):towerResult;
+  var lines=PactTowerMenu.wrap(feedback,w-28,p.font::m_92895_);
   towerLineCount=lines.size();
   int visible=towerVisible();
   towerOffset=PactTowerMenu.offset(lines.size(),visible,towerOffset);
@@ -150,7 +153,8 @@ final class PactAtlas extends Screen {
  void update(){
   acceptFeature();
   if(PactWire.reply!=null){
-   result=PactWire.reply;PactWire.reply=null;noticeUntil=System.nanoTime()+4000000000L;refreshAt=0;
+   if(!menuFlow.reply(PactWire.reply,System.nanoTime())){result=PactWire.reply;noticeUntil=System.nanoTime()+4000000000L;}
+   PactWire.reply=null;refreshAt=0;
   }
   if(System.nanoTime()>refreshAt)refresh();
   if(PactWire.profile.length>0&&System.nanoTime()-PactWire.updated>11000000000L)PactWire.profile=new String[0];
@@ -574,7 +578,7 @@ final class PactAtlas extends Screen {
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
   else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.1.4":status):switch(tab){
+  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.1.5":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -586,7 +590,7 @@ final class PactAtlas extends Screen {
   if(!feedback&&(!profileOwnsSummary||contextualHeadline))p.label(headline,x+108,y+7,width-159,ice);
   p.label("⌂",r-39,y+7,13,gold);
   p.label("×",r-16,y+7,12,paper);
-  if(!towerTitle.isEmpty()){paintTower(p,x,y,width,b);rightSidebar(p,mx,my,null);return;}
+  if(showingResult()){paintTower(p,x,y,width,b);rightSidebar(p,mx,my,null);return;}
   if(tab==29&&orbitPaint(p)){rightSidebar(p,mx,my,null);return;}
   if(tab==29&&oddsView>=0){oddsPanel(p);rightSidebar(p,mx,my,null);return;}
   if(tab==38){calendar(p,mx,my);rightSidebar(p,mx,my,null);return;}
@@ -676,7 +680,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.1.4 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 0.1.5 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){
@@ -749,12 +753,12 @@ final class PactAtlas extends Screen {
   value="";error="";pending=Objects.toString(resolve(cmd,""),"");
   if(cmd.equals("trigger i2 set 51"))quote=price();
   if(cmd.matches("khue tinh33 (?:[238]|3[45])"))quote=PactWire.profile.length>22?PactWire.profile[22]:"";
-  if(cmd.equals("khue anthu")||quick(cmd)||cmd.startsWith("khue nova "))submit();
+  if(cmd.equals("khue anthu")||quick(cmd)||PactMenuFlow.readOnly(cmd)||cmd.startsWith("khue nova "))submit();
  }
  void submit(){
   if(choice==null)return;
   int tower=PactTowerMenu.request(pending);
-  if(PactTowerMenu.confirm(tower)){openTowerResult(choice.label(),tower);return;}
+  if(tower!=0){openTowerResult(choice.label(),tower);return;}
   if(pending.isEmpty()){
    String cmd=resolve(choice.cmd(),value);
    if(cmd==null||cmd.length()>(cmd.startsWith("sao ")?68:150)){error="Kiểm tra tên, số hoặc nội dung";
@@ -774,7 +778,7 @@ final class PactAtlas extends Screen {
    pending="khue gia "+quote;
   }
   rememberPage();
-  var mc=Minecraft.m_91087_();String cmd=pending;
+  var mc=Minecraft.m_91087_();String cmd=pending,label=choice.label();
   if(pinnable(choice)&&!saved("recent").stream().findFirst().orElse("").equals(choice.cmd()))remember("recent",stored(choice),false);
   pending="";choice=null;
   if(cmd.startsWith("trigger ")){
@@ -783,18 +787,23 @@ final class PactAtlas extends Screen {
    else sendFeature(id);
    return;
   }
-  if((cmd.startsWith("hoi vb")||cmd.equals("hoi vqmm"))&&HudLink.current!=null&&SmartDesk.valid(cmd.substring(4))){
-   SmartDesk.journal(cmd.substring(4));return;
-  }
-  if(cmd.matches("khue tinh33 (?:3[3-9]|40|4[234])(?: .*)?")||cmd.equals("khue nhando36")||cmd.startsWith("khue mua ")||cmd.startsWith("khue quay ")||cmd.equals("khue anthu")||cmd.equals("khue tudong")||cmd.startsWith("khue linh ")){
+  if(PactMenuFlow.desk(cmd)&&PactMenuHub.journal(this,cmd.substring(4)))return;
+  // The wheel has its own animation and receipt; do not cover it with generic feedback.
+  if(cmd.startsWith("khue quay ")){
    if(mc.m_91403_()!=null)mc.m_91403_().m_246623_(cmd);
-   refreshAt=System.nanoTime()+500000000L;return;
+   else{result="Chưa kết nối máy chủ";noticeUntil=System.nanoTime()+4000000000L;}
+   refreshAt=System.nanoTime()+5000000000L;return;
   }
-  mc.m_91152_(null);
-  if(mc.m_91403_()!=null)mc.m_91403_().m_246623_(cmd);
+  long now=System.nanoTime();
+  if(!menuFlow.begin(label,now))return;
+  towerOffset=0;towerLineCount=0;
+  if(mc.m_91403_()==null){menuFlow.reply("Chưa kết nối máy chủ.",now);return;}
+  PactWire.reply=null;
+  mc.m_91403_().m_246623_(cmd);
+  refreshAt=now+5000000000L;
  }
  void back(){
-  if(!towerTitle.isEmpty()){closeTowerResult();return;}
+  if(showingResult()){closeTowerResult();return;}
   if(moving){moving=false;lastW=0;save();}
   else if(oddsView>=0){oddsView=-1;}
   else if(secrets()&&secretSelected>=0){secretSelected=-1;error="";}
@@ -811,7 +820,7 @@ final class PactAtlas extends Screen {
  }
  boolean leaveCurrentFeature(){
   trail.clear();
-  if(!towerTitle.isEmpty()){closeTowerResult();return true;}
+  if(showingResult()){closeTowerResult();return true;}
   if(moving){moving=false;drag=-1;lastW=0;save();return true;}
   if(featureGroup>=0&&choice==null){if(featureGroup>0)group(0);else{select(0);directory=true;filter();}return true;}
   if(tab==0&&directory&&choice==null){switchTab(0);return true;}
@@ -834,7 +843,7 @@ final class PactAtlas extends Screen {
    if(index<shortcuts.length)switchTab(shortcuts[index]);return true;
   }
   if(button==1){back();return true;}
-  if(!towerTitle.isEmpty()){
+  if(showingResult()){
    if(button==0&&x>=left&&x<left+width){
     if(y>=top&&y<top+20&&x>=left+width-24){rememberPage();Minecraft.m_91087_().m_91152_(null);}
     else if(y>=top&&y<top+20&&x>=left+width-46)switchTab(0);
@@ -910,14 +919,14 @@ final class PactAtlas extends Screen {
   return true;
  }
  public boolean m_6050_(double x,double y,double d){
-  if(!towerTitle.isEmpty()){if(d!=0)scrollTower(d>0?-1:1);return true;}
+  if(showingResult()){if(d!=0)scrollTower(d>0?-1:1);return true;}
   if(secrets()){if(secretSelected<0)scrollSecret(d>0?-1:1);return true;}
   cursor=-1;if(!moving&&choice==null)page=clamp(page+(d>0?-1:1),last());
   return true;
  }
  public boolean m_7933_(int key,int scan,int mods){
   if(key==256){escape();return true;}
-  if(!towerTitle.isEmpty()){if(key==264||key==265)scrollTower(key==264?1:-1);return true;}
+  if(showingResult()){if(key==264||key==265)scrollTower(key==264?1:-1);return true;}
   if(key==32&&skipOrbit())return true;
   if(secrets()){if(secretSelected<0&&(key==264||key==265))scrollSecret(key==264?1:-1);return true;}
   if(moving||tab==38||oddsView>=0||orbitActive())return true;
@@ -938,7 +947,7 @@ final class PactAtlas extends Screen {
   return true;
  }
  public boolean m_5534_(char c,int mods){
-  if(!towerTitle.isEmpty())return true;
+  if(showingResult())return true;
   if(secrets())return true;
   if(tab==38||oddsView>=0||orbitActive())return true;
   if(!moving&&c>=32&&c!=127&&c!='§'&&!Character.isSurrogate(c)){

@@ -2,7 +2,12 @@ package vn.isekai;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 class PactAtlas extends Screen {int refreshed;void refresh(){refreshed++;}}
-class SmartDesk extends Screen {int x,y;final int kind;SmartDesk(int n){kind=n;}}
+class SmartDesk extends Screen {
+ static final java.util.Set<String> DIRECT=java.util.Set.of("nhanh");
+ int x,y;final int kind;SmartDesk(int n){kind=n;}
+ static boolean valid(String s){return s.matches("[a-z0-9]+");}
+ static void journal(String cmd){Minecraft.m_91087_().m_91152_(new SmartDesk(2));}
+}
 class HudLink {static Object current=new Object();}
 class PactMayDao {static String block="";static int dim=0;static String soloBlock(SmartDesk d){return block;}}
 class PactMayaViews {static void button(SmartDesk d,String cmd,String label,int x,int y,int w,int h,int c){Lantern.last="Disabled:"+label;}static boolean localClick(SmartDesk desk,String action){return false;}}
@@ -42,6 +47,10 @@ public class HubFlowCheck {
   var standalone=new SmartDesk(0);mc.m_91152_(standalone);
   check(!PactMenuHub.key(standalone,256),"Standalone Escape unchanged");
   PactMenuHub.click(standalone,"!close");check("!close".equals(Lantern.last),"Standalone close unchanged");
+  mc.m_91152_(parent);
+  check(!PactMenuHub.journal(parent,"nhanh"),"Combat entry stays on its original route");
+  check(PactMenuHub.journal(parent,"scmap")&&mc.f_91080_ instanceof SmartDesk,"Open a detail screen");
+  check(PactMenuHub.key((SmartDesk)mc.f_91080_,256)&&mc.f_91080_==parent,"Detail returns to Atlas");
   System.out.println("MAY DAO HUB FLOW PASS");
  }
 }

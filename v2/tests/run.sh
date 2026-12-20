@@ -1,14 +1,14 @@
 set -eu
 cd "$(dirname "$0")/../.."
 lib=work/run/Server/libraries
-jar=output/V2/Isekai-0.1.4.jar
+jar=output/V2/Isekai-0.1.5.jar
 cp="$(echo work/run/Server/mods/rpgleveling-*.jar):$(echo work/run/Server/mods/irons_spellbooks-*.jar):$jar:output/V2/classes341:$(echo "$lib"/net/minecraftforge/forge/*/*-server.jar):$(find -L "$lib" -name '*.jar'|paste -sd:)"
 mkdir -p output/check222
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$cp" -d output/check222 v2/tests/*.java
 python3 - <<'PY'
 import pathlib,shutil,zipfile
 f='output/probe.jar'
-shutil.copy('output/V2/Isekai-0.1.4.jar',f)
+shutil.copy('output/V2/Isekai-0.1.5.jar',f)
 with zipfile.ZipFile(f,'a') as z:
  for c in [p for g in ('Upgrade222*.class','DailyShop341Check.class') for p in pathlib.Path('output/check222/vn/isekai').glob(g)]:z.write(c,'vn/isekai/'+c.name)
 PY
@@ -37,3 +37,8 @@ mkdir -p output/hotbar
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/hotbar v2/tests/hotbar/SkillPulseCheck.java v2/hud/PactSkillPulse.java
 java -cp output/hotbar vn.isekai.SkillPulseCheck
 java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.SkillHotbarRenderCheck
+
+mkdir -p output/menu-flow
+java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/menu-flow v2/tests/menuflow/MenuFlowCheck.java v2/hud/PactMenuFlow.java
+java -cp output/menu-flow vn.isekai.MenuFlowCheck
+java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.MenuStayScreenCheck

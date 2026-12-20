@@ -14,6 +14,13 @@ final class PactMenuHub {
   if(mc.f_91074_==null||HudLink.current==null)return false;
   var desk=new SmartDesk(0);parents.put(desk,parent);mc.m_91152_(desk);return true;
  }
+ static boolean journal(PactAtlas parent,String action){
+  var mc=Minecraft.m_91087_();
+  if(mc.f_91074_==null||HudLink.current==null||mc.m_91403_()==null||!SmartDesk.valid(action)||SmartDesk.DIRECT.contains(action))return false;
+  SmartDesk.journal(action);
+  if(mc.f_91080_ instanceof SmartDesk child)parents.put(child,parent);
+  return true;
+ }
  static void show(Minecraft mc,Screen screen){
   if(mc.f_91080_ instanceof SmartDesk old&&screen instanceof SmartDesk next){
    var parent=parents.get(old);if(parent!=null)parents.put(next,parent);

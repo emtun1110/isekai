@@ -19,6 +19,11 @@ public final class PactKeys {
  }
  @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
  public static final class Listen {
+  @SubscribeEvent public static void menuFeedback(net.minecraftforge.client.event.ClientChatReceivedEvent.System e){
+   if(!e.isOverlay()&&Minecraft.m_91087_().f_91080_ instanceof PactAtlas menu)
+    menu.menuFlow.chat(e.getMessage().getString(),System.nanoTime());
+   // Leave the chat event untouched.
+  }
   @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
    if(e.phase!=TickEvent.Phase.END)return;
    var mc=Minecraft.m_91087_();
