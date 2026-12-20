@@ -1,10 +1,12 @@
-# [ISEKAI 0.0.1 • Aurora Reborn](v2/PLAY21.md)
+# [ISEKAI 0.0.2 • Sổ Dị Giới & Mây Đào](v2/PLAY21.md)
 
 **Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.0.1.**
 
-[Tải Client, Server và ba BAT](https://github.com/emtun1110/isekai/releases/tag/v0.0.1) · [Ghi chú phát hành](v2/RELEASE-001.md)
+[Tải Client, Server và ba BAT](https://github.com/emtun1110/isekai/releases/latest) · [Ghi chú phát hành](v2/RELEASE-002.md)
 
 Nếu vừa chơi vừa host trên cùng máy, dùng [CAP-NHAT-BOTH.bat](https://github.com/emtun1110/isekai/releases/latest/download/CAP-NHAT-BOTH.bat). Chỉ chơi thì dùng CLIENT, chỉ host thì dùng SERVER. Cả ba BAT tự kiểm tra bản mới khi mở.
+Mở **M → Mây Đào** để dùng toàn bộ bảng hành trình cũ. Alt+V không còn mở menu.
+
 Mở **M → Sổ tinh ấn** để ghi nhận B1–B12 và kiểm tra thành tựu Thiên Vương, Thiên Đế.
 
 **M → VQMM • Rương** có vòng vũ khí, phụ kiện và sự kiện ngẫu nhiên kéo dài 4 giờ.

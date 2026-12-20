@@ -20,7 +20,7 @@ with TemporaryDirectory() as tmp:
         z.extractall(tmp,[p for p in z.namelist() if p.endswith('.class')])
     cp=os.pathsep.join([tmp,*jars])
     run(['java','-jar','../work/ecj.jar','-17','-proc:none','-cp',cp,'-d',tmp,'Check.java'],check=True)
-    jar=Path('../output/V2/Isekai-0.0.1.jar').resolve()
+    jar=Path('../output/V2/Isekai-0.0.2.jar').resolve()
     run(['java','-cp',cp,'Check',str(jar)],cwd=tmp,check=True)
 
 # Exercise wraparound at all offsets and long random runs.
