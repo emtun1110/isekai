@@ -68,8 +68,10 @@ final class PactNpcActors {
   String selector="execute positioned "+home.x()+" 286 "+home.z()+" run data merge entity @e[type=minecraft:item_display,tag="+modelTag+",distance=..5,limit=1] ";
   if(!fixed.contains(model)){
    // Preserve the same entity, model, pose/item tag and nameplate on existing saves.
-   String retrofit="{billboard:\"fixed\",CustomName:'{\"text\":\""+title+"\"}'}";
-   if(Isekai.cmd(p,selector+retrofit)>0)fixed.add(model);
+   // Name the exact tracked display directly. The billboard update alone uses
+   // display NBT; a command selector must not be responsible for the name.
+   model.m_6593_(Component.m_237113_(title));
+   if(Isekai.cmd(p,selector+"{billboard:\"fixed\"}")>0)fixed.add(model);
   }
   if(fixed.add(hit))hit.m_6593_(Component.m_237113_(title));
   long previous=VillageHours.stamp[id];

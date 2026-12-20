@@ -43,7 +43,7 @@ public final class NpcForgeCheck {
    long now=100;
    PactNpcActors.legacyTick(p,id,now,home);
    check(tag(model).m_128461_("billboard").equals("fixed"),"retrofit fixes camera-facing visual");
-   check(hit.m_7755_().getString().equals("Sora · Bưu tá")&&model.m_7755_().getString().equals("Sora · Bưu tá"),"both Jade ray targets expose Sora's real name");
+   check(hit.m_7755_().getString().equals("Sora · Bưu tá")&&model.m_7755_().getString().equals("Sora · Bưu tá"),"both Jade ray targets expose Sora's real name (hit="+hit.m_7755_().getString()+", model="+model.m_7755_().getString()+", hit custom="+hit.m_7770_()+", model custom="+model.m_7770_()+")");
    check(tag(model).m_128469_("item").m_128461_("id").equals(originalModel.m_128461_("id")),"keeps the original knowledge book backing model");
    check(PactNpcActors.pos(hit).distance(PactNpcActors.pos(model))<.001&&PactNpcActors.pos(hit).distance(PactNpcActors.pos(label))<.001,"three parts stay aligned");
    check(Math.abs(wrap(hit.m_146908_()-PactNpcActors.modelYaw(model.m_146908_())))<.1,"visual model front stays aligned with world yaw");
