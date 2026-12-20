@@ -196,8 +196,9 @@ public class HudCheck extends GuiGraphics {
       !a.calendarAction(x+5,y,a.days()).isEmpty()||
       !a.calendarAction(x+2*col-1,y,a.days()).isEmpty()||
       !a.calendarAction(x+5,b-66,a.days()).isEmpty())throw new AssertionError("Only today's visible cell must claim");
-   if(!g.text.contains("Mốc 3 ngày")||!g.text.contains("Mốc 7 ngày")||!g.text.contains("Mốc 15 ngày"))
-    throw new AssertionError("Milestones must be visible");
+   for(int goal:new int[]{3,7,15})
+    if(!g.text.contains("Mốc "+goal+" ngày")&&!g.text.contains(goal+" ngày"))
+     throw new AssertionError("Milestone "+goal+" not visible at "+width+"×"+height+" "+g.text);
    PactWire.profile[23]="2,2,2,1,0,0,0,0,0,2,20810,2,0,3,0";
    a.paint(p,1,1);
    if(!a.calendarAction(x+col+5,y,a.days()).isEmpty()||g.image.getRGB(x+2*col-5,a.top+37)!=PactOverlay.ice)

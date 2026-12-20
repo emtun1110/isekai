@@ -360,7 +360,10 @@ final class PactAtlas extends Screen {
    if(hit)show=goal;
    boolean reached=day>=goal&&a[0]>0;
    frame(p,u,b-73,cw-3,16,hit?0xff3b4156:reached?0xff205347:glow);
-   p.label("Mốc "+goal+" ngày",u+4,b-69,cw-10-(reached?11:0),reached?ice:gold);
+   int labelWidth=cw-10-(reached?11:0);
+   String milestone="Mốc "+goal+" ngày";
+   if(p.font.m_92895_(milestone)>labelWidth)milestone=goal+" ngày";
+   p.label(milestone,u+4,b-69,labelWidth,reached?ice:gold);
    if(reached)checkMark(p,u+cw-15,b-68,ice);
   }
   if(show==0)show=a[11]>0?a[11]:Math.max(1,day);
