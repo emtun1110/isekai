@@ -1,4 +1,4 @@
-"""Repack verified official 3.4.0 install media with the same 0.0.2 JAR on both sides."""
+"""Repack verified official 3.4.0 install media with the same 0.0.3 JAR on both sides."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 import hashlib
@@ -7,7 +7,7 @@ import sys, subprocess
 from release_assets import verify, catalog
 from updater import launcher, compile_updater
 
-OLD, NEW = '3.4.0', '0.0.2'
+OLD, NEW = '3.4.0', '0.0.3'
 old_name, new_name = f'Isekai-{OLD}.jar', f'Isekai-{NEW}.jar'
 old_mod_sha = '410e39f19a7e8ed65b7736d355ff9b87502dd694efcb4894ac529410617cdc44'
 EXPECTED = (
@@ -72,7 +72,7 @@ for src, digest in EXPECTED:
                     data = json.dumps(index, ensure_ascii=False).encode()
                 elif name.endswith(('.txt','.bat')) and not name.endswith(('CAP-NHAT-SERVER.bat','CAP-NHAT-CLIENT.bat')):
                     data = data.replace(old_name.encode(), new_name.encode()).replace(
-                        b'ISEKAI 3.4.0', b'ISEKAI 0.0.2').replace(old_mod_sha.encode(),sha(new).encode())
+                        b'ISEKAI 3.4.0', b'ISEKAI 0.0.3').replace(old_mod_sha.encode(),sha(new).encode())
                 target.writestr(ZipInfo(name), data, ZIP_DEFLATED, compresslevel=1)
         assert changes == 1
         with ZipFile(dest) as z:

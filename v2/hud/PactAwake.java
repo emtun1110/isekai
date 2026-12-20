@@ -96,7 +96,7 @@ public final class PactAwake {
  static int act(ServerPlayer p,int op,int arg){
   var x=p.m_21205_();
   if(op==0){for(String line:view(p).split("[|]"))say(p,line);return 1;}
-  if(op==12){say(p,"§60.0.2 • Sổ Dị Giới thoáng hơn • Cửa hàng 45 mục • M → Mây Đào");return 1;}
+  if(op==12){say(p,"§60.0.3 • Mây Đào Tiên Cảnh • Đến làng rồi mở /vuondao");return 1;}
   if(op==11&&arg>=0&&arg<=6){set(p,"pin33",arg);say(p,arg==0?"Đã bỏ ghim":goal(p));return 1;}
   if(op==10)return cast(p);
   if(op==22){

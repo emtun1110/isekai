@@ -788,6 +788,7 @@ public class Pact extends SavedData {
   if(p==null||raw.length()>160||p.m_5803_()||p.f_36096_!=p.f_36095_)return 0;
   if(!free(p)&&!towerAction(p,raw))return 0;
   String[] a=(raw.trim()+" - - -").split(" +");String op=a[0];int i=num(a[1]),j=num(a[2]);var q=who(a[1]);var x=p.m_21205_();
+  if(op.equals("vuondao"))return PactBloom.open(p,i,j);
   if(op.equals("mua"))return PactStore.buy(p,i,j);
   if(op.equals("quay"))return PactOrbit.start(p,i,j,num(a[3]),Star.now());
   if(op.equals("nhando36"))return PactOrbit.collect(p);
@@ -875,6 +876,7 @@ public class Pact extends SavedData {
   return 1;
  }
  @SubscribeEvent public static void commands(RegisterCommandsEvent e){
+  e.getDispatcher().register(Commands.m_82127_("vuondao").executes(c->action(c.getSource().m_81375_(),"vuondao")));
   e.getDispatcher().register(Commands.m_82127_("khue").executes(c->action(c.getSource().m_81375_(),"menu")).then(Commands.m_82129_("lua",StringArgumentType.greedyString()).executes(c->action(c.getSource().m_81375_(),StringArgumentType.getString(c,"lua")))));
  }
  static void assist(ServerPlayer p,ServerPlayer q){
@@ -935,6 +937,7 @@ public class Pact extends SavedData {
  }
  @SubscribeEvent(priority=EventPriority.LOWEST) public static void tick6(TickEvent.ServerTickEvent e){
   if(e.phase==TickEvent.Phase.START){frame=System.nanoTime();return;}if(srv==null)return;PactFlow.update();PactPark.buildTick();if(tick%2==0)PactArt.animate();if(tick%20!=0)return;busy=System.nanoTime()-frame>38000000L;
+  PactBloom.tick(all());
   for(var tag:popups)tag.m_146870_();popups.clear();
   last.values().removeIf(h->h.time+3<sec);
   for(var r:rooms)if(r!=null)r.tick();

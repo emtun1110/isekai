@@ -15,6 +15,29 @@ public class Upgrade222 {
     @Override public void m_213846_(net.minecraft.network.chat.Component message){System.out.println("Test chat: "+message.getString());}
     @Override public void m_5661_(net.minecraft.network.chat.Component message,boolean overlay){System.out.println("Test bar: "+message.getString());}
    };
+   {
+    var root=new net.minecraft.nbt.CompoundTag();
+    var a=new PactBloom(root,"a");var b=new PactBloom(root,"b");
+    a.advance();
+    if(!a.use(p,9,0)||a.use(p,10,0)||a.harvest(0)||a.use(p,11,0))throw new AssertionError("plant lock");
+    for(int k=0;k<90;k++)b.advance();
+    if(!a.harvest(0)||a.harvest(0)||b.g("m0")!=0)throw new AssertionError("harvest once");
+    a.add("m0",20);a.xp(99999);
+    if(b.level()!=100||!a.trade(0,5,a.price(0))||a.trade(0,1,a.price(0)+1)||a.trade(0,-5,1))throw new AssertionError("price");
+    for(int e=0;e<6;e++){
+     Realm.put(a.w,"event",e);Realm.put(a.w,"end",500+e);
+     if(e==4){if(a.claim(e,504))throw new AssertionError("fog");a.put("trail",504);}
+     if(!a.claim(e,500+e)||a.claim(e,500+e)||a.claim(e,499+e))throw new AssertionError("claim "+e);
+    }
+    if(!a.use(p,37,0)||!a.use(p,38,0)||a.use(p,38,0))throw new AssertionError("pet");
+    for(int k=0;k<180;k++)a.advance();
+    int receipt=a.g("trip");
+    if(a.use(p,38,0)||!a.use(p,38,receipt)||a.use(p,38,receipt)||a.g("trip")!=0)throw new AssertionError("return");
+    var saved=new PactBloom(root.m_6426_(),"a");
+    if(saved.g("jade")!=a.g("jade")||saved.level()!=100)throw new AssertionError("persist");
+    if(CloudMap.XZ.length<10||VillageHours.DAY.length<10)throw new AssertionError("locations");
+    System.out.println("BLOOM003 PASS");
+   }
    var sb=server.m_129896_();
    server.m_129892_().m_230957_(server.m_129893_(),"function i2:load");
    sb.m_83471_("Check222",sb.m_83477_("i2coin")).m_83402_(337);

@@ -1,8 +1,10 @@
-# [ISEKAI 0.0.2 • Sổ Dị Giới & Mây Đào](v2/PLAY21.md)
+# [ISEKAI 0.0.3 • Mây Đào Tiên Cảnh](v2/PLAY21.md)
 
-**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.0.1.**
+Đến làng Mây Đào và gõ `/vuondao` để quản lý vườn, cư dân, linh thú, sự kiện và Đào Ngọc.
 
-[Tải Client, Server và ba BAT](https://github.com/emtun1110/isekai/releases/latest) · [Ghi chú phát hành](v2/RELEASE-002.md)
+**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.0.3.**
+
+[Tải Client, Server và ba BAT](https://github.com/emtun1110/isekai/releases/latest) · [Ghi chú phát hành](v2/RELEASE-003.md)
 
 Nếu vừa chơi vừa host trên cùng máy, dùng [CAP-NHAT-BOTH.bat](https://github.com/emtun1110/isekai/releases/latest/download/CAP-NHAT-BOTH.bat). Chỉ chơi thì dùng CLIENT, chỉ host thì dùng SERVER. Cả ba BAT tự kiểm tra bản mới khi mở.
 Mở **M → Mây Đào** để dùng toàn bộ bảng hành trình cũ. Alt+V không còn mở menu.
