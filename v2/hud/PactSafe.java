@@ -16,7 +16,7 @@ final class PactSafe {
   long t=System.currentTimeMillis();
   if(writing||t<next)return;
   next=t+900000L;
-  Path root=p.m_20194_().m_129843_(LevelResource.f_78176_).toAbsolutePath().normalize();
+  Path root=p.m_20194_().m_129843_(LevelResource.f_78182_).toAbsolutePath().normalize();
   var data=Pact.world(p).m_6426_();
   writing=true;
   java.util.concurrent.CompletableFuture.runAsync(()->{

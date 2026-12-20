@@ -68,7 +68,7 @@ final class PactIsles {
   }
   if(id==2||id==4){
    for(int a=-7;a<=7;a++)for(int k=-6;k<=6;k++)if(Math.abs(k)>1&&Math.abs(a)>2)
-    at(a,1,k,id==2?"flowering_azalea|spruce_stairs|bookshelf|bamboo_mosaic_slab|lantern":(a+k)%2==0?"allium":"pink_tulip");
+    at(a,1,k,id==2?"flowering_azalea":(a+k)%2==0?"allium":"pink_tulip");
    box(-3,4,-5,3,4,-5,"mangrove_planks");
    for(int d:new int[]{-1,1})box(3*d,1,-5,3*d,4,-5,"red_nether_bricks");
   }

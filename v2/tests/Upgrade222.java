@@ -140,6 +140,7 @@ public class Upgrade222 {
       }
      }
      if(!PactIsles.improve(land,7,0)||!PactIsles.improve(land,7,1)||PactIsles.improve(land,7,0)||!PactIsles.decorate(land,7,1))throw new AssertionError("home upgrades");
+     for(int fixture=3;fixture<=6;fixture++)if(!PactIsles.decorate(land,7,fixture)||!PactIsles.decorate(land,7,fixture))throw new AssertionError("furniture "+fixture);
      System.out.println("HARBOR008 PASS "+tiles+" tiles, 3 world builds, 12 plans");
     }
    }
