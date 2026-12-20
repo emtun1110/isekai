@@ -58,7 +58,7 @@ public final class Pair {
   for(int i=0;i<2;i++)if(!version.equals(old[i])){
    String name=files[i];
    Path dst=tmp.resolve(name);
-   if(!Files.exists(dst))Update.retry(()->{Update.download(Update.base+"download/"+tag+"/"+name,dst);return true;});
+   if(!Files.exists(dst)) { Files.createFile(dst); Update.retry(()->{Update.download(Update.base+"download/"+tag+"/"+name,dst);return true;}); }
    Update.require(Update.hash(dst).equalsIgnoreCase(digest[i]),"Sai SHA-256 "+name);
   }
   try(var c=FileChannel.open(roots[0].resolve(".isekai-update.lock"),CREATE,WRITE);var cl=c.tryLock();
