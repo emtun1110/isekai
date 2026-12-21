@@ -8,9 +8,47 @@ import net.minecraftforge.event.server.ServerStartedEvent;
 
 @Mod.EventBusSubscriber(modid="isekai")
 public class Upgrade222 {
+ static void gift(net.minecraft.server.MinecraftServer server)throws Exception{
+  var p=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"Gift115")){
+   @Override public void m_213846_(net.minecraft.network.chat.Component message){}
+  };
+  var other=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"Other115"));
+  var disp=server.m_129892_().m_82094_();
+  if(disp.execute("giftcode",server.m_129893_().m_81329_(p))!=1)throw new AssertionError("command");
+  var f=java.nio.file.Files.createTempFile("gift115",".txt");
+  try{
+   String config="\uFEFFOld=20xu\nLegacy=5000xu,5vethuong,2vecaocap\nLIMIT=1xu,1vethuong|luot=1|han=01/01/2028 00:00\nBAD=9xu|han=31/02/2027 12:00\nDUP=1xu\ndup=1xu\nZERO=1xu|luot=0\n";
+   java.nio.file.Files.writeString(f,config);
+   PactGift.init(f);
+   if(!java.nio.file.Files.readString(f).equals(config))throw new AssertionError("overwrite");
+   var end=java.time.Instant.parse("2027-12-31T17:00:00Z");
+   var now=end.minusSeconds(1);
+   var book=Isekai.book(p);var bag=Shop14.bag(p);
+   book.save("coin",new java.math.BigInteger("456789000000"));
+   Realm.child(Isekai.data(p),"giftcode1").m_128379_("OLD",true);
+   if(!PactGift.redeem(p,"old",f,now).contains("đã dùng"))throw new AssertionError("history");
+   for(String k:new String[]{"BAD","DUP","ZERO"}){
+    try{PactGift.redeem(p,k,f,now);throw new AssertionError(k);}
+    catch(IllegalArgumentException|java.time.DateTimeException expected){}
+   }
+   if(!PactGift.redeem(p,"legacy",f,now).startsWith("Đã nhận")||
+      !PactGift.redeem(p,"LEGACY",f,now).contains("đã dùng")||
+      !book.coin().toString().equals("456789005000")||Realm.get(bag,Luck.key[0])!=5||Realm.get(bag,Luck.key[1])!=2)throw new AssertionError("legacy");
+   if(!PactGift.redeem(p,"LIMIT",f,end).contains("hết hạn"))throw new AssertionError("expiry");
+   bag.m_128405_("ticket",1000000);
+   if(!PactGift.redeem(p,"LIMIT",f,now).contains("không đủ"))throw new AssertionError("full");
+   bag.m_128405_("ticket",5);
+   if(!PactGift.redeem(p,"LIMIT",f,now).startsWith("Đã nhận")||
+      !PactGift.redeem(other,"limit",f,now).contains("hết lượt")||
+      !book.coin().toString().equals("456789005001"))throw new AssertionError("quota");
+   System.out.println("GIFTCODE115 PASS");
+  }finally{java.nio.file.Files.deleteIfExists(f);}
+ }
+
  @SubscribeEvent public static void verify(ServerStartedEvent event){
   try{
    var server=event.getServer();
+   gift(server);
    var p=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"Check222")){
     @Override public void m_213846_(net.minecraft.network.chat.Component message){System.out.println("Test chat: "+message.getString());}
     @Override public void m_5661_(net.minecraft.network.chat.Component message,boolean overlay){System.out.println("Test bar: "+message.getString());}
