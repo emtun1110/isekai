@@ -31,5 +31,5 @@ with zipfile.ZipFile('output/V2/Isekai-0.1.19.jar') as release:
     assert {'vn/isekai/PactTreeScreen.class', 'vn/isekai/PactTreeServer.class',
             'vn/isekai/PactTreeTxn.class', 'vn/isekai/PactWire.class'} <= set(release.namelist())
     wire=release.read('vn/isekai/PactWire.class')
-    assert b'015-tree-test' not in wire and bytes((1,0,3))+b'117' in wire, 'Release protocol was not promoted to 117'
+    assert b'015-tree-test' not in wire and bytes((1,0,3))+b'119' in wire, 'Release protocol was not promoted to 119'
 PY
