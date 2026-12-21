@@ -94,7 +94,7 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"017","017"::equals,"017"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"018","018"::equals,"018"::equals);
   channel.registerMessage(5,TreeRequest.class,(f,b)->{
    b.m_130130_(f.op);b.m_130130_(f.node);b.m_130130_(f.revision);b.m_130130_(f.quote);b.m_130130_(f.serial);
   },b->new TreeRequest(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{

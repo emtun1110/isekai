@@ -22,6 +22,69 @@ final class PactTreeScreen extends Screen {
  static {
   for(int i=0;i<COUNT;i++){STYLES[i]=PactTreeMap.style(i);REQS[i]=PactTreeBalance.prerequisites(i);}
  }
+ // Use pixel masks instead of font symbols, whose availability varies by resource pack.
+ enum Icon {
+  ROOT(0b00100,0b01110,0b11011,0b01110,0b00100),
+  SWORD(0b00011,0b00110,0b01100,0b11000,0b10100),
+  TARGET(0b01110,0b10001,0b10101,0b10001,0b01110),
+  BURST(0b10101,0b01010,0b11111,0b01010,0b10101),
+  SPEED(0b00100,0b01110,0b00100,0b01110,0b00100),
+  ARROW(0b00111,0b00011,0b00101,0b01000,0b10000),
+  CROWN(0b10101,0b10101,0b11111,0b01110,0b01110),
+  RIPOSTE(0b00100,0b01100,0b11111,0b01001,0b00011),
+  SHIELD(0b11111,0b10001,0b10001,0b01010,0b00100),
+  HEART(0b01010,0b11111,0b11111,0b01110,0b00100),
+  ANCHOR(0b00100,0b01110,0b00100,0b10101,0b01110),
+  FALL(0b00100,0b00100,0b10101,0b01110,0b00100),
+  HAZARD(0b00100,0b01010,0b01110,0b10001,0b11111),
+  CLOCK(0b01110,0b10101,0b10111,0b10001,0b01110),
+  DROP(0b00100,0b00100,0b01010,0b10001,0b01110),
+  BOLT(0b00110,0b01100,0b11111,0b00110,0b01100),
+  HOURGLASS(0b11111,0b01010,0b00100,0b01010,0b11111),
+  CROSS(0b00100,0b00100,0b11111,0b00100,0b00100),
+  WARD(0b00100,0b01110,0b10101,0b01010,0b00100),
+  LINK(0b00110,0b01001,0b10101,0b10010,0b01100),
+  RESCUE(0b01110,0b11011,0b10001,0b11011,0b01110),
+  SPARK(0b00100,0b01110,0b11011,0b00100,0b10001),
+  MAP_PIN(0b01110,0b10101,0b10001,0b01010,0b00100);
+  final int mask;
+  Icon(int a,int b,int c,int d,int e){mask=a<<20|b<<15|c<<10|d<<5|e;}
+ }
+ static Icon icon(int id){return icon(PactTreeBalance.node(id).stat());}
+ static Icon icon(PactTreeBalance.Stat stat){return switch(stat){
+  case ROOT -> Icon.ROOT;
+  case MAP_PRESET -> Icon.MAP_PIN;
+  case DAMAGE -> Icon.SWORD;
+  case CRIT_CHANCE -> Icon.TARGET;
+  case CRIT_DAMAGE -> Icon.BURST;
+  case ATTACK_SPEED -> Icon.SPEED;
+  case RANGED_DAMAGE,SPELL_RANGE -> Icon.ARROW;
+  case BOSS_DAMAGE,BOSS_GUARD -> Icon.CROWN;
+  case RIPOSTE_DAMAGE -> Icon.RIPOSTE;
+  case GUARD,PROJECTILE_GUARD -> Icon.SHIELD;
+  case MAX_HEALTH -> Icon.HEART;
+  case KNOCKBACK_RESIST -> Icon.ANCHOR;
+  case FALL_GUARD -> Icon.FALL;
+  case HAZARD_GUARD -> Icon.HAZARD;
+  case RECOVERY -> Icon.CLOCK;
+  case REGEN_MANA,MANA_CAP,MANA_COST -> Icon.DROP;
+  case EFFECT_DURATION,WARD_DURATION -> Icon.HOURGLASS;
+  case CAST_SPEED -> Icon.BOLT;
+  case SUPPORT_HEAL -> Icon.CROSS;
+  case SUPPORT_WARD -> Icon.WARD;
+  case AID_RANGE,ALLY_MANA -> Icon.LINK;
+  case RESCUE_SPEED -> Icon.RESCUE;
+  case CLEANSE_COOLDOWN -> Icon.SPARK;
+ };}
+ static boolean iconFits(PactTreeMap.Style style,int radius){
+  return radius>=((style==PactTreeMap.Style.ROOT||style==PactTreeMap.Style.FORK||style==PactTreeMap.Style.KEYSTONE)?5:3);
+ }
+ static void paintIcon(PactOverlay p,Box clipBox,Icon icon,int x,int y,int color){
+  for(int pixels=icon.mask;pixels!=0;pixels&=pixels-1){
+   int i=24-Integer.numberOfTrailingZeros(pixels);
+   clip(p,clipBox,x+i%5-2,y+i/5-2,1,1,color);
+  }
+ }
  enum Modal { NONE, BUY, QUOTE, RESET }
  record Box(int x,int y,int w,int h) {
   int right(){return x+w;}
@@ -289,7 +352,10 @@ final class PactTreeScreen extends Screen {
    clip(p,a,x-r,y-r,2*r+1,2*r+1,frame);
    if(r>1)clip(p,a,x-r+1,y-r+1,2*r-1,2*r-1,fill);
   }
-  if(focus&&id>0&&r>3)clip(p,a,x-1,y-1,3,3,frame);
+  if(iconFits(style,r)){
+   // Keep unlock state in the border. Locked nodes use a quieter, but visible, icon.
+   paintIcon(p,a,icon(id),x,y,id==0||owned||focus||ready?WHITE:blend(color,58));
+  }
  }
  boolean allMet(int id){for(int r:REQS[id])if(r>0&&reply.state().rank(r)==0)return false;return true;}
  static void edge(PactOverlay p,Box a,PactTreeMap.Point q,PactTreeMap.Point r,int color){
@@ -321,7 +387,8 @@ final class PactTreeScreen extends Screen {
   Box a=layout.detail();box(p,a,PANEL,EDGE);
   if(a.h<21)return;
   String title=selected==0?"KHỞI NGUYÊN":PactTreeMap.branch(selected).label.toUpperCase(Locale.ROOT)+" / "+PactTreeBalance.routeName(selected);
-  p.label(title,a.x+6,a.y+5,a.w-12,GOLD);
+  paintIcon(p,a,icon(selected),a.x+8,a.y+8,selected==0?GOLD:PactTreeMap.branch(selected).color);
+  p.label(title,a.x+15,a.y+5,a.w-21,GOLD);
   int reserve=selected>0&&a.h>=48?24:3;
   var body=new Box(a.x+6,a.y+17,a.w-12,Math.max(0,a.h-17-reserve));
   offset=lines(p,body,details(),offset);
