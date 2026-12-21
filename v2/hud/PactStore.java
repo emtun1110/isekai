@@ -1,7 +1,7 @@
 package vn.isekai;
 import net.minecraft.server.level.ServerPlayer;
 import static vn.isekai.PactStatus.*;
-import static vn.isekai.Star.say;
+import static vn.isekai.Pact.menuSay;
 import java.util.*;
 final class PactStore {
  // Preserve catalog IDs: commands and undelivered orders are stored by ID.
@@ -135,20 +135,20 @@ final class PactStore {
   var g=goods[id];boolean ticket=g.ticket();
   var bag=Shop14.bag(p);int day=Cycle.day(),left=remaining(bag,id,day);
   if(left>=0&&q>left){
-   say(p,"Chỉ còn "+left+"/"+g.cap()+" gói hôm nay. Đặt lại lúc 0h Việt Nam.");
+   menuSay(p,"Chỉ còn "+left+"/"+g.cap()+" gói hôm nay. Đặt lại lúc 0h Việt Nam.");
    send(p,true);return 0;
   }
   var b=p.m_20194_().m_129896_();
   String name=Pact.name(p);
   String[] keys=!ticket?new String[]{"qshop"+id,"pending"}:new String[0];
-  for(String k:keys)if(b.m_83477_("i2"+k)==null||personal(p,k)>10000-q){say(p,"Thư chưa sẵn sàng hoặc đã đầy.");return 0;}
-  if(ticket&&Realm.get(bag,Luck.key[id-20])>1000000-q)return 0;
-  if(!Shop14.pay(p,cost))return 0;
+  for(String k:keys)if(b.m_83477_("i2"+k)==null||personal(p,k)>10000-q){menuSay(p,"Thư chưa sẵn sàng hoặc đã đầy.");return 0;}
+  if(ticket&&Realm.get(bag,Luck.key[id-20])>1000000-q){menuSay(p,"Kho vé đã đầy.");return 0;}
+  if(!Shop14.pay(p,cost)){Pact.menuCapture(p,"Chưa trừ xu. Kiểm tra số dư ví.");return 0;}
   if(ticket)Shop14.add(bag,Luck.key[id-20],q);
   for(String k:keys)b.m_83471_(name,b.m_83477_("i2"+k)).m_83393_(q);
   b.m_83471_("#world",b.m_83477_("i2dirty")).m_83402_(1);
   if(left>=0){Realm.put(bag,"atlasDay"+id,day);Realm.put(bag,"atlasUsed"+id,g.cap()-left+q);}
-  say(p,g.label()+" • "+q+" gói • −"+cost+" xu • "+(!ticket?"Nhận qua thư":"Đã cộng vé"));
+  menuSay(p,g.label()+" • "+q+" gói • −"+cost+" xu • "+(!ticket?"Nhận qua thư":"Đã cộng vé"));
   send(p,true);return 1;
  }
  static int spin(ServerPlayer p,int mode,int q){return PactOrbit.start(p,mode,q,-1,Star.now());}

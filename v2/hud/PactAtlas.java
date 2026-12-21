@@ -164,6 +164,10 @@ final class PactAtlas extends Screen {
  }
  void update(){
   acceptFeature();
+  if(PactWire.menuReply!=null){
+   String receipt=PactWire.menuReply;PactWire.menuReply=null;
+   if(menuFlow.receipt(PactWire.menuSerial,receipt,System.nanoTime()))refreshAt=0;
+  }
   if(PactWire.reply!=null){
    if(!menuFlow.reply(PactWire.reply,System.nanoTime())){result=PactWire.reply;noticeUntil=System.nanoTime()+4000000000L;}
    PactWire.reply=null;refreshAt=0;
@@ -923,11 +927,14 @@ final class PactAtlas extends Screen {
    refreshAt=System.nanoTime()+5000000000L;return;
   }
   long now=System.nanoTime();
-  if(!menuFlow.begin(label,now))return;
+  boolean tracked=PactMenuFlow.tracked(cmd)&&mc.m_91403_()!=null;
+  if(menuFlow.waiting(now))return;
+  int serial=tracked?PactWire.nextMenu():0;
+  if(!(tracked?menuFlow.beginTracked(label,serial,now):menuFlow.begin(label,now)))return;
   towerOffset=0;towerLineCount=0;
   if(mc.m_91403_()==null){menuFlow.reply("Chưa kết nối máy chủ.",now);return;}
   PactWire.reply=null;
-  mc.m_91403_().m_246623_(cmd);
+  mc.m_91403_().m_246623_(tracked?"khue menuresult "+serial+" "+cmd.substring(5):cmd);
   refreshAt=now+5000000000L;
  }
  void back(){

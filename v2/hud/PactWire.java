@@ -52,7 +52,15 @@ public class PactWire {
 
  static volatile int openTab=-1;
  static volatile String reply;
+ static volatile String menuReply;
+ static int menuSerial;
+ static int nextMenu(){menuReply=null;return menuSerial=menuSerial==Integer.MAX_VALUE?1:menuSerial+1;}
+ static void menuReceipt(ServerPlayer p,int serial,String body){
+  if(serial>0&&p.f_8906_!=null&&channel!=null)
+   channel.send(PacketDistributor.PLAYER.with(()->p),new Book("~a"+serial+"|"+body));
+ }
  static void feedback(ServerPlayer p,String text){
+  if(Pact.menuCapture(p,text))return;
   if(p.f_8906_!=null&&channel!=null)channel.send(PacketDistributor.PLAYER.with(()->p),new Book("~s"+text));
  }
  static final PactSkillPulse skillPulse=new PactSkillPulse();
@@ -94,6 +102,7 @@ public class PactWire {
   if(value.startsWith("~k")&&value.length()>4&&value.charAt(3)=='|'&&value.charAt(2)>='0'&&value.charAt(2)<='5'){
    skillPulse.reject(value.charAt(2)-'0',value.substring(4),System.nanoTime());return;
   }
+  if(value.startsWith("~a")){String prefix="~a"+menuSerial+"|";if(menuSerial>0&&value.startsWith(prefix))menuReply=value.substring(prefix.length());return;}
   if(value.startsWith("~s")){reply=value.substring(2);return;}
   if(value.startsWith("~8")){PactHarborScreen.receive(value.substring(2));return;}
   if(value.startsWith("&")){featureReply=value.substring(1);return;}

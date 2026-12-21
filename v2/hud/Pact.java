@@ -83,7 +83,7 @@ public class Pact extends SavedData {
  static List<ServerPlayer> mates(ServerPlayer p){var t=key(p);
   if(partyIndex!=null)return partyIndex.getOrDefault(t,List.of(p));
   return all().stream().filter(q->key(q).equals(t)).toList();}
- static void tell(ServerPlayer p,String s){for(var q:mates(p))say(q,s);}
+ static void tell(ServerPlayer p,String s){for(var q:mates(p))menuSay(q,s);}
  static int perk(ServerPlayer p,int i){return team(p,true).isEmpty()?0:group(p,true).m_128451_("b"+i);}
  static void xp6(ServerPlayer p,int amount,int size){Isekai.xp(p,amount*(100+5*Math.min(4,size-1)+3*perk(p,2))/100);}
  static boolean close(ServerPlayer p,ServerPlayer q){return near(p,q,32)&&free(q)&&runs.get(id(p))==runs.get(id(q));}
@@ -129,7 +129,7 @@ public class Pact extends SavedData {
   Mob boss;
   Run(int i,int a,int b){slot=i;x=1736+32*i;type=a;diff=b;start=sec+(a==8?45:15);end=start+600;}
   List<ServerPlayer> players(){return team.stream().map(Star::find).filter(Objects::nonNull).toList();}
-  void msg(String s){for(var p:players())say(p,s);}
+  void msg(String s){for(var p:players())menuSay(p,s);}
   boolean build(ServerPlayer p,ServerLevel l){
    l.m_6325_(x>>4,0);
    if(!built6[slot]){
@@ -185,7 +185,7 @@ public class Pact extends SavedData {
      if(type==8){inc(q,"def",1);PactJourney.badge(q,11);prize(q,Math.min(8,n(q,"score")/40),"Đóng góp");}
      if(type==10&&!team(q,true).isEmpty())fund(q,20);
      delay(q,"six",90);
-    }else say(q,win?"Chưa đủ đóng góp":"Thử thách kết thúc.");
+    }else menuSay(q,win?"Chưa đủ đóng góp":"Thử thách kết thúc.");
     home(q);
    }
    team.forEach(runs::remove);
@@ -267,8 +267,8 @@ public class Pact extends SavedData {
   void fxBoss(){debuff(boss,"strength",60,1);}
  }
  static void enter6(ServerPlayer p,int a,int b){
-  if(a<0||a>10||b<0||b>3||!open(p)||!idle(p)||!p.m_20096_()||p.m_20160_()||p.m_20159_()||cool(p,"six")||lv(p)<levels[a]||get(p,"return")!=0){say(p,"Kiểm tra cấp, hồi Raid 90s và đứng trên mặt đất thế giới chính.");return;}
-  if(a==9&&!trial(p)||a==10&&team(p,true).isEmpty()){say(p,"Kiểm tra điều kiện thức tỉnh hoặc bang hội.");return;}
+  if(a<0||a>10||b<0||b>3||!open(p)||!idle(p)||!p.m_20096_()||p.m_20160_()||p.m_20159_()||cool(p,"six")||lv(p)<levels[a]||get(p,"return")!=0){menuSay(p,"Kiểm tra cấp, hồi Raid 90s và đứng trên mặt đất thế giới chính.");return;}
+  if(a==9&&!trial(p)||a==10&&team(p,true).isEmpty()){menuSay(p,"Kiểm tra điều kiện thức tỉnh hoặc bang hội.");return;}
   int empty=-1;
   for(int i=0;i<4;i++){
    Run r=rooms[i];if(r==null){if(empty<0)empty=i;continue;}
@@ -277,41 +277,47 @@ public class Pact extends SavedData {
     if(a==8||(a==10?team(q,true).equals(team(p,true)):key(q).equals(key(p)))){r.enter(p);return;}
    }
   }
-  if(empty<0){say(p,"Hết phòng");return;}if(a==8)for(var current:rooms)if(current!=null&&current.type==8){say(p,"Mây Đào đang giao chiến.");return;}
+  if(empty<0){menuSay(p,"Hết phòng");return;}if(a==8)for(var current:rooms)if(current!=null&&current.type==8){menuSay(p,"Mây Đào đang giao chiến.");return;}
   var r=new Run(empty,a,b);var l=Isekai.tower(srv);
-  if(l!=null&&r.build(p,l)){rooms[empty]=r;r.enter(p);if(a==8)announce("Thủ Mây Đào • /khue raid 9 "+(b+1)+" • 45s • mua /khue thuong 1–5");}else say(p,"Phòng chưa sẵn sàng");
+  if(l!=null&&r.build(p,l)){rooms[empty]=r;r.enter(p);if(a==8)announce("Thủ Mây Đào • /khue raid 9 "+(b+1)+" • 45s • mua /khue thuong 1–5");}else menuSay(p,"Phòng chưa sẵn sàng");
  }
  static String uuid(ServerPlayer p){return id(p).toString();}
  static boolean leader(ServerPlayer p,boolean g){return uuid(p).equals(group(p,g).m_128461_("lead"));}
  static String[] members(CompoundTag a){String s=a.m_128461_("members");return s.isEmpty()?new String[0]:s.split(",");}
  static void social(ServerPlayer p,String op,ServerPlayer q,boolean g,String label){
-  if(!idle(p)||games.containsKey(id(p)))return;
+  if(!idle(p)||games.containsKey(id(p))){menuCapture(p,"Thoát trận trước khi đổi tổ đội hoặc bang.");return;}
   String prefix=g?"g":"t",k=prefix+uuid(p),s=team(p,g);
   var w=world(p);var a=group(p,g);
   if(op.equals("tao")&&s.isEmpty()){
-   if(g&&!label.matches("[a-zA-Z0-9_]{2,16}")){say(p,"/khue bang tao TenBang");return;}
+   if(g&&!label.matches("[a-zA-Z0-9_]{2,16}")){menuSay(p,"/khue bang tao TenBang");return;}
    w.m_128359_(k,UUID.randomUUID().toString());a=group(p,g);
-   a.m_128359_("name",g?label:name(p));a.m_128359_("lead",uuid(p));a.m_128359_("members",uuid(p));say(p,"Đã lập "+label);return;
+   a.m_128359_("name",g?label:name(p));a.m_128359_("lead",uuid(p));a.m_128359_("members",uuid(p));menuSay(p,"Đã lập "+label);return;
   }
   if(op.equals("nhan")&&s.isEmpty()&&n(p,prefix+"until")>now()){
    String invite=d(p).m_128461_(prefix+"invite");a=Realm.child(w,"#"+invite);
-   if(members(a).length>=(g?32:6)||members(a).length==0||!a.m_128461_("lead").equals(d(p).m_128461_(prefix+"from")))return;
-   w.m_128359_(k,invite);a.m_128359_("members",a.m_128461_("members")+","+uuid(p));set(p,prefix+"until",0);say(p,"Đã gia nhập "+a.m_128461_("name"));return;
+   if(members(a).length>=(g?32:6)||members(a).length==0||!a.m_128461_("lead").equals(d(p).m_128461_(prefix+"from"))){menuCapture(p,"Nhóm đã đầy hoặc lời mời không còn hợp lệ.");return;}
+   w.m_128359_(k,invite);a.m_128359_("members",a.m_128461_("members")+","+uuid(p));set(p,prefix+"until",0);menuSay(p,"Đã gia nhập "+a.m_128461_("name"));return;
   }
-  if(op.equals("huy"))set(p,prefix+"until",0);
-  if(s.isEmpty())return;
+  if(op.equals("huy")){boolean active=n(p,prefix+"until")>now();set(p,prefix+"until",0);menuCapture(p,active?"Đã từ chối lời mời.":"Không có lời mời còn hiệu lực.");return;}
+  if(op.equals("nhan")){menuCapture(p,s.isEmpty()?"Không có lời mời còn hiệu lực.":"Bạn đã ở trong nhóm.");return;}
+  if(op.equals("tao")&&!s.isEmpty()){menuCapture(p,"Bạn đang ở trong một nhóm.");return;}
+  if(s.isEmpty()){menuCapture(p,"Bạn chưa tham gia tổ đội hoặc bang này.");return;}
   if(op.equals("roi")){
    var ids=new ArrayList<>(Arrays.asList(members(a)));ids.remove(uuid(p));
    if(leader(p,g)&&!ids.isEmpty())a.m_128359_("lead",ids.get(0));
-   if(ids.isEmpty()&&g&&stored(a)>0){say(p,"Rút hết đồ trước.");return;}
-   a.m_128359_("members",String.join(",",ids));w.m_128473_(k);if(ids.isEmpty())w.m_128473_("#"+s);say(p,"Đã rời.");return;
+   if(ids.isEmpty()&&g&&stored(a)>0){menuSay(p,"Rút hết đồ trước.");return;}
+   a.m_128359_("members",String.join(",",ids));w.m_128473_(k);if(ids.isEmpty())w.m_128473_("#"+s);menuSay(p,"Đã rời.");return;
   }
-  if(!leader(p,g)||q==null||q==p)return;
+  if(!java.util.Set.of("moi","quyen","trao").contains(op))return;
+  if(!leader(p,g)){menuCapture(p,"Chỉ người đứng đầu nhóm mới làm được việc này.");return;}
+  if(q==null||q==p){menuCapture(p,"Chọn một người chơi khác đang online.");return;}
+  if(op.equals("moi")&&!team(q,g).isEmpty()){menuCapture(p,"Người đó đã ở trong một nhóm.");return;}
+  if(!op.equals("moi")&&!team(q,g).equals(s)){menuCapture(p,"Người đó không thuộc nhóm của bạn.");return;}
   if(op.equals("moi")&&team(q,g).isEmpty()){
    d(q).m_128359_(prefix+"invite",s);d(q).m_128359_(prefix+"from",uuid(p));set(q,prefix+"until",now()+60);
-   say(q,name(p)+" mời bạn • /khue "+(g?"bang":"doi")+" nhan hoặc huy");say(p,"Đã mời "+name(q));}
-  if(op.equals("quyen")&&g&&team(q,true).equals(s)){a.m_128379_("access"+uuid(q),!a.m_128471_("access"+uuid(q)));say(p,"Quyền rút "+name(q)+" "+a.m_128471_("access"+uuid(q)));}
-  if(op.equals("trao")&&team(q,g).equals(s))a.m_128359_("lead",uuid(q));
+   menuSay(q,name(p)+" mời bạn • /khue "+(g?"bang":"doi")+" nhan hoặc huy");menuSay(p,"Đã mời "+name(q));}
+  if(op.equals("quyen")&&g&&team(q,true).equals(s)){a.m_128379_("access"+uuid(q),!a.m_128471_("access"+uuid(q)));menuSay(p,"Quyền rút "+name(q)+" "+a.m_128471_("access"+uuid(q)));}
+  if(op.equals("trao")&&team(q,g).equals(s)){a.m_128359_("lead",uuid(q));menuCapture(p,"Đã chuyển quyền trưởng nhóm cho "+name(q)+".");}
  }
  static final String[] buildings=list("Đại sảnh|Lò rèn|Thư viện|Bếp|Vườn thuốc|Chuồng thú|Kho bạc|Cổng");
  static void fund(ServerPlayer p,int v){
@@ -321,20 +327,20 @@ public class Pact extends SavedData {
  static void guild(ServerPlayer p,String op,int i){
   if(team(p,true).isEmpty())return;
   var a=group(p,true);world(p);int money=a.m_128451_("fund");
-  if(op.equals("gop")&&i>0&&i<=500&&spend(p,i))fund(p,i);
+  if(op.equals("gop")&&i>0&&i<=500){if(spend(p,i)){fund(p,i);menuCapture(p,"Đã góp "+i+" sao vào quỹ bang.");}else menuCapture(p,"Không đủ sao để góp.");}
   if(op.equals("bieu"))a.m_128359_("icon",leader(p,true)?list("✦|☀|❄|♜")[Math.floorMod(i,4)]:a.m_128461_("icon"));
   if(op.equals("xay")&&leader(p,true)&&i>=0&&i<8){
    int l=perk(p,i),price=10*(l+1);
-   if(l>=3||money<price||i>0&&l>=perk(p,0)){say(p,"Cần "+price+" ★ và Đại sảnh cao hơn.");return;}
-   a.m_128405_("fund",money-price);a.m_128405_("b"+i,l+1);say(p,buildings[i]+" +1");
+   if(l>=3||money<price||i>0&&l>=perk(p,0)){menuSay(p,"Cần "+price+" ★ và Đại sảnh cao hơn.");return;}
+   a.m_128405_("fund",money-price);a.m_128405_("b"+i,l+1);menuSay(p,buildings[i]+" +1");
   }
   if(op.equals("tuan")){
    int w=now()/604800;
    if(a.m_128451_("week")!=w){a.m_128405_("week",w);a.m_128405_("kills",0);}
    if(a.m_128451_("kills")>=100&&n(p,"weekly")!=w&&a.m_128451_("w"+uuid(p))==w){prize(p,10,"Tuần");set(p,"weekly",w);}
-   say(p,"Tuần • "+a.m_128451_("kills")+"/100");
+   menuSay(p,"Tuần • "+a.m_128451_("kills")+"/100");
   }
-  if(op.equals("nha")&&leader(p,true)&&Retreat.here(p)){a.m_128405_("homeX",p.m_146903_());a.m_128405_("homeY",p.m_146904_());a.m_128405_("homeZ",p.m_146907_());say(p,"Đã đặt nhà hội.");}
+  if(op.equals("nha")&&leader(p,true)&&Retreat.here(p)){a.m_128405_("homeX",p.m_146903_());a.m_128405_("homeY",p.m_146904_());a.m_128405_("homeZ",p.m_146907_());menuSay(p,"Đã đặt nhà hội.");}
   if(op.equals("ve")&&Retreat.here(p)&&idle(p)&&perk(p,7)>0&&a.m_128441_("homeY")){
    int x=a.m_128451_("homeX"),y=a.m_128451_("homeY"),z=a.m_128451_("homeZ");
    if(Retreat.safe(p.m_284548_(),x,y,z))p.m_8999_(p.m_284548_(),x+.5,y,z+.5,0,0);}
@@ -345,7 +351,7 @@ public class Pact extends SavedData {
    if(i==7&&open(p))Island.travel(p);
    set(p,"use"+i,now()+300);
   }
-  if(op.equals("bangdiem"))Arrays.stream(members(a)).sorted(Comparator.comparingInt((String u)->-a.m_128451_("plus"+u))).forEach(u->say(p,db(p).root.m_128461_("user"+u)+" "+a.m_128451_("plus"+u)));
+  if(op.equals("bangdiem"))Arrays.stream(members(a)).sorted(Comparator.comparingInt((String u)->-a.m_128451_("plus"+u))).forEach(u->menuSay(p,db(p).root.m_128461_("user"+u)+" "+a.m_128451_("plus"+u)));
  }
  static final String[] quests=list("Giải cứu làng cổ|Tiêu diệt Hỏa Long|Săn boss|Hộ tống thương nhân|Thu thập quặng|Điều tra dấu tích|Sống sót thủ thành|Khám phá dungeon|Tìm cổ vật|Raid bất tử");
  static final int[] goals={1,1,2,1,18,3,1,1,3,1};
@@ -353,8 +359,8 @@ public class Pact extends SavedData {
  static void accept(ServerPlayer p,int i){
   if(i<0||i>=30)return;
   var party=mates(p);int k=i%10,min=k==0?4:k==1?3:2,max=k==3?4:k==1?5:6;
-  if(party.size()<min||party.size()>max||!leader(p,false)){say(p,"Đội trưởng • cần "+min+"–"+max+" người");return;}
-  for(var q:party)if(n(q,"due")>now()||!close(p,q)){say(p,"Tập hợp đội, hoàn thành hoặc hủy nhiệm vụ cũ.");return;}
+  if(party.size()<min||party.size()>max||!leader(p,false)){menuSay(p,"Đội trưởng • cần "+min+"–"+max+" người");return;}
+  for(var q:party)if(n(q,"due")>now()||!close(p,q)){menuSay(p,"Tập hợp đội, hoàn thành hoặc hủy nhiệm vụ cũ.");return;}
   int code=rand(100000000)+1;
   for(var q:party){set(q,"ix",q.m_146903_());set(q,"iz",q.m_146907_());set(q,"mission",i+1);set(q,"ticket",code);set(q,"progress",0);set(q,"mine",0);set(q,"due",now()+60*(k==3?15:k==1?20:30));PactField.begin(q,i);}
  }
@@ -381,34 +387,46 @@ public class Pact extends SavedData {
   for(int i=1;i<=cap;i++)if(!a.m_128441_("slot"+i)){a.m_128365_("slot"+i,t);x.m_41764_(0);return true;}return false;
  }
  static void bag(ServerPlayer p,String op,int i,String arg){
-  boolean guild=op.equals("kho");if(guild&&team(p,true).isEmpty()||!idle(p)||deals.containsKey(id(p)))return;
+  boolean guild=op.equals("kho");
+  if(guild&&team(p,true).isEmpty()){menuCapture(p,"Bạn chưa vào bang nên chưa thể dùng kho bang.");return;}
+  if(!idle(p)||deals.containsKey(id(p))){menuCapture(p,"Thoát trận hoặc kết thúc giao dịch trước khi dùng kho.");return;}
   var w=world(p);var a=guild?group(p,true):Realm.child(w,op+uuid(p));var x=p.m_21205_();
   int cap=guild?9+15*perk(p,6):op.equals("thu")?9:27;
   if(op.equals("gui")){
-   String u=w.m_128461_("id"+arg.toLowerCase(Locale.ROOT));if(!u.isEmpty()&&store(Realm.child(w,"thu"+u),x,9))say(p,"Đã gửi thư.");return;}
+   String u=w.m_128461_("id"+arg.toLowerCase(Locale.ROOT));
+   if(u.isEmpty()){menuCapture(p,"Không tìm thấy người nhận.");return;}
+   if(store(Realm.child(w,"thu"+u),x,9))menuSay(p,"Đã gửi thư.");
+   else menuCapture(p,"Không gửi được: kiểm tra món cầm tay và chỗ trống hộp thư người nhận.");
+   return;}
   String log="";
-  if(guild&&i>0&&!leader(p,true)&&!a.m_128471_("access"+uuid(p))){say(p,"Cần quyền rút kho.");return;}
-  if(i==0&&!x.m_41619_()){log="+ "+x.m_41786_().getString();if(!store(a,x,cap))return;}
+  if(guild&&i>0&&!leader(p,true)&&!a.m_128471_("access"+uuid(p))){menuSay(p,"Cần quyền rút kho.");return;}
+  if(i==0){
+   if(x.m_41619_()){menuCapture(p,"Hãy cầm món muốn gửi.");return;}
+   log="+ "+x.m_41786_().getString();
+   if(!store(a,x,cap)){menuCapture(p,"Kho đầy hoặc món này không thể gửi.");return;}
+  }
   else if(i>0&&i<=cap&&a.m_128441_("slot"+i)&&x.m_41619_()){
-   var y=ItemStack.m_41712_(a.m_128469_("slot"+i));if(y.m_41619_())return;
+   var y=ItemStack.m_41712_(a.m_128469_("slot"+i));if(y.m_41619_()){menuCapture(p,"Ô này không có món có thể rút.");return;}
    a.m_128473_("slot"+i);p.m_21008_(InteractionHand.MAIN_HAND,y);log="- "+y.m_41786_().getString();}
   else{
-   for(int j=1;j<=cap;j++)if(a.m_128441_("slot"+j))say(p,j+" "+ItemStack.m_41712_(a.m_128469_("slot"+j)).m_41786_().getString());
-   say(p,stored(a)+"/"+cap+" • "+a.m_128461_("log"));return;}
+   if(i>0){menuCapture(p,"Ô đồ trống hoặc tay chưa trống.");return;}
+   for(int j=1;j<=cap;j++)if(a.m_128441_("slot"+j))menuSay(p,j+" "+ItemStack.m_41712_(a.m_128469_("slot"+j)).m_41786_().getString());
+   menuSay(p,stored(a)+"/"+cap+" • "+a.m_128461_("log"));return;}
   if(guild){String s=name(p)+" "+log+" • "+a.m_128461_("log");a.m_128359_("log",s.substring(0,Math.min(400,s.length())));}
-  say(p,log);
+  menuSay(p,log);
  }
  static void gear6(ServerPlayer p,int i,boolean save){
-  if(!idle(p)||i<1||i>3||deals.containsKey(id(p)))return;
-  if(save){PactKit.save(p,i);say(p,"Đã lưu bộ "+i);return;}
-  var inv=p.m_150109_();
+  if(!idle(p)||i<1||i>3||deals.containsKey(id(p))){menuCapture(p,"Chưa thể đổi bộ đồ trong trận hoặc lúc giao dịch.");return;}
+  if(save){PactKit.save(p,i);menuSay(p,"Đã lưu bộ "+i);return;}
+  var inv=p.m_150109_();int changed=0;
   for(int k=36;k<40;k++){
    int j=PactKit.locate(p,i,k);
    if(j<0||j==k)continue;
    var x=inv.m_8020_(k);
    if(x.m_41783_()!=null&&x.m_41783_().toString().contains("binding_curse"))continue;
-   inv.m_6836_(k,inv.m_8020_(j));inv.m_6836_(j,x);
+   inv.m_6836_(k,inv.m_8020_(j));inv.m_6836_(j,x);changed++;
   }
+  menuCapture(p,changed>0?"Đã đổi "+changed+" món theo bộ "+i+".":"Không có món nào được đổi. Kiểm tra bộ đã lưu hoặc món đang mặc.");
  }
  static final String[] minis=list("Đua thú|Trốn tìm|Câu cá|Parkour|Đấu tay đôi|Bắn cung|Sàn biến mất|Ma sói|Kho báu|Đầu bếp");
  static final Map<UUID,Game> games=new HashMap<>();
@@ -417,7 +435,7 @@ public class Pact extends SavedData {
   ServerLevel arena;int k,start,x,y,z,limit,turn;UUID wolf;Set<UUID> ids=new LinkedHashSet<>();
   Map<UUID,Integer> points=new HashMap<>();Map<UUID,UUID> votes=new HashMap<>();Set<Long> gone=new HashSet<>();
   Game(ServerPlayer p,int i){arena=p.m_284548_();k=i;start=sec+15;x=p.m_146903_();z=p.m_146907_();y=p.m_146904_();limit=start+120;}
-  void msg(String s){for(var u:ids)if(find(u)!=null)say(find(u),s);}
+  void msg(String s){for(var u:ids)if(find(u)!=null)menuSay(find(u),s);}
   int score(ServerPlayer p){return points.getOrDefault(id(p),0);}
   void add(ServerPlayer p,int a){if(sec>=start&&ids.contains(id(p))){points.merge(id(p),a,Integer::sum);Isekai.bar(p,minis[k]+" • "+score(p));}}
   void drop(UUID u){
@@ -444,7 +462,7 @@ public class Pact extends SavedData {
     wolf=new ArrayList<>(ids).get(rand(ids.size()));
     msg(minis[k]+" • "+list("Cưỡi thú qua 4 mốc cách tâm 15 ô|Người tìm chạm bạn bằng đòn tay|Câu cá trong 120s|Leo cao 10 ô qua 4 mốc|Chạm đối phương 10 lần|Bắn quái đang di chuyển|Đổi ô sau mỗi giây|/khue vote Tên • 30s mỗi vòng|Hai đội đua tìm mốc|Chế tạo bánh mì, bánh ngọt, bánh quy")[k]);
     if(k==1)msg("Người tìm "+name(find(wolf)));
-    if(k==7)for(var a:ids)say(find(a),a.equals(wolf)?"Bạn là sói":"Bạn là dân làng");
+    if(k==7)for(var a:ids)menuSay(find(a),a.equals(wolf)?"Bạn là sói":"Bạn là dân làng");
     if(k==4)limit=start+60;if(match!=null)match.setup();
    }
    if(match!=null)match.step();
@@ -489,7 +507,7 @@ public class Pact extends SavedData {
   if(g==null){
    g=new Game(p,k);
    if(PactMatch.onCourt(p,k)){
-    if(PactPark.play.putIfAbsent(k,g)!=null){say(p,"Sân đang bận.");return;}
+    if(PactPark.play.putIfAbsent(k,g)!=null){menuSay(p,"Sân đang bận.");return;}
     g.x=PactPark.cx(k);g.z=16;g.y=PactPark.Y+1;g.match=new PactMatch(g);
    }
   }
@@ -551,7 +569,7 @@ public class Pact extends SavedData {
   var r=runs.get(id(p));
   if(r!=null&&r.foes.contains(m)){
    if(r.type==0&&m==r.boss&&!r.nodes.isEmpty()){e.setCanceled(true);return;}
-   if(r.type==3&&m!=r.boss){r.boss.m_5634_(2);say(p,"Ảo ảnh!");}
+   if(r.type==3&&m!=r.boss){r.boss.m_5634_(2);menuSay(p,"Ảo ảnh!");}
    if(r.type==4&&r.nodes.contains(m))r.breath=24;
    if(r.dark.contains(id(p))||m==r.boss&&r.type==7&&r.phase==3){e.setCanceled(true);return;}
    if(r.type==7&&m==r.boss&&r.phase<5)e.setAmount(Math.min(e.getAmount(),Math.max(0,m.m_21223_()-m.m_21233_()*(r.phase==2?.59f:.14f))));
@@ -589,7 +607,7 @@ public class Pact extends SavedData {
   if(n(p,"base")==0)return;
   boolean sword=p.m_21205_().m_41720_() instanceof SwordItem;
   if(sword)inc(p,"blade",1);
-  if(job(p)>=0&&lv(p)>=150&&(job(p)!=0||sword)&&inc(p,"hunt",1)%30==0){inc(p,"soul",1);say(p,"+1 mảnh hồn");}
+  if(job(p)>=0&&lv(p)>=150&&(job(p)!=0||sword)&&inc(p,"hunt",1)%30==0){inc(p,"soul",1);menuSay(p,"+1 mảnh hồn");}
   var group=mates(p).stream().filter(a->close(p,a)&&(a==p||n(a,"help")>=now())).toList();
   if(group.size()>1)for(var a:group)xp6(a,20,group.size());
  }
@@ -658,7 +676,7 @@ public class Pact extends SavedData {
     for(int i=0;i<8;i++){l.put(9+i,new Link("Xây "+buildings[i]+" "+perk(p,i)+"/3","bang xay "+(i+1),"bricks"));l.put(18+i,new Link("Dùng "+buildings[i],"bang su "+(i+1),"emerald"));}
     l.put(31,new Link("Đóng góp","bang bangdiem","paper"));l.put(32,new Link("Kho bang","kho","chest"));l.put(33,new Link("Điểm hẹn","bang ve","compass"));
     l.put(28,new Link("Nhiệm vụ tuần","bang tuan","clock"));l.put(29,new Link("Đóng 5 sao","bang gop 5","gold_ingot"));l.put(30,new Link("Thủ lĩnh","raid 11 1","skeleton_skull"));}
-   else say(p,"/khue bang tao TenBang • /khue bang nhan");break;
+   else menuSay(p,"/khue bang tao TenBang • /khue bang nhan");break;
   case 5:
    for(int i=0;i<8;i++)for(int a=0;a<4;a++)l.put(9+i+9*a,new Link(raidNames[i]+" Lv"+levels[i]+" • "+list("Thường|Khó|Ác mộng|Thần thoại")[a],"raid "+(i+1)+" "+(a+1),"diamond_sword"));
    l.put(45,new Link("Thủ Mây Đào","raid 9 1","shield"));l.put(46,new Link("Phân thân","raid 10 1","armor_stand"));l.put(47,new Link("Thủ lĩnh bang","raid 11 1","golden_axe"));break;
@@ -714,10 +732,50 @@ public class Pact extends SavedData {
  static boolean towerAction(ServerPlayer p,String raw){
   return inSkillTower(p)&&raw.matches("tinh33 (10|17|19|20|22)|hud|phim [1-5]|dung [1-5]|ngat|menu 1(?: [0-9]{1,10})?");
  }
+ private record MenuScope(ServerPlayer actor,List<String> replies){}
+ private static final ThreadLocal<MenuScope> menuScope=new ThreadLocal<>();
+ static boolean menuCapture(ServerPlayer p,String text){
+  var scope=menuScope.get();
+  if(scope==null||scope.actor()!=p)return false;
+  if(text!=null&&!text.isBlank()&&scope.replies().size()<16)
+   scope.replies().add(text.length()>500?text.substring(0,499)+"…":text);
+  return true;
+ }
+ static void menuSay(ServerPlayer p,String text){menuCapture(p,text);Star.say(p,text);}
+ record MenuResult(int serial,int code,String text){}
+ private record MenuLast(String command,MenuResult result){}
+ private static final Map<ServerPlayer,MenuLast> menuLast=new WeakHashMap<>();
+ static MenuResult menuOutcome(ServerPlayer p,String raw){
+  if(p==null||menuScope.get()!=null)return null;
+  var req=PactMenuFlow.request(raw);
+  if(req==null)return null;
+  var last=menuLast.get(p);
+  if(last!=null&&req.id()<=last.result().serial()
+      &&!(req.id()==1&&last.result().serial()==Integer.MAX_VALUE)){
+   if(req.id()==last.result().serial()&&req.command().equals(last.command()))return last.result();
+   return new MenuResult(req.id(),0,"Mã thao tác cũ; chưa thao tác lại.");
+  }
+  var lines=new ArrayList<String>();
+  menuScope.set(new MenuScope(p,lines));
+  int rc;
+  try{rc=action(p,req.command());}
+  finally{menuScope.remove();}
+  if(lines.isEmpty())lines.add(rc==0?"Hiện chưa thể thực hiện. Kiểm tra điều kiện và trạng thái.":"Máy chủ chưa xác nhận kết quả. Kiểm tra trạng thái trước khi thử lại.");
+  var result=new MenuResult(req.id(),rc,String.join("\n",lines));
+  menuLast.put(p,new MenuLast(req.command(),result));
+  return result;
+ }
+ private static int menuAction(ServerPlayer p,String raw){
+  var result=menuOutcome(p,raw);
+  if(result==null)return 0;
+  PactWire.menuReceipt(p,result.serial(),result.text());
+  return result.code();
+ }
  static int action(ServerPlayer p,String raw){
+  if(raw.startsWith("menuresult "))return menuAction(p,raw);
   if(p!=null&&Star.srv==null)Star.srv=p.m_20194_();
   if(p==null||raw.length()>160||p.m_5803_()||p.f_36096_!=p.f_36095_)return 0;
-  if(!free(p)&&!towerAction(p,raw))return 0;
+  if(!free(p)&&!towerAction(p,raw)){menuCapture(p,"Không thể dùng thao tác này trong khu hoặc trận hiện tại.");return 0;}
   String[] a=(raw.trim()+" - - -").split(" +");String op=a[0];int i=num(a[1]),j=num(a[2]);var q=who(a[1]);var x=p.m_21205_();
   if(op.equals("vuondao"))return PactBloom.open(p,i,j);
   if(op.equals("mua"))return PactStore.buy(p,i,j);
@@ -731,16 +789,16 @@ public class Pact extends SavedData {
   if(op.equals("gia"))return PactMarket.bid(p,i,j);
   if(op.equals("nova"))return PactNova.act(p,i);
   if(op.equals("rut")){
-   if(!PactIndex.valid("rut "+a[1],j)||!x.m_41619_()){say(p,"Để trống tay và chọn đúng số ô.");return 0;}
+   if(!PactIndex.valid("rut "+a[1],j)||!x.m_41619_()){menuSay(p,"Để trống tay và chọn đúng số ô.");return 0;}
    int cap=a[1].equals("kho")?9+15*perk(p,6):PactIndex.limit("rut "+a[1]);
-   if(j>cap){say(p,"Ô chưa mở.");return 0;}
+   if(j>cap){menuSay(p,"Ô chưa mở.");return 0;}
    bag(p,a[1],j,a[2]);return 1;
   }
   String check=op.equals("bang")?"bang "+a[1]:op;
   if(op.equals("raid")&&!PactIndex.raid(i,a[2].equals("-")?1:j)||
      PactIndex.limit(check)>0&&!PactIndex.valid(check,op.equals("bang")?j:i)&&
      !(a[1].equals("-")&&java.util.Set.of("menu","linh","tuyen","hieu").contains(op))){
-   say(p,"Thông số ngoài phạm vi.");return 0;
+   menuSay(p,"Thông số ngoài phạm vi.");return 0;
   }
   if(op.equals("atlas")){PactStatus.watch(p,num(a[3]));PactStatus.send(p,true);if(i==0)return 1;}
   if(op.equals("atlas")&&i>=1&&i<=17){panel(p,i,true,j);return 1;}
@@ -751,12 +809,12 @@ public class Pact extends SavedData {
   case "xin":PactSearch.apply(p,q);break;
   case "duyet":PactSearch.approve(p,q);break;
   case "ngay":case "thanhtuu":panel(p,10);break;
-  case "sukien":say(p,PactJourney.status(db(p).root));break;
+  case "sukien":menuSay(p,PactJourney.status(db(p).root));break;
   case "hieu":PactJourney.select(p,i);break;
   case "dao":panel(p,12);break;
-  case "linh":if(i>=0&&i<=3){set(p,"mode64",i);say(p,"Chế độ linh thú "+i);}break;
+  case "linh":if(i>=0&&i<=3){set(p,"mode64",i);menuSay(p,"Chế độ linh thú "+i);}break;
   case "goi":PactHall.trigger(p,true);break;
-  case "tudong":set(p,"auto64",1-n(p,"auto64"));say(p,"Tự động "+(n(p,"auto64")==1?"bật":"tắt"));break;
+  case "tudong":set(p,"auto64",1-n(p,"auto64"));menuSay(p,"Tự động "+(n(p,"auto64")==1?"bật":"tắt"));break;
   case "tinhlinh":Saga.route(p,"tenpet");break;
   case "tienhoa":pet(p,false);break;
   case "nghe":if(i>=1&&i<=6&&n(p,"base")==0){set(p,"base",i);set(p,"mana",100);set(p,"hud",1);}panel(p,1);break;
@@ -771,25 +829,38 @@ public class Pact extends SavedData {
    boolean bound=PactJobCombat.bind(p,i,j,num(a[3]));
    PactWire.feedback(p,bound?"Đã gán chiêu.":"Chỉ gán chiêu đã học khi không giao tranh.");PactWire.send(p);return bound?1:0;
   case "bo":if(i>=1&&i<=3&&idle(p))set(p,"page",i-1);panel(p,1);break;
-  case "tay":if(PactJobCombat.kit(p)!=null&&idle(p)&&x.m_41720_()==ForgeRegistries.ITEMS.getValue(new ResourceLocation("minecraft:amethyst_shard"))){x.m_41774_(1);PactJobCombat.reset(p);}break;
-  case "ngat":if(PactJobCombat.cancelCharge(p)|PactFlow.charging.remove(id(p))!=null)say(p,"Đã ngắt tụ lực.");break;
+  case "tay":if(PactJobCombat.kit(p)!=null&&idle(p)&&x.m_41720_()==ForgeRegistries.ITEMS.getValue(new ResourceLocation("minecraft:amethyst_shard"))){x.m_41774_(1);PactJobCombat.reset(p);menuCapture(p,"Đã tẩy điểm chiêu nghề • dùng 1 mảnh thạch anh tím.");}else menuCapture(p,"Cần đã chọn nghề, cầm thạch anh tím và không trong trận.");break;
+  case "ngat":if(PactJobCombat.cancelCharge(p)|PactFlow.charging.remove(id(p))!=null)menuSay(p,"Đã ngắt tụ lực.");else menuCapture(p,"Không có chiêu đang tụ lực.");break;
   case "dung":if(i>=1&&i<=5)cast(p,i==5?15:i-1);break;
   case "phim":if(i>0&&i<=5){int h=PactJobCombat.bound(p,i-1);cast(p,i==5?15:h-1,false,i);}break;
-  case "hoso":say(p,PactJourney.title(p)+" "+role(p)+" Lv"+lv(p)+" • Săn "+n(p,"hunt")+"/100 • Hồn "+n(p,"soul")+"/3 • Đấu "+n(p,"duel")+" • Gương "+n(p,"mirror")+" • Ẩn "+(n(p,"hidden")==0?"?":secret[n(p,"hidden")-1]));break;
-  case "thuc":if(lv(p)>=200&&trial(p)&&n(p,"mirror")==1)set(p,"awake",1);say(p,role(p));break;
-  case "an":if(i>=1&&i<=7&&hidden(p,i)&&idle(p)){set(p,"hidden",i);say(p,secret[i-1]);}else say(p,"Tìm dấu vết rồng, vực tối, đồng hồ và Huyết Nguyệt.");break;
+  case "hoso":menuSay(p,PactJourney.title(p)+" "+role(p)+" Lv"+lv(p)+" • Săn "+n(p,"hunt")+"/100 • Hồn "+n(p,"soul")+"/3 • Đấu "+n(p,"duel")+" • Gương "+n(p,"mirror")+" • Ẩn "+(n(p,"hidden")==0?"?":secret[n(p,"hidden")-1]));break;
+  case "thuc":if(lv(p)>=200&&trial(p)&&n(p,"mirror")==1)set(p,"awake",1);menuSay(p,role(p));break;
+  case "an":if(i>=1&&i<=7&&hidden(p,i)&&idle(p)){set(p,"hidden",i);menuSay(p,secret[i-1]);}else menuSay(p,"Tìm dấu vết rồng, vực tối, đồng hồ và Huyết Nguyệt.");break;
   case "doi":case "bang":boolean g=op.equals("bang");social(p,a[1],who(a[2]),g,a[2]);if(g)guild(p,a[1],a[1].equals("gop")?j:j-1);break;
   case "chat":if(raw.length()>5)tell(p,name(p)+" › "+raw.substring(5));break;
   case "ping":PactWire.mapPing(p);break;
-  case "tp":if(q!=null&&q!=p&&key(q).equals(key(p))){d(q).m_128359_("tp",uuid(p));set(q,"tptime",now()+30);say(q,name(p)+" muốn tới • /khue dongy");}break;
-  case "dongy":for(var b:mates(p))if(uuid(b).equals(d(p).m_128461_("tp"))&&open(b)&&open(p)&&idle(b)&&idle(p)&&n(p,"tptime")>now()&&p.m_20096_()&&Retreat.safe(p.m_284548_(),p.m_146903_(),p.m_146904_(),p.m_146907_())){set(p,"tptime",0);b.m_8999_(p.m_284548_(),p.m_20185_(),p.m_20186_(),p.m_20189_(),0,0);}break;
-  case "nv":accept(p,i-1);break;
-  case "huy":clearQuest(p);break;
+  case "tp":
+   if(q==null||q==p){menuCapture(p,"Chọn một người chơi khác đang online.");break;}
+   if(!key(q).equals(key(p))){menuCapture(p,"Người đó không cùng tổ đội.");break;}
+   d(q).m_128359_("tp",uuid(p));set(q,"tptime",now()+30);menuSay(q,name(p)+" muốn tới • /khue dongy");
+   menuCapture(p,"Đã gửi yêu cầu cho "+name(q)+". Chờ họ đồng ý trong 30 giây.");break;
+  case "dongy":{
+   String requester=d(p).m_128461_("tp");
+   if(requester.isBlank()||n(p,"tptime")<=now()){menuCapture(p,"Không có yêu cầu dịch chuyển còn hiệu lực.");break;}
+   var b=mates(p).stream().filter(v->uuid(v).equals(requester)).findFirst().orElse(null);
+   if(b==null){menuCapture(p,"Người gửi đã offline hoặc rời tổ đội.");break;}
+   if(!open(b)||!open(p)||!idle(b)||!idle(p)){menuCapture(p,"Cả hai phải ở nơi cho phép dịch chuyển và không trong trận.");break;}
+   if(!p.m_20096_()||!Retreat.safe(p.m_284548_(),p.m_146903_(),p.m_146904_(),p.m_146907_())){menuCapture(p,"Hãy đứng trên nền an toàn rồi đồng ý lại.");break;}
+   set(p,"tptime",0);b.m_8999_(p.m_284548_(),p.m_20185_(),p.m_20186_(),p.m_20189_(),0,0);
+   menuCapture(p,"Đã dịch chuyển "+name(b)+" đến bạn.");break;
+  }
+  case "nv":int previousTicket=n(p,"ticket");accept(p,i-1);if(n(p,"ticket")!=previousTicket&&n(p,"mission")==i)menuCapture(p,"Đã nhận nhiệm vụ "+i+". Xem theo dõi trong mục Nhiệm vụ.");break;
+  case "huy":boolean hadQuest=n(p,"mission")>0;clearQuest(p);menuCapture(p,hadQuest?"Đã hủy nhiệm vụ đang nhận.":"Bạn không có nhiệm vụ đang nhận.");break;
   case "moi":set(p,"shuffle",rand(30));panel(p,3);break;
   case "raid":if(i>=1&&i<=11&&!games.containsKey(id(p)))enter6(p,i-1,j<1?0:j-1);break;
   case "cuu":PactField.rescue(p);break;
   case "thuong":var r=runs.get(id(p));if(r!=null&&r.type==8&&sec<r.start&&i>=1&&i<=5&&n(p,"buy")<now()&&PactField.purchase(p,r,i)){set(p,"buy",now()+4);r.hit(p,1);switch(i){case 1->r.turret=Math.min(4,r.turret+1);case 2->r.shield+=6;case 3->r.guard=Math.min(4,r.guard+1);case 4->r.trap+=3;case 5->fx(p,"regeneration",60);}}break;
-  case "roi":var z=runs.remove(id(p));if(z!=null){z.team.remove(id(p));home(p);}var game=games.get(id(p));if(game!=null)game.leave(id(p));break;
+  case "roi":var z=runs.remove(id(p));if(z!=null){z.team.remove(id(p));home(p);}var game=games.get(id(p));if(game!=null)game.leave(id(p));menuCapture(p,z!=null||game!=null?"Đã rời trận.":"Bạn không có trận đang tham gia.");break;
   case "choi":joinGame(p,i-1);break;
   case "san":if(i>0&&i<=10)PactPark.visit(p,i-1);break;
   case "hoiquan":PactPark.visit(p,10);break;
@@ -798,18 +869,30 @@ public class Pact extends SavedData {
   case "can":var w=games.get(id(p));if(w!=null&&w.match!=null&&w.k==7&&id(p).equals(w.wolf)&&q!=null&&q!=p&&w.ids.contains(id(q))&&(sec-w.start)%30>=15)w.match.hunt=id(q);break;
   case "vote":var v=games.get(id(p));if(v!=null&&v.k==7&&v.wolf!=null&&sec>=v.start&&sec<v.limit&&q!=null&&v.ids.contains(id(q)))v.votes.put(id(p),id(q));break;
   case "ruong":case "tui":case "kho":case "thu":case "gui":bag(p,op,i,a[1]);break;
-  case "loc":set(p,"auto",x.m_41619_()?0:1);d(p).m_128359_("filter",ForgeRegistries.ITEMS.getKey(x.m_41720_()).toString());break;
-  case "khoa":if(!x.m_41619_()&&!deals.containsKey(id(p)))Dawn.put(x,"Lock",locked(x)?0:1);say(p,"Khóa "+locked(x));break;
+  case "loc":set(p,"auto",x.m_41619_()?0:1);d(p).m_128359_("filter",ForgeRegistries.ITEMS.getKey(x.m_41720_()).toString());menuCapture(p,x.m_41619_()?"Đã tắt lọc đồ.":"Đã lọc theo món trên tay.");break;
+  case "khoa":
+   if(x.m_41619_()||deals.containsKey(id(p))){if(!menuCapture(p,"Cầm một món và kết thúc giao dịch trước."))menuSay(p,"Khóa "+locked(x));break;}
+   Dawn.put(x,"Lock",locked(x)?0:1);menuSay(p,locked(x)?"Đã khóa món đang cầm.":"Đã mở khóa món đang cầm.");break;
   case "luu":case "mac":gear6(p,i,op.equals("luu"));break;
-  case "ren":if(job(p)>=0&&idle(p)&&x.m_41720_() instanceof ArmorItem&&!locked(x)&&spend(p,5-perk(p,1))){x.m_41784_().m_128405_("set6",job(p)+1);say(p,"Ấn "+jobs[job(p)]+" • +3%");}break;
-  case "xem":if(q!=null&&n(q,"public")==1)for(var item:q.m_6168_())p.m_213846_(item.m_41611_());break;
-  case "so":if(x.m_41720_() instanceof ArmorItem ar){var y=p.m_6844_(ar.m_40402_());say(p,"Giáp "+ar.m_40404_()+" / đang mặc "+(y.m_41720_() instanceof ArmorItem old?old.m_40404_():0));}break;
-  case "cuuban":Star.rescue(p);break;
-  case "chia":if(a[1].equals("xacnhan"))PactGuide.offer(p);else say(p,"Cầm đồ và nhập /khue chia xacnhan để tặng ngẫu nhiên cho một đồng đội tay trống.");break;
+  case "ren":
+   if(job(p)<0||!idle(p)||!(x.m_41720_() instanceof ArmorItem)||locked(x)){menuCapture(p,"Cần đúng nghề, cầm giáp chưa khóa và không trong trận.");break;}
+   if(!spend(p,5-perk(p,1))){menuCapture(p,"Không đủ sao để rèn.");break;}
+   x.m_41784_().m_128405_("set6",job(p)+1);menuSay(p,"Ấn "+jobs[job(p)]+" • +3%");break;
+  case "xem":
+   if(q==null||n(q,"public")!=1){menuCapture(p,"Người chơi không online hoặc không công khai trang bị.");break;}
+   menuCapture(p,"Trang bị của "+name(q)+":");
+   for(var item:q.m_6168_()){
+    if(!item.m_41619_())menuCapture(p,item.m_41786_().getString());
+    p.m_213846_(item.m_41611_());
+   }
+   break;
+  case "so":if(x.m_41720_() instanceof ArmorItem ar){var y=p.m_6844_(ar.m_40402_());menuSay(p,"Giáp "+ar.m_40404_()+" / đang mặc "+(y.m_41720_() instanceof ArmorItem old?old.m_40404_():0));}else menuCapture(p,"Hãy cầm một món giáp để so sánh.");break;
+  case "cuuban":int savesBefore=Star.get(p,"save");Star.rescue(p);menuCapture(p,Star.get(p,"save")>savesBefore?"Đã cứu đồng đội.":"Cần đứng cách người đang gục tối đa 4 ô.");break;
+  case "chia":if(a[1].equals("xacnhan"))PactGuide.offer(p);else menuSay(p,"Cầm đồ và nhập /khue chia xacnhan để tặng ngẫu nhiên cho một đồng đội tay trống.");break;
   case "roll":tell(p,name(p)+" 🎲 "+(1+rand(100)));break;
-  case "hud":case "public":case "numbers":case "fps":set(p,op,1-n(p,op));say(p,op+" "+n(p,op));break;
-  case "ngu":set(p,"sleep",now()+30);break;
-  default:say(p,"/khue menu");
+  case "hud":case "public":case "numbers":case "fps":set(p,op,1-n(p,op));menuSay(p,op+" "+n(p,op));break;
+  case "ngu":set(p,"sleep",now()+30);menuCapture(p,"Đã bật nghỉ ngơi trong 30 giây.");break;
+  default:menuSay(p,"/khue menu");
   }
   return 1;
  }
@@ -862,7 +945,7 @@ public class Pact extends SavedData {
   var map=merchant?escort:pets6;
   var u=id(p);Mob m=map.get(u);
   if(m==null||!m.m_6084_()||!near(p,m,18)){
-   if(m!=null){remove(m);map.remove(u);if(merchant){set(p,"due",0);say(p,"Hộ tống thất bại");return;}}
+   if(m!=null){remove(m);map.remove(u);if(merchant){set(p,"due",0);menuSay(p,"Hộ tống thất bại");return;}}
    m=spawn(p.m_284548_(),p.m_146903_()+1,p.m_146904_(),p.m_146907_(),merchant?"wandering_trader":n(p,"petType")==10?"wolf":n(p,"petType")==15?"wither_skeleton":"vex",merchant?"Thương nhân":"Hộ vệ "+name(p),30,p);
    if(m==null)return;
    m.m_6710_(null);m.m_21557_(true);m.m_19880_().add("ally6");map.put(u,m);
@@ -935,9 +1018,9 @@ public class Pact extends SavedData {
    var w=world(p);w.m_128359_("user"+uuid(p),name(p));w.m_128359_("id"+name(p).toLowerCase(Locale.ROOT),uuid(p));
    PactJourney.collect(p);
    for(int i:new int[]{3,4,9,11})PactJourney.badge(p,i);
-   say(p,"§bJ • Nhật ký ngày   P • Tìm đội   /khue linh • Linh thú");
-   if(PactJourney.active(w,now()))say(p,PactJourney.status(w));
-   say(p,"§6Hội Mạo Hiểm • /khue • K mở cây kỹ năng");}
+   menuSay(p,"§bJ • Nhật ký ngày   P • Tìm đội   /khue linh • Linh thú");
+   if(PactJourney.active(w,now()))menuSay(p,PactJourney.status(w));
+   menuSay(p,"§6Hội Mạo Hiểm • /khue • K mở cây kỹ năng");}
  }
  @SubscribeEvent public static void exit6(PlayerEvent.PlayerLoggedOutEvent e){
   if(e.getEntity() instanceof ServerPlayer p){var u=id(p);PactSearch.clear(u);PactFlow.reset(u);PactJobCombat.cancelCharge(p);PactWire.cache.remove(u);PactStatus.last.remove(u);PactStatus.views.remove(u);PactNova.states.remove(u);PactArt.active.remove(u);remove(pets6.remove(u));remove(escort.remove(u));var r=runs.remove(u);if(r!=null)r.team.remove(u);var g=games.get(u);if(g!=null)g.leave(u);}
