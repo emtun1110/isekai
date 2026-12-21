@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="MIT"
+[[mods]]
+modId="isekaicode"
+version="1.0.0"
+displayName="ISEKAI Giftcode"
+displayTest="IGNORE_ALL_VERSION"
+description='''Giftcode cho server ISEKAI'''
+[[dependencies.isekaicode]]
+modId="isekai"
+mandatory=true
+versionRange="[0.1.13,0.1.15)"
+ordering="AFTER"
+side="SERVER"
