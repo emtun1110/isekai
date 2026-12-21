@@ -1,0 +1,19 @@
+name: Publish Giftcode 1.0.0
+on:
+  push:
+    branches: [publish-giftcode-100]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd addons/giftcode
+          sha256sum -c SHA256-Giftcode.txt
+          gh release create giftcode-1.0.0 --verify-tag --prerelease --latest=false --title 'ISEKAI Giftcode 1.0.0 • Mod riêng cho server' --notes-file README.md Giftcode-1.0.0.jar SHA256-Giftcode.txt
