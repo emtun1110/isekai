@@ -49,7 +49,40 @@ final class PactFrontier {
   return s.n==1000?100:new int[]{3,4,5,6,8}[(s.n-501)/100];
  }
  static int cycle(Stage s){return s.n>1000?s.depth.subtract(BigInteger.valueOf(1001)).divide(BigInteger.TEN).mod(BigInteger.valueOf(3)).intValue():-1;}
+ // Alternating telegraphs, one resolution per cycle even after lag.
+ static boolean safe(int mode,double x,double z){
+  return switch(mode){
+   case 0 -> x*x+z*z<=36;
+   case 1 -> x*x+z*z>=49;
+   case 2 -> Math.abs(x)<=4;
+   default -> Math.abs(z)<=4;
+  };
+ }
+ static final String[] hints={"Vào tâm ≤6 ô","Rời tâm ≥7 ô","Đứng trên trục Bắc–Nam","Đứng trên trục Đông–Tây"};
+ static void ritual(Room r,MapRoll m,List<ServerPlayer> players){
+  if(r.chief==null||!r.plan.bossWave(r.phase))return;
+  var life=Titan.alive.get(r.chief);
+  if(life==null||life.hp<=0)return;
+  int now=r.seconds;
+  if(m.due==0){
+   int period=r.plan.n==1000?Math.max(12,22-life.phase/2):26;
+   if(now-m.last<period)return;
+   m.mode=Math.floorMod(life.phase+m.turn+++(r.plan.n-501)/100,4);
+   m.due=now+5;
+  }
+  for(var p:players){
+   if(!p.m_6084_()||PactRescue.fallen(p)||!PactAscent.inRoom(p,r))continue;
+   boolean ok=safe(m.mode,p.m_20185_()-r.x-.5,p.m_20189_()-.5);
+   if(now<m.due){
+    Isekai.bar(p,(ok?"§a✓ ":"§c⚠ ")+hints[m.mode]+" • "+(m.due-now)+"s");
+    if(now==m.due-5)Isekai.say(p,"§6Ấn trận • "+hints[m.mode]+" trong 5 giây");
+   }else if(!ok)Isekai.fx(p,m.mode%2==0?"weakness":"slowness",4,0);
+   else Isekai.fx(p,"resistance",3,0);
+  }
+  if(now>=m.due){m.due=0;m.last=now;}
+ }
  static final class MapRoll {
+  int due,last,mode,turn;
   final int biome,kind,x,z;
   int size;
   boolean built;
@@ -99,6 +132,7 @@ final class PactFrontier {
    Isekai.say(p,"§b"+title+" • T"+r.plan.depth);
    if(m.kind!=0)Isekai.say(p,"§e"+EVENTS[m.kind]+" • "+(m.kind==1?"Tìm ô thạch anh tím":(m.x>0?"Đông":"Tây")+" "+(m.z>0?"Nam":"Bắc"))+" • Giữ Shift trên ô màu rồi thắng tầng.");
   }
+  if(r.plan.n>500&&r.plan.n<=1000&&r.plan.boss)ritual(r,m,players);
   if(r.phase<=0||r.dead>=r.expected)return;
   for(var p:players){
    if(!p.m_6084_()||PactRescue.fallen(p)||!PactAscent.inRoom(p,r))continue;
@@ -159,6 +193,18 @@ final class PactFrontier {
   d(p).m_128359_("frontierBest",depth.toString());
   int shards=shards(stage)+(kind==1?2:kind==2?4:0);
   inc(p,"shards010",shards);
+  if(stage.n>500&&stage.n<=1000&&stage.boss){
+   int j=job(p);
+   if(j>=0&&n(p,"skyMaster"+j)<32){
+    int rank=inc(p,"skyMaster"+j,1);
+    Isekai.say(p,"§bTinh thông "+role(p)+" • "+rank+"/32 • Mỗi 4 bậc tăng 1% sát thương trong tháp khi mặc đủ 4 món.");
+   }
+   if(stage.n%100==0){
+    inc(p,"trader010",2);
+    Isekai.say(p,"§6Hoàn thành "+region(stage)+" • +2 phiếu thương nhân");
+   }
+   if(stage.n==1000)set(p,"skyOrigin",1);
+  }
   if(kind==3)inc(p,"trader010",1);
   Isekai.say(p,"§b+"+shards+" mảnh Tinh Vân"+(kind==3?" • +1 phiếu thương nhân":"")+" • M → Tháp Vọng Tinh");
   if(depth.equals(BigInteger.valueOf(500)))Isekai.say(p,"§dCổng Thiên Giới đã mở • T501");

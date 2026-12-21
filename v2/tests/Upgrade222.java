@@ -559,6 +559,16 @@ public class Upgrade222 {
     PactChallenge.win(x,practice,run);PactChallenge.win(x,practice,run);
     if(run.week==0||Pact.n(x,PactAwake.key(run.week%3+1,2))!=1)throw new AssertionError("week");
     System.out.println("CHECKPOINT340 PASS");
+    var prev=java.math.BigInteger.valueOf(712);
+    book342.save("floor",prev);book342.save("best",prev);
+    Pact.d(y).m_128359_("frontierBest","712");
+    Pact.d(y).m_128473_("skyEpoch");
+    PactFrontier.migrate(y);
+    if(!book342.next().equals(java.math.BigInteger.valueOf(501))||!Pact.d(y).m_128461_("legacy/best").equals("712"))throw new AssertionError("sky migration "+book342.next()+" "+Pact.d(y).m_128461_("legacy/best"));
+    var first=new Stage(java.math.BigInteger.valueOf(501),false,false);
+    book342.advance(first.depth);PactFrontier.migrate(y);
+    if(!book342.best().equals(first.depth)||!PactFrontier.award(y,first,true,0)||PactFrontier.award(y,first,false,0)||Pact.n(y,"shards010")!=4)throw new AssertionError("sky repeat");
+    System.out.println("SKY MIGRATION PASS");
    }
    var testItem=new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft:diamond_sword")));
    for(int i=0;i<20;i++)if(!PactAwake.upgrade(testItem,true,0))throw new AssertionError("upgrade");

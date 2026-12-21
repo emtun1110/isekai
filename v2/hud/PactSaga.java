@@ -296,6 +296,10 @@ public final class PactSaga {
   UUID id=m.m_20148_();
   boolean same=id.equals(a.enemy)&&s==a.style;
   float bonus=.01f*PactHarbor.power(w)+(set>=2?.03f:0)+(set>=6?.05f:0)+(same&&a.crack>t?.08f:0);
+  if(set>=4&&job(p)>=0){
+   var arena=PactEncounter.room(p);
+   if(arena!=null&&m.m_19880_().contains("ik_room_"+arena.id))bonus+=.01f*(Math.min(32,n(p,"skyMaster"+job(p)))/4);
+  }
   if(t<a.until){bonus+=.3f;a.until=0;Isekai.bar(p,"§6Phản công +30%");}
   if(!same||t-a.last>=5){
    a.hits=next(a.hits,t-a.last,same,s);a.last=t;a.enemy=id;a.style=s;
@@ -326,6 +330,9 @@ public final class PactSaga {
    int c=current?n(p,"chapter010"):0;
    reply.accept("§6Mùa "+seasonLabel()+" • "+(current?n(p,"points010"):0)+"/30 • "+(c<3?chapters[c]+" "+goals[c]:"Hoàn thành"));
    reply.accept("§bMảnh Tinh Vân "+n(p,"shards010")+" • Phiếu "+n(p,"trader010")+" • Bộ nghề "+setCount(p)+"/6");
+   if(job(p)>=0)reply.accept("Tinh thông "+role(p)+" • "+n(p,"skyMaster"+job(p))+"/32 • 4 món bộ nghề • +1% mỗi 4 bậc");
+   if(n(p,"skyOrigin")==1)reply.accept("§6Danh hiệu • Người viết lại Khởi Nguyên");
+   reply.accept("T501–1000 • Mốc lưu 72 giờ • Boss kỷ lục tăng tinh thông nghề");
    reply.accept("Tầng kỷ lục mới +1 • Boss +3 • Săn quái mỗi ngày +2 • Sau T1000 mở Vô tận");
    reply.accept("Nhiệm vụ ngày • "+target()+" "+(n(p,"day010")==day()?n(p,"kills010"):0)+"/8");
    if(!team(p,true).isEmpty()){

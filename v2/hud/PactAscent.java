@@ -185,6 +185,13 @@ public final class PactAscent {
   a.form=life.phase;
   String fx=a.form*3<=life.phases?"soul_fire_flame":a.form*3<=life.phases*2?"end_rod":"flame";
   Isekai.at(l,r,"execute at @e[tag=ik_chief,tag=ik_room_"+r.id+",limit=1] run particle minecraft:"+fx+" ~ ~2 ~ 1.2 1.4 1.2 0.08 90");
+  if(r.plan.n==1000&&(a.form%5==1||a.form==20)){
+   String act=a.form==20?"Phán Quyết":new String[]{"Khai Thiên","Nghịch Lưu","Vỡ Giới","Tái Tạo"}[(a.form-1)/5];
+   for(var p:party){
+    Isekai.say(p,"§dOrigin • "+act+" • Theo dõi ấn trận trên thanh hành động");
+    Isekai.cmd(p,"playsound minecraft:block.end_portal.spawn master @s ~ ~ ~ 0.45 1.2");
+   }
+  }
   for(var p:party)Isekai.say(p,"§6✦ "+PHASE[a.form]+" • P"+a.form+"/"+life.phases);
  }
  record Heal(long tick,float amount){}

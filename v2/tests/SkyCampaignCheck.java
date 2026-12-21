@@ -8,7 +8,8 @@ int bosses=0;var labels=new java.util.HashSet<String>();
     if(PactFrontier.shards(s)!=reward||PactFrontier.region(s).isEmpty())throw new AssertionError(f);
     if(!s.boss)continue;
 if(f>500){bosses++;labels.add(PactSummit.title("",s));}
-    Titan.Life life=new Titan.Life(s,2);
+    for(int size=1;size<=5;size++){
+    Titan.Life life=new Titan.Life(s,size);
     if(life.phases!=3+tier)throw new AssertionError(f);
     for(int phase=1;phase<=life.phases;phase++){
      if(life.phase!=phase||life.hp!=life.ceiling())throw new AssertionError(f);
@@ -19,7 +20,9 @@ if(f>500){bosses++;labels.add(PactSummit.title("",s));}
      life.lock=0;
     }
     if(life.hp!=0)throw new AssertionError("last");
+    }
    }
+if(!PactFrontier.safe(0,6,0)||PactFrontier.safe(0,7,0)||!PactFrontier.safe(1,7,0)||PactFrontier.safe(2,5,0)||PactFrontier.safe(3,0,5))throw new AssertionError("zones");
 if(bosses!=100||labels.size()!=100)throw new AssertionError("boss count");
 if(PactCheckpoint.expired(100,4419)||!PactCheckpoint.expired(100,4420))throw new AssertionError("72h");
 System.out.println("SKY 1001 PASS");}}

@@ -33,7 +33,8 @@ public final class SkillTreeRemainingForgeCheck {
    new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND),p){
     @Override public void m_9829_(net.minecraft.network.protocol.Packet<?> packet){}
    };
-  p.m_7678_(x,305,1,0,0);
+  var spawn=world.m_220360_();
+  p.m_7678_(spawn.m_123341_()+x,318,spawn.m_123343_()+1,0,0);
   return p;
  }
  static void allocate(ServerPlayer p){
@@ -46,7 +47,7 @@ public final class SkillTreeRemainingForgeCheck {
    var a=player(event,world,"PveA",1);var b=player(event,world,"PvpB",2);
    allocate(a);allocate(b);
    var z=(Mob)ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("minecraft:zombie")).m_20615_(world);
-   z.m_7678_(4,305,1,0,0);check(world.m_7967_(z),"actual ordinary Mob");
+   z.m_7678_(a.m_20185_()+3,318,a.m_20189_(),0,0);check(world.m_7967_(z),"actual ordinary Mob");
    var hit=a.m_269291_().m_269333_(z);
    float hp=a.m_21233_();a.m_21153_(hp-2);float current=a.m_21223_();
    PactTreeRemaining.hostileHit(new LivingHurtEvent(a,hit,1f));
@@ -69,7 +70,7 @@ public final class SkillTreeRemainingForgeCheck {
 
    var cast=player(event,world,"PveCaster",1);var far=player(event,world,"PveFar",33.2);
    var near=player(event,world,"PveNear",3);var outsider=player(event,world,"FarForeign",33.2);
-   allocate(cast);world.m_6325_(2,0);
+   allocate(cast);
    for(var p:List.of(cast,far,near))Pact.world(p).m_128359_("t"+Isekai.id(p),"aidCheck");
    for(var p:List.of(far,near,outsider))p.m_21153_(p.m_21233_()-2);
    check(PactTreeRemaining.extendedHeal(cast,List.of(cast,near),List.of(cast,near,far,outsider)).equals(List.of(far)),

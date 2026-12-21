@@ -588,6 +588,7 @@ public final class Update {
   var latest=http.send(request(base+"latest"),HttpResponse.BodyHandlers.discarding());
   String tag=latest.uri().getPath().replaceFirst("^/emtun1110/isekai/releases/tag/","");
   require(latest.statusCode()==200&&tag.matches("v[0-9]+[.][0-9]+[.][0-9]+"),"Khong tim thay ban chinh thuc");
+  require(!tag.matches("v0[.][01][.][0-9]+"),"Ban 0.2.0 chua phat hanh. Dung cap nhat de giu nguyen du lieu.");
   return tag;
  }
  static String manifest(String dir)throws Exception{
