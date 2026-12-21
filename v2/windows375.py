@@ -83,7 +83,8 @@ with tempfile.TemporaryDirectory() as tmp:
         (folder/'candidate').unlink()
         (folder/'manifest').write_text((folder/'manifest').read_text().replace(hashlib.sha256(original.replace(b'4.1',b'3.0')).hexdigest(),'0'*64))
         failed=subprocess.run(['cmd.exe','/d','/c',bat.name],cwd=folder,input=b'X\r\n',stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=150)
-        assert failed.returncode!=0 and bat.read_bytes()==original
+        print('interrupted download',side,failed.returncode,failed.stdout)
+        assert failed.stdout.count(b'Thu lai ket noi')==2 and b'Cap nhat that bai' in failed.stdout and bat.read_bytes()==original
         new=original+b':: next build\r\n'
         result=run(new)
         assert result.returncode==0 and result.stdout.count(b'ISEKAI Smart Updater')==2
