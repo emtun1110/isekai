@@ -29,6 +29,14 @@ public final class SkillBindingForgeCheck {
     check(Pact.action(p,invalid)==0&&Pact.n(p,page+"key1")==6,"invalid assignment: "+invalid);
    Pact.set(p,"fight",Star.now()+10);
    check(Pact.action(p,"ganphim 1 2")==0&&Pact.n(p,page+"key1")==6,"cannot change slots in combat");
+   Pact.set(p,"base",3);Pact.set(p,page+5,2);
+   var detail=PactSkillInfo.decode(Pact.skillInfo(p,5));
+   check(detail!=null&&detail.name().equals("Độc Châm")&&detail.lines().contains("Gây Độc II trong 3 giây."),"skill-specific native poison effect");
+   check(detail.lines().contains("Mana gốc: 8")&&detail.lines().contains("Hồi chiêu gốc: 3 giây")&&detail.lines().contains("Lực gốc: 8 → 10 ở bậc sau"),"shared skill costs and rank scaling");
+   check(detail.lines().contains("Ô đang gán: 2"),"server reports actual binding");
+   var passive=PactSkillInfo.decode(Pact.skillInfo(p,4));
+   check(passive.lines().contains("Không tốn mana, không có phím sử dụng."),"passive is not an active spell");
+   System.out.println("SKILL DETAILS FORGE PASS");
    System.out.println("SKILL BINDING FORGE PASS");
   }catch(Throwable t){t.printStackTrace();System.out.println("SKILL BINDING FORGE FAIL");}
  }

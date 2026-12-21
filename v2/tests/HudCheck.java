@@ -46,9 +46,9 @@ public class HudCheck extends GuiGraphics {
    Font fnt=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
    var view=new PactOverlay(g,fnt);
    view.draw(f);
-   for(String line:new String[]{"♥ 27/29","✦ 100","Z ✓","C 12s","Boss mẫu"})
+   for(String line:new String[]{"✦ 100","Z ✓","C 12s","Boss mẫu"})
     if(!g.text.contains(line))throw new AssertionError("Missing HUD line "+line+": "+g.text);
-   for(String line:new String[]{"Bóng Tối","Một tên chiêu quá dài","Sát thủ","—","X ·","V ·","R ·"})
+   for(String line:new String[]{"♥ 27/29","27/29","Bóng Tối","Một tên chiêu quá dài","Sát thủ","—","X ·","V ·","R ·"})
     if(g.text.contains(line))throw new AssertionError("Unnecessary HUD line "+line+": "+g.text);
    int[] b=PactLayout.bounds[0];
    if(b[3]!=13||b[1]+b[3]>h-52)throw new AssertionError("HUD blocks vanilla hotbar");
@@ -314,6 +314,33 @@ public class HudCheck extends GuiGraphics {
   if(a.bindingSkills||a.tab!=1)throw new AssertionError("Esc returns to skill home");
   System.out.println("SKILL BINDING SCREEN PASS");
  }
+ static void checkSkillDetails(){
+  var a=new PactAtlas(null);a.select(1);
+  long now=System.nanoTime();a.refreshAt=now+5_000_000_000L;
+  PactWire.book="1\nSát thủ  Lv26   SP 1\nhoc 6\t6 Độc Châm 2/3 • Lv10\nskillinfo 6\tĐộc Châm\tBậc 2/3\tGây Độc II trong 3 giây\tMana gốc: 8\tHồi chiêu gốc: 3 giây";
+  a.update();
+  for(int w:new int[]{320,854}){
+   var g=new HudCheck(w,300);
+   var f=new Font(){public int m_92895_(String x){return g.ctx.getFontMetrics().stringWidth(x);}};
+   var p=new PactOverlay(g,f);a.geometry(w,300);
+   var e=a.shownRows.stream().filter(x->x.cmd().equals("khue hoc 6")).findFirst().orElseThrow();
+   if(w<600)a.pick(e);
+   if(w>=600)a.rightSidebar(p,0,0,e);else a.paint(p,0,0);
+   if(g.text.stream().noneMatch(x->x.equals("Độc Châm"))||
+      g.text.stream().noneMatch(x->x.contains("Mana gốc: 8"))||
+      g.text.stream().anyMatch(x->x.contains("Học rồi gán")))
+    throw new AssertionError("meaningful skill info on width "+w+": "+g.text);
+   if(w<600)a.back();g.ctx.dispose();
+  }
+  var narrow=new HudCheck(320,240);
+  var font=new Font(){public int m_92895_(String x){return narrow.ctx.getFontMetrics().stringWidth(x);}};
+  a.select(3);a.geometry(320,240);a.pick(PactIndex.entry(3,"@infoSaga1","Mục tiêu • 12/20 • Thưởng 420 xu"));
+  a.paint(new PactOverlay(narrow,font),0,0);
+  if(!narrow.text.contains("12/20")||!narrow.text.contains("Thưởng 420 xu"))throw new AssertionError("Read-only detail opens without backend action");
+  a.escape();if(a.readingDetail!=null||a.tab!=3)throw new AssertionError("Read-only detail returns to the same tab");
+  narrow.ctx.dispose();
+  System.out.println("SKILL DETAILS WIDE/NARROW PASS");
+ }
  public static void main(String[] args)throws Exception{
   for(int sw:new int[]{240,320,480,640})for(int tab=0;tab<9;tab++){
    var h=new PactHarborScreen();var g=new HudCheck(sw,sw==240?160:240);
@@ -331,6 +358,7 @@ public class HudCheck extends GuiGraphics {
   checkCompactCombatHud();
   checkRightPanel();
   checkSkillBindingPage();
+  checkSkillDetails();
   checkCharacterSummary();
   checkAtlasFriendlyCopy();
   checkAtlasNavigation();
@@ -352,7 +380,7 @@ public class HudCheck extends GuiGraphics {
    var g=new HudCheck(w,h);
    Font font=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
    String[] f="850/1000|88|Thánh Kỵ Sĩ|Trọng Kích|0|Lướt Gió|3|Kiếm Khí|8|Hộ Vệ|12|Vạn Kiếm Quy|45|Hộ tống thương nhân 1/3 · 420s|Ma Vương Thành ◆3 52s|45|↑★Minh · Thánh Kỵ Sĩ|100|↗Nam · Viêm Đế|68|←Linh · Đại Thánh Sứ|82|↓Huy · Ảnh Vương|-12|→Sương · Thần Tiễn|95".split("[|]");
-   PactWire.profile=new String[0];new PactOverlay(g,font).draw(f);if(g.count!=20)throw new AssertionError(g.count);
+   PactWire.profile=new String[0];new PactOverlay(g,font).draw(f);if(g.count!=19)throw new AssertionError(g.count);
    g.ctx.setColor(new Color(68,86,101));g.ctx.fillRect(0,0,w,h);
    f[14]="⚠ P10/10 • 2s Thiên thạch";f[16]="⌛ 299s Nam";f[17]="0";f[18]="↗14m Linh";f[19]="-58";new PactOverlay(g,font).draw(f);
    ImageIO.write(g.image,"png",new File(args[0]+w+"-"+h+".png"));System.out.println("HUD "+w+" OK");

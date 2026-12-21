@@ -35,11 +35,11 @@ public final class PactOverlay {
  void bar(int x,int y,int w,int percent,int c){rect(x,y,w,3,0xff344256);rect(x,y,w*Math.max(0,Math.min(100,percent))/100,3,c);}
  boolean compactVisible;
  void compactBar(String[] frame,int x,int y,int limit){
-  String[] labels=new String[7];
-  labels[0]="♥ "+frame[0];labels[1]="✦ "+frame[1];
-  int[] widths=new int[7];
-  int[] colors={0xffff9189,ice,ice,ice,ice,ice,ice};
-  int count=2;
+  String[] labels=new String[6];
+  labels[0]="✦ "+frame[1];
+  int[] widths=new int[6],colors=new int[6];
+  colors[0]=ice;
+  int count=1;
   for(int i=0;i<5;i++){
    int t=Integer.parseInt(frame[4+2*i]);
    if(t<0||frame[3+2*i].isBlank()||frame[3+2*i].equals("—"))continue;
@@ -58,9 +58,9 @@ public final class PactOverlay {
    widths[i]=font.m_92895_(labels[i])+6+size*2;
    width+=widths[i];
   }
-  // Squeeze the two vitals first on narrow windows; keep useful cooldowns readable.
+  // Squeeze mana first on narrow windows; keep useful cooldowns readable.
   for(int i=0;i<count&&width>limit;i++){
-   int floor=i==0?32:i==1?24:20;
+   int floor=i==0?24:20;
    int reduce=Math.min(width-limit,Math.max(widths[i]-floor,0));
    widths[i]-=reduce;width-=reduce;
   }
@@ -68,7 +68,7 @@ public final class PactOverlay {
   rect(left,y,width,PactLayout.COMPACT_H,bg);
   rect(left,y,width,1,mode==0?0xff61798c:0xffbf945a);
   for(int i=0;i<count;i++){
-   if(i>1&&mode>0)rect(left,y+3,1,7,mode==2&&colors[i]==ice?ice:0xff566981);
+   if(i>0&&mode>0)rect(left,y+3,1,7,mode==2&&colors[i]==ice?ice:0xff566981);
    label(labels[i],left+3,y+3,widths[i]-5,colors[i]);
    left+=widths[i];
   }

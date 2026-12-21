@@ -113,11 +113,11 @@ public class Pact extends SavedData {
   if(!free(p)||PactFlow.charging.containsKey(id(p)))return;
   boolean fin=i==15;int j=job(p);
   if(games.containsKey(id(p))||Isekai.val(p,"inside")!=0||i<0||n(p,"base")==0||i>15||(fin?(j<0||lv(p)<100):(i%5==4||rank(p,i)==0||!ready(p,i)))){PactWire.skillFailure(p,key,"Chưa học kỹ năng.");return;}
-  int b=fin?j:sid(p,i)/5,k=fin?3:i%5,t=fin?8:3+k,r=fin?4:rank(p,i),cost=fin?45:8+k*3;
+  int b=fin?j:sid(p,i)/5,k=fin?3:i%5,t=fin?8:PactSkillInfo.seconds(k),r=fin?4:rank(p,i),cost=fin?45:PactSkillInfo.mana(k);
   int normal=n(p,"cd"+i),cd=normal-now();
   if(cd>0&&b==12&&k==2&&PactTreeRemaining.earlyAllyCleanse(p,i,cost)){Isekai.bar(p,"✧ Đã thanh tẩy độc cho đồng đội");return;}
   if(cd>0&&!PactTreeCooldown.candidate(p,i,normal)){PactWire.skillFailure(p,key,"Hồi chiêu còn "+cd+" giây");return;}
-  int range=b>=9&&b<=11?22:b<3||b>=6&&b<=8?5:11;
+  int range=PactSkillInfo.range(b);
   var mobs=PactTreeRange.targets(p,range,b,fin);var friends=mates(p).stream().filter(q->close(p,q)).toList();
   boolean recoveryEligible=PactTreeCooldown.exactTargets(p,i,b,fin,mobs);
   if(cd>0&&!recoveryEligible){PactWire.skillFailure(p,key,"Hồi chiêu còn "+cd+" giây");return;}
@@ -130,9 +130,9 @@ public class Pact extends SavedData {
   if(fin&&!release){PactFlow.charge(p);PactTreeCharge.begin(p,b,mobs);return;}
   boolean matchedCharge=fin&&PactTreeCharge.matchingRelease(p,b,mobs);
   boolean linked=!fin&&PactFlow.link(p,k);
-  int next=now()+(fin?45:3+3*k)-(n(p,"hidden")==5?1:0);
+  int next=now()+(fin?45:PactSkillInfo.cooldown(k))-(n(p,"hidden")==5?1:0);
   set(p,"cd"+i,next);if(b==6||b==15||b==16)set(p,"shade",1);inc(p,"mana",-manaDue);if(technique!=null)technique.pay(payment);combat(p);
-  float power=(4+r*2+k*2)*(fin?2.5f:1)*(n(p,"awake")>0?1.2f:1)*(lv(p)>=300?1.25f:1);
+  float power=PactSkillInfo.power(k,r)*(fin?2.5f:1)*(n(p,"awake")>0?1.2f:1)*(lv(p)>=300?1.25f:1);
   if(b==1)power*=2-p.m_21223_()/p.m_21233_();
   if(b==16&&k>=2&&p.m_21223_()>5){p.m_21153_(p.m_21223_()-4);power*=1.6f;}
   if(dash){var v=p.m_20154_();p.m_5997_(v.f_82479_*1.3,.32,v.f_82481_*1.3);p.f_19864_=true;}
@@ -185,7 +185,7 @@ public class Pact extends SavedData {
   if(c==4||c==8)for(var q:friends)PactFlow.heal(p,q,PactTreeEffects.allyHeal(p,q,8));
   if(c==5||c==6)for(var q:friends)fx(q,"strength",7);
   boolean siphoned=false,techniqueLanded=false;
-  int cap=fin||c>=0?8:linked&&b==0?5:k==1||b==3||b==7?4:1;
+  int cap=fin||c>=0?8:linked&&b==0?5:PactSkillInfo.targets(b,k);
   for(var m:mobs){
    if(cap--<=0)break;
    if(b==3||c==0||el.equals("lửa"))m.m_20254_(t);
@@ -787,6 +787,8 @@ public class Pact extends SavedData {
     if(v.action.startsWith("nv "))out.append(" • ").append(PactField.desc(num(v.action.substring(3))-1));
    }
    if(page==1){
+    if(n(p,"base")>0)for(int i=0;i<15;i++)
+     out.append("\nskillinfo ").append(i+1).append("\t").append(skillInfo(p,i));
     for(int i=0;i<5;i++){
      int id=i==4?16:PactSkillSlots.effective(i,n(p,preset(p)+"key"+i));
      boolean available=i==4?job(p)>=0&&lv(p)>=100:n(p,"base")>0&&rank(p,id-1)>0&&ready(p,id-1);
@@ -799,6 +801,28 @@ public class Pact extends SavedData {
    return;
   }
   if(p.f_36096_==p.f_36095_)p.m_5893_(new SimpleMenuProvider((i,inv,u)->new Panel(i,inv,l),Component.m_237113_(title)));
+ }
+ static String skillInfo(ServerPlayer p,int i){
+  int skill=sid(p,i),branch=skill/5,step=i%5,rank=rank(p,i);
+  var lines=new ArrayList<String>();
+  lines.add("Bậc "+rank+"/3 • "+(step==4?"Nội tại":"Chủ động"));
+  lines.add(PactSkillInfo.effect(branch,step,rank,PactGuide.effects[branch]));
+  if(step<4){
+   lines.add("Mana gốc: "+PactSkillInfo.mana(step));
+   lines.add("Hồi chiêu gốc: "+PactSkillInfo.cooldown(step)+" giây");
+   lines.add("Tầm cơ bản: "+PactSkillInfo.range(branch)+" ô • Tối đa "+PactSkillInfo.targets(branch,step)+" mục tiêu không liên chiêu");
+   if(rank>0)lines.add("Lực gốc: "+PactSkillInfo.power(step,rank)+(rank<3?" → "+PactSkillInfo.power(step,rank+1)+" ở bậc sau":""));
+   var slots=new ArrayList<String>();
+   for(int k=0;k<PactSkillSlots.COUNT;k++)if(rank>0&&PactSkillSlots.effective(k,n(p,preset(p)+"key"+k))==i+1)slots.add(Integer.toString(k+1));
+   lines.add(slots.isEmpty()?"Chưa gán phím":"Ô đang gán: "+String.join(", ",slots));
+  }else lines.add("Không tốn mana, không có phím sử dụng.");
+  if(rank>=3)lines.add("Đã đạt bậc tối đa.");
+  else{
+   lines.add("Mở từ cấp "+req(i)+" • Cần 1 SP (còn "+spare(p)+" SP).");
+   if(step>0&&step<4&&rank(p,i-1)==0)lines.add("Cần học "+skills[skill-1]+".");
+   if(step==3&&job(p)%3!=i/5)lines.add("Cần đúng chuyên môn của nhánh.");
+  }
+  return PactSkillInfo.encode(skills[skill],lines);
  }
  static int num(String s){try{return Integer.parseInt(s);}catch(Exception e){return -1;}}
  static ServerPlayer who(String s){return all().stream().filter(q->name(q).equalsIgnoreCase(s)).findFirst().orElse(null);}
