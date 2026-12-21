@@ -9,7 +9,7 @@ BATS = tuple('CAP-NHAT-'+side+'.bat' for side in SIDES)
 def assets(version):
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         raise ValueError(version)
-    return (f'ISEKAI-{version}-Client.mrpack', f'Isekai-{version}-Server.zip', *BATS, "MODS.txt")+(( "Smart-Client.zip","Smart-Server.zip") if version in ("0.1.1","0.1.2","0.1.3","0.1.4","0.1.5","0.1.6","0.1.7","0.1.8","0.1.9","0.1.10","0.1.11","0.1.12") else ())
+    return (f'ISEKAI-{version}-Client.mrpack', f'Isekai-{version}-Server.zip', *BATS, "MODS.txt")+(( "Smart-Client.zip","Smart-Server.zip") if version in ("0.1.1","0.1.2","0.1.3","0.1.4","0.1.5","0.1.6","0.1.7","0.1.8","0.1.9","0.1.10","0.1.11","0.1.12","0.1.13") else ())
 
 def catalog(directory,version):
     rows=[]
@@ -18,6 +18,10 @@ def catalog(directory,version):
             if side=="SERVER":
                 digest=hashlib.sha256(archive.read('CHAY-SERVER.bat')).hexdigest()
                 rows.append(f'LAUNCHER\t{digest}\tCHAY-SERVER.bat\n')
+                if tuple(map(int,version.split("."))) >= (0,1,13) and version.startswith("0."):
+                    for helper in ("Server/SHA256.txt","Server/backup/Backup.class"):
+                        digest=hashlib.sha256(archive.read(helper)).hexdigest()
+                        rows.append(f'SUPPORT\t{digest}\t{helper}\n')
             for path in sorted(archive.namelist()):
                 if path.startswith(prefix) and path.endswith('.jar'):
                     digest=hashlib.sha256(archive.read(path)).hexdigest()

@@ -46,11 +46,22 @@ final class PactCheckpoint {
  static void clear(ServerPlayer ref,UUID id,Room r){
   Realm.child(Pact.world(ref),owner(id)).m_128473_(key(r));
  }
+ static void markGuild(ServerPlayer ref,Iterable<UUID> party,String ticket,String guild){
+  var root=Pact.world(ref);
+  for(var uid:party){
+   var t=root.m_128469_(owner(uid));
+   if(ticket.equals(t.m_128461_("ticket"))&&guild.equals(t.m_128461_("guild113")))t.m_128473_("guild113");
+  }
+ }
  static void mail(ServerPlayer ref,UUID id,Room r,String ticket){
   var t=Realm.child(Pact.world(ref),owner(id));
   t.m_128405_("red",r.plan.red?1:0);
   t.m_128405_("risk",r.plan.risk?1:0);
   var map=PactFrontier.map(r);
+  String guild=Pact.world(ref).m_128461_("g"+id);
+  t.m_128359_("guild113",map.credited.contains(guild)?"":guild);
+  t.m_128405_("season113",PactSaga.season());
+  t.m_128359_("party113",String.join(",",r.party.stream().map(UUID::toString).toList()));
   t.m_128405_("special012",map.visited.contains(id)?map.kind:0);
   t.m_128359_("ticket",ticket);t.m_128359_("depth",r.plan.depth.toString());
  }
@@ -72,12 +83,17 @@ final class PactCheckpoint {
    if(next){book.advance(st.depth);Isekai.set(p,"gate",0);}
    book.add("coin",coins);
    book.add("starlight",next?st.light()+(relic>=5?2:0):2);
-   PactFrontier.award(p,st,true,t.m_128451_("special012"));
+   boolean earned=PactFrontier.award(p,st,true,t.m_128451_("special012"));
+   String guild=t.m_128461_("guild113");
+   if(earned&&next&&st.boss&&!guild.isEmpty()&&guild.equals(Pact.team(p,true))&&t.m_128451_("season113")==PactSaga.season()){
+    PactSaga.guild(p);
+    markGuild(p,t.m_128461_("party113").isEmpty()?java.util.List.of():java.util.Arrays.stream(t.m_128461_("party113").split(",")).map(UUID::fromString).toList(),ticket,guild);
+   }
    PactAwake.loot(p,st);
    Isekai.xp(p,xp);
    Isekai.say(p,"§a"+(next?"Vượt tầng ":"Hỗ trợ tầng ")+st.depth+" • +"+coins+" xu • +"+xp+" EXP");
    Isekai.say(p,"§bĐội đã thắng khi bạn mất mạng • Đã nhận chiến lợi phẩm boss.");
   }
-  Pact.world(p);t.m_128473_("special012");t.m_128473_("ticket");t.m_128473_("depth");t.m_128473_("red");t.m_128473_("risk");
+  Pact.world(p);t.m_128473_("guild113");t.m_128473_("season113");t.m_128473_("party113");t.m_128473_("special012");t.m_128473_("ticket");t.m_128473_("depth");t.m_128473_("red");t.m_128473_("risk");
  }
 }

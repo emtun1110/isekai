@@ -243,10 +243,26 @@ public final class PactSaga {
  record Shot(UUID owner,ItemStack weapon,int pieces){}
  static final Map<net.minecraft.world.entity.Entity,Shot> shots=new WeakHashMap<>();
  @SubscribeEvent public static void launched(net.minecraftforge.event.entity.EntityJoinLevelEvent e){
-  if(e.getEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow&&arrow.m_19749_() instanceof ServerPlayer p){
+  if(e.getEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow&&!e.getLevel().m_5776_()){
+   if(e.loadedFromDisk()||arrow.getPersistentData().m_128441_("isekaiShot113")){
+    var data=arrow.getPersistentData().m_128469_("isekaiShot113");
+    if(data.m_128403_("owner")){
+     var bow=ItemStack.m_41712_(data.m_128469_("bow"));
+     if(style(bow.m_41720_())==3)shots.put(arrow,new Shot(data.m_128342_("owner"),bow,data.m_128451_("pieces")));
+    }
+    return;
+   }
+   if(!(arrow.m_19749_() instanceof ServerPlayer p))return;
    var w=p.m_21205_();
    if(style(w.m_41720_())!=3)w=p.m_21206_();
-   if(style(w.m_41720_())==3)shots.put(arrow,new Shot(Isekai.id(p),w.m_41777_(),setCount(p)));
+   if(style(w.m_41720_())==3){
+    var shot=new Shot(Isekai.id(p),w.m_41777_(),setCount(p));
+    shots.put(arrow,shot);
+    var data=Realm.child(arrow.getPersistentData(),"isekaiShot113");
+    data.m_128362_("owner",shot.owner);
+    data.m_128405_("pieces",shot.pieces);
+    data.m_128365_("bow",shot.weapon.m_41739_(new net.minecraft.nbt.CompoundTag()));
+   }
   }
  }
  static ItemStack weapon(ServerPlayer p,LivingHurtEvent e){

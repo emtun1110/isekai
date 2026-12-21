@@ -116,7 +116,7 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"112","112"::equals,"112"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"113","113"::equals,"113"::equals);
   channel.registerMessage(6,PingPress.class,(f,b)->{},b->new PingPress(),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->mapPing(ctx.getSender()));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_SERVER));

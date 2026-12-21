@@ -7,8 +7,8 @@ grep -qx 'server-ip=127.0.0.1' "$server/server.properties"
 grep -qx 'level-name=qa-341-only' "$server/server.properties"
 cd "$server"
 test ! -e mods/Isekai-3.4.0.jar
-test ! -e mods/Isekai-0.1.12.jar
-probe=mods/Isekai-0.1.12-probe.jar
+test ! -e mods/Isekai-0.1.13.jar
+probe=mods/Isekai-0.1.13-probe.jar
 cp "$archive" "$probe"
 tmp="$(mktemp -d)"
 mkfifo "$tmp/input"

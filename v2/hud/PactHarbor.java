@@ -30,7 +30,7 @@ final class PactHarbor {
  final ServerPlayer p;
  final List<String> lines=new ArrayList<>();
  final List<java.util.function.Supplier<String>> actions=new ArrayList<>();
- int tab,page,serial,selected=-1,day,s,clock,expires;
+ int previous,tab,page,serial,selected=-1,day,s,clock,expires;
  String note="";
  PactHarbor(ServerPlayer p,PactBloom b){this.p=p;this.b=b;}
  static void start(ServerPlayer p,PactBloom b){
@@ -40,6 +40,7 @@ final class PactHarbor {
   if(p==null)return;
   var h=open.get(p.m_20148_());
   if(h==null||h.p!=p||key!=h.serial||!Star.free(p)||!PactEstate.active(p)||p.f_36096_!=p.f_36095_)return;
+  h.previous=key;
   if(h.expires<=now()){h.note="Đã làm mới • bấm lại";h.draw();return;}
   h.serial=0;Pact.world(p);h.note="";
   if(i>=0&&i<h.actions.size()){
@@ -76,7 +77,7 @@ final class PactHarbor {
   }
   serial=sequence=sequence==Integer.MAX_VALUE?1:sequence+1;expires=clock+180;
   String head=SEASONS[s]+" "+(1+Math.floorMod(day,7))+"/7 • Đảo "+b.level()+" • "+g("jade")+" ngọc";
-  String data="~8"+serial+"\n"+tab+"\n"+head+"\n"+(note.isEmpty()?"Chọn thẻ để thao tác":note)+"\n"+String.join("\n",lines);
+  String data="~8"+previous+":"+serial+"\n"+tab+"\n"+head+"\n"+(note.isEmpty()?"Chọn thẻ để thao tác":note)+"\n"+String.join("\n",lines);
   PactWire.channel.send(PacketDistributor.PLAYER.with(()->p),new PactWire.Book(data));
  }
  static void passive(PactBloom b,int time){
@@ -145,9 +146,9 @@ final class PactHarbor {
   row(CROPS[crop],"Đổi giống • "+SEASONS[crop/8],()->{put("choice8",(crop+1)%32);return "Đã chọn giống";});
   row("Vụ "+SEASONS[s],"Đổi về đúng mùa",()->{put("choice8",s*8);return "";});
   for(int i=0;i<3;i++){
-   int j=i,seed=g("seed"+j),left=g("due8"+j)-clock;
+   int j=i,seed=g("seed"+j),due=g("due8"+j),left=due-clock,water=g("water"+j);
    row((j+1)+" • "+(seed==0?"Gieo":CROPS[seed-1]),seed==0?CROPS[crop]:g("water"+j)==0?"Tưới nước":left>0?left+"s • Bón 2 ngọc":"Thu hoạch",()->{
-    if(g("seed"+j)!=seed)return "Luống đã thay đổi";
+    if(g("seed"+j)!=seed||g("due8"+j)!=due||g("water"+j)!=water)return "Luống đã thay đổi";
     if(seed==0){
      if(crop/8!=s&&g("glass")==0)return "Trái mùa • cần nhà kính";
      grow(b,j,crop,now(),p.m_284548_().m_46471_());
@@ -155,7 +156,8 @@ final class PactHarbor {
      return "Đã gieo • "+CROPS[crop];
     }
     if(g("water"+j)==0){put("water"+j,1);return "Đã tưới";}
-    if(g("due8"+j)>now()){
+    if(left<=0&&due>now())return "Kiểm tra lại thời gian thu hoạch";
+    if(due>now()){
      if(g("fert"+j)>0)return "Đã bón phân";
      if(!spend(2))return LOW;put("fert"+j,1);return "Tăng phẩm chất và năng suất";
     }

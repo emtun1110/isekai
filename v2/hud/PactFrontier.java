@@ -105,11 +105,15 @@ final class PactFrontier {
  }
  static void creditGuild(ServerPlayer p,Room r){
   String guild=team(p,true);
-  if(!guild.isEmpty()&&map(r).credited.add(guild))PactSaga.guild(p);
+  if(guild.isEmpty()||!map(r).credited.add(guild))return;
+  PactSaga.guild(p);
+  // Mark all outstanding letters for this fight before their recipients reconnect.
+  var run=PactAscent.runs.get(r);
+  if(run!=null&&run.mailed)PactCheckpoint.markGuild(p,r.party,run.ticket,guild);
  }
  static boolean award(ServerPlayer p,Stage stage,boolean party,int kind){
   var depth=stage.depth;
-  if(Isekai.book(p).best().compareTo(depth)<0)return false;
+  if(!Isekai.book(p).best().equals(depth))return false;
   String personal=board(party)+"Best";
   String prior=d(p).m_128461_(personal);
   if(!prior.isEmpty()&&new BigInteger(prior).compareTo(depth)>=0)return false;

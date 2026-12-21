@@ -47,6 +47,11 @@ public class Upgrade222 {
     var root=new net.minecraft.nbt.CompoundTag();
     var b=new PactBloom(root,"a");
     b.xp(3000);b.put("pet1",4);b.put("pet4",3);b.put("gene1",2);b.put("rare",1);
+    b.put("runPet0",2);
+    if(PactEstate.estate(b,51,1,0))throw new AssertionError("away parent");
+    b.put("parent",2);
+    if(PactEstate.estate(b,52,4,2)||b.g("rare")!=1)throw new AssertionError("away breeding");
+    b.put("runPet0",0);
     if(!PactEstate.estate(b,51,1,0)||PactEstate.estate(b,52,1,2)||!PactEstate.estate(b,52,4,2)||b.g("trait")!=2||PactEstate.estate(b,53,4,180))throw new AssertionError("inherit");
     for(int k=0;k<180;k++)b.advance();
     if(!PactEstate.estate(b,53,4,180)||b.g("baby")==0||b.g("rare")!=0)throw new AssertionError("hatch");
@@ -409,6 +414,7 @@ public class Upgrade222 {
     rr.dead=1;
     if(PactRescue.step(tower,rr,team,game)||rr.seconds!=Titan.limit(rr)-5||PactAscent.elapsed(rr)!=Titan.limit(rr)+45||
        PactEncounter.saved(x,rr)!=5||PactAwake.mask(x)!=0)throw new AssertionError("premature win");
+    Pact.world(x).m_128359_("g"+yid,"audit113");
     rr.rewarded.add(xid);PactEncounter.commit(x,rr);PactEncounter.commit(x,rr);
     var book342=Isekai.book(y);
     y.f_8906_=new net.minecraft.server.network.ServerGamePacketListenerImpl(server,new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND){
@@ -428,6 +434,9 @@ public class Upgrade222 {
     PactCheckpoint.claim(y);
     if(!book342.coin().equals(after342)||!book342.depth().equals(rr.plan.depth))throw new AssertionError("duplicate credit");
     if(newLevel342!=level342.getLevel()||newXp342!=level342.getXp())throw new AssertionError("duplicate XP");
+    if(Pact.group(y,true).m_128451_("stars010")!=1)throw new AssertionError("offline guild");
+    Pact.world(y).m_128473_("g"+yid);
+    if(PactFrontier.award(y,new Stage(java.math.BigInteger.valueOf(5),false,false),false,2))throw new AssertionError("lower floor");
     if(Pact.n(y,"shards010")!=1)throw new AssertionError("offline shard");
     if(PactReturn.eligible(rr,xid))throw new AssertionError("online mail");
     PactReturn.away.put(yid,new PactReturn.Seat(rr,PactReturn.now()-1,null,1));
@@ -589,6 +598,19 @@ public class Upgrade222 {
     PactSaga.offers.put(p,10000);PactSaga.serial=99999;
     if(PactSaga.allocate()!=10001)throw new AssertionError("market collision");
     PactSaga.offers.remove(p);
+    var old113=PactSaga.weapon(p,shot012);
+    PactSaga.shots.remove(arrow012);
+    PactSaga.launched(new net.minecraftforge.event.entity.EntityJoinLevelEvent(arrow012,level,true));
+    var new113=PactSaga.weapon(p,shot012);
+    if(new113==null||!net.minecraft.world.item.ItemStack.m_41728_(old113,new113))throw new AssertionError("reloaded shot");
+    var garden113=new PactBloom(new net.minecraft.nbt.CompoundTag(),"stale");
+    var farm113=new PactHarbor(p,garden113);
+    farm113.clock=PactHarbor.now();garden113.put("jade",10);garden113.put("sprinkler",1);
+    PactHarbor.grow(garden113,0,7,farm113.clock-481,true);
+    farm113.farm();PactHarbor.harvest(garden113,0,farm113.clock,900);
+    farm113.actions.get(3).get();
+    if(garden113.g("jade")!=10||garden113.g("fert0")!=0)throw new AssertionError("stale crop");
+    System.out.println("STABILITY113 PASS");
     System.out.println("BALANCE012 PASS");
    }
    var cache=new ArenaCache();

@@ -70,10 +70,10 @@ final class PactEstate {
  static boolean estate(PactBloom b,int slot,int pet,int quote){
   if(b.level()<30||pet<0||pet>=14)return false;
   if(slot==50){b.put("free",1-b.g("free"));return true;}
-  if(slot==51&&b.g("pet"+pet)>=3&&b.g("trip")==0){b.put("parent",pet+1);return true;}
+  if(slot==51&&!PactHarbor.away(b,pet)&&b.g("pet"+pet)>=3&&b.g("trip")==0){b.put("parent",pet+1);return true;}
   if(slot==52){
    int first=b.g("parent")-1;
-   if(first<0||first>=14||first==pet||b.g("pet"+pet)<3||b.g("pet"+first)<3||b.g("rare")<1||b.g("trip")>0||
+   if(first<0||first>=14||first==pet||PactHarbor.away(b,first)||PactHarbor.away(b,pet)||b.g("pet"+pet)<3||b.g("pet"+first)<3||b.g("rare")<1||b.g("trip")>0||
       b.g("egg")!=0||b.g("baby")!=0||quote!=first+1)return false;
    b.add("rare",-1);b.put("egg",b.time()+180);
    b.put("sire11",first+1);b.put("dam11",pet+1);b.put("breed",1+(PactBloom.rng.nextBoolean()?first:pet));

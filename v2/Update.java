@@ -297,6 +297,13 @@ public final class Update {
   boolean checkedLauncher=false;
   for(String line:Files.readAllLines(index)){
    String[] fields=line.split("\\t",3);
+   if(server&&fields[0].equals("SUPPORT")){
+    require(fields.length==3&&Set.of("Server/SHA256.txt","Server/backup/Backup.class").contains(fields[2]),"Sai MODS.txt");
+    Path file=root.resolve(fields[2]);
+    if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||!hash(file).equalsIgnoreCase(fields[1])){
+     System.out.println("Thieu hoac hong: "+fields[2]);return false;
+    }
+   }
    if(server&&fields[0].equals("LAUNCHER")){
     require(!checkedLauncher&&fields.length==3&&fields[2].equals("CHAY-SERVER.bat"),"Sai MODS.txt");
     Path bat=root.resolve(fields[2]);
@@ -468,7 +475,8 @@ public final class Update {
      try(var files=Files.newDirectoryStream(d.resolve(server?"Server/mods":"mods"))){
       for(Path f:files){
        String name=f.getFileName().toString();
-       if(name.matches("Isekai-[0-9]+[.][0-9]+[.][0-9]+[.]jar"))continue;
+       // Only skip a known published binary. A matching filename is insufficient.
+       if(name.equals("Isekai-0.1.12.jar")&&hash(f).equals("efa68d81f212e1b77594c6326c00f0b3495e6cb9cda47b435bb79fcc2ccf266c"))continue;
        if(!expected.containsKey(name)||!hash(f).equalsIgnoreCase(expected.get(name))){custom=true;break;}
       }
      }
@@ -686,7 +694,7 @@ public final class Update {
    require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}"),"Sai thu muc khoi dong");
    require(hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(digest),"BAT khoi dong khong khop");
    Files.createFile(ready);
-  }else if(gameVersion(tag.substring(1)).compareTo(gameVersion("0.1.1"))>0&&updateSelf(side,dir,sums))System.exit(42);
+  }else if(gameVersion(tag.substring(1)).compareTo(gameVersion("0.1.12"))>0&&updateSelf(side,dir,sums))System.exit(42);
   Path memory=Path.of(System.getProperty("user.home"),".isekai",side+".txt");
   var input=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
   var saved=new LinkedHashMap<Path,String>();

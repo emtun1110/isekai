@@ -17,6 +17,11 @@ final class PactHarborScreen extends Screen {
  public boolean m_7043_(){return false;}
  static void receive(String packet){
   var mc=Minecraft.m_91087_();
+  int sep=packet.indexOf(':');
+  if(sep<1)return;
+  int previous=Integer.parseInt(packet.substring(0,sep));
+  if(previous!=0&&(!(mc.f_91080_ instanceof PactHarborScreen current)||current.id!=previous||current.waiting==0))return;
+  packet=packet.substring(sep+1);
   var ui=mc.f_91080_ instanceof PactHarborScreen existing?existing:new PactHarborScreen();
   ui.load(packet);
   if(mc.f_91080_!=ui)mc.m_91152_(ui);
