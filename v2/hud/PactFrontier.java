@@ -13,8 +13,42 @@ final class PactFrontier {
  static final String[] SIGNS={"","amethyst_block","gold_block","emerald_block"};
  static final String[] CURSES={"Sương giá","Hoàng hôn","Kiệt lực"};
  static int event(int roll){return roll<12?1:roll<26?2:roll<38?3:0;}
+ // Preserve legacy records and never move a returning player twice.
+ static void migrate(ServerPlayer p){
+  var data=Pact.d(p);
+  if(data.m_128451_("skyEpoch")>=1)return;
+  var book=Isekai.book(p);
+  var cap=BigInteger.valueOf(500);
+  var prior=book.best();
+  for(String k:new String[]{"frontierBest","frontierPartyBest","frontierSoloBest"}){
+   String raw=data.m_128461_(k);
+   if(!raw.matches("[0-9]+"))continue;
+   data.m_128359_("legacy/"+k,raw);
+   data.m_128359_(k.replace("frontierParty","skyParty").replace("frontierSolo","skySolo"),new BigInteger(raw).min(cap).toString());
+  }
+  data.m_128359_("legacy/depth",book.depth().toString());
+  data.m_128359_("legacy/best",prior.toString());
+  if(prior.compareTo(cap)>0){
+   book.save("best",cap);
+   book.save("floor",book.depth().min(cap));
+   Isekai.say(p,"§bKỷ lục Vô Tận cũ • "+prior+" • Đã lưu riêng");
+  }
+  data.m_128405_("skyEpoch",1);
+ }
  static int danger(Stage s){return (s.red?1:0)+(s.risk?1:0)+(s.late?1:0);}
- static int cycle(Stage s){return s.late?s.depth.subtract(BigInteger.valueOf(501)).divide(BigInteger.TEN).mod(BigInteger.valueOf(3)).intValue():-1;}
+ static String region(Stage s){
+  if(s.n<=500)return "Vọng Tinh";
+  if(s.n>1000)return "Vô tận • "+CURSES[cycle(s)];
+  if(s.n==1000)return "Thần Điện Khởi Nguyên";
+  int i=(s.n-501)/10;
+  return new String[]{"Thiên Không","Long Giới","Hư Không","Thần Giới","Tận Thế"}[i/10]+" • Khu "+(i%10+1);
+ }
+ static int shards(Stage s){
+  if(s.n<=500)return 1;
+  if(s.n>1000)return 3;
+  return s.n==1000?100:new int[]{3,4,5,6,8}[(s.n-501)/100];
+ }
+ static int cycle(Stage s){return s.n>1000?s.depth.subtract(BigInteger.valueOf(1001)).divide(BigInteger.TEN).mod(BigInteger.valueOf(3)).intValue():-1;}
  static final class MapRoll {
   final int biome,kind,x,z;
   int size;
@@ -24,7 +58,8 @@ final class PactFrontier {
   MapRoll(Room r){
    // A fresh Room for the same depth must not reroll its reward.
    var rng=new Random(r.plan.depth.hashCode()*0x9E3779B97F4A7C15L+0x510ADE);
-   biome=rng.nextInt(6);
+   int roll=rng.nextInt(6);
+   biome=r.plan.n>500&&r.plan.n<=1000?PactSummit.theme(r.plan):roll;
    kind=r.training?0:event(rng.nextInt(100));
    x=rng.nextBoolean()?11:-11;z=rng.nextBoolean()?11:-11;
   }
@@ -60,7 +95,7 @@ final class PactFrontier {
   }
   if(m.size==0&&(r.seconds>=30||r.phase>0))m.size=Math.max(1,players.size());
   if(r.phase==0&&r.seconds==30)for(var p:players){
-   String title=(r.plan.late?"Vô tận • "+CURSES[cycle(r.plan)]:"Vọng Tinh")+" • "+PactSummit.aspects[m.biome];
+   String title=region(r.plan)+" • "+PactSummit.aspects[m.biome];
    Isekai.say(p,"§b"+title+" • T"+r.plan.depth);
    if(m.kind!=0)Isekai.say(p,"§e"+EVENTS[m.kind]+" • "+(m.kind==1?"Tìm ô thạch anh tím":(m.x>0?"Đông":"Tây")+" "+(m.z>0?"Nam":"Bắc"))+" • Giữ Shift trên ô màu rồi thắng tầng.");
   }
@@ -72,8 +107,8 @@ final class PactFrontier {
     Isekai.fx(p,"regeneration",4,0);
     Isekai.say(p,"§a"+EVENTS[m.kind]+" • Đã khám phá. Tham chiến và thắng để nhận thưởng.");
    }
-   if(r.plan.late&&r.dead<r.expected&&r.seconds%24==20)Isekai.bar(p,"§eVô tận • Về tâm 5 ô trong 4 giây");
-   if(r.plan.late&&r.dead<r.expected&&r.seconds%24==0&&x*x+z*z>25)
+   if(r.plan.n>1000&&r.dead<r.expected&&r.seconds%24==20)Isekai.bar(p,"§eVô tận • Về tâm 5 ô trong 4 giây");
+   if(r.plan.n>1000&&r.dead<r.expected&&r.seconds%24==0&&x*x+z*z>25)
     Isekai.fx(p,new String[]{"slowness","darkness","weakness"}[cycle(r.plan)],3,0);
   }
  }
@@ -96,7 +131,7 @@ final class PactFrontier {
    b.m_128359_("u"+i,row.id);b.m_128359_("n"+i,row.name);b.m_128359_("d"+i,row.depth.toString());
   }
  }
- static String board(boolean team){return team?"frontierParty":"frontierSolo";}
+ static String board(boolean team){return team?"skyParty":"skySolo";}
  static void win(ServerPlayer p,Room r){
   var m=map(r);
   boolean party=(m.size==0?r.finishers:m.size)>1;
@@ -122,11 +157,12 @@ final class PactFrontier {
   String best=d(p).m_128461_("frontierBest");
   if(!best.isEmpty()&&new BigInteger(best).compareTo(depth)>=0)return false;
   d(p).m_128359_("frontierBest",depth.toString());
-  int shards=(stage.late?3:1)+(kind==1?2:kind==2?4:0);
+  int shards=shards(stage)+(kind==1?2:kind==2?4:0);
   inc(p,"shards010",shards);
   if(kind==3)inc(p,"trader010",1);
   Isekai.say(p,"§b+"+shards+" mảnh Tinh Vân"+(kind==3?" • +1 phiếu thương nhân":"")+" • M → Tháp Vọng Tinh");
-  if(depth.equals(BigInteger.valueOf(500)))Isekai.say(p,"§dMở Vô tận • T501 trở đi, dị biến đổi mỗi 10 tầng.");
+  if(depth.equals(BigInteger.valueOf(500)))Isekai.say(p,"§dCổng Thiên Giới đã mở • T501");
+  if(depth.equals(BigInteger.valueOf(1000)))Isekai.say(p,"§dMở Vô tận • T1001 trở đi, dị biến đổi mỗi 10 tầng.");
   PactSaga.progress(p,stage.boss?3:1);
   return true;
  }

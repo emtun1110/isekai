@@ -66,3 +66,4 @@ mkdir -p output/ping-check
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/ping-check v2/hud/PactPing.java v2/tests/ping/PingCheck.java
 java -cp output/ping-check vn.isekai.PingCheck
 java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.PingMenuCheck
+java -cp "output/check222:$cp" vn.isekai.SkyCampaignCheck

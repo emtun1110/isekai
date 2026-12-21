@@ -9,8 +9,12 @@ import vn.isekai.Isekai.Room;
 final class PactCheckpoint {
  static String key(Room r){return PactAscent.key(r)+(r.solo?"/solo":"/team");}
  static String owner(UUID id){return "ascent34/"+id;}
+ static int minute(){return (int)(System.currentTimeMillis()/60000L);}
+ static boolean expired(int stamp,int now){return stamp>0&&now-stamp>=72*60;}
  static CompoundTag read(ServerPlayer p,UUID id,Room r){
-  return Pact.db(p).root.m_128469_(owner(id)).m_128469_(key(r));
+  var t=Pact.db(p).root.m_128469_(owner(id)).m_128469_(key(r));
+  if(r.plan.n>500&&expired(t.m_128451_("minute"),minute()))return new CompoundTag();
+  return t;
  }
  static CompoundTag write(ServerPlayer p,UUID id,Room r){
   return Realm.child(Realm.child(Pact.world(p),owner(id)),key(r));
@@ -36,9 +40,12 @@ final class PactCheckpoint {
   if(boss)Pact.d(p).m_128473_("boss330");
  }
  static void save(ServerPlayer ref,UUID id,Room r,int round,int phase){
+  if(r.training)return;
   var old=read(ref,id,r);
   if(round<=old.m_128451_("round")&&phase<=Math.max(1,old.m_128451_("phase")))return;
+  if(r.plan.n>500&&!old.m_128441_("round"))clear(ref,id,r);
   var t=write(ref,id,r);
+  if(r.plan.n>500)t.m_128405_("minute",minute());
   t.m_128405_("round",Math.max(round,t.m_128451_("round")));
   t.m_128405_("phase",Math.max(phase,t.m_128451_("phase")));
   t.m_128405_("elapsed",Math.min(1000000,Math.max(0,PactAscent.elapsed(r)-31)));

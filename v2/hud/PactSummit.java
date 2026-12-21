@@ -9,11 +9,18 @@ final class PactSummit {
  static final String[] walls={"mossy_stone_bricks","dark_prismarine","red_nether_bricks","end_stone_bricks","smooth_sandstone","stripped_cherry_wood"};
  static final String[] aspects={"Địa Mạch","Hải Triều","Hỏa Ấn","Hư Không","Cát Xoáy","Đào Vũ"};
  static final String[] mobs={"zombie_villager","husk","piglin_brute","wither_skeleton","witch","stray"};
- static int theme(Stage s){return Math.floorMod(s.zone+s.layout*2+(s.red?3:0),6);}
+ static int theme(Stage s){
+  if(s.n==1000)return 3;
+  if(s.n>500&&s.n<1000){
+   int zone=(s.n-501)/10;
+   return (new int[]{1,2,3,4,0}[zone/10]+zone%3)%6;
+  }
+  return Math.floorMod(s.zone+s.layout*2+(s.red?3:0),6);}
  static final String[] names={"Aster","Neris","Kael","Veyra","Iris","Orin","Selka","Doran","Ilva","Ruen","Anka","Soren","Eira","Tavi","Yara","Oryn","Mira","Lior","Fen","Kora"};
  static final String[] houses={"Sương Lam","Trăng Tàn","Mộc Tinh","Mây Bạc","Tro Hồng","Hắc Nhật","Băng Vực","Thủy Kính","Long Mạch","Thiên Hà"};
  static int scale(int hp,Stage s,int count){return (int)Math.round(hp*(s.n<=400?1.2:1.0)*(1+0.04*Math.max(0,Math.min(5,count)-2)));}
  static String title(String base,Stage s){
+  if(s.n==1000)return "Origin • Đấng Sáng Thế";
   int i=(s.n-1)/5;
   return names[i%20]+" "+houses[i/20%10]+(i>=200?" "+(1+i/200):"")+" • "+base+(s.local%10==5?" • "+aspects[theme(s)]:"");
  }

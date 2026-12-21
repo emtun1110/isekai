@@ -1,0 +1,25 @@
+package vn.isekai; class SkyCampaignCheck {public static void main(String[] args){
+int bosses=0;var labels=new java.util.HashSet<String>();
+   for(int f=1;f<=1001;f++){
+    Stage s=new Stage(java.math.BigInteger.valueOf(f),false,false);
+    int tier=f>1000?12:f==1000?17:f>500?8+(f-501)/100:f==500?7:f>400?6:f>300?5:f>200?4:f>100?3:f>50?2:f>25?1:0;
+    if(s.waves!=new int[]{3,5,7,10,15,20,25,30,30,32,34,36,38,40,40,40,40,40}[tier])throw new AssertionError(f);
+    int reward=f<=500?1:f==1000?100:f>1000?3:new int[]{3,4,5,6,8}[(f-501)/100];
+    if(PactFrontier.shards(s)!=reward||PactFrontier.region(s).isEmpty())throw new AssertionError(f);
+    if(!s.boss)continue;
+if(f>500){bosses++;labels.add(PactSummit.title("",s));}
+    Titan.Life life=new Titan.Life(s,2);
+    if(life.phases!=3+tier)throw new AssertionError(f);
+    for(int phase=1;phase<=life.phases;phase++){
+     if(life.phase!=phase||life.hp!=life.ceiling())throw new AssertionError(f);
+     PactAscent.skill(life);
+     if(life.cast<0||life.cast>9)throw new AssertionError(f);
+     life.take(Integer.MAX_VALUE);
+     if(phase<life.phases&&life.take(200)!=0)throw new AssertionError("lock");
+     life.lock=0;
+    }
+    if(life.hp!=0)throw new AssertionError("last");
+   }
+if(bosses!=100||labels.size()!=100)throw new AssertionError("boss count");
+if(PactCheckpoint.expired(100,4419)||!PactCheckpoint.expired(100,4420))throw new AssertionError("72h");
+System.out.println("SKY 1001 PASS");}}

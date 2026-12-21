@@ -303,10 +303,10 @@ public class Upgrade222 {
    Pact.set(p,"base",0);Isekai.book(p).save("floor",java.math.BigInteger.ZERO);
    if(!PactStatus.summary(p).startsWith("!Hạng F • Tự do Lv"))throw new AssertionError("Missing default");
    System.out.println("PROFILE IDENTITY PASS");
-   for(int f=1;f<=500;f++){
+   for(int f=1;f<=1001;f++){
     Stage s=new Stage(java.math.BigInteger.valueOf(f),false,false);
-    int tier=f==500?7:f>400?6:f>300?5:f>200?4:f>100?3:f>50?2:f>25?1:0;
-    if(s.waves!=new int[]{3,5,7,10,15,20,25,30}[tier])throw new AssertionError(f);
+    int tier=f>1000?12:f==1000?17:f>500?8+(f-501)/100:f==500?7:f>400?6:f>300?5:f>200?4:f>100?3:f>50?2:f>25?1:0;
+    if(s.waves!=new int[]{3,5,7,10,15,20,25,30,30,32,34,36,38,40,40,40,40,40}[tier])throw new AssertionError(f);
     if(!s.boss)continue;
     Titan.Life life=new Titan.Life(s,2);
     if(life.phases!=3+tier)throw new AssertionError(f);
@@ -637,9 +637,9 @@ public class Upgrade222 {
     PactFrontier.record(b,new PactFrontier.Score("p15","P15",java.math.BigInteger.ONE));
     if(PactFrontier.top(b).size()!=10||PactFrontier.top(b).get(0).depth().intValue()!=15||
       PactFrontier.board(true).equals(PactFrontier.board(false)))throw new AssertionError("ranking");
-    for(int i:new int[]{500,501,510,511,521,531}){
+    for(int i:new int[]{500,501,999,1000,1001,1010,1011,1021,1031}){
      var st=new Stage(java.math.BigInteger.valueOf(i),false,false);
-     if(PactFrontier.cycle(st)!=(i==500?-1:(i-501)/10%3))throw new AssertionError("infinite threshold");
+     if(PactFrontier.cycle(st)!=(i<=1000?-1:(i-1001)/10%3))throw new AssertionError("infinite threshold");
     }
     if(PactSaga.next(1,6,true,2)!=2||PactSaga.next(2,7,true,2)!=1||PactSaga.next(1,40,true,1)!=1||
        PactSaga.next(2,42,true,3)!=3||PactSaga.next(2,5,false,3)!=1)throw new AssertionError("combos");

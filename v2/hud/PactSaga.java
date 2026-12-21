@@ -314,7 +314,9 @@ public final class PactSaga {
  static void towerInfo(ServerPlayer p,int op,java.util.function.Consumer<String> reply){
   if(op==30||op==31){
    var rows=PactFrontier.top(db(p).root.m_128469_(PactFrontier.board(op==31)));
-   reply.accept("§6Top 10 • "+(op==30?"Solo":"Tổ đội")+" • Kỷ lục từng người từ 0.1.0");
+   reply.accept("§6Top 10 • "+(op==30?"Solo":"Tổ đội")+" • Kỷ lục Tháp 1.000 tầng");
+   String legacy=d(p).m_128461_(op==30?"legacy/frontierSoloBest":"legacy/frontierPartyBest");
+   if(!legacy.isEmpty())reply.accept("§7Kỷ lục cá nhân bản cũ • T"+legacy);
    if(rows.isEmpty())reply.accept("Chưa có thành tích.");
    int i=0;for(var row:rows)reply.accept("§e"+(++i)+". "+row.name()+" §bT"+row.depth());
    return;
@@ -324,7 +326,7 @@ public final class PactSaga {
    int c=current?n(p,"chapter010"):0;
    reply.accept("§6Mùa "+seasonLabel()+" • "+(current?n(p,"points010"):0)+"/30 • "+(c<3?chapters[c]+" "+goals[c]:"Hoàn thành"));
    reply.accept("§bMảnh Tinh Vân "+n(p,"shards010")+" • Phiếu "+n(p,"trader010")+" • Bộ nghề "+setCount(p)+"/6");
-   reply.accept("Tầng kỷ lục mới +1 • Boss +3 • Săn quái mỗi ngày +2 • Sau T500 mở Vô tận");
+   reply.accept("Tầng kỷ lục mới +1 • Boss +3 • Săn quái mỗi ngày +2 • Sau T1000 mở Vô tận");
    reply.accept("Nhiệm vụ ngày • "+target()+" "+(n(p,"day010")==day()?n(p,"kills010"):0)+"/8");
    if(!team(p,true).isEmpty()){
     var g=group(p,true);reply.accept("Boss bang mùa này "+(g.m_128451_("cycle010")==season()?g.m_128451_("stars010"):0)+" • Mỗi 5 boss +5 sao quỹ");

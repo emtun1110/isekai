@@ -148,7 +148,7 @@ public final class PactRescue {
    if(wipe)PactEncounter.finish(r,team,false);
    var state=PactAscent.runs.get(r);
    for(var p:new ArrayList<>(team)){
-    if(wipe||state==null||!state.hits.contains(Isekai.id(p))){
+    if(wipe||state==null||!state.contributed(Isekai.id(p))){
      Isekai.say(p,wipe?"§cCả đội đã gục • Vào lại từ mốc đã lưu.":"§7Chưa gây sát thương, hồi hỗ trợ hoặc cứu người trong đợt boss • Không nhận thưởng.");
      game.leave(p);
      team.remove(p);

@@ -30,7 +30,7 @@ final class PactChallenge {
  }
  static String group(int size){return size==1?"Đơn":size==2?"Đôi":"3–5";}
  static void win(ServerPlayer p,Room r,PactAscent.Run a){
-  if(a.week==0||!r.training||!a.hits.contains(Isekai.id(p)))return;
+  if(a.week==0||!r.training||!a.contributed(Isekai.id(p)))return;
   var b=Realm.child(world(p),"weekly34");
   if(b.m_128451_("week")<a.week){
    world(p).m_128473_("weekly34");

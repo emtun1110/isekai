@@ -12,17 +12,20 @@ import vn.isekai.Isekai.Room;
 
 @Mod.EventBusSubscriber(modid="isekai")
 public final class PactAscent {
- static final int[] ROUNDS={3,5,7,10,15,20,25,30};
+ static final int[] ROUNDS={3,5,7,10,15,20,25,30,30,32,34,36,38,40,40,40,40,40};
  static int phases(Stage s){
   int n=s.n;
+  if(n>1000)return 15;
+  if(n==1000)return 20;
+  if(n>500)return 11+(n-501)/100;
   return n<=25?3:n<=50?4:n<=100?5:n<=200?6:n<=300?7:n<=400?8:n<500?9:10;
  }
  static int waves(Stage s){return ROUNDS[phases(s)-3];}
  static int limit(int base,Room r){
   return r==null?base:base+45*(r.plan.waves-3)+(r.plan.boss?25*(phases(r.plan)-3):0);
  }
- static final String[] PHASE={"","Bình minh","Nguyệt triều","Nhật thực","Tinh vỡ","Tận thế","Hư vô","Long nộ","Huyết nguyệt","Thiên phạt","Diệt tinh"};
- static final int[][] KING={{},{0,1,3},{6,7,8,5},{2,4,9,5},{0,8,2,9,5},{9,2,5,8,0,1},{3,7,4,6},{1,9,6,3,2},{7,0,5,4,8},{8,6,2,1,9,4},{9,3,6,0,4,8,2,5}};
+ static final String[] PHASE={"","Bình minh","Nguyệt triều","Nhật thực","Tinh vỡ","Tận thế","Hư vô","Long nộ","Huyết nguyệt","Thiên phạt","Diệt tinh","Phong ấn","Long hồn","Ảo ảnh","Thần vực","Sụp đổ","Thời không","Vạn tượng","Vô cực","Tái sinh","Khởi Nguyên"};
+ static final int[][] KING={{},{0,1,3},{6,7,8,5},{2,4,9,5},{0,8,2,9,5},{9,2,5,8,0,1},{3,7,4,6},{1,9,6,3,2},{7,0,5,4,8},{8,6,2,1,9,4},{9,3,6,0,4,8,2,5},{0,4,8,2,6},{3,7,2,5,9},{6,8,0,1,7},{5,9,1,6,8},{9,2,4,6,0,5},{7,0,4,9,3,1},{1,8,6,2,7,5},{9,4,0,5,8,1,2},{4,2,7,9,6,3,8},{0,9,1,8,2,7,3,6,4,5}};
  static void skill(Titan.Life life){
   int[] moves=KING[life.phase];
   life.cast=moves[(life.turn+life.signature)%moves.length];
@@ -33,7 +36,8 @@ public final class PactAscent {
   int bossStart,week,size,members;
   final Set<UUID> votes=new HashSet<>(),paid=new HashSet<>();
   final String ticket=UUID.randomUUID().toString(); final Map<UUID,PactEncounter.Stats> stats=new HashMap<>();
-  final Set<UUID> hits=new HashSet<>();
+  final Set<UUID> hits=new HashSet<>(),earlier=new HashSet<>();
+  boolean contributed(UUID id){return hits.contains(id)||earlier.contains(id);}
   final PactRest.Wave blessing=new PactRest.Wave();
  }
  static final Map<Room,Run> runs=new WeakHashMap<>();
@@ -57,7 +61,7 @@ public final class PactAscent {
    if(state.rest==0&&r.party.contains(id)&&tags.contains("ik_room_"+r.id)){state.hits.add(id);if(r.plan.bossWave(r.phase))PactEncounter.stats(r,p).damage+=e.getAmount();}
   });
  }
- static String key(Room r){return r.plan.depth+"/"+r.plan.red+"/"+r.plan.risk;}
+ static String key(Room r){return (r.plan.n>500?"sky2/":"")+r.plan.depth+"/"+r.plan.red+"/"+r.plan.risk;}
  static int elapsed(Room r){
   var a=runs.get(r);
   return r.seconds+(a==null?0:a.prior);
@@ -123,7 +127,7 @@ public final class PactAscent {
   }
   a.hits.retainAll(r.party);
   a.count=Math.max(1,a.hits.size());
-  a.hits.clear();
+  a.earlier.addAll(a.hits);a.hits.clear();
   return false;
  }
  static boolean inRoom(ServerPlayer p,Room r){

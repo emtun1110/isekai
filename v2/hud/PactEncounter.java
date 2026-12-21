@@ -28,7 +28,8 @@ public final class PactEncounter {
   }
  }
  static int checkpoint(int phase,int phases){
-  int interval=phases>=9?3:2;
+  if(phases==20)return phase;
+  int interval=phases>=13?2:phases>=9?3:2;
   return phases==3?Math.min(2,phase):1+(phase-1)/interval*interval;
  }
  static int saved(ServerPlayer p,Room r){
@@ -61,8 +62,8 @@ public final class PactEncounter {
   if(a.bossStart==0)a.bossStart=r.seconds;
   int at=checkpoint(life.phase,life.phases);
   if(at>1&&!players.isEmpty())for(var id:r.party)
-   if(a.hits.contains(id)&&PactReturn.waiting(r,id))PactCheckpoint.save(players.get(0),id,r,r.plan.waves-1,at);
-  for(var p:players)if(a.hits.contains(Isekai.id(p))&&at>saved(p,r)){
+   if(a.contributed(id)&&PactReturn.waiting(r,id))PactCheckpoint.save(players.get(0),id,r,r.plan.waves-1,at);
+  for(var p:players)if(a.contributed(Isekai.id(p))&&at>saved(p,r)){
    PactCheckpoint.migrate(p,r);
    PactCheckpoint.save(p,Isekai.id(p),r,r.plan.waves-1,at);
    Isekai.say(p,"§aĐã lưu pha "+at+" • Khi vào lại lấy mốc thấp nhất đội");
@@ -92,11 +93,11 @@ public final class PactEncounter {
   UUID id=Isekai.id(q);
   if(a==null||!r.rewarded.contains(id)||!a.paid.add(id))return;
   if(r.training){PactChallenge.win(q,r,a);return;}
-  if(a.hits.contains(id)&&(!r.plan.boss||a.victory))PactFrontier.win(q,r);
+  if(a.contributed(id)&&(!r.plan.boss||a.victory))PactFrontier.win(q,r);
   PactCheckpoint.migrate(q,r);
   PactCheckpoint.clear(q,id,r);
   if(!r.plan.bossWave(r.phase)||!a.victory)return;
-  if(a.hits.contains(id)){
+  if(a.contributed(id)){
    PactAwake.loot(q,r.plan);
    var s=stats(r,q);
    String group=PactChallenge.group(r.finishers);
@@ -114,7 +115,7 @@ public final class PactEncounter {
   }
   if(!a.mailed){
    a.mailed=true;
-   for(var other:r.party)if(a.hits.contains(other)&&PactReturn.eligible(r,other)){
+   for(var other:r.party)if(a.contributed(other)&&PactReturn.eligible(r,other)){
     PactCheckpoint.mail(q,other,r,a.ticket);
     PactCheckpoint.clear(q,other,r);
 
