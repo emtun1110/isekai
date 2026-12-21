@@ -1,14 +1,14 @@
 set -eu
 cd "$(dirname "$0")/../.."
 lib=work/run/Server/libraries
-jar=output/V2/Isekai-0.1.19.jar
+jar=output/V2/Isekai-0.1.20.jar
 cp="$(echo work/run/Server/mods/rpgleveling-*.jar):$(echo work/run/Server/mods/irons_spellbooks-*.jar):$jar:output/V2/classes341:$(echo "$lib"/net/minecraftforge/forge/*/*-server.jar):$(find -L "$lib" -name '*.jar'|paste -sd:)"
 mkdir -p output/check222
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$cp" -d output/check222 v2/tests/*.java v2/tests/tower/TowerDiversityForgeCheck.java
 python3 - <<'PY'
 import pathlib,shutil,zipfile
 f='output/probe.jar'
-shutil.copy('output/V2/Isekai-0.1.19.jar',f)
+shutil.copy('output/V2/Isekai-0.1.20.jar',f)
 with zipfile.ZipFile(f,'a') as z:
  for c in [p for g in ('Upgrade222*.class','DailyShop341Check.class','NpcForgeCheck.class','HomeReturnForgeCheck*.class','JobSkillsForgeCheck*.class','MenuReceiptForgeCheck*.class','ShadowUltimateForgeCheck*.class','EquipmentForgeCheck*.class','PingTargetForgeCheck*.class','TowerDiversityForgeCheck*.class') for p in pathlib.Path('output/check222/vn/isekai').glob(g)]:z.write(c,'vn/isekai/'+c.name)
 PY
@@ -16,6 +16,7 @@ java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.JobSkillsAtlas
 java -cp "output/check222:$cp" vn.isekai.PactJobSkillsCheck
 java -cp "output/check222:$cp" vn.isekai.JobSkillsCooldownCheck
 java -cp "output/check222:$cp" vn.isekai.JobSkillsRankCheck
+java -cp "output/check222:$cp" vn.isekai.SkillActiveHudCheck
 java -cp "output/check222:$cp" vn.isekai.ShadowVeilClockCheck
 java -cp "output/check222:$cp" vn.isekai.ShadowMapStateCheck
 java -cp "output/check222:$cp" vn.isekai.ShadowUltimateMathCheck

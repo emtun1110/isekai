@@ -30,6 +30,8 @@ public final class PactShadowVeil {
   var v=states.get(p);
   return v!=null&&v.clock.valid(p.m_284548_(),v.level.m_46467_(),p.m_6084_());
  }
+ static boolean effectPending(ServerPlayer p){return states.containsKey(p);}
+ static long effectTicks(ServerPlayer p){var v=states.get(p);return v==null?0:v.clock.remaining(p.m_284548_(),v.level.m_46467_(),p.m_6084_());}
  static boolean cancel(ServerPlayer p){
   var v=states.remove(p);if(v==null)return false;
   try{announce(p,false);}

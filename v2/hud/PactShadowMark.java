@@ -18,6 +18,10 @@ final class PactShadowMark {
    this.target=target;this.rank=rank;marked=now;level=p.m_284548_();room=PactEncounter.room(p);phase=room==null?0:room.phase;
   }
  }
+ static int effectTicks(ServerPlayer p){
+  var c=active.get(p);if(c==null)return 0;
+  return c.next<0?Math.max(0,300-(Star.tick-c.marked)):Math.max(1,c.next-Star.tick+(5-c.attempts)*HIT_INTERVAL);
+ }
  static boolean pending(ServerPlayer p){return active.containsKey(p);}
  static boolean cancel(ServerPlayer p){var c=active.get(p);if(c==null)return false;finish(p,c,0);return true;}
  private static void finish(ServerPlayer p,Chain c,int reduction){

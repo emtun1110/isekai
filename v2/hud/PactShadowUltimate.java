@@ -48,6 +48,7 @@ public final class PactShadowUltimate {
   }
  }
  static boolean active(ServerPlayer p){return CASTS.containsKey(p);}
+ static int effectTicks(ServerPlayer p){var c=CASTS.get(p);return c==null||!c.paid?0:Math.max(0,PactShadowUltimateMath.END-(Star.tick-c.release));}
  static boolean holding(ServerPlayer p){var c=CASTS.get(p);return c!=null&&!c.paid;}
  static boolean scene(ServerPlayer p){var c=CASTS.get(p);return c!=null&&c.paid&&valid(p,c);}
  @SubscribeEvent public static void preventAttack(AttackEntityEvent event){

@@ -43,7 +43,8 @@ public final class PactOverlay {
   for(int i=0;i<5;i++){
    int t=Integer.parseInt(frame[4+2*i]);
    if(t<0||frame[3+2*i].isBlank()||frame[3+2*i].equals("—"))continue;
-   String state=t==0?"✓":t+"s",key=PactKeys.binding(i);
+   int active=PactWire.activeSkillSeconds[i];
+   String state=active>0?active+"s":t==0?"✓":t+"s",key=PactKeys.binding(i);
    // A long custom binding cannot consume the space needed for its cooldown.
    if(font.m_92895_(key)>12){
     int end=0;
@@ -51,7 +52,7 @@ public final class PactOverlay {
     key=end==0?"#"+(i+1):key.substring(0,end);
    }
    labels[count]=key+" "+state;
-   colors[count++]=t==0?ice:gold;
+   colors[count++]=active>0?PactSkillActiveHud.COLOR:t==0?ice:gold;
   }
   int width=1;
   for(int i=0;i<count;i++){

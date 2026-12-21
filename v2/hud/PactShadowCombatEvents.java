@@ -9,8 +9,11 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai")
 public final class PactShadowCombatEvents {
  @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e){
-  if(e.phase==TickEvent.Phase.END&&e.player instanceof ServerPlayer p
-    &&(PactShadowMark.pending(p)||PactShadowUltimate.active(p)||PactShadowVeil.active(p)))PactJobCombat.tickShadow(p);
+  if(e.phase!=TickEvent.Phase.END||!(e.player instanceof ServerPlayer p))return;
+  if(PactShadowVeil.effectPending(p)&&!PactShadowVeil.active(p))PactShadowVeil.cancel(p);
+  boolean active=PactShadowMark.pending(p)||PactShadowUltimate.active(p)||PactShadowVeil.active(p);
+  if(active)PactJobCombat.tickShadow(p);
+  if(active||PactWire.hasSkillEffectFrame(p))PactWire.syncSkillEffects(p);
  }
  @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){
   if(e.getEntity() instanceof ServerPlayer p)end(p);
@@ -20,6 +23,6 @@ public final class PactShadowCombatEvents {
  }
  @SubscribeEvent public static void died(LivingDeathEvent e){if(e.getEntity() instanceof ServerPlayer p)end(p);}
  private static void end(ServerPlayer p){
-  PactShadowMark.cancel(p);PactShadowUltimate.abort(p);PactWire.shadowHold(p,false);
+  PactShadowMark.cancel(p);PactShadowUltimate.abort(p);PactWire.shadowHold(p,false);PactWire.clearSkillEffects(p);
  }
 }

@@ -53,6 +53,33 @@ public class PactWire {
  static void move(ServerPlayer p,int pose){
   for(var q:all())if(near(p,q,24)&&(p==q||n(q,"fps")==0))channel.send(PacketDistributor.PLAYER.with(()->q),new Motion(p.m_19879_(),pose));
  }
+ static volatile int[] activeSkillSeconds=new int[5];
+ private static final Map<ServerPlayer,String> skillEffectSent=new WeakHashMap<>();
+ static boolean hasSkillEffectFrame(ServerPlayer p){return skillEffectSent.containsKey(p);}
+ static void clearSkillEffects(ServerPlayer p){
+  if(skillEffectSent.remove(p)!=null&&channel!=null&&p.f_8906_!=null)
+   channel.send(PacketDistributor.PLAYER.with(()->p),new Book("~d0,0,0,0,0"));
+ }
+ static void syncSkillEffects(ServerPlayer p){
+  if(channel==null||p.f_8906_==null)return;
+  if(n(p,"hud")!=1||!PactJobCombat.shadow(p)){clearSkillEffects(p);return;}
+  var frame=new StringJoiner(",");boolean any=false;
+  for(int physical=0;physical<5;physical++){
+   int slot=PactJobCombat.bound(p,physical)-1;
+   long ticks=switch(slot){
+    case 0->PactShadowVeil.effectTicks(p);
+    case 3->PactShadowMark.effectTicks(p);
+    case 4->PactShadowUltimate.effectTicks(p);
+    default->0;
+   };
+   int seconds=PactSkillActiveHud.seconds(ticks);any|=seconds>0;frame.add(""+seconds);
+  }
+  if(!any){boolean changed=hasSkillEffectFrame(p);clearSkillEffects(p);if(changed)send(p);return;}
+  String value=frame.toString();
+  if(value.equals(skillEffectSent.put(p,value)))return;
+  channel.send(PacketDistributor.PLAYER.with(()->p),new Book("~d"+value));
+  send(p);
+ }
  record Book(String data){}
  static volatile String book;
  static int request;
@@ -133,6 +160,7 @@ public class PactWire {
    channel.send(PacketDistributor.PLAYER.with(()->q),packet);
  }
  static void receive(String value){
+  if(value.startsWith("~d")){activeSkillSeconds=PactSkillActiveHud.decode(value.substring(2));return;}
   if(value.startsWith("~w")){PactShadowAvatar.accept(value.substring(2));return;}
   if(value.startsWith("~y")){PactShadowSceneClient.receive(value.substring(2));return;}
   if(value.startsWith("~v")){PactShadowVeilClient.receive(value.substring(2));return;}
@@ -169,7 +197,7 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"119","119"::equals,"119"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"120","120"::equals,"120"::equals);
   channel.registerMessage(7,JobRequest.class,(f,b)->{
    b.m_130130_(f.op);b.m_130130_(f.kit);b.m_130130_(f.skill);b.m_130130_(f.value);
   },b->new JobRequest(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{
