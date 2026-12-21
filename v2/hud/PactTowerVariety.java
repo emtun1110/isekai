@@ -1,0 +1,219 @@
+package vn.isekai;
+
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import org.joml.Vector3f;
+import vn.isekai.TowerProfiles.Profile;
+
+/** Narrow tower-only runtime hooks. Each profile augments one original encounter slot. */
+final class PactTowerVariety {
+ static final String MARK="ik_b2_profile";
+ private static final DustParticleOptions SAFE=dust(0x7cf1c5,0.95f);
+ private static final Map<Isekai.Room,MobCast> casts=new WeakHashMap<>();
+ static final class MobCast {
+   int wave, next, resolve, round;
+   double a,b;
+   Profile profile;
+   boolean elite;
+   LivingEntity source;
+ }
+ private static boolean tower(ServerLevel level){return Isekai.dim(level).equals("isekai:tower");}
+ static Profile profile(Isekai.Room room, boolean boss, boolean elite, int slot){
+   return TowerProfiles.pick(room.plan.depth,room.phase,boss,elite,slot);
+ }
+ private static List<LivingEntity> foes(ServerLevel level,Isekai.Room room){
+   var box=new AABB(room.x-14.75,79.5,-14.25,room.x+15.25,90.5,15.25);
+   return level.m_6443_(LivingEntity.class,box,e->e.m_6084_()&&e.m_19880_().contains("ik_room_"+room.id)
+     &&e.m_19880_().contains("ik_foe"));
+ }
+ static int summon(ServerLevel level,Isekai.Room room,String command,boolean boss,int slot){
+   boolean elite=!boss&&slot==0&&room.spire.elite>0;
+   Profile p=tower(level)&&(!room.plan.bossWave(room.phase)||boss)?profile(room,boss,elite,slot):null;
+   if(p==null)return Expedition.summon(level,room,command,boss,slot);
+   // Let Expedition run the exact original command once, including its ordinary fallback and loot.
+   // We only decorate the one entity that appeared in this room during this call.
+   List<LivingEntity> before=boss?List.of():foes(level,room);
+   int result=Expedition.summon(level,room,command,boss,slot);
+   if(result<=0)return result;
+   LivingEntity actor=room.chief;
+   if(!boss){
+     var spawned=foes(level,room).stream().filter(e->!before.contains(e)).toList();
+     if(spawned.size()!=1)return result;
+     actor=spawned.get(0);
+   }
+   if(actor==null||!actor.m_6084_()||!actor.m_19880_().contains("ik_foe")
+     ||!actor.m_19880_().contains("ik_room_"+room.id)
+     ||elite!=actor.m_19880_().contains("ik_elite")||boss!=actor.m_19880_().contains("ik_chief"))return result;
+   String name=p.name();
+   if(boss||elite)name+=" • "+actor.m_7755_().getString();
+   actor.m_6593_(Component.m_237113_(name));
+   actor.m_19880_().add(MARK);
+   return result;
+ }
+ static boolean participant(ServerLevel level,Isekai.Room room,ServerPlayer p){
+   return p.m_284548_()==level&&p.m_6084_()&&!p.m_5833_()&&!PactRescue.fallen(p)&&Isekai.val(p,"inside")==1
+     &&room.party.contains(Isekai.id(p))
+     &&TowerProfiles.inRoom(x(room,p),p.m_20186_(),z(p));
+ }
+ static List<ServerPlayer> participants(ServerLevel l,Isekai.Room r,List<ServerPlayer> players){
+   return players.stream().filter(p->participant(l,r,p)).limit(5).toList();
+ }
+ private static double x(Isekai.Room r,Entity p){return p.m_20185_()-r.x-.5;}
+ private static double z(Entity p){return p.m_20189_()-.5;}
+ private static boolean marked(Isekai.Room room, LivingEntity e){
+   return e!=null&&e.m_6084_()&&e.m_19880_().contains("ik_room_"+room.id)&&e.m_19880_().contains("ik_foe")
+     &&e.m_19880_().contains(MARK);
+ }
+ private static Profile boss(Isekai.Room room){
+   return room!=null&&marked(room,room.chief)&&room.plan.bossWave(room.phase)?profile(room,true,false,0):null;
+ }
+
+ // This hook wraps only Isekai's existing once-per-second tower call, not Forge global combat.
+ static void tick(ServerLevel level,Isekai.Room room,List<ServerPlayer> players){
+   if(!tower(level)){Combat.tick(level,room,players);return;}
+   if(boss(room)!=null){Combat.tick(level,room,participants(level,room,players));casts.remove(room);return;}
+   Combat.tick(level,room,players);
+   if(room.phase<1||room.plan.bossWave(room.phase)||room.dead>=room.expected){casts.remove(room);return;}
+   Profile eliteProfile=room.spire.elite>0?profile(room,false,true,0):null;
+   boolean elite=eliteProfile!=null;
+   Profile profile=elite?eliteProfile:profile(room,false,false,1);
+   if(profile==null){casts.remove(room);return;}
+   List<ServerPlayer> live=participants(level,room,players);
+   var rift=Rift.runs.get(room);
+   if(live.isEmpty()||room.eclipse.timer>0||rift!=null&&rift.trigger>0&&rift.trigger>=rift.round){casts.remove(room);return;}
+   var state=casts.computeIfAbsent(room,k->new MobCast());
+   if(state.wave!=room.phase){
+     state.wave=room.phase;state.profile=profile;state.elite=elite;
+     state.next=room.seconds+(elite?4:5);state.round=0;state.resolve=0;
+     state.source=foes(level,room).stream().filter(e->marked(room,e)).findFirst().orElse(null);
+   }
+   if(!marked(room,state.source)||!TowerProfiles.inRoom(x(room,state.source),state.source.m_20186_(),z(state.source))){
+     state.resolve=0;return;
+   }
+   if(state.resolve==0&&room.seconds>=state.next){
+     var target=live.get(state.round%live.size());
+     state.a=TowerProfiles.clamp(x(room,target));state.b=TowerProfiles.clamp(z(target));
+     state.round++;
+     state.resolve=room.seconds+(elite?3:2);
+     for(var p:live)sound(p,.9);
+   }
+   if(state.resolve==0)return;
+   int left=state.resolve-room.seconds;
+   draw(live,room,state.profile,state.a,state.b,state.round,1,left==0);
+   if(left>0){
+     for(var p:live)warning(p,room,state.profile,state.a,state.b,state.round,1,left);
+     return;
+   }
+   boolean missed=false;
+   for(var p:live){
+     if(!TowerProfiles.danger(state.profile,x(room,p),z(p),state.a,state.b,state.round,1))continue;
+     missed=true;
+     switch(state.profile.hit()){
+       case SLOW -> Isekai.fx(p,"slowness",2,0);
+       case WEAK -> Isekai.fx(p,"weakness",2,0);
+       case STRIKE -> Isekai.cmd(p,"damage @s "+(state.elite?3:2)+" minecraft:magic");
+       case STAGGER -> {Isekai.fx(p,"slowness",1,0);Combat.fighter(p).chain=0;}
+       case GLOW -> Isekai.fx(p,"glowing",3,0);
+       case BREAK -> {Isekai.fx(p,"mining_fatigue",2,0);Combat.fighter(p).chain=0;}
+       case HASTE,FORTIFY -> {} // dodge interrupts this cast, otherwise the source alone gets a brief buff
+     }
+   }
+   if(missed&&(state.profile.hit()==TowerProfiles.Hit.HASTE||state.profile.hit()==TowerProfiles.Hit.FORTIFY))
+     Isekai.at(level,room,"effect give @e[tag="+MARK+",tag=ik_foe,tag=ik_room_"+room.id+",distance=..17,limit=1] "
+       +(state.profile.hit()==TowerProfiles.Hit.HASTE?"speed":"resistance")+" 3 0 true");
+   state.resolve=0;
+   state.next=room.seconds+TowerProfiles.mobCooldown(elite,live.size());
+ }
+
+ // The baseline still owns phase changes, dodge credits, ward/riposte and reward handling.
+ static int next(Isekai.Room room,Combat.Cast cast){
+   Profile p=boss(room);
+   if(p==null)return Boss13.next(room,cast);
+   return switch(p.hit()){
+     case STRIKE -> 3;
+     case STAGGER -> (cast.cycle&1)==0?1:8;
+     case SLOW -> 7;
+     case WEAK -> 4;
+     case BREAK -> 9;
+     case GLOW -> 10;
+     default -> 6;
+   };
+ }
+ static void success(ServerPlayer p,Isekai.Room room,Combat.Fighter fighter,Combat.Cast cast){
+   Boss13.success(p,room,fighter,cast);
+   Profile profile=boss(room);
+   if(profile!=null&&profile.move()==TowerProfiles.Move.ISLANDS)cast.window=Math.max(cast.window,3);
+ }
+ static String readout(String text,int[] data,Isekai.Room room){
+   if(boss(room)!=null){
+     // The old numeric widget only knows legacy Myth.FORM/HINT. Suppress that duplicate
+     // for a profile, leaving every other HUD field and the new action-bar cue intact.
+     data[0]=0;data[1]=0;
+   }
+   return Readout.append(text,data);
+ }
+ static boolean safe(int form,double x,double z,double a,double b,Isekai.Room room,Combat.Cast cast){
+   Profile p=boss(room);
+   return p==null?Myth.safe(form,x,z,a,b):!TowerProfiles.danger(p,x,z,a,b,cast.cycle,cast.phase);
+ }
+ static String title(String fallback,Isekai.Room room){
+   Profile p=boss(room);
+   return p==null?fallback:p.name();
+ }
+ static String hint(String fallback,Isekai.Room room){
+   Profile p=boss(room);
+   return p==null?fallback:p.move().cue;
+ }
+ static void show(ServerLevel level,Isekai.Room room,List<ServerPlayer> players,Combat.Cast cast,String command){
+   Profile p=boss(room);
+   if(p==null){Boss13.show(level,room,players,cast,command);return;}
+   draw(players,room,p,cast.a,cast.b,cast.cycle,cast.phase,cast.left==0);
+   if(cast.left==1)for(var user:players)sound(user,1.8);
+ }
+ private static void warning(ServerPlayer p,Isekai.Room r,Profile profile,double a,double b,int round,int phase,int left){
+   boolean danger=TowerProfiles.danger(profile,x(r,p),z(p),a,b,round,phase);
+   Isekai.bar(p,(danger?"§cNguy hiểm  ":"§aAn toàn  ")+profile.name()+" · "+left+"s · "+profile.move().cue);
+ }
+ private static void sound(ServerPlayer p,double pitch){
+   Isekai.cmd(p,"playsound minecraft:block.note_block.bell hostile @s ~ ~ ~ 0.6 "+pitch);
+ }
+ private static DustParticleOptions dust(int rgb,float radius){
+   return new DustParticleOptions(new Vector3f(((rgb>>>16)&255)/255f,((rgb>>>8)&255)/255f,(rgb&255)/255f),radius);
+ }
+ private static void draw(List<ServerPlayer> players,Isekai.Room room,Profile profile,double a,double b,int round,int phase,boolean hit){
+   if(players.isEmpty())return;
+   var danger=dust(profile.color(),hit?1.8f:1.25f);
+   if(profile.move()==TowerProfiles.Move.ISLANDS&&!hit){
+     // Mirrored rune pillars: visible above ground fog, still pure particles (no entities).
+     double spread=round%3==1?5.8:4.4, offset=(round&1)==0?-.7:.7;
+     for(int sx:new int[]{-1,1})for(int sz:new int[]{-1,1}){
+       emit(players,SAFE,room.x+.5+sx*spread+offset,80.8,.5+sz*spread,4);
+       emit(players,danger,room.x+.5+sx*2,81.1,.5+sz*8.5,3);
+     }
+   }
+   // At most 81 markers and 5 recipients. Sample the same geometry used for the actual hit.
+   for(int ix=-4;ix<=4;ix++)for(int iz=-4;iz<=4;iz++){
+     double x=ix*3.42,z=iz*3.42;
+     boolean red=TowerProfiles.danger(profile,x,z,a,b,round,phase);
+     if(!red&&(hit||TowerProfiles.danger(profile,x+.85,z,a,b,round,phase)==red
+       &&TowerProfiles.danger(profile,x-.85,z,a,b,round,phase)==red
+       &&TowerProfiles.danger(profile,x,z+.85,a,b,round,phase)==red
+       &&TowerProfiles.danger(profile,x,z-.85,a,b,round,phase)==red))continue;
+     emit(players,red?danger:SAFE,x+room.x+.5,hit?80.55:80.12,z+.5,hit?2:1);
+   }
+ }
+ private static void emit(List<ServerPlayer> players,DustParticleOptions dust,double x,double y,double z,int count){
+   var packet=new ClientboundLevelParticlesPacket(dust,false,x,y,z,.14f,.08f,.14f,0,count);
+   for(var user:players)if(user.f_8906_!=null)user.f_8906_.m_9829_(packet);
+ }
+ private PactTowerVariety(){}
+}

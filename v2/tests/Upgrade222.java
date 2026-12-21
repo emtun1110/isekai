@@ -678,6 +678,7 @@ public class Upgrade222 {
      throw new AssertionError("New catalog mail");
    if(!PactStatus.summary(p).contains("shopq:3=1,7=0"))throw new AssertionError("Quota sync");
    System.out.println("ATLAS SHOP TRADE PASS");
+   atlasShop90(server);
    int before=Realm.get(Shop14.bag(p),"total");
    int tm=Star.now();
    if(PactStore.spin(p,2,10)!=1||PactStore.spin(p,2,1)!=0)throw new AssertionError("spin lock");
@@ -910,4 +911,53 @@ public class Upgrade222 {
    System.out.println("MAY DAO APPROACH FORGE PASS");
   }finally{for(var e:before.entrySet())land.m_7731_(e.getKey(),e.getValue(),2);}
  }
+
+ static void atlasShop90(net.minecraft.server.MinecraftServer server){
+  var p=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"CheckShop90")){
+   @Override public void m_213846_(net.minecraft.network.chat.Component message){}
+   @Override public void m_5661_(net.minecraft.network.chat.Component message,boolean overlay){}
+  };
+  var board=server.m_129896_();
+  for(int id=0;id<PactStore.goods.length;id++){
+   var g=PactStore.goods[id];if(g.ticket())continue;
+   var stack=new net.minecraft.world.item.ItemStack(Economy.item("minecraft:"+g.key()));
+   if(stack.m_41619_()||g.qty()>stack.m_41741_()||board.m_83477_("i2qshop"+id)==null)
+    throw new AssertionError("Invalid item, stack or mail objective: "+id+" "+g.key());
+  }
+  Realm.credit(p,5000);
+  var wallet=Isekai.book(p).coin();
+  var src=server.m_129893_().m_81329_(p).m_81324_();
+  server.m_129892_().m_230957_(src,"function i2:post/shop24"); // pending before upgrade
+  if(PactStore.buy(p,89,1)!=1||PactStore.buy(p,55,1)!=1||PactStore.buy(p,55,1)!=0||
+    !Isekai.book(p).coin().equals(wallet.subtract(java.math.BigInteger.valueOf(PactStore.total(89,1)+PactStore.total(55,1))))||
+    PactStatus.personal(p,"qshop24")!=1||PactStatus.personal(p,"qshop89")!=1||PactStatus.personal(p,"qshop55")!=1||
+    PactStatus.personal(p,"pending")!=3||!PactMarket.mailbox(p).contains("Cần câu"))
+   throw new AssertionError("High-ID purchase, capped purchase or wallet debit");
+  p.f_8906_=new net.minecraft.server.network.ServerGamePacketListenerImpl(server,new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND){
+   @Override public void m_129512_(net.minecraft.network.protocol.Packet<?> packet){}
+  },p);
+  var inv=p.m_150109_();
+  var stone=Economy.item("minecraft:stone");
+  for(int i=0;i<36;i++)inv.m_6836_(i,new net.minecraft.world.item.ItemStack(stone,64));
+  Runnable delivery=()->server.m_129892_().m_230957_(src,"function i2:mailbox");
+  delivery.run();
+  if(PactStatus.personal(p,"pending")!=3)throw new AssertionError("Full inventory discarded pending mail");
+  int[] ids={24,55,89};
+  for(int i=0;i<ids.length;i++){
+   int id=ids[i];
+   var good=PactStore.goods[id];
+   inv.m_6836_(i,net.minecraft.world.item.ItemStack.f_41583_);
+   delivery.run();
+   var stack=inv.m_8020_(i);
+   if(PactStatus.personal(p,"qshop"+id)!=0||PactStatus.personal(p,"pending")!=2-i||
+     stack.m_41720_()!=Economy.item("minecraft:"+good.key())||stack.m_41613_()!=good.qty())
+    throw new AssertionError("Mail delivered wrong item, quantity or queue: "+id);
+  }
+  inv.m_6836_(3,net.minecraft.world.item.ItemStack.f_41583_);
+  delivery.run();
+  if(!inv.m_8020_(3).m_41619_()||PactStatus.personal(p,"pending")!=0)
+   throw new AssertionError("Mail delivered twice");
+  System.out.println("ATLAS SHOP 90 FORGE MAIL PASS");
+ }
+
 }

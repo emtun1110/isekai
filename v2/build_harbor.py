@@ -2,8 +2,9 @@
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib, os, re, subprocess, sys
+from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.1.13'
+NEW='0.1.14'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
@@ -19,7 +20,7 @@ ecj=Path('work/ecj.jar')
 assert hashlib.sha256(ecj.read_bytes()).hexdigest()=='97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e'
 stubs=sorted(Path('work/v65/stubs').glob('*.java'))
 keep={"PactCheckpoint",'PactSafe','PactStatus','PactFrontier','PactSaga','PactAscent','PactEncounter','PactSummit','PactHarbor','PactHarborScreen','PactIsles','PactEstate','PactBloom','PactWire','PactAtlas','PactAwake','PactFeature','PactChallenge','PactTowerMenu','PactInspect','PactMayDao','PactMayaViews','PactMenuHub','Pact','PactKeys','PactOverlay','PactSkillPulse','PactMenuFlow','PactNpcActors','PactNpcRoutine','PactTreeBalance','PactTreeMap','PactTreeReset','PactTreeReply','PactTreeServer','PactTreeScreen','PactTreeTxn','PactTreeImpact','PactTreeEffects','PactTreeOffense','PactTreeOffenseMath','PactTreeRange','PactTreeProtection','PactTreeAid','PactRescue','PactTreeCadence','PactTreeCadenceMath','PactTreeTechnique','PactTreeTechniqueMath','PactTreeCooldown','PactTreeCharge','PactTreeRemaining','PactTreeRemainingMath','PactHomeReturn','PactSkillSlots'}
-keep.update(('PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent'))
+keep.update(('PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent','PactStore','PactAtlasIcons','PactJobSkills','PactJobCombat'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
 subprocess.run([sys.executable,'v2/build.py','--features'],check=True)
 src.append(classes/'PactIndex.java')
@@ -44,10 +45,17 @@ house.write_bytes(data['vn/isekai/Retreat.class'])
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchHomeReturn.java'],check=True)
 subprocess.run(['java','-cp',patch_cp,'PatchHomeReturn',str(house)],check=True)
 data['vn/isekai/Retreat.class']=house.read_bytes()
+# The old Journey click/command must not cast a second, parallel profession spell.
+legacy_skill=classes/'vn/isekai/Isekai.class'
+legacy_skill.write_bytes(data['vn/isekai/Isekai.class'])
+subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchJobShortcut.java'],check=True)
+subprocess.run(['java','-cp',patch_cp,'PatchJobShortcut',str(legacy_skill)],check=True)
+data['vn/isekai/Isekai.class']=legacy_skill.read_bytes()
+
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.1.13"')
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.1.14"')
 root='data/i2/functions/'
 with ZipFile(out/'features.zip') as bundle:
     fresh={p:bundle.read(p) for p in bundle.namelist()}
@@ -57,9 +65,30 @@ for path in list(data):
     elif path.startswith(root) and (b'/trigger' in data[path] or b'i2reb' in data[path] or path==root+'dispatch.mcfunction'):
         data[path]=fresh[path]
 data.update({k:v for k,v in fresh.items() if k.startswith(root+'menu/')})
+# The old release owns persisted parcel IDs. Overlay new shop routes without
+# replacing unrelated mailbox entries or rescheduling the original load hook.
+for hook in ('load', 'unpack'):
+    path=root+hook+'.mcfunction'
+    old_lines=data[path].splitlines()
+    prefix=b'scoreboard objectives add i2qshop' if hook=='load' else b' run function i2:take/shop'
+    additions=[line for line in fresh[path].splitlines() if prefix in line and line not in old_lines]
+    data[path]=b'\n'.join([*old_lines, *additions])+b'\n'
+for path, body in fresh.items():
+    if path.startswith((root+'post/shop', root+'take/shop')):
+        assert path not in data or data[path]==body, f'Existing shop parcel changed: {path}'
+        data[path]=body
 count=sum(k.startswith(root+'menu/') for k in data)
 assert not any(b'i2reb' in v or b'i2:try/15' in v or b'trigger i2 set 15' in v or 'Chuyển sinh'.encode() in v for v in data.values())
 assert count>100 and not any(b'/trigger i2' in v for k,v in data.items() if k.endswith('.mcfunction'))
-with ZipFile(out/f'Isekai-{NEW}.jar','w',compression=ZIP_DEFLATED) as z:
-    for name,body in sorted(data.items()):z.writestr(name,body)
+# Candidate output is only replaced after the tower transform has passed its
+# exact call-site checks. A failed transform cannot publish a shop-only jar.
+with TemporaryDirectory(dir=out) as scratch:
+    stage=Path(scratch)
+    prototype=stage/'combined-input.jar'
+    with ZipFile(prototype,'w',compression=ZIP_DEFLATED) as z:
+        for name,body in sorted(data.items()):z.writestr(name,body)
+    outer=stage/'combined-output.jar'
+    env={**os.environ,'ISEKAI_TOWER_BUILD_VERSION':NEW}
+    subprocess.run([sys.executable,'v2/build_tower_draft.py',str(prototype),str(server),str(outer)],env=env,check=True)
+    outer.replace(out/f'Isekai-{NEW}.jar')
 print('FEATURE BUILD PASS',count)

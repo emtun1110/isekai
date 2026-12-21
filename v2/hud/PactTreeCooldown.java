@@ -51,9 +51,9 @@ final class PactTreeCooldown {
  static int hudCooldown(ServerPlayer p,int slot,int normal,int seconds){return hudCooldown(p,slot,normal,seconds,System.currentTimeMillis());}
  static int hudCooldown(ServerPlayer p,int slot,int normal,int seconds,long wall){
   if(seconds<=0||slot<0||slot>=15||!candidate(p,slot,normal,wall))return Math.max(0,seconds);
-  int b=Pact.sid(p,slot)/5;
-  var targets=PactTreeRange.targets(p,range(b),b,false);
-  return exactTargets(p,slot,b,false,targets)?0:seconds;
+  var kit=PactJobCombat.kit(p);if(kit==null||slot>3)return seconds;
+  int b=PactJobCombat.branch(p);
+  return exactTargets(p,slot,b,false,PactJobCombat.targets(p,kit.skills().get(slot)))?0:seconds;
  }
  // The regular HUD is sampled each full second. Send one extra frame in a genuine early window.
  static void pulse(){

@@ -42,6 +42,10 @@ public class PactWire {
  static volatile String featureReply;
  record Harbor(int key,int slot){}
  record TreeRequest(int op,int node,int revision,int quote,int serial){}
+ record JobRequest(int op,int kit,int skill,int value){}
+ static void jobRequest(int op,int kit,int skill,int value){
+  if(channel!=null)channel.sendToServer(new JobRequest(op,kit,skill,value));
+ }
  static volatile String treeReply;
  private static int treeSerial;
  static int nextTree(){treeReply=null;return treeSerial=treeSerial==Integer.MAX_VALUE?1:treeSerial+1;}
@@ -116,7 +120,19 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"113","113"::equals,"113"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"114","114"::equals,"114"::equals);
+  channel.registerMessage(7,JobRequest.class,(f,b)->{
+   b.m_130130_(f.op);b.m_130130_(f.kit);b.m_130130_(f.skill);b.m_130130_(f.value);
+  },b->new JobRequest(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->{
+    var p=ctx.getSender();
+    if(p==null||p.f_8906_==null||f.op<0||f.op>1)return;
+    if(!free(p)||p.m_5803_()||p.f_36096_!=p.f_36095_){feedback(p,"Hiện chưa thể học hoặc gán chiêu.");return;}
+    String result=f.op==0?PactJobCombat.buy(p,f.kit,f.skill,f.value):
+        PactJobCombat.bind(p,f.kit,f.skill,f.value)?"Đã gán chiêu.":"Chỉ gán chiêu đã học khi không giao tranh.";
+    feedback(p,result);send(p);
+   });ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_SERVER));
   channel.registerMessage(6,PingPress.class,(f,b)->{},b->new PingPress(),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->mapPing(ctx.getSender()));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_SERVER));
@@ -150,11 +166,13 @@ public class PactWire {
   if(n(p,"hud")!=1)return "";
   var s=new StringJoiner("\n");
   s.add(Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())).add(""+n(p,"mana")).add(PactFlow.status(p));
+  var kit=PactJobCombat.kit(p);
   for(int i=0;i<5;i++){
-   int v=n(p,preset(p)+"key"+i),a=i==4?15:v==0?i:v-1;
-   boolean learned=a==15?job(p)>=0&&lv(p)>=100:n(p,"base")>0&&rank(p,a)>0;
-   s.add(learned?(a==15?ult[job(p)]:skills[sid(p,a)]):"—");
-   s.add(""+(learned?PactTreeCooldown.hudCooldown(p,a,n(p,"cd"+a),n(p,"cd"+a)-now()):-1));
+   int slot=PactJobCombat.bound(p,i)-1;
+   boolean learned=PactJobCombat.active(p,slot);
+   s.add(learned?kit.skills().get(slot).name():"—");
+   int cd=PactJobCombat.cooldown(p,slot);
+   s.add(""+(learned?PactTreeCooldown.hudCooldown(p,i==4?15:slot,PactJobCombat.expiry(p,slot),cd):-1));
   }
   var r=runs.get(id(p));int m=n(p,"mission")-1;
   String rhythm=PactSaga.rhythm(p);s.add(!rhythm.isEmpty()?rhythm:n(p,"pin33")>0?PactAwake.goal(p):m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"");

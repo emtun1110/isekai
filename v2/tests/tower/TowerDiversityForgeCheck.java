@@ -1,0 +1,148 @@
+package vn.isekai;
+
+import com.mojang.authlib.GameProfile;
+import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid="isekai")
+public final class TowerDiversityForgeCheck {
+ static final class Player extends ServerPlayer {
+   int strikes, effects;
+   String bar="";
+   Player(MinecraftServer server,ServerLevel level,String name){super(server,level,new GameProfile(UUID.randomUUID(),name));}
+   @Override public void m_213846_(Component msg){}
+   @Override public void m_5661_(Component msg,boolean action){bar=msg.getString();}
+   @Override protected void m_142540_(MobEffectInstance effect,Entity source){effects++;}
+   @Override protected void m_141973_(MobEffectInstance effect,boolean update,Entity source){effects++;}
+   @Override public boolean m_6469_(DamageSource source,float amount){strikes++;return true;}
+ }
+ static void check(boolean v,String why){if(!v)throw new AssertionError(why);}
+ static void pos(Player p,Isekai.Room room,double x,double z){p.m_7678_(room.x+.5+x,80,.5+z,0,0);}
+ static List<LivingEntity> foes(ServerLevel level,Isekai.Room room){
+   return level.m_6443_(LivingEntity.class,new AABB(room.x-15,79,-15,room.x+16,90,16),
+     e->e.m_6084_()&&e.m_19880_().contains("ik_foe")&&e.m_19880_().contains("ik_room_"+room.id));
+ }
+ static void setup(ServerLevel level,Isekai game,Isekai.Room room,List<ServerPlayer> players,boolean boss){
+   for(var p:players){room.party.add(Isekai.id(p));Isekai.set(p,"inside",1);}
+   game.rooms.put(room.id,room);
+   PactAscent.runs.computeIfAbsent(room,k->new PactAscent.Run()).count=players.size();
+   check(new ArenaCache().prepare(level,room),"arena construction");
+   if(boss)room.phase=room.plan.waves-1;
+   check(Isekai.wave(level,room),"actual Isekai.wave spawn");
+   check(room.expected==room.plan.groupSize(players.size(),room.phase)&&foes(level,room).size()==room.expected,"no extra slots");
+ }
+ static void cleanup(ServerLevel level,Isekai game,Isekai.Room room){
+   Isekai.clean(level,room);game.rooms.remove(room.id);
+ }
+ @SubscribeEvent public static void run(ServerStartedEvent event){
+   try{
+     var server=event.getServer();
+     var level=Isekai.tower(server);
+     var game=(Isekai)ModList.get().getModContainerById("isekai").orElseThrow().getMod();
+     var solo=new Player(server,level,"TowerDraftSolo");
+     var other=new Player(server,level,"TowerDraftAway");
+     var early=new Isekai.Room(7,new Stage(BigInteger.valueOf(5),false,false),false);
+     setup(level,game,early,List.of(solo),true);
+     check(early.chief!=null&&!early.chief.m_19880_().contains(PactTowerVariety.MARK),"protected early boss unchanged");
+     cleanup(level,game,early);
+     var regular=new Isekai.Room(7,new Stage(BigInteger.valueOf(36),false,false),false);
+     setup(level,game,regular,List.of(solo),false);
+     check(foes(level,regular).stream().noneMatch(e->e.m_19880_().contains(PactTowerVariety.MARK)),"nonselected wave unchanged");
+     var prior=foes(level,regular);
+     for(var e:prior)e.m_146870_();
+     check(Isekai.wave(level,regular),"ordinary second wave");
+     check(foes(level,regular).stream().filter(e->e.m_19880_().contains(PactTowerVariety.MARK)).count()==1,"exactly one common profile");
+     Isekai.set(other,"inside",1);
+     pos(solo,regular,0,0);pos(other,regular,0,0);
+     int soloEffects=solo.effects,outsideEffects=other.effects;
+     var common=PactTowerVariety.profile(regular,false,false,1);
+     boolean commonCue=false;
+     for(int i=0;i<=7;i++){
+       regular.seconds=30+i;PactTowerVariety.tick(level,regular,List.of(solo,other));
+       commonCue|=solo.bar.contains(common.name());
+     }
+     check(commonCue&&solo.effects>soloEffects&&other.effects==outsideEffects,"ordinary warning and scoped fallback-safe hit");
+     pos(solo,regular,14.3,0);
+     check(PactTowerVariety.participant(level,regular,solo),"edge floor is in arena");
+     pos(solo,regular,15.3,0);
+     check(!PactTowerVariety.participant(level,regular,solo),"beyond arena excluded");
+     cleanup(level,game,regular);
+     var elite=new Isekai.Room(7,new Stage(BigInteger.valueOf(80),false,false),false);
+     setup(level,game,elite,List.of(solo),false);
+     var eliteFoe=foes(level,elite).stream().filter(e->e.m_19880_().contains(PactTowerVariety.MARK)).findFirst().orElseThrow();
+     check(eliteFoe.m_19880_().contains("ik_elite"),"elite canonical identity and reward tag");
+     pos(solo,elite,0,0);pos(other,elite,0,0);
+     Isekai.set(other,"inside",1); // a real player in another party, standing in this arena
+     check(PactTowerVariety.participant(level,elite,solo)&&!PactTowerVariety.participant(level,elite,other),"inside and roster guards");
+     PactRescue.down.put(Isekai.id(solo),new PactRescue.Down(elite,solo));
+     check(!PactTowerVariety.participant(level,elite,solo),"downed allies excluded");
+     PactRescue.down.remove(Isekai.id(solo));
+     for(int i=0;i<=4;i++){elite.seconds=30+i;PactTowerVariety.tick(level,elite,List.of(solo,other));}
+     var eliteProfile=PactTowerVariety.profile(elite,false,true,0);
+     check(solo.bar.contains(eliteProfile.name())&&!other.bar.contains(eliteProfile.name()),"elite scoped cue: "+solo.bar+" / "+other.bar);
+     eliteFoe.m_146870_();solo.bar="";
+     for(int i=5;i<=8;i++){elite.seconds=30+i;PactTowerVariety.tick(level,elite,List.of(solo,other));}
+     check(!solo.bar.contains(eliteProfile.name())&&!other.bar.contains(eliteProfile.name()),"killed caster cancels queued ability");
+     cleanup(level,game,elite);
+     var profiles=new HashSet<TowerProfiles.Profile>();
+     for(int floor=105;profiles.size()<8&&floor<305;floor+=10){
+       var selected=TowerProfiles.pick(BigInteger.valueOf(floor),2,true,false,0);
+       if(selected==null||!profiles.add(selected))continue;
+       int size=profiles.size()%2==1?1:5;
+       var members=new ArrayList<ServerPlayer>(); members.add(solo);
+       for(int i=1;i<size;i++)members.add(new Player(server,level,"TowerHelper"+i));
+       var boss=new Isekai.Room(7,new Stage(BigInteger.valueOf(floor),false,false),false);
+       setup(level,game,boss,members,true);
+       check(boss.chief!=null&&boss.chief.m_19880_().contains(PactTowerVariety.MARK),"new boss actual runtime spawn "+floor);
+       check(Titan.name(boss.chief).contains(selected.name()),"new boss runtime name "+floor);
+       check(Titan.max(boss.chief)==Titan.total(boss.plan,size)&&Titan.hp(boss.chief)==Titan.max(boss.chief),"original Titan scaling "+floor);
+       for(var p:members)pos((Player)p,boss,0,0);
+       pos(other,boss,0,0);
+       solo.bar="";other.bar="";
+       int oldEffects=other.effects, oldHits=other.strikes;
+       var observed=new ArrayList<ServerPlayer>(members);observed.add(other);
+       Combat.Cast cast=null;
+       for(int s=0;s<12;s++){
+         boss.seconds=31+s;
+         PactTowerVariety.tick(level,boss,observed);
+         cast=Combat.casts.get(boss);
+         if(cast!=null&&cast.left>0&&solo.bar.contains(selected.name()))break;
+       }
+       check(cast!=null&&cast.left>0&&solo.bar.contains(selected.name()),"labeled boss cast "+floor);
+       int turn=cast.cycle;
+       boolean placed=false;
+       for(int x=-10;x<=10&&!placed;x++)for(int z=-10;z<=10&&!placed;z++)
+         if(PactTowerVariety.safe(cast.form,x,z,cast.a,cast.b,boss,cast)){pos(solo,boss,x,z);placed=true;}
+       check(placed,"usable safe tile");
+       for(int left=cast.left;left>0;left--){boss.seconds++;PactTowerVariety.tick(level,boss,observed);}
+       if(selected.move()==TowerProfiles.Move.ISLANDS)check(cast.window>=3,"mirror dodge opens the counter window");
+       check(cast.cycle==turn&&cast.left==0&&cast.dodges.getOrDefault(Isekai.id(solo),0)==1,"canonical dodge/credit "+floor);
+       check(other.bar.isEmpty()&&other.effects==oldEffects&&other.strikes==oldHits,"non-party immunity "+floor);
+       var rift=Rift.runs.get(boss);
+       check(rift!=null&&rift.safeCount.getOrDefault(Isekai.id(solo),0)==1,"canonical Rift safe progress "+floor);
+       var dead=boss.dead;
+       game.death(new net.minecraftforge.event.entity.living.LivingDeathEvent(boss.chief,boss.chief.m_269291_().m_269264_()));
+       check(boss.dead==dead+1,"original chief death accounting "+floor);
+       cleanup(level,game,boss);
+     }
+     check(profiles.size()==8,"all bosses reached");
+     System.out.println("TOWER DIVERSITY FORGE PASS: actual wave, 8 boss profiles, 1/5 scaling, dodge/Rift/death accounting, roster and cancellation");
+   }catch(Throwable t){System.out.println("TOWER DIVERSITY FORGE FAIL");t.printStackTrace();}
+ }
+}

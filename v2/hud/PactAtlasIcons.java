@@ -11,6 +11,7 @@ final class PactAtlasIcons {
  static String itemKey(PactIndex.Entry e){
   if(e.cmd().equals("@39"))return "minecraft:wheat_seeds";
   if(e.cmd().equals("@40"))return "minecraft:repeater";
+  if(e.cmd().equals("@42"))return "minecraft:iron_pickaxe";
   int id=shopId(e);return id>=0&&!PactStore.goods[id].ticket()?"minecraft:"+PactStore.goods[id].key():"";
  }
  static int glyph(PactIndex.Entry e){

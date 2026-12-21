@@ -20,7 +20,7 @@ with TemporaryDirectory() as tmp:
         z.extractall(tmp,[p for p in z.namelist() if p.endswith('.class')])
     cp=os.pathsep.join([tmp,*jars])
     run(['java','-jar','../work/ecj.jar','-17','-proc:none','-cp',cp,'-d',tmp,'Check.java'],check=True)
-    jar=Path('../output/V2/Isekai-0.1.13.jar').resolve()
+    jar=Path('../output/V2/Isekai-0.1.14.jar').resolve()
     run(['java','-cp',cp,'Check',str(jar)],cwd=tmp,check=True)
 
 # Exercise wraparound at all offsets and long random runs.
@@ -50,12 +50,13 @@ with ZipFile(jar) as z:
                if p.startswith(root) and p.endswith('.mcfunction')}
     posts={k[5:] for k in functions if k.startswith('post/')}
     goods=re.findall(r'^  new Good\("([a-z0-9_]*)",(\d+),',Path("hud/PactStore.java").read_text(encoding="utf-8"),re.M)
-    assert len(goods)==45 and [i for i,(key,qty) in enumerate(goods) if not key]==[20,21]
+    assert len(goods)==90 and [i for i,(key,qty) in enumerate(goods) if not key]==[20,21]
     parcels={f"shop{i}":f"minecraft:{key}"+(f" {qty}" if qty!="1" else "")
              for i,(key,qty) in enumerate(goods) if key}
     assert {k for k in posts if k.startswith("shop")}==set(parcels)
     assert len(posts-set(parcels))==96
     for key,item in parcels.items():
+        assert f"scoreboard objectives add i2q{key} dummy" in functions["load"].splitlines()
         assert f"give @s {item}" == functions["take/"+key].splitlines()[1].removeprefix(
             "execute store success score @s i2temp run ")
     assert posts=={k[5:] for k in functions if k.startswith('take/')}

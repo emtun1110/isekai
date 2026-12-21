@@ -33,7 +33,7 @@ public final class PactTreeRemaining {
  private static final StackWalker DAMAGE_STACK=StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
  private record Vitality(ServerLevel level,long until,int revision){}
  private record Melee(ServerLevel level,long tick,UUID attacker,double dx,double dz,float factor){}
- private record EarlyCleanse(ServerLevel level,int slot,int rev,int normalSecs,int window,long armed,long ready){}
+ private record EarlyCleanse(ServerLevel level,int slot,int rev,int normalSecs,int window,long armed,long ready,String cooldown){}
  private static final Map<ServerPlayer,Vitality> vitality=new WeakHashMap<>();
  private static final Map<ServerPlayer,Melee> footing=new WeakHashMap<>();
  private static final Map<ServerPlayer,EarlyCleanse> cleanses=new WeakHashMap<>();
@@ -152,10 +152,16 @@ public final class PactTreeRemaining {
  static void recordAllyCleanse(ServerPlayer caster,ServerPlayer q,int slot,int seconds){
   boolean afflicted=poison(q);
   Isekai.cmd(q,"effect clear @s minecraft:poison");
+  armCleanse(caster,q,slot,seconds,afflicted,"cd"+slot);
+ }
+ static void careerCleanse(ServerPlayer caster,ServerPlayer q,int slot,int seconds){
+  armCleanse(caster,q,slot,seconds,q.m_21195_(MobEffects.f_19614_),"career1.cd"+(slot==15?4:slot));
+ }
+ private static void armCleanse(ServerPlayer caster,ServerPlayer q,int slot,int seconds,boolean afflicted,String cooldown){
   var ledger=PactTreeServer.allocation(caster);int window=cleanseWindow(ledger,seconds);
   if(!afflicted||poison(q)||window==0||!Pact.close(caster,q)||!teammate(caster,q)||!naturalCombat(caster))return;
   cleanses.put(caster,new EarlyCleanse(caster.m_284548_(),slot,ledger.revision(),seconds,window,
-    System.currentTimeMillis(),1000L*Pact.n(caster,"cd"+slot)));
+    System.currentTimeMillis(),1000L*Pact.n(caster,cooldown),cooldown));
  }
  static boolean earlyAllyCleanse(ServerPlayer caster,int slot,int cost){
   return earlyAllyCleanse(caster,slot,cost,System.currentTimeMillis(),Pact.mates(caster));
@@ -164,14 +170,14 @@ public final class PactTreeRemaining {
   var lease=cleanses.get(caster);
   if(lease==null||lease.slot()!=slot||lease.level()!=caster.m_284548_()||cost<=0||
      !early(lease.armed(),lease.ready(),time,lease.window())||Pact.n(caster,"mana")<cost||
-     1000L*Pact.n(caster,"cd"+slot)!=lease.ready()||!pve(caster)||!naturalCombat(caster))return false;
+     1000L*Pact.n(caster,lease.cooldown())!=lease.ready()||!pve(caster)||!naturalCombat(caster))return false;
   var ledger=PactTreeServer.allocation(caster);
   if(ledger==null||ledger.revision()!=lease.rev())return false;
   for(var q:teammates){
    if(q==null||!Pact.close(caster,q)||!teammate(caster,q)||!poison(q)||!q.m_21195_(MobEffects.f_19614_)||poison(q))continue;
    cleanses.remove(caster);
    Pact.inc(caster,"mana",-cost);
-   Pact.set(caster,"cd"+slot,Star.now()+lease.normalSecs());
+   Pact.set(caster,lease.cooldown(),Star.now()+lease.normalSecs());
    Pact.combat(caster);
    return true;
   }

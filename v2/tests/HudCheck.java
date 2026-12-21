@@ -214,6 +214,22 @@ public class HudCheck extends GuiGraphics {
   }
   System.out.println("ATLAS SPACING PASS");
  }
+ static void checkShopMenu(){
+  for(int width:new int[]{240,480,854}){
+   var g=new HudCheck(width,290);
+   var f=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
+   var a=new PactAtlas(null);var p=new PactOverlay(g,f);
+   a.select(0);
+   for(String action:new String[]{"@directory","@30","@42","khue mua 89 #"}){
+    a.paint(p,-1,-1);
+    a.pick(a.shownRows.stream().filter(e->e.cmd().equals(action)).findFirst().orElseThrow());
+   }
+   a.value="20";a.submit();a.paint(p,-1,-1);
+   if(a.tab!=42||!a.pending.equals("khue mua 89 20")||PactStore.total(89,20)!=504||
+     g.text.stream().noneMatch(t->t.contains("504 xu")))throw new AssertionError("New item cart "+width);
+  }
+  System.out.println("ATLAS SHOP 90 MENU PASS");
+ }
  static void checkAttendanceButton(){
   for(int width:new int[]{240,320,640,854})for(int height:new int[]{170,240,340}){
    var g=new HudCheck(width,height);
@@ -317,17 +333,17 @@ public class HudCheck extends GuiGraphics {
  static void checkSkillDetails(){
   var a=new PactAtlas(null);a.select(1);
   long now=System.nanoTime();a.refreshAt=now+5_000_000_000L;
-  PactWire.book="1\nSát thủ  Lv26   SP 1\nhoc 6\t6 Độc Châm 2/3 • Lv10\nskillinfo 6\tĐộc Châm\tBậc 2/3\tGây Độc II trong 3 giây\tMana gốc: 8\tHồi chiêu gốc: 3 giây";
+  PactWire.book="1\nSát thủ  Lv26   SP 1\njobskill 2\tÁm kích • Khóa Lv58\njobmeta 2\t12|0|Cần Lv58\nskillinfo 2\tÁm kích\tẢnh vệ • Bậc 0/3\tTăng sát thương khi ẩn thân\tMana: 12\tHồi chiêu: 7 giây";
   a.update();
   for(int w:new int[]{320,854}){
    var g=new HudCheck(w,300);
    var f=new Font(){public int m_92895_(String x){return g.ctx.getFontMetrics().stringWidth(x);}};
    var p=new PactOverlay(g,f);a.geometry(w,300);
-   var e=a.shownRows.stream().filter(x->x.cmd().equals("khue hoc 6")).findFirst().orElseThrow();
+   var e=a.shownRows.stream().filter(x->x.cmd().equals("khue jobskill 2")).findFirst().orElseThrow();
    if(w<600)a.pick(e);
    if(w>=600)a.rightSidebar(p,0,0,e);else a.paint(p,0,0);
-   if(g.text.stream().noneMatch(x->x.equals("Độc Châm"))||
-      g.text.stream().noneMatch(x->x.contains("Mana gốc: 8"))||
+   if(g.text.stream().noneMatch(x->x.equals("Ám kích"))||
+      g.text.stream().noneMatch(x->x.contains("Mana: 12"))||
       g.text.stream().anyMatch(x->x.contains("Học rồi gán")))
     throw new AssertionError("meaningful skill info on width "+w+": "+g.text);
    if(w<600)a.back();g.ctx.dispose();
@@ -365,6 +381,7 @@ public class HudCheck extends GuiGraphics {
   checkAtlasHover();
   checkAtlasSpacing();
   AtlasShopCheck.run();
+  checkShopMenu();
   checkAttendanceButton();
   checkOrbitSkip();
   checkAllWheelOdds();

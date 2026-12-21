@@ -3,7 +3,7 @@ import java.text.Normalizer;
 import java.util.*;
 
 final class PactIndex {
- static final String[] tabs=("Sổ dị giới|Kỹ năng|Tổ đội|Nhiệm vụ|Bang hội|Boss raid|Đấu trường|Kho • thư|Nhân vật|Tìm đội|Nhật ký|Linh thú|Đảo bang|Giao dịch|Tinh tú|Hội cũ|Trang bị|Thế giới|Tùy chỉnh|Hầm Sao|Tháp Vọng Tinh|Hộp thư|Đấu giá|Yêu thích|Gần đây|I • Ban Mai|II • Lam Triều|III • Nhật Thực|IV • Thiên Đỉnh|VQMM • Rương|Cửa hàng|Nhu yếu phẩm|Thám hiểm|Xây dựng|Nguyên liệu|Vé quay|Thức tỉnh|Sổ tinh ấn|Điểm danh|Trồng trọt|Máy đá đỏ|Mây Đào").split("[|]");
+ static final String[] tabs=("Sổ dị giới|Kỹ năng|Tổ đội|Nhiệm vụ|Bang hội|Boss raid|Đấu trường|Kho • thư|Nhân vật|Tìm đội|Nhật ký|Linh thú|Đảo bang|Giao dịch|Tinh tú|Hội cũ|Trang bị|Thế giới|Tùy chỉnh|Hầm Sao|Tháp Vọng Tinh|Hộp thư|Đấu giá|Yêu thích|Gần đây|I • Ban Mai|II • Lam Triều|III • Nhật Thực|IV • Thiên Đỉnh|VQMM • Rương|Cửa hàng|Nhu yếu phẩm|Thám hiểm|Xây dựng|Nguyên liệu|Vé quay|Thức tỉnh|Sổ tinh ấn|Điểm danh|Trồng trọt|Máy đá đỏ|Mây Đào|Dụng cụ & trang bị").split("[|]");
  record Entry(int tab,String cmd,String label,String key){}
  static final List<Entry> all=new ArrayList<>();
  static String fold(String s){
@@ -26,7 +26,7 @@ final class PactIndex {
  static {
   // RECIPES
   for(int i=31;i<=35;i++)add(30,"@"+i+";"+tabs[i]);
-  for(int i:new int[]{39,40})add(30,"@"+i+";"+tabs[i]);
+  for(int i:new int[]{39,40,42})add(30,"@"+i+";"+tabs[i]);
   for(int i=0;i<PactStore.goods.length;i++){
    var item=PactStore.goods[i];
    add(item.tab(),"mua "+i+" #;"+item.label()+" • "+item.price()+" xu");
@@ -48,7 +48,7 @@ final class PactIndex {
   add(20,"tinh33 20;Xem mốc tháp|tinh33 17;Bỏ phiếu chơi từ đầu|tinh33 18;Bật/tắt thử thách luyện boss|tinh33 19;Kỷ lục tuần");
   add(1,"nova 1;Lướt • 35 thể lực|nova 2;Đỡ • 25 thể lực|nova 3;Bùng nộ • 100|nova 4;Cứu trợ • 20 MP");
   add(21,"@7;Thư vật phẩm • gửi và rút|@13;Giao dịch|vi;Ví tiền");
-  add(1,"nghe #;Chọn nghề 1–6|chuyen #;Chuyên môn 1–3|hoc #;Học chiêu 1–15|gan #;Gắn chiêu 1–15|bo #;Bộ kỹ năng 1–3|tay;Tẩy điểm • thạch anh tím|dung #;Dùng chiêu 1–16|phim #;Ô nhanh 1–5|ngat;Ngắt tụ lực");
+  add(1,"nghe #;Chọn nghề 1–6|chuyen #;Chuyên môn 1–3|bo #;Bộ kỹ năng 1–3|tay;Tẩy điểm • thạch anh tím|dung #;Dùng chiêu 1–5|phim #;Ô nhanh 1–5|ngat;Ngắt tụ lực");
   add(2,"doi tao;Lập đội|doi moi ?;Mời vào đội|doi nhan;Nhận lời|doi huy;Từ chối|doi trao ?;Trao đội trưởng|doi roi;Rời đội|chat ~;Nhắn cho đội|ping;Đánh dấu|tp ?;Xin dịch chuyển|dongy;Đồng ý dịch chuyển|cuuban;Cứu bạn|roll;Xúc xắc|chia xacnhan;Tặng đồ ngẫu nhiên");
   add(3,"nv #;Nhận nhiệm vụ 1–30|huy;Hủy nhiệm vụ|moi;Đổi danh sách|hoiquan;Tới hội quán");
   add(4,"bang tao ?;Đặt tên bang|bang moi ?;Mời vào bang|bang nhan;Nhận lời|bang huy;Từ chối|bang roi;Rời bang|bang trao ?;Trao bang chủ|bang quyen ?;Đổi quyền rút kho|bang gop #;Góp 1–500 sao|bang bieu #;Biểu tượng 1–4|bang xay #;Xây nhà 1–8|bang su #;Dùng nhà 1–8|bang tuan;Việc tuần|bang bangdiem;Đóng góp");
@@ -71,7 +71,7 @@ final class PactIndex {
   add(12,"vuondao 3;Mây Đào bốn mùa|dao;Xem đảo|vuondao;Vườn Mây Đào|nhahoi;Vào nhà hội|bang nha;Đặt nhà hội|bang ve;Về nhà hội|vesanh;Về sảnh");
   add(13,"sao doi ?;Giao dịch với|sao ok #;Xác nhận theo mã|sao huy;Hủy giao dịch|sao do 1;Vũ khí|sao do 2;Bùa|sao mua #;Mua món 1–20|vi;Ví tiền");
   add(14,"sao;Hội sao|sao kho;Kho báu|sao an;Bí mật|sao ten #;Danh hiệu trang 1–3|sao chon #;Đeo 1–30 • 0 tháo|sao bat;Bật tắt cứu hộ|sao cuu;Cứu người");
-  add(15,"hoi;Hội Vọng Tinh|hoi hd;Hướng dẫn|hoi hanhtrinh;Hành trình|hoi skill;Kỹ năng cũ|hoi md;Nhật trình đảo|hoi ve;Rút lui|hoi ~;Mã hành động Hội");
+  add(15,"hoi;Hội Vọng Tinh|hoi hd;Hướng dẫn|hoi hanhtrinh;Hành trình|hoi skill;Chiêu nghề đã gán ô 1|hoi md;Nhật trình đảo|hoi ve;Rút lui|hoi ~;Mã hành động Hội");
   for(String row:PactLegacy.buttons)if(!row.startsWith("hoi vb")&&!row.startsWith("hoi vqmm;")&&!row.startsWith("hoi tenfollow;"))add(15,row);
   for(String row:PactLegacy.buttons)if(row.startsWith("hoi vbx")||row.startsWith("hoi vbuse")||row.startsWith("hoi vbbag;")||row.startsWith("hoi vbcards;"))add(30,row);
   add(16,"mac 1;Bộ 1 • Tiên phong|mac 2;Bộ 2 • Hộ vệ|mac 3;Bộ 3 • Y sư|tinh33 16;Hút đồ quái 8 ô|tinh33 14;Phân loại túi|tinh33 15;Tự xếp khi nhặt");

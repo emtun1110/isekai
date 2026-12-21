@@ -58,8 +58,10 @@ final class PactTreeCharge {
    if(s.credit<WHOLE_TICK||Star.tick-c.vanilla.start()!=NORMAL_TICKS-1)continue;
    if(!Star.free(p)||Pact.job(p)!=c.job||p.m_284548_()!=c.vanilla.level()||
       Pact.runs.get(u)!=c.vanilla.room()||Pact.games.containsKey(u)||p.m_20182_().m_82554_(c.vanilla.origin())>4||
-      p.m_5803_()||Pact.n(p,"mana")<45||Pact.n(p,"cd15")>Star.now()||Pact.lv(p)<100||Pact.n(p,"base")==0)continue;
-   var mobs=PactTreeRange.targets(p,PactTreeCooldown.range(c.job),c.job,true);
+      p.m_5803_()||PactJobCombat.cooldown(p,4)>0||Pact.lv(p)<100||Pact.n(p,"base")==0)continue;
+   var kit=PactJobCombat.kit(p);if(kit==null||!PactJobCombat.active(p,4)||
+       Pact.n(p,"mana")<kit.skills().get(4).stats(PactJobCombat.rank(p,4)).mana())continue;
+   var mobs=PactJobCombat.targets(p,kit.skills().get(4));
    if(!same(p,s,c,c.job,mobs))continue;
    // Exact same targets and same server tick. Remove the actual vanilla charge once, then call normal release.
    if(PactFlow.charging.remove(u,c.vanilla)){s.credit-=WHOLE_TICK;Pact.cast(p,15,true);}
