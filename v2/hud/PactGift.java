@@ -24,14 +24,16 @@ public final class PactGift {
  static final Map<ServerPlayer,Long> times=new WeakHashMap<>();
  static final DateTimeFormatter date=DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm",Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
  static final ZoneId zone=ZoneId.of("Asia/Ho_Chi_Minh");
- record Reward(int[] amounts,int limit,Instant expiry){}
+ record Reward(int[] amounts,int limit,int prior,Instant expiry){}
  static void init(Path path)throws IOException{
   try{
    Files.writeString(path,"# Mỗi dòng một mã. Bỏ # để bật. Giờ Việt Nam.\n# TANTHU=2000xu,2vecaocap\n# LEHOI=5000xu,5vethuong|luot=50|han=01/01/2028 00:00\n",StandardOpenOption.CREATE_NEW);
   }catch(FileAlreadyExistsException ok){}
  }
  @SubscribeEvent public static void start(ServerStartingEvent e){
-  try{init(file);}catch(IOException ex){System.err.println("ISEKAI giftcode.txt "+ex);}
+  cache=null;
+  ledger=null;
+  try{init(file);config(file);journal(journalPath(e.getServer()));}catch(IOException ex){System.err.println("ISEKAI giftcode.txt "+ex);}
  }
  @SubscribeEvent public static void register(RegisterCommandsEvent e){
   e.getDispatcher().register(Commands.m_82127_("giftcode").executes(c->{
@@ -51,37 +53,113 @@ public final class PactGift {
    return msg.startsWith("Đã nhận ")?1:0;
   })));
  }
- static Reward lookup(Path file,String code)throws IOException{
-  Reward result=null;
-  try(var reader=Files.newBufferedReader(file)){
+ record Stamp(Path path,java.nio.file.attribute.FileTime modified,long size,Object key){}
+ record Config(Stamp stamp,Map<String,Reward> rewards,Map<String,Integer> errors){}
+ static Config cache;
+ static Stamp stamp(Path path)throws IOException{
+  var a=Files.readAttributes(path,java.nio.file.attribute.BasicFileAttributes.class);
+  return new Stamp(path,a.lastModifiedTime(),a.size(),a.fileKey());
+ }
+ static Config config(Path path)throws IOException{
+  Stamp before=stamp(path);
+  if(cache!=null&&before.equals(cache.stamp()))return cache;
+  Map<String,Reward> rewards=new HashMap<>();
+  Map<String,Integer> errors=new HashMap<>();
+  try(var reader=Files.newBufferedReader(path)){
+   int number=0;
    for(String line;(line=reader.readLine())!=null;){
+    number++;
     line=line.replace("\uFEFF","").strip();
     if(line.isEmpty()||line.startsWith("#"))continue;
     int eq=line.indexOf('=');
-    if(eq<0||!line.substring(0,eq).strip().equalsIgnoreCase(code))continue;
-    if(result!=null)throw new IllegalArgumentException();
-    String[] fields=line.substring(eq+1).split("\\|",-1);
-    int limit=0;
+    String name=(eq<0?line:line.substring(0,eq)).strip().toUpperCase(Locale.ROOT);
+    try{
+     if(eq<1||!name.matches("[A-Z0-9_-]{1,48}"))throw new IllegalArgumentException("tên mã hoặc dấu =");
+     if(rewards.containsKey(name)||errors.containsKey(name))throw new IllegalArgumentException("trùng mã");
+     rewards.put(name,parse(line.substring(eq+1)));
+    }catch(IllegalArgumentException|DateTimeException bad){
+     errors.put(name,number);
+     rewards.remove(name);
+     System.err.println("ISEKAI giftcode.txt dòng "+number+" sai "+(bad instanceof DateTimeException?"ngày giờ":bad.getMessage()));
+    }
+   }
+  }
+  if(!before.equals(stamp(path)))throw new IOException("giftcode.txt đang thay đổi");
+  return cache=new Config(before,rewards,errors);
+ }
+ static Reward lookup(Path path,String code)throws IOException{
+  Config c=config(path);
+  if(c.errors().containsKey(code))throw new IllegalArgumentException("dòng "+c.errors().get(code));
+  return c.rewards().get(code);
+ }
+ static Reward parse(String value){
+    String[] fields=value.split("\\|",-1);
+    int limit=0,prior=-1;
     Instant expiry=null;
     for(int n=1;n<fields.length;n++){
      String opt=fields[n].strip();
      if(limit==0&&opt.matches("luot=[1-9][0-9]{0,8}"))limit=Integer.parseInt(opt.substring(5));
+     else if(prior<0&&opt.matches("dadung=(0|[1-9][0-9]{0,8})"))prior=Integer.parseInt(opt.substring(7));
      else if(expiry==null&&opt.startsWith("han=")){
       expiry=LocalDateTime.parse(opt.substring(4),date).atZone(zone).toInstant();
-     }else throw new IllegalArgumentException();
+     }else throw new IllegalArgumentException("luot, dadung hoặc han");
     }
     int[] amounts=new int[3];
-    result=new Reward(amounts,limit,expiry);
+
     for(String item:fields[0].split(",",-1)){
      Matcher m=part.matcher(item.strip().toLowerCase(Locale.ROOT));
-     if(!m.matches())throw new IllegalArgumentException();
+     if(!m.matches())throw new IllegalArgumentException("phần thưởng");
      int i=switch(m.group(2)){case "xu"->0;case "vethuong"->1;default->2;};
-     if(amounts[i]!=0)throw new IllegalArgumentException();
+     if(amounts[i]!=0)throw new IllegalArgumentException("trùng quà");
      amounts[i]=Integer.parseInt(m.group(1));
+    }
+    if(amounts[1]>1000000||amounts[2]>1000000)throw new IllegalArgumentException("vé vượt 1.000.000");
+    return new Reward(amounts,limit,Math.max(0,prior),expiry);
+ }
+ // One durable receipt per successful claim, scoped to the current save.
+ // The ordinal includes the legacy counter, so replay never adds the baseline twice.
+ static final class Ledger{
+  final Path path;
+  final Map<String,Integer> totals=new HashMap<>();
+  final Set<String> claimed=new HashSet<>();
+  Ledger(Path path)throws IOException{
+   this.path=path;
+   if(Files.notExists(path))return;
+   try(var check=new RandomAccessFile(path.toFile(),"r")){
+    if(check.length()>0){
+     check.seek(check.length()-1);
+     if(check.read()!=10)throw new IOException("Giftcode: nhật ký chưa ghi xong "+path);
+    }
+   }
+   try(var in=Files.newBufferedReader(path)){
+    for(String line;(line=in.readLine())!=null;){
+     String[] row=line.split(" ",-1);
+     if(row.length!=3||!row[0].matches("[A-Z0-9_-]{1,48}")||!row[1].matches("[a-f0-9-]{36}")||!row[2].matches("[1-9][0-9]{0,9}"))
+      throw new IOException("Giftcode: nhật ký lỗi, kiểm tra "+path);
+     int total=Integer.parseInt(row[2]);
+     totals.merge(row[0],total,Math::max);
+     claimed.add(row[0]+" "+row[1]);
     }
    }
   }
-  return result;
+  void append(String code,String id,int total)throws IOException{
+   String key=code+" "+id;
+   try(var out=java.nio.channels.FileChannel.open(path,StandardOpenOption.CREATE,StandardOpenOption.WRITE,StandardOpenOption.APPEND)){
+    var bytes=java.nio.charset.StandardCharsets.UTF_8.encode(key+" "+total+"\n");
+    while(bytes.hasRemaining())out.write(bytes);
+    out.force(true);
+   }catch(IOException ex){ledger=null;throw ex;}
+   claimed.add(key);
+   totals.put(code,total);
+  }
+ }
+ static Ledger ledger;
+ static Ledger journal(Path path)throws IOException{
+  if(ledger==null||!ledger.path.equals(path))ledger=new Ledger(path);
+  return ledger;
+ }
+ static Path journalPath(net.minecraft.server.MinecraftServer server){
+  return server.m_129843_(net.minecraft.world.level.storage.LevelResource.f_78182_).resolve("isekai-giftcode.log");
  }
  static CompoundTag child(CompoundTag tag,String key){
   if(tag.m_128441_(key)&&!tag.m_128425_(key,10))throw new IllegalArgumentException();
@@ -92,15 +170,33 @@ public final class PactGift {
   String code=raw.toUpperCase(Locale.ROOT);
   CompoundTag data=p.getPersistentData(),root=child(data,"PlayerPersisted"),wallet=child(root,"isekai"),
    history=child(wallet,"giftcode1"),bag=child(wallet,"vanbao14");
-  if(history.m_128441_(code))return "Bạn đã dùng mã này.";
-  Reward reward=lookup(path,code);
-  if(reward==null)return "Mã không tồn tại.";
-  if(reward.expiry()!=null&&!now.isBefore(reward.expiry()))return "Mã đã hết hạn.";
+  Ledger log=journal(path.equals(file)?journalPath(p.m_20194_()):path.resolveSibling(path.getFileName()+".log"));
+  String id=Pact.uuid(p);
+  boolean recorded=log.claimed.contains(code+" "+id);
+  if(history.m_128441_(code)&&!recorded)return "Bạn đã dùng mã này.";
+  Reward reward=recorded?null:lookup(path,code);
+  if(!recorded&&reward==null)return "Mã không tồn tại.";
   // Forge dispatches player commands serially on the server thread.
   CompoundTag world=Pact.world(p),counts=child(world,"giftUses115");
   if(counts.m_128441_(code)&&!counts.m_128425_(code,3))throw new IllegalArgumentException();
   int used=counts.m_128451_(code);
-  if(used<0||used==Integer.MAX_VALUE||reward.limit()>0&&used>=reward.limit())return "Mã đã hết lượt.";
+  if(used<0)throw new IllegalArgumentException();
+  int known=log.totals.getOrDefault(code,0);
+  if(known>used){
+   counts.m_128405_(code,known);
+   world.m_128365_("giftUses115",counts);
+   used=known;
+  }
+  if(recorded){
+   history.m_128379_(code,true);
+   wallet.m_128365_("giftcode1",history);
+   root.m_128365_("isekai",wallet);
+   data.m_128365_("PlayerPersisted",root);
+   return "Bạn đã dùng mã này.";
+  }
+  if(reward.expiry()!=null&&!now.isBefore(reward.expiry()))return "Mã đã hết hạn.";
+  used=Math.max(used,reward.prior());
+  if(used==Integer.MAX_VALUE||reward.limit()>0&&used>=reward.limit())return "Mã đã hết lượt.";
   int[] q=reward.amounts();
   int a=bag.m_128451_("ticket"),b=bag.m_128451_("gold");
   if(a<0||b<0||q[1]>0&&a>1000000-q[1]||q[2]>0&&b>1000000-q[2])return "Ví vé không đủ chỗ. Mã vẫn còn hiệu lực.";
@@ -108,6 +204,7 @@ public final class PactGift {
   if(wallet.m_128441_("big_coin")&&(!old.matches("[0-9]+")||old.length()>=65000))return "Cần kiểm tra ví xu.";
   BigInteger coins=(old.isEmpty()?BigInteger.valueOf(Math.max(0,wallet.m_128451_("coin"))):new BigInteger(old)).add(BigInteger.valueOf(q[0]));
   if(coins.toString().length()>=65000)return "Ví xu đã đầy.";
+  log.append(code,id,used+1);
   var items=new StringJoiner(", ");
   if(q[0]>0){
    wallet.m_128359_("big_coin",coins.toString());

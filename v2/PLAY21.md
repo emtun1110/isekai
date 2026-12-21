@@ -1,14 +1,14 @@
-# ISEKAI 0.1.15 • Kỷ nguyên Tinh Vân
+# ISEKAI 0.1.16 • Kỷ nguyên Tinh Vân
 
 Mở **M → Tháp Vọng Tinh** để xem bảng hạng Solo, Tổ đội và hành trình mùa. [Hướng dẫn Tinh Vân](RELEASE-012.md).
 
 Đến làng Mây Đào rồi mở **M → Tất cả → Mây Đào bốn mùa**. Xem hướng dẫn hải đồ trong ghi chú 0.0.8.
 
-Mở **M → Tất cả → Danh mục tính năng** để chọn nhóm thao tác. Cần cập nhật cả hai bên lên 0.1.15.
+Mở **M → Tất cả → Danh mục tính năng** để chọn nhóm thao tác. Cần cập nhật cả hai bên lên 0.1.16.
 
 Đến làng Mây Đào cũ, gõ `/vuondao`, chọn **Khởi tạo Tân làng** ở hàng cuối. Khi hoàn tất, bấm **Đến Tân làng**.
 
-**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.1.15.**
+**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.1.16.**
 
 Cập nhật đồng thời client và server. Dừng game, dùng `stop` và sao lưu riêng trước khi chạy BAT. Giữ bản đang dùng cùng world trước nâng cấp để có thể quay lại. Không trộn JAR hai phiên bản. Xem [ghi chú phát hành](RELEASE-012.md).
 

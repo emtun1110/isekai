@@ -639,7 +639,7 @@ final class PactAtlas extends Screen {
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
   else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.1.15":status):switch(tab){
+  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.1.16":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40,42->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -764,7 +764,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.1.15 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 0.1.16 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){

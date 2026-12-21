@@ -54,14 +54,21 @@ with tempfile.TemporaryDirectory() as tmp:
     (folder/'Update.java').write_text(source,encoding='utf-8')
     subprocess.run(['java','-jar',str(repo/'work/ecj.jar'),'-17','-encoding','UTF-8','-proc:none','Update.java'],cwd=folder,check=True)
     old=base64.b64encode((folder/'Update.class').read_bytes())
-    for side in ('client','server'):
+    import io
+    subprocess.run(['java','-jar',str(repo/'work/ecj.jar'),'-17','-encoding','UTF-8','-proc:none','Update.java',str(repo/'v2/Pair.java'),'-d','.'],cwd=folder,check=True)
+    buf=io.BytesIO()
+    with zipfile.ZipFile(buf,'w') as z:
+        for name in ('Pair.class','Update.class'):z.write(folder/name,name)
+    both=launcher('both',base64.b64encode(buf.getvalue())).replace(b'Update.class',b'pair.jar').replace(b'"%UD%" Update both',b'"%UD%\\pair.jar" Pair')
+    for side in ('client','server','both'):
         bat=folder/f'My {side}.bat'
-        original=launcher(side,old)
+        original=both if side=="both" else launcher(side,old)
         bat.write_bytes(original)
         def run(candidate, digest=None):
             (folder/'candidate').write_bytes(candidate)
             digest=digest or hashlib.sha256(candidate).hexdigest()
             pack='Isekai-0.1.13-Server.zip' if side=='server' else 'ISEKAI-0.1.13-Client.mrpack'
+            if side=='both':pack+=f'\n{digest}  Isekai-0.1.13-Server.zip'
             (folder/'manifest').write_text(f'{digest}  CAP-NHAT-{side.upper()}.bat\n{digest}  {pack}\n')
             result=subprocess.run(['cmd.exe','/d','/c',bat.name],cwd=folder,input=b'\r\n\r\nX\r\n',
                 stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=150)
@@ -72,7 +79,11 @@ with tempfile.TemporaryDirectory() as tmp:
         assert b'Sai loai BAT' in run(launcher('server' if side=='client' else 'client',real)).stdout and bat.read_bytes()==original
         result=run(f'@echo off\r\n::ISEKAI {side} 4.0\r\nexit /b 1\r\n'.encode())
         assert b'Da khoi phuc BAT cu' in result.stdout and bat.read_bytes()==original
-        assert b'Tu choi ha Updater' in run(original.replace(b'4.0',b'3.0')).stdout
+        assert b'Tu choi ha Updater' in run(original.replace(b'4.1',b'3.0')).stdout
+        (folder/'candidate').unlink()
+        (folder/'manifest').write_text((folder/'manifest').read_text().replace(hashlib.sha256(original.replace(b'4.1',b'3.0')).hexdigest(),'0'*64))
+        failed=subprocess.run(['cmd.exe','/d','/c',bat.name],cwd=folder,input=b'X\r\n',stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=150)
+        assert failed.returncode!=0 and bat.read_bytes()==original
         new=original+b':: next build\r\n'
         result=run(new)
         assert result.returncode==0 and result.stdout.count(b'ISEKAI Smart Updater')==2

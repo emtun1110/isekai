@@ -1,18 +1,18 @@
-# [ISEKAI 0.1.15 • Kỷ nguyên Tinh Vân](v2/PLAY21.md)
+# [ISEKAI 0.1.16 • Kỷ nguyên Tinh Vân](v2/PLAY21.md)
 
-Nhập `/giftcode MÃ` trong chat. [Cách thêm mã, giới hạn lượt và đặt hạn dùng](v2/RELEASE-0115.md).
+Nhập `/giftcode MÃ` trong chat. [Cách thêm mã, giới hạn lượt và đặt hạn dùng](v2/RELEASE-0116.md).
 
 Mở **M → Tháp Vọng Tinh** để xem bảng hạng Solo, Tổ đội và hành trình mùa. [Hướng dẫn Tinh Vân](v2/RELEASE-012.md).
 
 Đến làng Mây Đào rồi mở **M → Tất cả → Mây Đào bốn mùa**. Xem hướng dẫn hải đồ trong ghi chú 0.0.8.
 
-Mở **M → Tất cả → Danh mục tính năng** để chọn nhóm thao tác. Cần cập nhật cả hai bên lên 0.1.15.
+Mở **M → Tất cả → Danh mục tính năng** để chọn nhóm thao tác. Cần cập nhật cả hai bên lên 0.1.16.
 
 Đến làng Mây Đào cũ, gõ `/vuondao`, chọn **Khởi tạo Tân làng** ở hàng cuối. Khi hoàn tất, bấm **Đến Tân làng**.
 
-**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.1.15.**
+**Từ 3.8.4 trở về trước, tải lại BAT mới một lần để cập nhật lên 0.1.16.**
 
-[Tải Client, Server và ba BAT](https://github.com/emtun1110/isekai/releases/latest) · [Ghi chú phát hành](v2/RELEASE-0115.md)
+[Tải Client, Server và ba BAT](https://github.com/emtun1110/isekai/releases/latest) · [Ghi chú phát hành](v2/RELEASE-0116.md)
 
 Nếu vừa chơi vừa host trên cùng máy, dùng [CAP-NHAT-BOTH.bat](https://github.com/emtun1110/isekai/releases/latest/download/CAP-NHAT-BOTH.bat). Chỉ chơi thì dùng CLIENT, chỉ host thì dùng SERVER. Cả ba BAT tự kiểm tra bản mới khi mở.
 Mở **M → Mây Đào** để dùng toàn bộ bảng hành trình cũ. Alt+V không còn mở menu.

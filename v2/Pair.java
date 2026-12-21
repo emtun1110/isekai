@@ -91,7 +91,7 @@ public final class Pair {
   System.out.println("OK - Client + Server "+tag);
  }
  public static void main(String[] args)throws Exception{
-  System.out.println("ISEKAI Smart Updater 4.0 - both");
+  System.out.println("ISEKAI Smart Updater 4.1 - both");
   Files.createDirectories(state);
   String restart=System.getenv("ISEKAI_RESTART");
   try(var single=restart==null?lock("both"):null){

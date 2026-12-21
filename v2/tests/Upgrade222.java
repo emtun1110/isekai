@@ -41,8 +41,32 @@ public class Upgrade222 {
    if(!PactGift.redeem(p,"LIMIT",f,now).startsWith("Đã nhận")||
       !PactGift.redeem(other,"limit",f,now).contains("hết lượt")||
       !book.coin().toString().equals("456789005001"))throw new AssertionError("quota");
-   System.out.println("GIFTCODE115 PASS");
-  }finally{java.nio.file.Files.deleteIfExists(f);}
+   var counts=Realm.child(Pact.world(p),"giftUses115");
+   counts.m_128405_("LIMIT",0);
+   PactGift.ledger=null;
+   if(!PactGift.redeem(other,"limit",f,now).contains("hết lượt")||Realm.get(counts,"LIMIT")!=1)throw new AssertionError("world rollback");
+   var restored=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.fromString(Pact.uuid(p)),"Gift115"));
+   if(!PactGift.redeem(restored,"limit",f,now).contains("đã dùng")||
+      !Realm.child(Isekai.data(restored),"giftcode1").m_128441_("LIMIT"))throw new AssertionError("UUID recovery");
+   var first=PactGift.config(f);
+   if(first!=PactGift.config(f))throw new AssertionError("cache");
+   java.nio.file.Files.writeString(f,"FEST=10xu|luot=50|dadung=49\nBAD=1000001vethuong\nBAD2=1000001vecaocap\nBAD3=1xu|dadung=2|dadung=2\n");
+   var next=PactGift.config(f);
+   if(first==next||next.errors().size()!=3||next.errors().get("BAD")!=2||next.errors().get("BAD2")!=3)throw new AssertionError("line numbers");
+   if(!PactGift.redeem(other,"fest",f,now).startsWith("Đã nhận")||Realm.get(counts,"FEST")!=50||
+      !PactGift.redeem(p,"fest",f,now).contains("hết lượt"))throw new AssertionError("legacy floor");
+   java.nio.file.Files.writeString(f,"FEST=10xu|luot=50|dadung=1\n");
+   if(!PactGift.redeem(p,"fest",f,now).contains("hết lượt"))throw new AssertionError("floor reduced");
+   PactGift.ledger=null;
+   java.nio.file.Files.writeString(f.resolveSibling(f.getFileName()+".log"),"partial",java.nio.file.StandardOpenOption.APPEND);
+   try{PactGift.redeem(p,"fest",f,now);throw new AssertionError("broken journal");}catch(java.io.IOException expected){}
+   System.out.println("GIFTCODE116 PASS");
+  }finally{
+   java.nio.file.Files.deleteIfExists(f);
+   java.nio.file.Files.deleteIfExists(f.resolveSibling(f.getFileName()+".log"));
+   PactGift.ledger=null;
+  }
+
  }
 
  @SubscribeEvent public static void verify(ServerStartedEvent event){

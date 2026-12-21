@@ -331,6 +331,7 @@ public final class Update {
       official=new HashSet<>();
       for(String jar:names)official.addAll(modIds(mods.resolve(jar)));
      }
+     if(server&&modIds(extra).contains("isekaicode")){System.out.println("Giftcode da tich hop: "+name);return false;}
      if(!hashes.contains(hash(extra))&&Collections.disjoint(official,modIds(extra)))continue;
      System.out.println("Trung mod: "+name);return false;
     }
@@ -680,7 +681,7 @@ public final class Update {
   }
  }
  static void run(String side,boolean server,String restart)throws Exception{
-  System.out.println("ISEKAI Smart Updater 4.0 - "+side);
+  System.out.println("ISEKAI Smart Updater 4.1 - "+side);
   if(recoverBeforeSingle(server))return;
   checkRestart(side);
   String tag=retry(Update::latestTag),dir=base+"download/"+tag+"/";

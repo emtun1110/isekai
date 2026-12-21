@@ -13,13 +13,13 @@ def compile_updater():
 
 def launcher(side, payload):
     header = r'''@echo off
-::ISEKAI SIDE 4.0
+::ISEKAI SIDE 4.1
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
-title ISEKAI Smart Updater 4.0 - SIDE
+title ISEKAI Smart Updater 4.1 - SIDE
 color 0B
 echo ============================================================
-echo    ISEKAI   /   SMART UPDATE 4.0      [ SIDE ]
+echo    ISEKAI   /   SMART UPDATE 4.1      [ SIDE ]
 echo    SHA-256   +   1 BACKUP   +   AUTO CLEAN
 echo ============================================================
 echo Dong Minecraft va dung server bang stop truoc khi cap nhat.

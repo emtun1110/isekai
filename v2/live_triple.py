@@ -30,11 +30,12 @@ with tempfile.TemporaryDirectory() as d:
         subprocess.run(['gh','release','download','v3.7.9','-p',name,'-D',str(old)],check=True)
         assert sha(old/name)=='092629978416b55006e9ee68eeecb03db1e48197d7f6aee701a7b5ebc3294e69'
     bat=folder/f'My {side}.bat'
-    bat.write_bytes(((old if current in ('0.0.4','0.0.5','0.0.6','0.0.7','0.0.8','0.1.2','0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11','0.1.12','0.1.13','0.1.14','0.1.15') else new)/name).read_bytes())
+    bat.write_bytes(((old if current in ('0.0.4','0.0.5','0.0.6','0.0.7','0.0.8','0.1.2','0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11','0.1.12','0.1.13','0.1.14','0.1.15','0.1.16') else new)/name).read_bytes())
     if len(sys.argv)==5:
         bat.write_bytes(Path(sys.argv[4]).read_bytes())
         (new/name).write_bytes(bat.read_bytes())
     if current=='0.1.15':assert sha(old/name)==sha(new/name)
+    if current=='0.1.16':assert sha(old/name)!=sha(new/name)
     saves=[]
     for i,label in enumerate(('CLIENT','SERVER')):
         if not both and label!=side: continue
@@ -45,7 +46,7 @@ with tempfile.TemporaryDirectory() as d:
         save.parent.mkdir(parents=True,exist_ok=True)
         save.write_bytes(b'keep')
         saves.append((game,save))
-        if i and current=='0.1.15':
+        if i and current in ('0.1.15','0.1.16'):
             (game/'giftcode.txt').write_bytes(b'OLD=10xu')
             with ZipFile(game/'mods/Giftcode-1.0.0.jar','w') as addon:
                 addon.writestr('META-INF/mods.toml','[[mods]]\nmodId="isekaicode"\nversion="1.0.0"')
@@ -58,7 +59,7 @@ with tempfile.TemporaryDirectory() as d:
     history=Path.home()/'.isekai/backups'/side.lower()
     if current in ('3.8.2','3.8.3','0.1.2','0.1.13'):assert sha(old/name)!=sha(new/name)
     if current in ('0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11','0.1.12'):assert sha(old/name)==sha(new/name)
-    if (not current.startswith('0.') or current in ('0.1.2','0.1.13','0.1.14','0.1.15')) and sha(old/name)!=sha(new/name):
+    if (not current.startswith('0.') or current in ('0.1.2','0.1.13','0.1.14','0.1.15','0.1.16')) and sha(old/name)!=sha(new/name):
         assert any(sha(p)==sha(old/name) for p in history.glob('updater-*.bak'))
     before=set(history.glob('*.bak'))
     log=run(bat,b'X\r\n')
@@ -68,7 +69,7 @@ with tempfile.TemporaryDirectory() as d:
         assert save.read_bytes()==b'keep'
         assert (game/f'mods/Isekai-{current}.jar').exists()
         assert not (game/f'mods/Isekai-{previous}.jar').exists()
-        if current=='0.1.15' and game.name=='Server':
+        if current in ('0.1.15','0.1.16') and game.name=='Server':
             assert (game/'giftcode.txt').read_bytes()==b'OLD=10xu'
             assert not (game/'mods/Giftcode-1.0.0.jar').exists()
             assert list(game.parent.glob('ISEKAI-backup-*/Server/mods/Giftcode-1.0.0.jar'))
@@ -84,7 +85,7 @@ with tempfile.TemporaryDirectory() as d:
     assert all(save.read_bytes()==b'keep' for _,save in saves)
     print(side,'REPAIR PASS')
     print(side,'SELF UPDATE + GAME + SECOND RUN PASS')
-    if current in ('0.0.1','0.0.2','0.0.3','0.0.4','0.0.5','0.0.6','0.0.7','0.0.8','0.1.2','0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11','0.1.12','0.1.13','0.1.14','0.1.15'):
+    if current in ('0.0.1','0.0.2','0.0.3','0.0.4','0.0.5','0.0.6','0.0.7','0.0.8','0.1.2','0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11','0.1.12','0.1.13','0.1.14','0.1.15','0.1.16'):
         for game,save in saves:
             if game.name=='Server':
                 start=game.parent/'CHAY-SERVER.bat'
@@ -103,8 +104,17 @@ with tempfile.TemporaryDirectory() as d:
         assert all(save.read_bytes()==b'keep' for _,save in saves)
         print(side,'LAUNCHER / OLD MOD REPAIR PASS')
 
-    if current in ('0.1.13','0.1.14','0.1.15') and side!='CLIENT':
+    if current in ('0.1.13','0.1.14','0.1.15','0.1.16') and side!='CLIENT':
         server=next(g for g,_ in saves if g.name=='Server')
+        if current=='0.1.16':
+            extra=server/'mods/renamed-old-addon.jar'
+            with ZipFile(extra,'w') as addon:
+                addon.writestr('META-INF/mods.toml','[[mods]]\nmodId="isekaicode"\nversion="1.0.0"')
+            log=run(bat,b'X\r\n')
+            assert b'Giftcode da tich hop' in log and not extra.exists()
+            assert list(server.parent.glob('ISEKAI-backup-*/Server/mods/renamed-old-addon.jar'))
+            assert (server/'giftcode.txt').read_bytes()==b'OLD=10xu'
+            print(side,'OLD ADDON REPAIR PASS')
         for helper in (server/'SHA256.txt',server/'backup/Backup.class'):
             digest=sha(helper)
             helper.unlink()
