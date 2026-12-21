@@ -900,7 +900,7 @@ public class Pact extends SavedData {
   case "an":if(i>=1&&i<=7&&hidden(p,i)&&idle(p)){set(p,"hidden",i);say(p,secret[i-1]);}else say(p,"Tìm dấu vết rồng, vực tối, đồng hồ và Huyết Nguyệt.");break;
   case "doi":case "bang":boolean g=op.equals("bang");social(p,a[1],who(a[2]),g,a[2]);if(g)guild(p,a[1],a[1].equals("gop")?j:j-1);break;
   case "chat":if(raw.length()>5)tell(p,name(p)+" › "+raw.substring(5));break;
-  case "ping":tell(p,"⚠ "+name(p)+" • "+pos(p));break;
+  case "ping":PactWire.mapPing(p);break;
   case "tp":if(q!=null&&q!=p&&key(q).equals(key(p))){d(q).m_128359_("tp",uuid(p));set(q,"tptime",now()+30);say(q,name(p)+" muốn tới • /khue dongy");}break;
   case "dongy":for(var b:mates(p))if(uuid(b).equals(d(p).m_128461_("tp"))&&open(b)&&open(p)&&idle(b)&&idle(p)&&n(p,"tptime")>now()&&p.m_20096_()&&Retreat.safe(p.m_284548_(),p.m_146903_(),p.m_146904_(),p.m_146907_())){set(p,"tptime",0);b.m_8999_(p.m_284548_(),p.m_20185_(),p.m_20186_(),p.m_20189_(),0,0);}break;
   case "nv":accept(p,i-1);break;

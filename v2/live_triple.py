@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as d:
         subprocess.run(['gh','release','download','v3.7.9','-p',name,'-D',str(old)],check=True)
         assert sha(old/name)=='092629978416b55006e9ee68eeecb03db1e48197d7f6aee701a7b5ebc3294e69'
     bat=folder/f'My {side}.bat'
-    bat.write_bytes(((old if current in ('0.0.4','0.0.5','0.0.6','0.0.7','0.0.8','0.1.2','0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11') else new)/name).read_bytes())
+    bat.write_bytes(((old if current in ('0.0.4','0.0.5','0.0.6','0.0.7','0.0.8','0.1.2','0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11','0.1.12') else new)/name).read_bytes())
     if len(sys.argv)==5:
         bat.write_bytes(Path(sys.argv[4]).read_bytes())
         (new/name).write_bytes(bat.read_bytes())
@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as d:
     assert bat.read_bytes()==(new/name).read_bytes()
     history=Path.home()/'.isekai/backups'/side.lower()
     if current in ('3.8.2','3.8.3','0.1.2'):assert sha(old/name)!=sha(new/name)
-    if current in ('0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11'):assert sha(old/name)==sha(new/name)
+    if current in ('0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11','0.1.12'):assert sha(old/name)==sha(new/name)
     if (not current.startswith('0.') or current=='0.1.2') and sha(old/name)!=sha(new/name):
         assert any(sha(p)==sha(old/name) for p in history.glob('updater-*.bak'))
     before=set(history.glob('*.bak'))
@@ -73,7 +73,7 @@ with tempfile.TemporaryDirectory() as d:
     assert all(save.read_bytes()==b'keep' for _,save in saves)
     print(side,'REPAIR PASS')
     print(side,'SELF UPDATE + GAME + SECOND RUN PASS')
-    if current in ('0.0.1','0.0.2','0.0.3','0.0.4','0.0.5','0.0.6','0.0.7','0.0.8','0.1.2','0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11'):
+    if current in ('0.0.1','0.0.2','0.0.3','0.0.4','0.0.5','0.0.6','0.0.7','0.0.8','0.1.2','0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11','0.1.12'):
         for game,save in saves:
             if game.name=='Server':
                 start=game.parent/'CHAY-SERVER.bat'

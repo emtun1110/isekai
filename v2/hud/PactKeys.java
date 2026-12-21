@@ -19,6 +19,7 @@ public final class PactKeys {
  }
  @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
  public static final class Listen {
+  private static final PactPingXaero pingMap=new PactPingXaero();
   @SubscribeEvent public static void menuFeedback(net.minecraftforge.client.event.ClientChatReceivedEvent.System e){
    if(!e.isOverlay()&&Minecraft.m_91087_().f_91080_ instanceof PactAtlas menu)
     menu.menuFlow.chat(e.getMessage().getString(),System.nanoTime());
@@ -27,7 +28,7 @@ public final class PactKeys {
   @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
    if(e.phase!=TickEvent.Phase.END)return;
    var mc=Minecraft.m_91087_();
-   if(mc.f_91073_==null||mc.m_91403_()==null){PactWire.skillPulse.clear();PactWire.openTab=-1;PactWire.next();PactWire.updated=0;PactWire.profile=new String[0];PactWire.reveal=0;PactWire.rewardUntil=0;PactWire.lines=new String[0];PactWire.motions.clear();return;}
+   if(mc.f_91073_==null||mc.m_91403_()==null){PactWire.mapPings.clear(pingMap);PactWire.skillPulse.clear();PactWire.openTab=-1;PactWire.next();PactWire.updated=0;PactWire.profile=new String[0];PactWire.reveal=0;PactWire.rewardUntil=0;PactWire.lines=new String[0];PactWire.motions.clear();return;}
    if(PactWire.openTab>0){
     int dest=PactWire.openTab;PactWire.openTab=-1;
     if(mc.f_91080_==null||mc.f_91080_ instanceof PactAtlas)PactAtlas.open(mc,dest);
@@ -37,6 +38,11 @@ public final class PactKeys {
     if(net.minecraftforge.fml.ModList.get().isLoaded("bettercombat"))PactMotion.show(mc.f_91073_.m_6815_(m.actor()),m.pose());
    }
    long now=System.nanoTime();
+   if(PactWire.mapPings.active()){
+    var level=(net.minecraft.world.level.Level)(Object)mc.f_91073_;
+    PactWire.mapPings.tick(level.m_46472_().m_135782_().toString(),now,pingMap);
+    pingMap.distance((net.minecraft.world.entity.Entity)(Object)mc.f_91074_);
+   }
    for(int i=0;i<keys.length;i++){
     var key=keys[i];if(key==null)continue;
     boolean inGame=mc.f_91080_==null&&!net.minecraft.client.gui.screens.Screen.m_96639_();
@@ -44,6 +50,10 @@ public final class PactKeys {
      boolean clicked=false;
      while(key.m_90859_())clicked=true;
      if(PactWire.skillPulse.press(i-5,key.m_90857_(),inGame&&clicked,now))mc.m_91403_().m_246623_("khue "+actions[i]);
+    }else if(i==11){
+     boolean clicked=false;
+     while(key.m_90859_())clicked=true;
+     if(inGame&&clicked)PactWire.requestMapPing();
     }else if(key.m_90859_()&&inGame){
      if(i==12||i<4||i==5)PactAtlas.open(mc,i==12?0:actions[i].charAt(5)-48);
      else mc.m_91403_().m_246623_("khue "+actions[i]);

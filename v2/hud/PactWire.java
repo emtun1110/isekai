@@ -63,7 +63,29 @@ public class PactWire {
   until[slot]=now+PactSkillPulse.WINDOW;
   channel.send(PacketDistributor.PLAYER.with(()->p),new Book("~k"+slot+"|"+text));
  }
+ record PingPress(){}
+ static final Map<net.minecraft.server.MinecraftServer,PactPing.Rates> pingSent=new WeakHashMap<>();
+ static void requestMapPing(){if(channel!=null)channel.sendToServer(new PingPress());}
+ static final PactPing.Client mapPings=new PactPing.Client();
+ static void mapPing(ServerPlayer p){
+  if(channel==null||p==null||p.f_8906_==null||p.m_20194_()==null)return;
+  var target=new net.minecraft.core.BlockPos[1];
+  int decision=pingSent.computeIfAbsent(p.m_20194_(),k->new PactPing.Rates())
+      .press(id(p),System.nanoTime(),()->(target[0]=PactPingTarget.pick(p))!=null);
+  if(decision!=0){
+   if(decision>0)Isekai.bar(p,"Ping hồi sau "+decision+" giây");
+   return;
+  }
+  var level=p.m_284548_();
+  var coords=target[0];
+  var mark=new PactPing.Mark(level.m_46472_().m_135782_().toString(),
+      coords.m_123341_(),coords.m_123342_(),coords.m_123343_(),p.m_36316_().getName());
+  var packet=new Book("~p"+mark.encode());
+  for(var q:mates(p))if(q.f_8906_!=null&&q.m_284548_()==level)
+   channel.send(PacketDistributor.PLAYER.with(()->q),packet);
+ }
  static void receive(String value){
+  if(value.startsWith("~p")){mapPings.receive(PactPing.Mark.decode(value.substring(2)),System.nanoTime());return;}
   if(value.startsWith("~t")){if(value.startsWith("~t"+treeSerial+"|"))treeReply=value.substring(2);return;}
   if(value.startsWith("~k")&&value.length()>4&&value.charAt(3)=='|'&&value.charAt(2)>='0'&&value.charAt(2)<='5'){
    skillPulse.reject(value.charAt(2)-'0',value.substring(4),System.nanoTime());return;
@@ -94,7 +116,10 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"111","111"::equals,"111"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"112","112"::equals,"112"::equals);
+  channel.registerMessage(6,PingPress.class,(f,b)->{},b->new PingPress(),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->mapPing(ctx.getSender()));ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_SERVER));
   channel.registerMessage(5,TreeRequest.class,(f,b)->{
    b.m_130130_(f.op);b.m_130130_(f.node);b.m_130130_(f.revision);b.m_130130_(f.quote);b.m_130130_(f.serial);
   },b->new TreeRequest(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{
