@@ -26,7 +26,8 @@ public final class SkillTreeProtectionForgeCheck {
    @Override protected void m_142540_(net.minecraft.world.effect.MobEffectInstance e,net.minecraft.world.entity.Entity origin){}
    @Override protected void m_141973_(net.minecraft.world.effect.MobEffectInstance e,boolean update,net.minecraft.world.entity.Entity origin){}
   };
-  p.m_7678_(x,305,1,0,0);
+  var spawn=world.m_220360_();
+  p.m_7678_(spawn.m_123341_()+x,318,spawn.m_123343_()+1,0,0);
   return p;
  }
  static void allocate(ServerPlayer p){
@@ -66,7 +67,7 @@ public final class SkillTreeProtectionForgeCheck {
    Pact.world(caster).m_128359_("t"+Isekai.id(caster),"fixtureAid");
    Pact.world(ally).m_128359_("t"+Isekai.id(ally),"fixtureAid");
    var zombie=(Mob)ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("minecraft:zombie")).m_20615_(world);
-   zombie.m_7678_(4,305,1,0,0);
+   zombie.m_7678_(caster.m_20185_()+2.5,318,caster.m_20189_(),0,0);
    check(world.m_7967_(zombie)&&Pact.targets(caster,12).contains(zombie),"eligible actual PvE target in reach");
    Pact.set(caster,"mana",90);
    int extra=0;

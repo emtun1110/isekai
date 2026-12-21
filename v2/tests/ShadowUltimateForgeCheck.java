@@ -21,7 +21,7 @@ public final class ShadowUltimateForgeCheck {
    @Override public void m_213846_(net.minecraft.network.chat.Component line){}
    @Override public boolean m_20096_(){return true;}
   };
-  p.m_7678_(x,305,.5,0,0);p.m_6858_(true);
+  p.m_7678_(w.m_220360_().m_123341_()+x,305,w.m_220360_().m_123343_()+.5,0,0);p.m_6858_(true);
   Isekai.set(p,"job",3);Isekai.set(p,"floor",15);
   Pact.set(p,"mana",100);
   p.m_150109_().m_6836_(0,new ItemStack(Economy.item("minecraft:iron_sword")));
@@ -31,7 +31,7 @@ public final class ShadowUltimateForgeCheck {
  private static Mob mob(ServerStartedEvent e,String key,double x){
   var w=e.getServer().m_129783_();
   var m=(Mob)ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("minecraft:"+key)).m_20615_(w);
-  m.m_7678_(x,305,3.5,180,0);check(w.m_7967_(m),"spawn probe target "+key);
+  m.m_7678_(w.m_220360_().m_123341_()+x,305,w.m_220360_().m_123343_()+3.5,180,0);check(w.m_7967_(m),"spawn probe target "+key);
   return m;
  }
  @SubscribeEvent public static void run(ServerStartedEvent e){
@@ -44,9 +44,8 @@ public final class ShadowUltimateForgeCheck {
       &&PactJobCombat.shadowCooldownTicks(early,4)==60,"short hold costs zero mana, cools for 3s");
    Star.tick=now;
    var empty=player(e,"ShadowEmpty",.5);
-   e.getServer().m_129783_().m_6325_(0,0);
    check(empty.m_20096_(),"grounded fixture");
-   check(e.getServer().m_129783_().m_46805_(net.minecraft.core.BlockPos.m_274561_(.5,305,.5)),"anchor chunk loaded");
+   check(e.getServer().m_129783_().m_46805_(empty.m_20183_()),"anchor chunk loaded");
    var chicken=mob(e,"chicken",.5);float bird=chicken.m_21223_();
    check(PactShadowUltimate.press(empty,1),"empty press");Star.tick=now+20;
    check(PactShadowUltimate.release(empty)&&PactShadowUltimate.scene(empty)&&Pact.n(empty,"mana")==20,"empty valid release costs 80 • scene="+PactShadowUltimate.scene(empty)+" mana="+Pact.n(empty,"mana"));
