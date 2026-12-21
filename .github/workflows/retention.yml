@@ -2,6 +2,8 @@ name: Release retention
 on:
   release:
     types: [published]
+  repository_dispatch:
+    types: [isekai-release-ready]
   workflow_dispatch:
   # Backstop for releases created with GITHUB_TOKEN (no release event).
   schedule:
@@ -20,6 +22,7 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      - run: python3 .github/scripts/test_retention.py
       - name: Keep recent releases and build inputs
         env:
           GH_TOKEN: ${{ github.token }}

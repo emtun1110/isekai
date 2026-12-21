@@ -51,3 +51,7 @@ if __name__=='__main__':
     files=verify(Path('staging'),version)
     subprocess.run(['gh','release','create','v'+version,*files,'--target',commit,'--latest',
                     '--title',title,'--notes-file',notes],check=True)
+    # GITHUB_TOKEN releases do not trigger the ordinary release event.
+    if subprocess.run(['gh', 'api', 'repos/emtun1110/isekai/dispatches', '-X', 'POST',
+                       '-f', 'event_type=isekai-release-ready']).returncode:
+        print('::warning::Release published. Scheduled retention will retry cleanup.')
