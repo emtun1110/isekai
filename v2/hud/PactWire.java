@@ -13,6 +13,41 @@ import static vn.isekai.Pact.*;
 @Mod.EventBusSubscriber(modid="isekai",bus=Mod.EventBusSubscriber.Bus.MOD)
 public class PactWire {
  static SimpleChannel channel;
+ static volatile boolean shadowHolding;
+ static void shadow(ServerPlayer viewer,int entityId,UUID playerId,boolean hide){
+  if(channel!=null&&viewer.f_8906_!=null)
+   channel.send(PacketDistributor.PLAYER.with(()->viewer),new Book("~v"+entityId+"|"+(hide?"1":"0")+"|"+playerId));
+ }
+ static void shadowHold(ServerPlayer p,boolean hold){
+  if(channel!=null&&p.f_8906_!=null)
+   channel.send(PacketDistributor.PLAYER.with(()->p),new Book(hold?"~u1":"~u0"));
+ }
+
+ private static int nextScene;
+ private static final Map<ServerPlayer,Integer> shadowSceneIds=new WeakHashMap<>();
+ private static final Map<ServerPlayer,List<ServerPlayer>> shadowAudience=new WeakHashMap<>();
+ static void shadowScene(ServerPlayer p,boolean on,int ticks){
+  if(channel==null||p.f_8906_==null)return;
+  Integer id;
+  if(on){
+   nextScene=nextScene==Integer.MAX_VALUE?1:nextScene+1;
+   shadowSceneIds.put(p,nextScene);id=nextScene;
+  }else id=shadowSceneIds.remove(p);
+  if(id!=null)channel.send(PacketDistributor.PLAYER.with(()->p),new Book("~y"+id+"|"+(on?"1|"+ticks:"0|0")));
+  List<ServerPlayer> recipients;
+  String avatar="~w"+p.m_19879_();
+  if(on){
+   var look=p.m_20154_();double angle=Math.atan2(look.f_82481_,look.f_82479_)+Math.PI;
+   avatar+="|"+ticks+"|"+p.m_20185_()+"|"+p.m_20186_()+"|"+p.m_20189_()+"|"+angle;
+   recipients=p.m_284548_().m_6907_().stream().filter(q->p.m_20280_(q)<=4096).toList();
+   shadowAudience.put(p,recipients);
+  }else{
+   avatar+="|0";
+   recipients=shadowAudience.remove(p);
+  }
+  if(recipients!=null)for(var q:recipients)if(q.f_8906_!=null)
+   channel.send(PacketDistributor.PLAYER.with(()->q),new Book(avatar));
+ }
  record Motion(int actor,int pose){}
  static final ArrayDeque<Motion> motions=new ArrayDeque<>();
  static void move(ServerPlayer p,int pose){
@@ -81,6 +116,7 @@ public class PactWire {
  static final PactPing.Client mapPings=new PactPing.Client();
  static void mapPing(ServerPlayer p){
   if(channel==null||p==null||p.f_8906_==null||p.m_20194_()==null)return;
+  if(PactShadowVeil.active(p))return;
   var target=new net.minecraft.core.BlockPos[1];
   int decision=pingSent.computeIfAbsent(p.m_20194_(),k->new PactPing.Rates())
       .press(id(p),System.nanoTime(),()->(target[0]=PactPingTarget.pick(p))!=null);
@@ -97,6 +133,10 @@ public class PactWire {
    channel.send(PacketDistributor.PLAYER.with(()->q),packet);
  }
  static void receive(String value){
+  if(value.startsWith("~w")){PactShadowAvatar.accept(value.substring(2));return;}
+  if(value.startsWith("~y")){PactShadowSceneClient.receive(value.substring(2));return;}
+  if(value.startsWith("~v")){PactShadowVeilClient.receive(value.substring(2));return;}
+  if(value.equals("~u1")||value.equals("~u0")){shadowHolding=value.equals("~u1");return;}
   if(value.startsWith("~p")){mapPings.receive(PactPing.Mark.decode(value.substring(2)),System.nanoTime());return;}
   if(value.startsWith("~t")){if(value.startsWith("~t"+treeSerial+"|"))treeReply=value.substring(2);return;}
   if(value.startsWith("~k")&&value.length()>4&&value.charAt(3)=='|'&&value.charAt(2)>='0'&&value.charAt(2)<='5'){
@@ -129,15 +169,19 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"117","117"::equals,"117"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"119","119"::equals,"119"::equals);
   channel.registerMessage(7,JobRequest.class,(f,b)->{
    b.m_130130_(f.op);b.m_130130_(f.kit);b.m_130130_(f.skill);b.m_130130_(f.value);
   },b->new JobRequest(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->{
     var p=ctx.getSender();
-    if(p==null||p.f_8906_==null||f.op<0||f.op>1)return;
+    if(p==null||p.f_8906_==null||f.op<0||f.op>4)return;
+    if(f.op>=3){if(PactShadowUltimate.holding(p)){
+     if(f.op==3)PactShadowUltimate.release(p);else PactShadowUltimate.cancel(p);
+     shadowHold(p,false);
+    }return;}
     if(!free(p)||p.m_5803_()||p.f_36096_!=p.f_36095_){feedback(p,"Hiện chưa thể học hoặc gán chiêu.");return;}
-    String result=f.op==0?PactJobCombat.buy(p,f.kit,f.skill,f.value):
+    String result=f.op==2?PactJobCombat.resetShadow(p,f.kit):f.op==0?PactJobCombat.buy(p,f.kit,f.skill,f.value):
         PactJobCombat.bind(p,f.kit,f.skill,f.value)?"Đã gán chiêu.":"Chỉ gán chiêu đã học khi không giao tranh.";
     feedback(p,result);send(p);
    });ctx.setPacketHandled(true);

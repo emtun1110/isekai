@@ -14,6 +14,46 @@ final class PactJobCombat {
   var actual=PactJobSkills.journey(Isekai.val(p,"job"));
   return actual!=null?actual:PactJobSkills.kit(Pact.n(p,"base"),Pact.job(p));
  }
+ static boolean shadow(ServerPlayer p){var k=kit(p);return k!=null&&k.id()==PactShadowCatalog.KIT;}
+ static int shadowLevel(ServerPlayer p){
+  var progress=Isekai.book(p);
+  int level=PactTreeTxn.level(Pact.lv(p),progress.read("asc").signum()>0,progress.read("ascN"));
+  int highest=Math.max(level,Pact.n(p,"career1.shadow.high"));
+  if(highest!=Pact.n(p,"career1.shadow.high"))Pact.set(p,"career1.shadow.high",highest);
+  return highest;
+ }
+ static int manaCap(ServerPlayer p){return shadow(p)?PactShadowCatalog.maxMana(shadowLevel(p)):100;}
+ static int skillLevel(ServerPlayer p){return shadow(p)?shadowLevel(p):Pact.lv(p);}
+ static boolean shadowWeapon(ServerPlayer p){
+  var held=p.m_21205_();
+  if(held.m_41619_())return false;
+  var item=held.m_41720_();
+  if(item instanceof net.minecraft.world.item.SwordItem||item instanceof net.minecraft.world.item.AxeItem||
+      item instanceof net.minecraft.world.item.TridentItem)return true;
+  var key=ForgeRegistries.ITEMS.getKey(item);
+  if(key==null||!key.m_135815_().matches(".*(?:hammer|halberd|mace|spear|glaive|scythe|dagger|katana|rapier|greatsword|battleaxe|waraxe|longsword).*"))return false;
+  return !held.m_41638_(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
+   .get(net.minecraft.world.entity.ai.attributes.Attributes.f_22281_).isEmpty();
+ }
+ private static long shadowClock(ServerPlayer p){return p.m_20194_().m_129783_().m_46467_();}
+ static int shadowCooldownTicks(ServerPlayer p,int slot){
+  try{return (int)Math.max(0,Math.min(2400,Long.parseLong(Pact.d(p).m_128461_("career1.shadow.cd"+slot))-shadowClock(p)));}
+  catch(NumberFormatException ignored){return 0;}
+ }
+ static void shadowCooldownStart(ServerPlayer p,int slot,int ticks){
+  if(slot>=0&&slot<5&&ticks>0)Pact.d(p).m_128359_("career1.shadow.cd"+slot,Long.toString(shadowClock(p)+Math.min(2400,ticks)));
+ }
+ static void tickShadow(ServerPlayer p){
+  boolean holding=PactShadowUltimate.holding(p);
+  if(!shadow(p)||!canCast(p)){
+   PactShadowVeil.cancel(p);PactShadowMark.cancel(p);PactShadowUltimate.abort(p);
+  }else{
+   if(PactShadowMark.pending(p)&&(!shadowWeapon(p)||PactShadowVeil.active(p)))PactShadowMark.cancel(p);
+   PactShadowMark.tick(p);
+   PactShadowUltimate.tick(p);
+  }
+  if(holding&&!PactShadowUltimate.holding(p))PactWire.shadowHold(p,false);
+ }
  static int branch(ServerPlayer p){
   var kit=kit(p);
   if(kit==null)return -1;
@@ -23,7 +63,9 @@ final class PactJobCombat {
  static String skillRole(ServerPlayer p){return role(p);}
  record Charge(int kit,int tick,net.minecraft.server.level.ServerLevel level,net.minecraft.world.phys.Vec3 origin){}
  private static final Map<ServerPlayer,Charge> charging=new WeakHashMap<>();
- static boolean cancelCharge(ServerPlayer p){return charging.remove(p)!=null;}
+ static boolean cancelCharge(ServerPlayer p){boolean holding=PactShadowUltimate.cancel(p);
+  if(holding)PactWire.shadowHold(p,false);
+  return holding|charging.remove(p)!=null;}
  static boolean canCast(ServerPlayer p){
   return p.m_6084_()&&!p.m_5803_()&&!PactRescue.fallen(p)&&!Pact.games.containsKey(id(p))&&
    (Isekai.val(p,"inside")==0?free(p):Pact.inSkillTower(p));
@@ -46,11 +88,11 @@ final class PactJobCombat {
 
  static String prefix(ServerPlayer p,PactJobSkills.Kit k){return "career1."+k.id()+"."+Pact.n(p,"page")+".";}
  static int rank(ServerPlayer p,int i){
-  var k=kit(p);return k==null||i<0||i>4?0:Math.max(0,Math.min(3,Pact.n(p,prefix(p,k)+"r"+i)));
+  var k=kit(p);return k==null||i<0||i>4?0:Math.max(0,Math.min(k.skills().get(i).maxRank(),Pact.n(p,prefix(p,k)+"r"+i)));
  }
  static int spare(ServerPlayer p){
   var k=kit(p);if(k==null)return 0;
-  int points=Math.min(30,Pact.lv(p)/5+1);
+  int points=shadow(p)?PactShadowCatalog.points(shadowLevel(p)):Math.min(30,Pact.lv(p)/5+1);
   for(int i=0;i<5;i++)for(int j=0;j<rank(p,i);j++)points-=k.skills().get(i).cost(j);
   return Math.max(0,points);
  }
@@ -60,9 +102,9 @@ final class PactJobCombat {
  }
  static boolean active(ServerPlayer p,int i){
   var k=kit(p);int r=rank(p,i);
-  return k!=null&&r>0&&Pact.lv(p)>=k.skills().get(i).level(r-1);
+  return k!=null&&r>0&&skillLevel(p)>=k.skills().get(i).level(r-1);
  }
- static int expiry(ServerPlayer p,int i){return Pact.n(p,"career1.cd"+i);}
+ static int expiry(ServerPlayer p,int i){return shadow(p)?now()+(shadowCooldownTicks(p,i)+19)/20:Pact.n(p,"career1.cd"+i);}
  static int cooldown(ServerPlayer p,int i){return Math.max(0,expiry(p,i)-now());}
  static List<Mob> targets(ServerPlayer p,PactJobSkills.Skill skill){
   int r=skill.range(), b=branch(p);
@@ -75,7 +117,7 @@ final class PactJobCombat {
   var k=kit(p);
   if(k==null||k.id()!=quoteKit||id<1||id>5)return "Nghề hoặc chiêu đã đổi. Mở lại bảng.";
   int slot=id-1,r=rank(p,slot);var s=k.skills().get(slot);
-  return switch(PactJobSkills.check(s,r,expected,Pact.lv(p),spare(p))){
+  return switch(PactJobSkills.check(s,r,expected,skillLevel(p),spare(p))){
    case MAX -> "Chiêu đã đạt bậc tối đa.";
    case LEVEL -> "Chưa đủ cấp "+s.level(r)+".";
    case SP -> "Cần "+s.cost(r)+" SP để nâng.";
@@ -92,6 +134,17 @@ final class PactJobCombat {
   for(int i=0;i<4;i++)Pact.set(p,prefix(p,k)+"key"+i,next[i]);
   return true;
  }
+ static String resetShadow(ServerPlayer p,int quoteKit){
+  if(quoteKit!=PactShadowCatalog.KIT||!shadow(p)||!Pact.idle(p)||PactRescue.fallen(p)||
+     !free(p)||PactEncounter.room(p)!=null||PactShadowVeil.active(p)||
+     PactShadowMark.pending(p)||PactShadowUltimate.active(p))return "Hiện không thể đặt lại SP của Ảnh Bộ.";
+  int refund=0;
+  for(int i=0;i<5;i++)refund+=PactShadowCatalog.spent(rank(p,i));
+  if(refund==0)return "Chưa có SP nào để đặt lại.";
+  if(!Isekai.book(p).spend(PactShadowCatalog.RESET_COINS))return "Không đủ 5.000 xu hoặc ví đang khóa.";
+  reset(p);
+  return "Đã hoàn "+refund+" SP • Đã trừ 5.000 xu";
+ }
  static void reset(ServerPlayer p){
   var k=kit(p);if(k==null)return;
   String prefix=prefix(p,k);
@@ -101,6 +154,7 @@ final class PactJobCombat {
  static String detail(ServerPlayer p,int i){
   var k=kit(p);if(k==null||i<0||i>4)return "";
   var s=k.skills().get(i);int r=rank(p,i);var rows=new ArrayList<String>();
+  if(s.shadowSlot()>=0)return shadowDetail(p,s,r);
   rows.add(role(p)+" • "+(s.ultimate()?"Chiêu cuối":"Chủ động")+" • Bậc "+r+"/3");
   rows.add(s.effect().label+".");
   if(s.effect()==WARD&&branch(p)==14)rows.add("Nghề Kết giới còn tạo lớp hấp thụ sát thương.");
@@ -118,6 +172,31 @@ final class PactJobCombat {
   rows.add(r==3?"Đã đạt bậc tối đa.":"Bậc "+(r+1)+": Cấp "+s.level(r)+" • "+s.cost(r)+" SP (còn "+spare(p)+")");
   return PactSkillInfo.encode(s.name(),rows);
  }
+ private static String shadowDetail(ServerPlayer p,PactJobSkills.Skill s,int rank){
+  int i=s.shadowSlot(), cap=s.maxRank();
+  var rows=new ArrayList<String>();
+  rows.add(rank==cap?"Ảnh Bộ • MAX":"Ảnh Bộ • Bậc "+rank+"/"+cap);
+  switch(i){
+   case 0 -> {rows.add("Ẩn hoàn toàn và cắt khóa mục tiêu của quái. Không tấn công khi ẩn.");rows.add("Tự hết hoặc bấm lại để hiện; sau khi hiện mới hồi chiêu.");}
+   case 1 -> {rows.add("Đâm 1 quái trong 5 ô. Xuyên giáp cho riêng đòn này.");rows.add("Xuyên giáp: "+compare(rank,cap,q->PactShadowCatalog.penetration(q))+" %");}
+   case 2 -> {rows.add("Tối đa 4 quái; mỗi con sau nhận 65% lực con trước.");rows.add("Quãng lướt: "+compare(rank,cap,q->PactShadowCatalog.dash(q))+" ô • Hụt giảm 50% hồi");}
+   case 3 -> {rows.add("Dấu 15 giây • Tầm 10 ô • Sau 1 giây tốc biến tối đa 15 ô.");rows.add("Sau 0,5 giây liên trảm 5 nhát; ≥3 nhát: +25% tổng lực, −30% hồi.");}
+   case 4 -> {rows.add("Giữ 1–3 giây, thả mới chém. Nón 7 ô, tối đa 4 quái.");rows.add("Vẽ sao 2 giây, dư ảnh chém 4 giây; xong mới hồi.");rows.add("Không có quái lúc thả: giảm nửa hồi. Chuột phải hủy khi tụ.");}
+  }
+  if(i>=1)rows.add("Cần cầm vũ khí hợp lệ.");
+  if(i==0)rows.add("Thời gian ẩn: "+compare(rank,cap,q->s.stats(q).seconds())+" giây");
+  else rows.add((i>=3?"Tổng lực 5 nhát: ":"Lực gốc: ")+compare(rank,cap,q->s.stats(q).power()));
+  rows.add("Mana: "+compare(rank,cap,q->s.stats(q).mana()));
+  rows.add("Hồi chiêu: "+compare(rank,cap,q->s.stats(q).cooldown())+" giây");
+  rows.add(rank==cap?"MAX": "Bậc tiếp: Lv "+s.level(rank)+" • "+s.cost(rank)+" SP • Còn "+spare(p)+" SP");
+  return PactSkillInfo.encode(s.name(),rows);
+ }
+ private static String compare(int rank,int cap,java.util.function.IntFunction<Number> f){
+  Number a=f.apply(Math.max(1,rank));
+  if(rank<=0||rank>=cap)return a.toString();
+  Number b=f.apply(rank+1);
+  return a.equals(b)?a.toString():a+" → "+b;
+ }
  private static String preview(int rank,java.util.function.IntFunction<Number> value){
   Number current=value.apply(Math.max(1,rank));
   if(rank<=0||rank>=3)return current.toString();
@@ -126,18 +205,72 @@ final class PactJobCombat {
  }
  static String label(ServerPlayer p,int i){
   var s=kit(p).skills().get(i);int r=rank(p,i);
-  return s.name()+" • "+(r==3?"Tối đa":Pact.lv(p)<s.level(r)?"Khóa Lv"+s.level(r):r==0?"Học · "+s.cost(r)+" SP":"Bậc "+r+"/3");
+  return s.name()+" • "+(r==s.maxRank()?"MAX":skillLevel(p)<s.level(r)?"Khóa Lv"+s.level(r):r==0?"Học · "+s.cost(r)+" SP":"Bậc "+r+"/"+s.maxRank());
  }
  static String lock(ServerPlayer p,int i){
   var s=kit(p).skills().get(i);int r=rank(p,i);
-  return r==3?"Tối đa":Pact.lv(p)<s.level(r)?"Cần Lv"+s.level(r):spare(p)<s.cost(r)?"Thiếu SP":(r==0?"Học":"Nâng")+" · "+s.cost(r)+" SP";
+  return r==s.maxRank()?"MAX":skillLevel(p)<s.level(r)?"Cần Lv"+s.level(r):spare(p)<s.cost(r)?"Thiếu SP":(r==0?"Học":"Nâng")+" · "+s.cost(r)+" SP";
  }
  static boolean has(Mob m,String name){var fx=ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation("minecraft",name));return fx!=null&&m.m_21124_(fx)!=null;}
+ private static void castShadow(ServerPlayer p,int i,boolean release,int key){
+  if(i==0&&PactShadowVeil.cancel(p))return;
+  if(!active(p,i)){PactWire.skillFailure(p,key,"Chưa học chiêu này hoặc chưa đủ cấp.");return;}
+  boolean veil=PactShadowVeil.active(p);
+  if(veil&&i!=2){PactWire.skillFailure(p,key,"Hãy hiện hình trước khi dùng chiêu.");return;}
+  if(i>0&&!shadowWeapon(p)){PactWire.skillFailure(p,key,"Cần cầm vũ khí để dùng chiêu.");return;}
+  if(PactShadowUltimate.active(p)){
+   if(i==4&&release){PactShadowUltimate.release(p);PactWire.shadowHold(p,false);}
+   return;
+  }
+  int tier=rank(p,i);var stats=PactShadowCatalog.stats(i,tier);
+  if(i==3&&PactShadowMark.pending(p)){PactShadowMark.press(p,tier,veil);return;}
+  int cd=shadowCooldownTicks(p,i);
+  if(cd>0){PactWire.skillFailure(p,key,"Hồi chiêu còn "+((cd+19)/20)+" giây");return;}
+  if(Pact.n(p,"mana")<stats.mana()){PactWire.skillFailure(p,key,"Thiếu mana");return;}
+  switch(i){
+   case 0 -> {
+    Pact.inc(p,"mana",-stats.mana());Pact.set(p,"shade",1);
+    Isekai.cmd(p,"playsound minecraft:entity.evoker.prepare_summon master @s ~ ~ ~ 0.55 0.75");
+    PactShadowVeil.start(p,stats.seconds(),()->shadowCooldownStart(p,0,stats.cooldown()*20));
+    Isekai.bar(p,"Ẩn Thân • "+stats.seconds()+" giây");
+   }
+   case 1 -> {
+    var target=PactShadowMark.target(p,5);
+    if(target==null){PactWire.skillFailure(p,key,"Ngắm quái trong 5 ô.");return;}
+    Pact.inc(p,"mana",-stats.mana());shadowCooldownStart(p,1,stats.cooldown()*20);Pact.combat(p);
+    Pact.strike(p,target,piercing(stats.power(),target.m_21230_(),
+      (float)target.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22285_),PactShadowCatalog.penetration(tier)));
+    PactShadowDash.particle(p,target.m_20182_(),target.m_21230_()>0,8);
+    Isekai.bar(p,"Ảnh sát đâm lén");
+   }
+   case 2 -> {
+    int outcome=PactShadowDash.cast(p,tier,veil);
+    if(outcome<0){PactWire.skillFailure(p,key,"Không có đường lướt an toàn.");return;}
+    Pact.inc(p,"mana",-stats.mana());shadowCooldownStart(p,2,stats.cooldown()*(outcome==0?10:20));
+    if(outcome>0&&!veil)Pact.combat(p);
+   }
+   case 3 -> PactShadowMark.press(p,tier,veil);
+   case 4 -> {if(!release&&PactShadowUltimate.press(p,tier))PactWire.shadowHold(p,true);}
+   default -> {}
+  }
+ }
+ // Invert the normal armor curve for this one attack. Status effects and other mitigation still apply.
+ private static float afterArmor(float hit,float armor,float toughness){
+  float effective=Math.max(armor*.2f,Math.min(20f,armor-hit/(2f+toughness/4f)));
+  return hit*(1f-Math.min(20f,effective)/25f);
+ }
+ static float piercing(float hit,float armor,float toughness,int percent){
+  if(armor<=0||percent<=0)return hit;
+  float goal=afterArmor(hit,armor*(100-percent)/100f,toughness),lo=hit,hi=hit*5f;
+  for(int i=0;i<18;i++){float mid=(lo+hi)*.5f;if(afterArmor(mid,armor,toughness)<goal)lo=mid;else hi=mid;}
+  return (lo+hi)*.5f;
+ }
  static void cast(ServerPlayer p,int slot,boolean release,int key){
   if(!canCast(p)||PactFlow.charging.containsKey(id(p))||charging.containsKey(p))return;
   if(Star.srv==null)Star.srv=p.m_20194_();
   var k=kit(p);
   int i=slot==15?4:slot;
+  if(k!=null&&k.id()==PactShadowCatalog.KIT){if(i>=0&&i<=4)castShadow(p,i,release,key);return;}
   if(k==null||!active(p,i)){PactWire.skillFailure(p,key,"Chưa học kỹ năng hoặc chưa thể thi triển ở đây.");return;}
   var s=k.skills().get(i);var e=s.effect();int r=rank(p,i),branch=branch(p);var stats=s.stats(r);int duration=stats.seconds();
   var mobs=targets(p,s);

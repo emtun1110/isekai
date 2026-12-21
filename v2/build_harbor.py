@@ -1,10 +1,10 @@
 """Upgrade the verified 0.1.1 release, including its generated index and Maya views."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
-import hashlib, os, re, subprocess, sys
+import hashlib, json, os, re, subprocess, sys
 from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.1.18'
+NEW='0.1.19'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
@@ -16,13 +16,19 @@ lib=server/'libraries'
 forge=list(lib.glob('net/minecraftforge/forge/*/*-server.jar'))
 assert len(forge)==1
 cp=os.pathsep.join(map(str,[base,*forge,*sorted(lib.rglob('*.jar')),*sorted((server/'mods').glob('irons_spellbooks-*.jar')),*sorted((server/'mods').glob('rpgleveling-*.jar'))]))
+xaero=Path(os.environ.get('ISEKAI_XAERO_DEPS','work/xaero'))
+xaero_jars=[xaero/'xaerominimap-forge-1.20.1-26.6.0.jar',xaero/'xaeroworldmap-forge-1.20.1-1.47.0.jar']
+assert all(p.is_file() for p in xaero_jars), "Extract pinned Xaero jars from the official v0.1.18 client pack into work/xaero"
+cp+=os.pathsep+os.pathsep.join(map(str,xaero_jars))
 ecj=Path('work/ecj.jar')
 assert hashlib.sha256(ecj.read_bytes()).hexdigest()=='97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e'
 stubs=sorted(Path('work/v65/stubs').glob('*.java'))
 keep={"PactCheckpoint",'PactSafe','PactStatus','PactFrontier','PactSaga','PactAscent','PactEncounter','PactSummit','PactHarbor','PactHarborScreen','PactIsles','PactEstate','PactBloom','PactWire','PactAtlas','PactAwake','PactFeature','PactChallenge','PactTowerMenu','PactInspect','PactMayDao','PactMayaViews','PactMenuHub','Pact','PactKeys','PactOverlay','PactSkillPulse','PactMenuFlow','PactNpcActors','PactNpcRoutine','PactTreeBalance','PactTreeMap','PactTreeReset','PactTreeReply','PactTreeServer','PactTreeScreen','PactTreeTxn','PactTreeImpact','PactTreeEffects','PactTreeOffense','PactTreeOffenseMath','PactTreeRange','PactTreeProtection','PactTreeAid','PactRescue','PactTreeCadence','PactTreeCadenceMath','PactTreeTechnique','PactTreeTechniqueMath','PactTreeCooldown','PactTreeCharge','PactTreeRemaining','PactTreeRemainingMath','PactHomeReturn','PactSkillSlots'}
 keep.update(("PactGift",'PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent','PactStore','PactAtlasIcons','PactJobSkills','PactJobCombat'))
+keep.update(p.stem for p in Path('v2/hud').glob('PactShadow*.java'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
 subprocess.run([sys.executable,'v2/build.py','--features'],check=True)
+src.extend(sorted(Path('v2/hud').glob('Shadow*Mixin.java')))
 src.append(classes/'PactIndex.java')
 keep.add('PactIndex')
 subprocess.run(['java' ,'-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),'v2/hud/InventoryScreen.java',*map(str,src+stubs)],check=True)
@@ -32,6 +38,14 @@ with ZipFile(base) as z:
 for p in (classes/'vn/isekai').glob('*.class'):
     if p.stem.split('$')[0] in keep:
         data[p.relative_to(classes).as_posix()]=p.read_bytes()
+mixins=json.loads(data['isekai.structures.mixins.json'])
+assert mixins['package']=='vn.isekai.mixin'
+mixins.setdefault('mixins',[]).append('ShadowVeilMotionMixin')
+mixins.setdefault('client',[]).extend(['ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'])
+data['isekai.structures.mixins.json']=json.dumps(mixins).encode()
+for name in ('ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'):
+    relative='vn/isekai/mixin/'+name+'.class'
+    data[relative]=(classes/relative).read_bytes()
 # Redirect only the old proximity chatter/motion pulse; quest/visit entry points stay intact.
 patch_cp=os.pathsep.join(map(str,[classes,*sorted(lib.rglob('asm-*.jar'))]))
 patched=classes/'vn/isekai/Neighbors.class'
@@ -55,7 +69,7 @@ data['vn/isekai/Isekai.class']=legacy_skill.read_bytes()
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.1.18"')
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.1.19"')
 root='data/i2/functions/'
 with ZipFile(out/'features.zip') as bundle:
     fresh={p:bundle.read(p) for p in bundle.namelist()}

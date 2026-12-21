@@ -7,7 +7,7 @@ final class JobSkillsCooldownCheck {
   for(int base=1;base<=6;base++)for(int j=-1;j<3;j++)
    kits.add(PactJobSkills.kit(base,j<0?-1:(base-1)*3+j));
   for(int j=1;j<=8;j++)kits.add(PactJobSkills.journey(j));
-  for(var kit:kits)for(var s:kit.skills()){
+  for(var kit:kits)if(kit.id()!=PactShadowCatalog.KIT)for(var s:kit.skills()){
    int d=s.cooldown(),duration=s.stats(3).seconds();
    if(s.ultimate())check(d>=44&&d<=60,s.name()+" ultimate has distinct bounded downtime");
    else{
@@ -25,9 +25,9 @@ final class JobSkillsCooldownCheck {
    }
   }
   var shadow=PactJobSkills.journey(3).skills();
-  check(shadow.get(0).cooldown()==12&&shadow.get(1).cooldown()==6&&shadow.get(2).cooldown()==10,"Ảnh sát: stealth 12s, ambush 6s, dash 10s");
+  check(shadow.get(0).cooldown()==16&&shadow.get(1).cooldown()==12&&shadow.get(2).cooldown()==13,"Ảnh Bộ opening cooldowns follow approved table");
   check(PactJobSkills.kit(1,-1).skills().get(0).cooldown()==3,"basic melee stays responsive");
-  check(PactJobSkills.journey(7).skills().get(4).cooldown()>shadow.get(4).cooldown(),"party-wide ultimate slower than personal ultimate");
+  check(shadow.get(4).stats(5).cooldown()==100,"pilot ultimate remains a high-commitment move");
   System.out.println("JOB SKILLS COOLDOWN PASS "+kits.stream().mapToInt(k->k.skills().size()).sum()+" skills");
  }
 }

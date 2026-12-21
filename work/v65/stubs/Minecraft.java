@@ -6,6 +6,7 @@ public class Minecraft {
  public net.minecraft.client.gui.Font f_91062_;
  public net.minecraft.client.gui.screens.Screen f_91080_;
  public net.minecraft.client.renderer.RenderBuffers m_91269_(){return null;}
+ public net.minecraft.client.renderer.entity.EntityRenderDispatcher m_91290_(){return null;}
  public static Minecraft m_91087_(){return new Minecraft();}
  public net.minecraft.client.multiplayer.ClientPacketListener m_91403_(){return null;}
 }

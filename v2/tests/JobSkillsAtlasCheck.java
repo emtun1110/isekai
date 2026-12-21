@@ -15,6 +15,25 @@ public final class JobSkillsAtlasCheck {
   if(PactAtlas.skillId(first)!=1)throw new AssertionError("locked move must have hover detail");
   view.pick(first);
   if(view.choice!=first)throw new AssertionError("open detail without closing");
+  view.back();
+  var legacy=new PactAtlas.JobMeta(7,3,"Đã tối đa");
+  var dash=new PactAtlas.JobMeta(26,4,"Nâng • 4 SP");
+  var locked=new PactAtlas.JobMeta(26,0,"Cần Lv30");
+  if(legacy.max()!=3||legacy.canUpgrade()||!dash.canUpgrade()||!dash.badge().equals("4/5")||locked.canUpgrade()
+     ||!new PactAtlas.JobMeta(26,5,"Nâng").badge().equals("MAX")
+     ||new PactAtlas.JobMeta(26,5,"Nâng").canUpgrade())throw new AssertionError("rank UI");
+  view.jobMeta.put(1,legacy);
+  view.filter();
+  if(view.shownRows.stream().anyMatch(e->e.cmd().equals(PactAtlas.RESET_JOB)))throw new AssertionError("reset must not show for another job");
+  view.jobMeta.put(1,dash);
+  view.filter();
+  var reset=view.shownRows.stream().filter(e->e.cmd().equals(PactAtlas.RESET_JOB)).findFirst().orElseThrow();
+  view.pick(reset);
+  if(!view.resetJobChoice())throw new AssertionError("reset must open confirmation");
+  view.m_7933_(257,0,0);
+  if(!view.resetJobChoice())throw new AssertionError("repeated Enter must not confirm");
+  view.back();
+  if(view.resetJobChoice())throw new AssertionError("cancel must leave confirmation");
   System.out.println("JOB SKILLS MENU PASS");
  }
 }

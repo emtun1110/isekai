@@ -7,7 +7,7 @@ final class JobSkillsRankCheck {
   for(int base=1;base<=6;base++)for(int job=-1;job<3;job++)
    kits.add(PactJobSkills.kit(base,job<0?-1:(base-1)*3+job));
   for(int j=1;j<=8;j++)kits.add(PactJobSkills.journey(j));
-  for(var k:kits)for(var s:k.skills())for(int r=2;r<=3;r++){
+  for(var k:kits)if(k.id()!=PactShadowCatalog.KIT)for(var s:k.skills())for(int r=2;r<=3;r++){
    var from=s.stats(r-1);var to=s.stats(r);var base=s.stats(1);
    check(!to.equals(from),s.name()+" each rank must change something");
    int gains=(to.power()>from.power()?1:0)+(to.seconds()>from.seconds()?1:0)+(to.mana()<from.mana()?1:0)+(to.cooldown()<from.cooldown()?1:0);
@@ -22,11 +22,8 @@ final class JobSkillsRankCheck {
     default -> {}
    }
   }
-  var ash=PactJobSkills.journey(3).skills();
-  check(ash.get(0).stats(3).equals(new PactJobSkills.Stats(7,11,0,4)),"stealth lasts longer and is cheaper at rank 3, not permanent");
-  check(ash.get(1).stats(3).equals(new PactJobSkills.Stats(14,6,13,0)),"ambush pays extra mana for more force");
-  check(ash.get(2).stats(3).equals(new PactJobSkills.Stats(14,9,8,0)),"dash improves utility rather than damage");
   check(PactJobSkills.journey(7).skills().get(3).stats(3).equals(new PactJobSkills.Stats(22,19,0,7)),"party protection adds duration with a mana tradeoff");
-  System.out.println("JOB SKILLS RANK STATS PASS 480 profiles");
+  ShadowCatalogCheck.main(args);
+  System.out.println("JOB SKILLS RANK STATS PASS legacy + pilot");
  }
 }

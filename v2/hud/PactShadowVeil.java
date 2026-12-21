@@ -1,0 +1,85 @@
+package vn.isekai;
+
+import java.util.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.PlayLevelSoundEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.*;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid="isekai")
+public final class PactShadowVeil {
+ private record Veil(ServerLevel level,PactShadowVeilClock clock){}
+ private static final Map<ServerPlayer,Veil> states=new IdentityHashMap<>();
+ static void start(ServerPlayer p,int seconds){start(p,seconds,null);}
+ static void start(ServerPlayer p,int seconds,Runnable after){
+  if(!p.m_6084_()||states.containsKey(p))return;
+  var level=p.m_284548_();
+  states.put(p,new Veil(level,new PactShadowVeilClock(level,level.m_46467_(),seconds,after)));
+  announce(p,true);
+  for(var mob:level.m_6443_(Mob.class,p.m_20191_().m_82400_(96),m->m.m_5448_()==p))clear(mob);
+ }
+ public static boolean active(ServerPlayer p){
+  var v=states.get(p);
+  return v!=null&&v.clock.valid(p.m_284548_(),v.level.m_46467_(),p.m_6084_());
+ }
+ static boolean cancel(ServerPlayer p){
+  var v=states.remove(p);if(v==null)return false;
+  try{announce(p,false);}
+  finally{v.clock.finish();}
+  return true;
+ }
+ private static void announce(ServerPlayer target,boolean hidden){
+  for(var p:target.m_20194_().m_6846_().m_11314_())PactWire.shadow(p,target.m_19879_(),target.m_20148_(),hidden);
+ }
+ private static void clear(Mob mob){mob.m_6710_(null);mob.m_21573_().m_26573_();}
+ @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e){
+  if(e.phase!=TickEvent.Phase.END||states.isEmpty())return;
+  for(var p:new ArrayList<>(states.keySet()))if(!active(p))cancel(p);
+ }
+ @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){
+  if(e.getEntity() instanceof ServerPlayer p)cancel(p);
+ }
+ private static void refresh(ServerPlayer viewer){
+  viewer.m_20194_().execute(()->{
+   for(var target:new ArrayList<>(states.keySet()))if(active(target))
+    PactWire.shadow(viewer,target.m_19879_(),target.m_20148_(),true);
+  });
+ }
+ @SubscribeEvent public static void joined(PlayerEvent.PlayerLoggedInEvent e){
+  if(e.getEntity() instanceof ServerPlayer p)refresh(p);
+ }
+ @SubscribeEvent public static void changed(PlayerEvent.PlayerChangedDimensionEvent e){
+  if(e.getEntity() instanceof ServerPlayer p){cancel(p);refresh(p);}
+ }
+ @SubscribeEvent public static void tracking(PlayerEvent.StartTracking e){
+  if(e.getEntity() instanceof ServerPlayer viewer&&e.getTarget() instanceof ServerPlayer p&&active(p))
+   PactWire.shadow(viewer,p.m_19879_(),p.m_20148_(),true);
+ }
+ @SubscribeEvent(priority=EventPriority.LOWEST)
+ public static void target(LivingChangeTargetEvent e){
+  if(e.getEntity() instanceof Mob&&e.getNewTarget() instanceof ServerPlayer p&&active(p))e.setNewTarget(null);
+ }
+ @SubscribeEvent public static void oldTarget(LivingEvent.LivingTickEvent e){
+  if(!states.isEmpty()&&e.getEntity() instanceof Mob mob&&mob.m_5448_() instanceof ServerPlayer p&&active(p))clear(mob);
+ }
+ @SubscribeEvent(priority=EventPriority.HIGHEST)
+ public static void swing(AttackEntityEvent e){
+  if(e.getEntity() instanceof ServerPlayer p&&active(p))e.setCanceled(true);
+ }
+ @SubscribeEvent(priority=EventPriority.HIGHEST)
+ public static void outgoing(LivingAttackEvent e){
+  if(e.getSource().m_7639_() instanceof ServerPlayer p&&e.getEntity()!=p&&active(p))e.setCanceled(true);
+ }
+ @SubscribeEvent(priority=EventPriority.HIGHEST)
+ public static void sound(PlayLevelSoundEvent.AtEntity e){
+  if(e.getEntity() instanceof ServerPlayer p&&active(p))e.setCanceled(true);
+ }
+}

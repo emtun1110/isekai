@@ -45,10 +45,15 @@ final class PactJobSkills {
    case ELEMENT -> new Change(third?16:8,third?2:0,0,third?1:0);
   };
  }
- record Skill(String name,Effect effect,int first,int mana,int cooldown,int range,int targets,float base,int duration,boolean ultimate) {
-  int level(int rank){return first+Math.max(0,rank)*(ultimate?15:6);}
-  int cost(int rank){return ultimate||rank==2?2:1;}
+ record Skill(String name,Effect effect,int first,int mana,int cooldown,int range,int targets,float base,int duration,boolean ultimate,int shadowSlot) {
+  Skill(String name,Effect effect,int first,int mana,int cooldown,int range,int targets,float base,int duration,boolean ultimate){
+   this(name,effect,first,mana,cooldown,range,targets,base,duration,ultimate,-1);
+  }
+  int maxRank(){return shadowSlot>=0?PactShadowCatalog.MAX:3;}
+  int level(int rank){return shadowSlot>=0?PactShadowCatalog.level(shadowSlot,rank):first+Math.max(0,rank)*(ultimate?15:6);}
+  int cost(int rank){return shadowSlot>=0?PactShadowCatalog.cost(rank):ultimate||rank==2?2:1;}
   Stats stats(int rank){
+   if(shadowSlot>=0)return PactShadowCatalog.stats(shadowSlot,rank);
    if(rank<=1)return new Stats(mana,cooldown,base,duration);
    var c=progression(effect,ultimate,rank>=3);
    return new Stats(mana+c.mana,cooldown+c.cooldown,Math.round(base*(100+c.powerPercent)/10f)/10f,duration==0?0:duration+c.duration);
@@ -58,7 +63,7 @@ final class PactJobSkills {
  enum Result {OK,STALE,MAX,LEVEL,SP}
  static Result check(Skill s,int rank,int expected,int level,int sp){
   if(rank!=expected)return Result.STALE;
-  if(rank<0||rank>=3)return Result.MAX;
+  if(rank<0||rank>=s.maxRank())return Result.MAX;
   if(level<s.level(rank))return Result.LEVEL;
   return sp>=s.cost(rank)?Result.OK:Result.SP;
  }
@@ -109,7 +114,13 @@ final class PactJobSkills {
   int[] lv=id>=24?new int[]{5,15,25,38,55}:id<6?new int[]{1,8,18,30,40}:new int[]{50,58,70,82,100};
   int[] mana={8,12,16,20,42};
   var skills=new java.util.ArrayList<Skill>(5);
-  for(int i=0;i<5;i++){Move x=moves[i];skills.add(new Skill(x.name,x.effect,lv[i],mana[i],cooldown(x,i==4),x.range,x.targets,x.power,x.duration,i==4));}
+  for(int i=0;i<5;i++){
+   Move x=moves[i];
+   if(id==PactShadowCatalog.KIT){
+    Stats start=PactShadowCatalog.stats(i,1);
+    skills.add(new Skill(x.name,x.effect,PactShadowCatalog.level(i,0),start.mana(),start.cooldown(),x.range,x.targets,start.power(),start.seconds(),i==4,i));
+   }else skills.add(new Skill(x.name,x.effect,lv[i],mana[i],cooldown(x,i==4),x.range,x.targets,x.power,x.duration,i==4));
+  }
   return new Kit(id,name,List.copyOf(skills));
  }
  static Kit kit(int base,int job){
@@ -120,7 +131,7 @@ final class PactJobSkills {
  private static final Kit[] JOURNEY={
  k(24,"Kiếm sĩ Hội",m("Nhất tuyến",HIT,5,1,8,0),m("Kiếm rẽ sóng",SWEEP,5,3,8,0),m("Mũi kiếm phá giáp",PIERCE,6,2,10,0),m("Vào thế chém",FOCUS,0,0,0,4),m("Vòm kiếm giáng",PIERCE,7,5,20,0)),
  k(25,"Pháp sư Hội",m("Hỏa quang nguyên tố",BURN,12,1,8,3),m("Phấn sương lạnh",FROST,11,3,7,3),m("Cộng hưởng tro",DETONATE,12,2,11,0),m("Bẻ hướng pháp lực",PUSH,11,3,10,0),m("Đại tuần hoàn",ELEMENT,13,5,19,4)),
- k(26,"Sát thủ Hội",m("Ẩn trong kẽ tối",VEIL,0,0,0,3),m("Ảnh sát đâm lén",AMBUSH,5,1,10,0),m("Lướt màn đêm",DASH,5,1,8,0),m("Thu lưỡi kết liễu",EXECUTE,5,2,13,0),m("Dư ảnh đoạn mệnh",AMBUSH,6,2,21,0)),
+ k(26,"Sát thủ Hội",m("Ẩn Thân",VEIL,0,0,0,4),m("Ảnh sát đâm lén",AMBUSH,5,1,10,0),m("Lướt màn đêm",DASH,6,4,10,0),m("Thu lưỡi kết liễu",EXECUTE,10,1,20,0),m("Dư ảnh đoạn mệnh",AMBUSH,7,4,25,0)),
  k(27,"Cung thủ Hội",m("Tiễn mục kích",MARK,18,1,7,5),m("Xuyên mũi tên",PIERCE,18,1,10,0),m("Truy tiễn",HUNT,19,2,11,0),m("Trói bằng tên",ROOT,16,3,9,1),m("Trận tiễn truy tung",HUNT,21,5,19,0)),
  k(28,"Triệu hồi sư Hội",m("Linh vệ tầm gần",PET,0,0,0,6),m("Phù vướng chân",FROST,9,2,8,3),m("Rút hồn mục tiêu",DRAIN,10,1,11,0),m("Luồng dắt hồn",PULL,10,3,9,0),m("Bão ấn triệu linh",SWEEP,12,5,19,0)),
  k(29,"Tu sĩ Hội",m("Chữa lành tiếp sức",HEAL,12,0,4,0),m("Tẩy uế",CLEANSE,12,0,3,0),m("Áo choàng thánh",WARD,13,0,0,4),m("Nhịp chân hành hương",HASTE,13,0,0,6),m("Phúc lành tái sinh",HEAL,15,0,10,0)),

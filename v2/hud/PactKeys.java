@@ -25,10 +25,15 @@ public final class PactKeys {
     menu.menuFlow.chat(e.getMessage().getString(),System.nanoTime());
    // Leave the chat event untouched.
   }
+  @SubscribeEvent public static void cancelShadow(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered e){
+   if(!PactWire.shadowHolding||!e.isUseItem())return;
+   e.setSwingHand(false);e.setCanceled(true);
+   PactWire.shadowHolding=false;PactWire.jobRequest(4,26,0,0);
+  }
   @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
    if(e.phase!=TickEvent.Phase.END)return;
    var mc=Minecraft.m_91087_();
-   if(mc.f_91073_==null||mc.m_91403_()==null){PactWire.reply=null;PactWire.menuReply=null;PactWire.featureReply=null;PactWire.mapPings.clear(pingMap);PactWire.skillPulse.clear();PactWire.openTab=-1;PactWire.next();PactWire.updated=0;PactWire.profile=new String[0];PactWire.reveal=0;PactWire.rewardUntil=0;PactWire.lines=new String[0];PactWire.motions.clear();return;}
+   if(mc.f_91073_==null||mc.m_91403_()==null){PactWire.shadowHolding=false;PactWire.reply=null;PactWire.menuReply=null;PactWire.featureReply=null;PactWire.mapPings.clear(pingMap);PactWire.skillPulse.clear();PactWire.openTab=-1;PactWire.next();PactWire.updated=0;PactWire.profile=new String[0];PactWire.reveal=0;PactWire.rewardUntil=0;PactWire.lines=new String[0];PactWire.motions.clear();return;}
    if(PactWire.openTab>0){
     int dest=PactWire.openTab;PactWire.openTab=-1;
     if(mc.f_91080_==null||mc.f_91080_ instanceof PactAtlas)PactAtlas.open(mc,dest);
@@ -42,6 +47,9 @@ public final class PactKeys {
     var level=(net.minecraft.world.level.Level)(Object)mc.f_91073_;
     PactWire.mapPings.tick(level.m_46472_().m_135782_().toString(),now,pingMap);
     pingMap.distance((net.minecraft.world.entity.Entity)(Object)mc.f_91074_);
+   }
+   if(PactWire.shadowHolding&&keys[10]!=null&&!keys[10].m_90857_()){
+    PactWire.shadowHolding=false;PactWire.jobRequest(3,26,0,0);
    }
    for(int i=0;i<keys.length;i++){
     var key=keys[i];if(key==null)continue;
