@@ -33,7 +33,8 @@ final class PactAtlas extends Screen {
  private static final String DIRECTORY="@directory";
  private static final int[] HOME={38,3,8,1,16,18,20};
  boolean directory;
- int featureGroup=-1,awaiting;
+ int featureGroup=-1,awaiting,travelSerial;
+ long travelUntil;
  long deadline;
  String result="";
  String towerTitle="",towerResult="";
@@ -174,7 +175,13 @@ final class PactAtlas extends Screen {
   acceptFeature();
   if(PactWire.menuReply!=null){
    String receipt=PactWire.menuReply;PactWire.menuReply=null;
-   if(menuFlow.receipt(PactWire.menuSerial,receipt,System.nanoTime()))refreshAt=0;
+   if(travelSerial!=0&&travelSerial==PactWire.menuSerial){
+    travelSerial=0;
+    result=receipt.replaceAll("§[0-9A-FK-ORa-fk-or]","");noticeUntil=System.nanoTime()+8_000_000_000L;refreshAt=0;
+   }else if(menuFlow.receipt(PactWire.menuSerial,receipt,System.nanoTime()))refreshAt=0;
+  }
+  if(travelSerial!=0&&System.nanoTime()>=travelUntil){
+   travelSerial=0;result="Chưa xác nhận. Kiểm tra vị trí trước khi thử lại.";noticeUntil=System.nanoTime()+8_000_000_000L;
   }
   if(PactWire.reply!=null){
    if(!menuFlow.reply(PactWire.reply,System.nanoTime())){result=PactWire.reply;noticeUntil=System.nanoTime()+4000000000L;}
@@ -383,6 +390,7 @@ final class PactAtlas extends Screen {
    shownRows.add(entry(12,"khue vuondao 3","Mây Đào bốn mùa"));
   }
   if(tab==0&&k.isEmpty()&&!directory){
+   for(Entry e:all)if(e.tab()==0&&(e.cmd().equals("@43")||e.cmd().equals("@44")))shownRows.add(e);
    for(int dest:HOME)for(Entry e:all)if(e.tab()==0&&e.cmd().equals("@"+dest)){shownRows.add(e);break;}
    shownRows.add(entry(17,DIRECTORY,"Tất cả"));
    for(Entry e:all)if(e.cmd().equals(PactMenuHub.ENTRY)){shownRows.add(e);break;}
@@ -655,15 +663,16 @@ final class PactAtlas extends Screen {
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
   else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.1.20":status):switch(tab){
+  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.1.21":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40,42->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
    headline=(PactOrbit.event(time)>0?"Còn ":"Mở sau ")+left36/3600+"h "+left36/60%60+"m "+left36%60+"s";
   }
   if(tab==38)headline="Tổng "+days()[2]+" ngày";
+  if(tab==PactTravel.CLOUD_TAB)headline=travelInCloud()?"Bạn đang ở Vân Mây":"Cổng đến Vân Mây";
   boolean profileOwnsSummary=detail>0&&info.length>=8;
-  boolean contextualHeadline=tab==38||(tab==29&&clock36()>0)||(tab==19&&info.length>=8&&!info[4].isEmpty());
+  boolean contextualHeadline=tab==PactTravel.CLOUD_TAB||tab==38||(tab==29&&clock36()>0)||(tab==19&&info.length>=8&&!info[4].isEmpty());
   if(!feedback&&(!profileOwnsSummary||contextualHeadline))p.label(headline,x+108,y+7,width-159,ice);
   p.label("⌂",r-39,y+7,13,gold);
   p.label("×",r-16,y+7,12,paper);
@@ -766,11 +775,12 @@ final class PactAtlas extends Screen {
    int id=page*capacity+k;if(id>=shownRows.size())break;
    Entry e=shownRows.get(id);
    int a=x+6+k%cols*cw,t=y+gridTop()+k/cols*ROW_STEP,cardW=cw-COLUMN_GAP;
-   boolean focus=id==hover;
+   boolean blocked=travelDisabled(e.cmd());
+   boolean focus=id==hover&&!blocked;
    boolean node=tab==1&&e.cmd().startsWith("khue jobskill ");
 
    boolean read=e.cmd().startsWith("@info");
-   frame(p,a,t,cardW,CARD_HEIGHT,focus?glow:read?0xff112f31:node?0xff273347:0xff1b273e);
+   frame(p,a,t,cardW,CARD_HEIGHT,blocked?0xff242632:focus?glow:read?0xff112f31:node?0xff273347:0xff1b273e);
    int tier=e.tab()==0?Integer.parseInt(e.cmd().substring(1)):e.cmd().startsWith("@wheel")?switch(Pact.num(e.cmd().substring(6))){case 0->29;case 1->14;case 4->1;case 5->34;case 9->28;default->36;}:e.tab();
    int accent=tier>=25&&tier<=28?PactInspect.colors[tier-25]:edge;
    if(focus)p.rect(a,t+3,2,16,ice);
@@ -788,12 +798,12 @@ final class PactAtlas extends Screen {
    int badgeWidth=badge.isEmpty()?0:p.font.m_92895_(badge)+10;
    // On narrow windows the complete price remains in the preview.
    if(badgeWidth>cardW-58){title=label(e);badgeWidth=0;}
-   smallLabel(p,title,a+labelInset,t+7,cardW-labelInset-6-badgeWidth,focus?gold:read?ice:paper);
+   smallLabel(p,title,a+labelInset,t+7,cardW-labelInset-6-badgeWidth,blocked?0xffa2a0ab:focus?gold:read?ice:paper);
    if(badgeWidth>0)p.label(badge,a+cardW-badgeWidth-3,t+7,badgeWidth-4,focus?ice:gold);
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.1.20 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 0.1.21 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){
@@ -841,6 +851,11 @@ final class PactAtlas extends Screen {
  }
  void pick(Entry e){
   String cmd=e.cmd();
+  if(cmd.startsWith("khue travel ")&&PactTravel.command(cmd.substring(5))){
+   if(travelDisabled(cmd))return;
+   if(cmd.equals("khue travel set")){choice=e;pending=cmd;error="Xác nhận đặt nhà tại chỗ đang đứng. Vị trí cũ sẽ bị thay.";return;}
+   submitTravel(cmd);return;
+  }
   if(cmd.equals("khue ping")){
    if(Minecraft.m_91087_().m_91403_()!=null)PactWire.requestMapPing();
    else{result="Chưa kết nối máy chủ";noticeUntil=System.nanoTime()+4000000000L;}
@@ -909,6 +924,22 @@ final class PactAtlas extends Screen {
   if(cmd.matches("khue tinh33 (?:[238]|3[45])"))quote=PactWire.profile.length>22?PactWire.profile[22]:"";
   if(cmd.equals("khue anthu")||quick(cmd)||PactMenuFlow.readOnly(cmd)||cmd.startsWith("khue nova "))submit();
  }
+ boolean travelInCloud(){
+  var level=(net.minecraft.world.level.Level)(Object)Minecraft.m_91087_().f_91073_;
+  return level!=null&&PactTravel.CLOUD.equals(level.m_46472_().m_135782_().toString());
+ }
+ boolean travelDisabled(String cmd){
+  return cmd.equals("khue travel enter")&&travelInCloud()||
+         cmd.equals("khue travel exit")&&!travelInCloud();
+ }
+ void submitTravel(String cmd){
+  if(travelSerial!=0)return;
+  var link=Minecraft.m_91087_().m_91403_();
+  if(link==null){result="Chưa kết nối máy chủ.";noticeUntil=System.nanoTime()+8_000_000_000L;return;}
+  travelSerial=PactWire.nextMenu();long now=System.nanoTime();
+  result="Đang chờ xác nhận…";travelUntil=noticeUntil=now+8_000_000_000L;
+  link.m_246623_("khue menuresult "+travelSerial+" "+cmd.substring(5));
+ }
  void submit(){
   if(resetJobChoice()){
    if(!canResetJob())return;
@@ -925,6 +956,7 @@ final class PactAtlas extends Screen {
    return;
   }
   if(choice==null)return;
+  if(choice.cmd().equals("khue travel set")){choice=null;pending="";error="";submitTravel("khue travel set");return;}
   int tower=PactTowerMenu.request(pending);
   if(tower!=0){openTowerResult(choice.label(),tower);return;}
   if(pending.isEmpty()){
@@ -1194,7 +1226,7 @@ final class PactAtlas extends Screen {
   p.rect(x+6,t+23,detail-15,74,0xff183244);
   p.rect(x+23,t+91,90,1,edge);
   var info=PactWire.profile;
-  var level=Minecraft.m_91087_().f_91073_;
+  var level=(net.minecraft.world.level.Level)(Object)Minecraft.m_91087_().f_91073_;
   if(level!=null&&info.length>13&&level.m_6815_(Integer.parseInt(info[13])) instanceof net.minecraft.world.entity.LivingEntity actor)
    net.minecraft.client.gui.screens.inventory.InventoryScreen.m_274545_(p.g,mid,t+90,29,mid-mx,t+52-my,actor);
   else PactSigil.draw(p,14,mid-3,t+55,gold);

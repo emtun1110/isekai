@@ -3,7 +3,7 @@ import java.text.Normalizer;
 import java.util.*;
 
 final class PactIndex {
- static final String[] tabs=("Sổ dị giới|Kỹ năng|Tổ đội|Nhiệm vụ|Bang hội|Boss raid|Đấu trường|Kho • thư|Nhân vật|Tìm đội|Nhật ký|Linh thú|Đảo bang|Giao dịch|Tinh tú|Hội cũ|Trang bị|Thế giới|Tùy chỉnh|Hầm Sao|Tháp Vọng Tinh|Hộp thư|Đấu giá|Yêu thích|Gần đây|I • Ban Mai|II • Lam Triều|III • Nhật Thực|IV • Thiên Đỉnh|VQMM • Rương|Cửa hàng|Nhu yếu phẩm|Thám hiểm|Xây dựng|Nguyên liệu|Vé quay|Thức tỉnh|Sổ tinh ấn|Điểm danh|Trồng trọt|Máy đá đỏ|Mây Đào|Dụng cụ & trang bị").split("[|]");
+ static final String[] tabs=("Sổ dị giới|Kỹ năng|Tổ đội|Nhiệm vụ|Bang hội|Boss raid|Đấu trường|Kho • thư|Nhân vật|Tìm đội|Nhật ký|Linh thú|Đảo bang|Giao dịch|Tinh tú|Hội cũ|Trang bị|Thế giới|Tùy chỉnh|Hầm Sao|Tháp Vọng Tinh|Hộp thư|Đấu giá|Yêu thích|Gần đây|I • Ban Mai|II • Lam Triều|III • Nhật Thực|IV • Thiên Đỉnh|VQMM • Rương|Cửa hàng|Nhu yếu phẩm|Thám hiểm|Xây dựng|Nguyên liệu|Vé quay|Thức tỉnh|Sổ tinh ấn|Điểm danh|Trồng trọt|Máy đá đỏ|Mây Đào|Dụng cụ & trang bị|Vân Mây|Nhà của tôi").split("[|]");
  record Entry(int tab,String cmd,String label,String key){}
  static final List<Entry> all=new ArrayList<>();
  static String fold(String s){
@@ -36,6 +36,11 @@ final class PactIndex {
   add(29,"hoi vbbag;Kho quà|hoi vbchance;Tỷ lệ thưởng|@38;Điểm danh|hoi vbticket;Đổi vé|hoi vbopen0;Rương Gỗ|hoi vbopen1;Rương Bạc|hoi vbopen2;Rương Sao|hoi vbh0;Lịch sử");
   for(int i:new int[]{38,36,37,8,3,1,2,19,20,30,29,11,21,4,16,17,18,25,26,27,28,5,6,7,9,10,12,13,14,15,22,23,24})add(0,"@"+i+";"+tabs[i]);
   add(0,PactMenuHub.ENTRY+";Mây Đào");
+  add(0,"@43;Vân Mây|@44;Nhà của tôi");
+  add(17,"@43;Vân Mây");
+  add(8,"@44;Nhà của tôi");
+  add(43,"travel enter;Vào Vân Mây|travel exit;Về Thế giới chính|travel home;Về nhà đã lưu");
+  add(44,"travel info;Xem nhà đã lưu|travel home;Về nhà|travel set;Đặt hoặc đổi nhà");
   add(11,"tinh33 21 1;Nhánh thú • Sức mạnh|tinh33 21 2;Nhánh thú • Kháng đòn|tinh33 21 3;Nhánh thú • Hồi phục|tinh33 22;Chiêu linh thú • 60s");
   for(int i=1;i<=3;i++)add(16,"tinh33 23 "+i+";Lưu hai tay "+i+"|tinh33 24 "+i+";Đổi hai tay "+i);
   add(20,"tinh33 30;Top 10 Solo|tinh33 31;Top 10 Tổ đội|tinh33 32;Tinh Vân • Vô tận sau T500|tinh33 33;Thương nhân • Đổi 1 phiếu lấy ngọc II");

@@ -9,6 +9,11 @@ final class PactAtlasIcons {
  private static final Map<String,ItemStack> icons=new HashMap<>();
  static int shopId(PactIndex.Entry e){return PactAtlasPeek.index(e.cmd(),"khue mua "," #",0,PactStore.goods.length-1);}
  static String itemKey(PactIndex.Entry e){
+  if(e.cmd().equals("@43")||e.cmd().equals("khue travel enter"))return "minecraft:quartz_block";
+  if(e.cmd().equals("@44")||e.cmd().equals("khue travel home"))return "minecraft:oak_door";
+  if(e.cmd().equals("khue travel exit"))return "minecraft:grass_block";
+  if(e.cmd().equals("khue travel info"))return "minecraft:map";
+  if(e.cmd().equals("khue travel set"))return "minecraft:compass";
   if(e.cmd().equals("@39"))return "minecraft:wheat_seeds";
   if(e.cmd().equals("@40"))return "minecraft:repeater";
   if(e.cmd().equals("@42"))return "minecraft:iron_pickaxe";

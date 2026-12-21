@@ -19,7 +19,7 @@ final class PactMenuFlow {
  static boolean tracked(String full){
   if(full==null||!full.startsWith("khue "))return false;
   String raw=full.substring(5);
-  return !raw.isBlank()&&TRACKED.contains(raw.split(" ",2)[0]);
+  return PactTravel.command(raw)||!raw.isBlank()&&TRACKED.contains(raw.split(" ",2)[0]);
  }
  static Request request(String raw){
   if(raw==null||!raw.startsWith("menuresult ")||raw.length()>178)return null;

@@ -190,8 +190,8 @@ public class HudCheck extends GuiGraphics {
    var f=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
    var a=new PactAtlas(null);var p=new PactOverlay(g,f);
    a.select(0);a.paint(p,-1,-1);
-   if(a.shownRows.size()!=9||g.text.contains("Theo dõi tiến độ nhiệm vụ"))throw new AssertionError("Cluttered home");
-   if(!a.shownRows.get(8).cmd().equals(PactMenuHub.ENTRY)||PactHudKeys.legacyKey(86)!=-1||PactHudKeys.legacyKey(71)!=71)throw new AssertionError("M-only Mây Đào entry");
+   if(a.shownRows.size()!=11||g.text.contains("Theo dõi tiến độ nhiệm vụ"))throw new AssertionError("Cluttered home");
+   if(!a.shownRows.stream().anyMatch(row->row.cmd().equals(PactMenuHub.ENTRY))||PactHudKeys.legacyKey(86)!=-1||PactHudKeys.legacyKey(71)!=71)throw new AssertionError("M-only Mây Đào entry");
    if(a.hit(a.left+10,a.top+46)!=0||a.hit(a.left+10,a.top+68)!=-1)
     throw new AssertionError("Card gaps must not accept a click");
    a.pick(a.shownRows.stream().filter(e->e.label().equals("Tất cả")).findFirst().orElseThrow());
@@ -210,7 +210,7 @@ public class HudCheck extends GuiGraphics {
    PactWire.receive("&17|Chưa đủ điều kiện");a.paint(p,-1,-1);
    if(a.awaiting!=0||!g.text.contains("Chưa đủ điều kiện")||g.text.stream().anyMatch(t->t.contains("trigger i2")||t.contains("Chuyển sinh")))throw new AssertionError("inline feedback "+a.result);
    a.escape();a.escape();
-   a.m_7933_(256,0,0);if(a.shownRows.size()!=9||a.tab!=0)throw new AssertionError("Esc from Tất cả must go home");
+   a.m_7933_(256,0,0);if(a.shownRows.size()!=11||a.tab!=0)throw new AssertionError("Esc from Tất cả must go home");
   }
   System.out.println("ATLAS SPACING PASS");
  }

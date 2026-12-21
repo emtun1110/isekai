@@ -775,6 +775,7 @@ public class Pact extends SavedData {
   if(raw.startsWith("menuresult "))return menuAction(p,raw);
   if(p!=null&&Star.srv==null)Star.srv=p.m_20194_();
   if(p==null||raw.length()>160||p.m_5803_()||p.f_36096_!=p.f_36095_)return 0;
+  if(PactTravel.command(raw))return PactTravelServer.run(p,raw.substring(7));
   if(!free(p)&&!towerAction(p,raw)){menuCapture(p,"Không thể dùng thao tác này trong khu hoặc trận hiện tại.");return 0;}
   String[] a=(raw.trim()+" - - -").split(" +");String op=a[0];int i=num(a[1]),j=num(a[2]);var q=who(a[1]);var x=p.m_21205_();
   if(op.equals("vuondao"))return PactBloom.open(p,i,j);

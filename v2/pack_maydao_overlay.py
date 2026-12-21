@@ -5,7 +5,7 @@ from shutil import copyfile
 import subprocess, re, json, hashlib, sys
 from release_assets import assets, BATS, catalog, verify
 
-OLD,NEW='0.1.1','0.1.20'
+OLD,NEW='0.1.1','0.1.21'
 base,mod,out=map(Path,sys.argv[1:4])
 verify(base,OLD)
 out.mkdir(parents=True,exist_ok=True)
