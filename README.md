@@ -1,7 +1,5 @@
 # [ISEKAI 0.1.16 • Kỷ nguyên Tinh Vân](v2/PLAY21.md)
 
-Nhập `/giftcode MÃ` trong chat. [Cách thêm mã, giới hạn lượt và đặt hạn dùng](v2/RELEASE-0116.md).
-
 Mở **M → Tháp Vọng Tinh** để xem bảng hạng Solo, Tổ đội và hành trình mùa. [Hướng dẫn Tinh Vân](v2/RELEASE-012.md).
 
 Đến làng Mây Đào rồi mở **M → Tất cả → Mây Đào bốn mùa**. Xem hướng dẫn hải đồ trong ghi chú 0.0.8.
