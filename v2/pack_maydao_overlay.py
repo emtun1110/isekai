@@ -2,10 +2,10 @@
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from shutil import copyfile
-import re, json, hashlib, sys
+import subprocess, re, json, hashlib, sys
 from release_assets import assets, BATS, catalog, verify
 
-OLD,NEW='0.1.1','0.1.16'
+OLD,NEW='0.1.1','0.1.17'
 base,mod,out=map(Path,sys.argv[1:4])
 verify(base,OLD)
 out.mkdir(parents=True,exist_ok=True)
@@ -16,6 +16,8 @@ with ZipFile(mod) as game:
     assert game.testzip() is None
     assert f'version="{NEW}"'.encode() in game.read('META-INF/mods.toml')
     assert {'vn/isekai/PactMayaViews.class','vn/isekai/PactMayaData.class','vn/isekai/PactTowerMenu.class','vn/isekai/PactSkillPulse.class','vn/isekai/PactMenuFlow.class'}<=set(game.namelist())
+subprocess.run(['java','-jar','work/ecj.jar','-17','-encoding','UTF-8','-proc:none','-d','output/backup117','work/repo/tools/Backup.java'],check=True)
+helper=Path('output/backup117/Backup.class').read_bytes()
 for side,n in enumerate(assets(OLD)[:2]):
     target=out/assets(NEW)[side]
     prefix=('overrides/','Server/')[side]
@@ -44,7 +46,12 @@ for side,n in enumerate(assets(OLD)[:2]):
                 fields=rows[i].split('\t')
                 fields[:3]=['mods/'+new_name,str(len(binary)),hashlib.sha512(binary).hexdigest()]
                 rows[i]='\t'.join(fields);data=('\n'.join(rows)+'\n').encode()
+            elif side and name=='Server/backup/Backup.class':
+                data=helper
             elif side and name=='Server/SHA256.txt':
+                prior=sha(src.read('Server/backup/Backup.class')).encode()
+                assert data.count(prior)==1
+                data=data.replace(prior,sha(helper).encode())
                 old_hash='2b09d7708bd74368991ce269bc58b2c5b1a0573d1ab8acadbab013ce4e8dc6ed'
                 assert data.count(old_name.encode())==1 and data.count(old_hash.encode())==1
                 data=data.replace(old_name.encode(),new_name.encode()).replace(old_hash.encode(),sha(binary).encode())

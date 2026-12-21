@@ -120,7 +120,7 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"116","116"::equals,"116"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"117","117"::equals,"117"::equals);
   channel.registerMessage(7,JobRequest.class,(f,b)->{
    b.m_130130_(f.op);b.m_130130_(f.kit);b.m_130130_(f.skill);b.m_130130_(f.value);
   },b->new JobRequest(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{

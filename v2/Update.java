@@ -447,6 +447,17 @@ public final class Update {
   }
   return manifest&&pack?bytes:-1;
  }
+ static void giftFile(Path root){
+  Path file=root.resolve("Server/giftcode.txt");
+  try{
+   if(!file.getParent().toRealPath().equals(file.getParent()))throw new IOException("Lien ket Server");
+   try{Files.writeString(file,"# ISEKAI Giftcode 2.0 - UTF-8\n",StandardOpenOption.CREATE_NEW);}
+   catch(FileAlreadyExistsException exists){
+    if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS))throw exists;
+   }
+   System.out.println("Giftcode: "+file.toAbsolutePath());
+  }catch(IOException ex){System.err.println("Kiem tra quyen truy cap "+file+": "+ex);}
+ }
  static void tidy(Path root,boolean server,Path index,Path fresh){
   try{
    if(!Files.notExists(journal(server))||!Files.notExists(committed))return;
@@ -725,7 +736,7 @@ public final class Update {
     if(!"Y".equalsIgnoreCase(input.readLine()))return;
     Files.writeString(memory,root.toString());
    }
-   if(same&&!repair){tidy(root,server,checkedIndex,null);System.out.println("Da la ban moi nhat");return;}
+   if(same&&!repair){if(server)giftFile(root);tidy(root,server,checkedIndex,null);System.out.println("Da la ban moi nhat");return;}
 
    space(Path.of(System.getProperty("java.io.tmpdir")),root);
    String asset=mini(root,server,checks,checkedIndex,rollback?pack.replace(tag.substring(1),target.substring(1)):pack);
@@ -740,6 +751,7 @@ public final class Update {
     Path fresh=apply(root,server,archive,expected,p->{},true);
     require(target.equals("v"+version(root,server))&&healthy(root,server,checkedIndex),"Kiem tra lai mod");
     Files.deleteIfExists(journal(server));
+    if(server)giftFile(root);
     tidy(root,server,checkedIndex,fresh);
     System.out.println("Hoan tat "+target);
    }finally{Files.deleteIfExists(archive);}

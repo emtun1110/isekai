@@ -45,6 +45,8 @@ public class Upgrade222 {
    counts.m_128405_("LIMIT",0);
    PactGift.ledger=null;
    if(!PactGift.redeem(other,"limit",f,now).contains("hết lượt")||Realm.get(counts,"LIMIT")!=1)throw new AssertionError("world rollback");
+   if(PactGift.resume(p,"LIMIT",f,PactGift.ledger)!=null)throw new AssertionError("already saved");
+   PactGift.ledger=null;
    var restored=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.fromString(Pact.uuid(p)),"Gift115"));
    if(!PactGift.redeem(restored,"limit",f,now).contains("đã dùng")||
       !Realm.child(Isekai.data(restored),"giftcode1").m_128441_("LIMIT"))throw new AssertionError("UUID recovery");
@@ -60,7 +62,36 @@ public class Upgrade222 {
    PactGift.ledger=null;
    java.nio.file.Files.writeString(f.resolveSibling(f.getFileName()+".log"),"partial",java.nio.file.StandardOpenOption.APPEND);
    try{PactGift.redeem(p,"fest",f,now);throw new AssertionError("broken journal");}catch(java.io.IOException expected){}
-   System.out.println("GIFTCODE116 PASS");
+   java.nio.file.Files.writeString(f,"TEST=1xu\n");
+   var stamp=java.nio.file.Files.getLastModifiedTime(f);
+   if(PactGift.lookup(f,"TEST").amounts()[0]!=1)throw new AssertionError("initial value");
+   java.nio.file.Files.writeString(f,"TEST=2xu\n");
+   java.nio.file.Files.setLastModifiedTime(f,stamp);
+   PactGift.loaded-=6000000000L;
+   if(PactGift.lookup(f,"TEST").amounts()[0]!=2)throw new AssertionError("stale cache");
+   var receipt=f.resolveSibling(f.getFileName()+".log");
+   String id=Pact.uuid(other);
+   for(String invalid:new String[]{"X "+id+" 2147483648","X "+"-".repeat(36)+" 1","X "+id+" 1 D","X "+id+" 1 P 0 0 0"}){
+    java.nio.file.Files.writeString(receipt,invalid+"\n");
+    try{new PactGift.Ledger(receipt);throw new AssertionError("invalid receipt");}catch(java.io.IOException expected){}
+   }
+   java.nio.file.Files.writeString(receipt,"PREV "+id+" 3\nRECOVER "+id+" 9 P 17 1 2\n");
+   var journal=PactGift.journal(receipt);
+   if(!PactGift.redeem(other,"PREV",f,now).contains("đã dùng"))throw new AssertionError("legacy receipt");
+   var wallet=Isekai.book(other);
+   var before=wallet.coin();
+   var tickets=Shop14.bag(other);
+   tickets.m_128405_("gold",1000000);
+   if(!PactGift.resume(other,"RECOVER",f,journal).contains("không đủ")||!wallet.coin().equals(before))throw new AssertionError("full recovery");
+   tickets.m_128405_("gold",0);
+   if(!PactGift.resume(other,"RECOVER",f,journal).startsWith("Đã nhận")||
+      !wallet.coin().equals(before.add(java.math.BigInteger.valueOf(17)))||Realm.get(tickets,"gold")!=2||
+      Realm.get(counts,"RECOVER")!=9)throw new AssertionError("recovery");
+   PactGift.ledger=null;
+   if(PactGift.resume(other,"RECOVER",f,PactGift.journal(receipt))!=null||
+      new PactGift.Ledger(receipt).get(id,"RECOVER")!=null||
+      !wallet.coin().equals(before.add(java.math.BigInteger.valueOf(17))))throw new AssertionError("double recovery");
+   System.out.println("GIFTCODE117 PASS");
   }finally{
    java.nio.file.Files.deleteIfExists(f);
    java.nio.file.Files.deleteIfExists(f.resolveSibling(f.getFileName()+".log"));

@@ -55,7 +55,7 @@ public class Backup {
             try{
                 try(var out=new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(tmp)))){
                     out.setLevel(1);
-                    for(Path root:List.of(world,Path.of("config"),Path.of("server.properties"),Path.of("SHA256.txt"),Path.of("friends.properties"),Path.of("whitelist.json"),Path.of("ops.json"),Path.of("banned-players.json"),Path.of("banned-ips.json"))){
+                    for(Path root:List.of(world,Path.of("config"),Path.of("giftcode.txt"),Path.of("server.properties"),Path.of("SHA256.txt"),Path.of("friends.properties"),Path.of("whitelist.json"),Path.of("ops.json"),Path.of("banned-players.json"),Path.of("banned-ips.json"))){
                         if(Files.notExists(root))continue;
                         try(var walk=Files.walk(root)){
                             var it=walk.iterator();

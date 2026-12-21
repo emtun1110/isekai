@@ -78,6 +78,7 @@ public final class Pair {
    }
    Update.commitPair();
    finish();
+   Update.giftFile(roots[1]);
    for(int i=0;i<2;i++)Update.tidy(roots[i],i==1,index,fresh[i]);
   }catch(Exception e){
    for(boolean side:new boolean[]{true,false})try{Update.recover(side);}catch(Exception failure){e.addSuppressed(failure);}

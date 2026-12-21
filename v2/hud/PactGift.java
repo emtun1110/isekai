@@ -27,15 +27,25 @@ public final class PactGift {
  record Reward(int[] amounts,int limit,int prior,Instant expiry){}
  static void init(Path path)throws IOException{
   try{
-   Files.writeString(path,"# Mỗi dòng một mã. Bỏ # để bật. Giờ Việt Nam.\n# TANTHU=2000xu,2vecaocap\n# LEHOI=5000xu,5vethuong|luot=50|han=01/01/2028 00:00\n",StandardOpenOption.CREATE_NEW);
+   Files.writeString(path,"# ISEKAI Giftcode 2.0 • UTF-8\n",StandardOpenOption.CREATE_NEW);
   }catch(FileAlreadyExistsException ok){}
  }
  @SubscribeEvent public static void start(ServerStartingEvent e){
   cache=null;
   ledger=null;
-  try{init(file);config(file);journal(journalPath(e.getServer()));}catch(IOException ex){System.err.println("ISEKAI giftcode.txt "+ex);}
+  System.out.println("ISEKAI Giftcode 2.0 • "+file.toAbsolutePath());
+  try{init(file);config(file);}catch(IOException ex){System.err.println("ISEKAI giftcode.txt "+ex);}
+  try{journal(journalPath(e.getServer()));}catch(IOException ex){System.err.println("ISEKAI Giftcode "+ex);}
  }
  @SubscribeEvent public static void register(RegisterCommandsEvent e){
+  e.getDispatcher().register(Commands.m_82127_("giftreload").requires(src->src.m_6761_(3)).executes(c->{
+   cache=null;
+   try{
+    var cfg=config(file);
+    c.getSource().m_81375_().m_213846_(Component.m_237113_("Giftcode • "+cfg.rewards().size()+" mã, "+cfg.errors().size()+" lỗi"));
+    return 1;
+   }catch(IOException ex){System.err.println("Giftcode: "+ex);return 0;}
+  }));
   e.getDispatcher().register(Commands.m_82127_("giftcode").executes(c->{
    c.getSource().m_81375_().m_213846_(Component.m_237113_("Nhập /giftcode MÃ"));
    return 1;
@@ -56,13 +66,14 @@ public final class PactGift {
  record Stamp(Path path,java.nio.file.attribute.FileTime modified,long size,Object key){}
  record Config(Stamp stamp,Map<String,Reward> rewards,Map<String,Integer> errors){}
  static Config cache;
+ static long loaded;
  static Stamp stamp(Path path)throws IOException{
   var a=Files.readAttributes(path,java.nio.file.attribute.BasicFileAttributes.class);
   return new Stamp(path,a.lastModifiedTime(),a.size(),a.fileKey());
  }
  static Config config(Path path)throws IOException{
   Stamp before=stamp(path);
-  if(cache!=null&&before.equals(cache.stamp()))return cache;
+  if(cache!=null&&System.nanoTime()-loaded<5000000000L&&before.equals(cache.stamp()))return cache;
   Map<String,Reward> rewards=new HashMap<>();
   Map<String,Integer> errors=new HashMap<>();
   try(var reader=Files.newBufferedReader(path)){
@@ -85,6 +96,7 @@ public final class PactGift {
    }
   }
   if(!before.equals(stamp(path)))throw new IOException("giftcode.txt đang thay đổi");
+  loaded=System.nanoTime();
   return cache=new Config(before,rewards,errors);
  }
  static Reward lookup(Path path,String code)throws IOException{
@@ -116,41 +128,69 @@ public final class PactGift {
     if(amounts[1]>1000000||amounts[2]>1000000)throw new IllegalArgumentException("vé vượt 1.000.000");
     return new Reward(amounts,limit,Math.max(0,prior),expiry);
  }
- // One durable receipt per successful claim, scoped to the current save.
- // The ordinal includes the legacy counter, so replay never adds the baseline twice.
+ // A reservation is durable before payout. Only a marker loaded from a
+ // subsequent player save may seal it. Wallet and marker share one NBT file.
+ record Pending(int total,int[] amounts){}
  static final class Ledger{
   final Path path;
   final Map<String,Integer> totals=new HashMap<>();
   final Set<String> claimed=new HashSet<>();
+  final Map<String,Map<String,Pending>> pending=new HashMap<>();
+  long length;
   Ledger(Path path)throws IOException{
    this.path=path;
    if(Files.notExists(path))return;
+   length=Files.size(path);
    try(var check=new RandomAccessFile(path.toFile(),"r")){
-    if(check.length()>0){
-     check.seek(check.length()-1);
-     if(check.read()!=10)throw new IOException("Giftcode: nhật ký chưa ghi xong "+path);
+    if(length>0){
+     check.seek(length-1);
+     if(check.read()!=10)throw new IOException("Nhật ký chưa ghi xong: "+path);
     }
    }
    try(var in=Files.newBufferedReader(path)){
+    int n=0;
     for(String line;(line=in.readLine())!=null;){
-     String[] row=line.split(" ",-1);
-     if(row.length!=3||!row[0].matches("[A-Z0-9_-]{1,48}")||!row[1].matches("[a-f0-9-]{36}")||!row[2].matches("[1-9][0-9]{0,9}"))
-      throw new IOException("Giftcode: nhật ký lỗi, kiểm tra "+path);
-     int total=Integer.parseInt(row[2]);
-     totals.merge(row[0],total,Math::max);
-     claimed.add(row[0]+" "+row[1]);
+     n++;
+     try{read(line.split(" ",-1));}
+     catch(IllegalArgumentException ex){throw new IOException("Nhật ký lỗi dòng "+n+" tại "+path);}
     }
    }
   }
-  void append(String code,String id,int total)throws IOException{
-   String key=code+" "+id;
+  void read(String[] r){
+   if((r.length!=3&&r.length!=4&&r.length!=7)||!r[0].matches("[A-Z0-9_-]{1,48}")||
+      !UUID.fromString(r[1]).toString().equals(r[1])||!r[2].matches("[1-9][0-9]{0,9}"))throw new IllegalArgumentException();
+   String code=r[0],id=r[1],key=code+" "+id;
+   int total=Integer.parseInt(r[2]);
+   if(r.length==4){
+    Pending old=get(id,code);
+    if(!r[3].equals("D")||old==null||old.total()!=total)throw new IllegalArgumentException();
+    pending.get(id).remove(code);
+    return;
+   }
+   if(!claimed.add(key)||total<=totals.getOrDefault(code,0))throw new IllegalArgumentException();
+   if(r.length==7){
+    if(!r[3].equals("P"))throw new IllegalArgumentException();
+    int[] q=new int[3];
+    for(int i=0;i<3;i++){
+     if(!r[i+4].matches("0|[1-9][0-9]{0,8}"))throw new IllegalArgumentException();
+     q[i]=Integer.parseInt(r[i+4]);
+    }
+    if(q[0]+q[1]+q[2]==0||q[1]>1000000||q[2]>1000000)throw new IllegalArgumentException();
+    pending.computeIfAbsent(id,k->new LinkedHashMap<>()).put(code,new Pending(total,q));
+   }
+   totals.put(code,total);
+  }
+  Pending get(String id,String code){return pending.getOrDefault(id,Map.of()).get(code);}
+  void append(String code,String id,int total,int[] q)throws IOException{
+   String row=code+" "+id+" "+total+(q==null?" D":" P "+q[0]+" "+q[1]+" "+q[2]);
    try(var out=java.nio.channels.FileChannel.open(path,StandardOpenOption.CREATE,StandardOpenOption.WRITE,StandardOpenOption.APPEND)){
-    var bytes=java.nio.charset.StandardCharsets.UTF_8.encode(key+" "+total+"\n");
+    if(out.size()!=length)throw new IOException("Nhật ký đã thay đổi");
+    var bytes=java.nio.charset.StandardCharsets.UTF_8.encode(row+"\n");
     while(bytes.hasRemaining())out.write(bytes);
     out.force(true);
-   }catch(IOException ex){ledger=null;throw ex;}
-   claimed.add(key);
-   totals.put(code,total);
+    length=out.size();
+   }
+   read(row.split(" "));
   }
  }
  static Ledger ledger;
@@ -164,6 +204,27 @@ public final class PactGift {
  static CompoundTag child(CompoundTag tag,String key){
   if(tag.m_128441_(key)&&!tag.m_128425_(key,10))throw new IllegalArgumentException();
   return tag.m_128469_(key);
+ }
+ @SubscribeEvent public static void login(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e){
+  if(!(e.getEntity() instanceof ServerPlayer p))return;
+  try{
+   var log=journal(journalPath(p.m_20194_()));
+   for(String code:new ArrayList<>(log.pending.getOrDefault(Pact.uuid(p),Map.of()).keySet())){
+    String msg=resume(p,code,file,log);
+    if(msg!=null)p.m_213846_(Component.m_237113_("Giftcode • "+msg));
+   }
+  }catch(IOException|IllegalArgumentException ex){System.err.println("Giftcode: "+ex);}
+ }
+ static String resume(ServerPlayer p,String code,Path path,Ledger log)throws IOException{
+  String id=Pact.uuid(p);
+  Pending order=log.get(id,code);
+  if(order==null)return null;
+  var wallet=child(child(p.getPersistentData(),"PlayerPersisted"),"isekai");
+  if(child(wallet,"giftcode1").m_128441_(code)){
+   log.append(code,id,order.total(),null);
+   return null;
+  }
+  return redeem(p,code,path,Instant.now());
  }
  static String redeem(ServerPlayer p,String raw,Path path,Instant now)throws IOException{
   if(!raw.matches("[A-Za-z0-9_-]{1,48}"))return "Mã không hợp lệ.";
@@ -187,24 +248,29 @@ public final class PactGift {
    world.m_128365_("giftUses115",counts);
    used=known;
   }
-  if(recorded){
+  Pending order=log.get(id,code);
+  if(recorded&&(order==null||history.m_128441_(code))){
    history.m_128379_(code,true);
    wallet.m_128365_("giftcode1",history);
    root.m_128365_("isekai",wallet);
    data.m_128365_("PlayerPersisted",root);
    return "Bạn đã dùng mã này.";
   }
-  if(reward.expiry()!=null&&!now.isBefore(reward.expiry()))return "Mã đã hết hạn.";
+  int[] q;
+  if(order!=null)q=order.amounts();
+  else{
+   if(reward.expiry()!=null&&!now.isBefore(reward.expiry()))return "Mã đã hết hạn.";
   used=Math.max(used,reward.prior());
   if(used==Integer.MAX_VALUE||reward.limit()>0&&used>=reward.limit())return "Mã đã hết lượt.";
-  int[] q=reward.amounts();
+   q=reward.amounts();
+  }
   int a=bag.m_128451_("ticket"),b=bag.m_128451_("gold");
   if(a<0||b<0||q[1]>0&&a>1000000-q[1]||q[2]>0&&b>1000000-q[2])return "Ví vé không đủ chỗ. Mã vẫn còn hiệu lực.";
   String old=wallet.m_128461_("big_coin");
   if(wallet.m_128441_("big_coin")&&(!old.matches("[0-9]+")||old.length()>=65000))return "Cần kiểm tra ví xu.";
   BigInteger coins=(old.isEmpty()?BigInteger.valueOf(Math.max(0,wallet.m_128451_("coin"))):new BigInteger(old)).add(BigInteger.valueOf(q[0]));
   if(coins.toString().length()>=65000)return "Ví xu đã đầy.";
-  log.append(code,id,used+1);
+  if(order==null)log.append(code,id,++used,q);
   var items=new StringJoiner(", ");
   if(q[0]>0){
    wallet.m_128359_("big_coin",coins.toString());
@@ -216,7 +282,7 @@ public final class PactGift {
   history.m_128379_(code,true);
   wallet.m_128365_("giftcode1",history);wallet.m_128365_("vanbao14",bag);
   root.m_128365_("isekai",wallet);data.m_128365_("PlayerPersisted",root);
-  counts.m_128405_(code,used+1);
+  counts.m_128405_(code,used);
   world.m_128365_("giftUses115",counts);
   return "Đã nhận "+items+".";
  }
