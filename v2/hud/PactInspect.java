@@ -44,7 +44,12 @@ final class PactInspect {
   if(e.cmd().equals("khue tinh33 2"))return "Trượt giảm 1 cấp • lần sau +10 điểm %";
   if(e.cmd().equals("@odds36"))return "Chỉ xem tỷ lệ, không tốn vé hoặc xu";
   if(e.cmd().startsWith("@info"))return "Dữ liệu từ máy chủ";
-  if(e.tab()==0)return instructions[Integer.parseInt(e.cmd().substring(1))];
+  if(e.cmd().equals("@43"))return "Vào Vân Mây hoặc chọn lối về";
+  if(e.cmd().equals("@44"))return "Xem, đặt hoặc về nhà đã lưu";
+  if(e.tab()==0&&e.cmd().matches("@[0-9]{1,2}")){
+   int id=Integer.parseInt(e.cmd().substring(1));
+   return id<instructions.length?instructions[id]:"Chọn để mở";
+  }
   if(e.cmd().endsWith("?"))return "Nhập tên nhân vật • 1–16 ký tự";
   if(e.cmd().endsWith("# #"))return "Nhập hai số, cách nhau bằng dấu cách";
   if(e.cmd().startsWith("khue quay "))return "Xác nhận số lượt và chi phí";
