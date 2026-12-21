@@ -2,7 +2,12 @@ package vn.isekai;
 import java.util.*;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.entity.Mob;
 import net.minecraftforge.network.PacketDistributor;
 import static vn.isekai.Pact.*;
@@ -58,6 +63,65 @@ final class PactStatus {
   var capacity=p.m_21204_().m_22146_(attr);
   return capacity==null?Integer.toString(now):now+"/"+(int)capacity.m_22135_();
  }
+ static final EquipmentSlot[] EQUIPPED={EquipmentSlot.MAINHAND,EquipmentSlot.OFFHAND,
+    EquipmentSlot.FEET,EquipmentSlot.LEGS,EquipmentSlot.CHEST,EquipmentSlot.HEAD};
+ static String attributeName(String key){
+  return switch(key){
+   case "attribute.name.generic.armor"->"Giáp";
+   case "attribute.name.generic.armor_toughness"->"Độ cứng giáp";
+   case "attribute.name.generic.attack_damage"->"Sát thương";
+   case "attribute.name.generic.attack_speed"->"Tốc đánh";
+   case "attribute.name.generic.knockback_resistance"->"Kháng đẩy lùi";
+   case "attribute.name.generic.attack_knockback"->"Lực đẩy lùi";
+   case "attribute.name.generic.max_health"->"Máu tối đa";
+   case "attribute.name.generic.movement_speed"->"Tốc di chuyển";
+   default->Component.m_237115_(key).getString();
+  };
+ }
+ static String gearDetails(int slot,ItemStack item,String recipe){
+  var out=new LinkedHashSet<String>();
+  var tag=item.m_41783_();
+  int tier=Relics.tier(item), tower=tag==null?0:tag.m_128451_("vtGrade");
+  if(tier>0)out.add("Độ hiếm: "+Rarity.NAME[tier-1]+" ("+tier+"/10)");
+  else if(tower>=1&&tower<=10)out.add("Độ hiếm: "+Rarity.NAME[tower-1]+" ("+tower+"/10)");
+  else out.add("Độ hiếm Minecraft: "+switch(item.m_41791_().name()){
+   case "COMMON"->"Thường";case "UNCOMMON"->"Không phổ biến";case "RARE"->"Hiếm";case "EPIC"->"Sử thi";
+   default->item.m_41791_().name();
+  });
+  if(tag!=null&&tag.m_128471_("Unbreakable"))out.add("Độ bền: Không thể phá hỏng");
+  else if(item.m_41776_()>0)out.add("Độ bền: "+Math.max(0,item.m_41776_()-item.m_41773_())+"/"+item.m_41776_());
+  var stats=new TreeSet<String>();
+  for(var entry:item.m_41638_(EQUIPPED[slot]).entries()){
+   var modifier=entry.getValue();double amount=modifier.m_22218_();
+   boolean percent=modifier.m_22217_()!=AttributeModifier.Operation.ADDITION;
+   if(entry.getKey().m_22087_().equals("attribute.name.generic.knockback_resistance"))percent=true;
+   double normalized=percent?amount*100:amount;
+   if(!Double.isFinite(normalized)||normalized==0)continue;
+   String number=java.math.BigDecimal.valueOf(normalized)
+     .setScale(2,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString().replace('.',',');
+   stats.add(attributeName(entry.getKey().m_22087_())+": "+(amount>0?"+":"")+number+(percent?"%":""));
+  }
+  if(tier>0)out.add("Khi mặc trong tháp: "+Rarity.EFFECT[tier-1]+" • "+Rarity.desc(tier));
+  if(tower>=1&&tower<=10&&tag!=null&&TowerKit.valid(tag.m_128451_("vtGear"),tower))
+   out.add("Trong tháp: "+TowerKit.stat(TowerKit.ITEMS[tag.m_128451_("vtGear")].group(),tower));
+  out.addAll(stats);
+  if(!recipe.isBlank())out.add("Gốc: "+recipe);
+  if(PactAwake.tier(item)>0||PactAwake.value(item,"A")>0||PactAwake.value(item,"O")>0)
+   out.add("Cường hóa: "+PactAwake.describe(item));
+  var enchants=new TreeSet<String>();
+  for(var e:EnchantmentHelper.m_44831_(item).entrySet())enchants.add("Phù phép: "+e.getKey().m_44700_(e.getValue()).getString());
+  out.addAll(enchants);
+  if(tag!=null){
+   var lore=tag.m_128469_("display").m_128437_("Lore",8);
+   for(int i=0;i<Math.min(12,lore.size());i++){
+    String json=lore.m_128778_(i);
+    if(json.length()>2048)continue;
+    try{var line=Component.Serializer.m_130701_(json);if(line!=null)out.add(line.getString());}
+    catch(com.google.gson.JsonParseException ignored){/* malformed custom lore is not a game stat */}
+   }
+  }
+  return PactGearDetail.encode(slot,item.m_41786_().getString(),new ArrayList<>(out));
+ }
  static String summary(ServerPlayer p){
   String grade=profileRank(p);
   String who="Hạng "+grade+" • "+profileRole(p)+" Lv"+lv(p)+" • HP "+Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())+
@@ -72,6 +136,7 @@ final class PactStatus {
   int bid=score(p,"#world","bid");
   String quote=score(p,"#world","auction")>0?score(p,"#world","lot")+" "+(bid+5):"";
   StringJoiner gear=new StringJoiner("|");
+  var gearDetail=new StringJoiner(String.valueOf(PactGearDetail.RECORD));
   String luck="";
   if(tab==29){
    var bag=Shop14.bag(p);
@@ -83,23 +148,25 @@ final class PactStatus {
   if(tab==8||tab==16){
    var worn=new ArrayList<net.minecraft.world.item.ItemStack>();
    worn.add(p.m_21205_());worn.add(p.m_21206_());p.m_6168_().forEach(worn::add);
-   String[] slots={"Tay chính","Tay phụ","Chân","Quần","Ngực","Đầu"};
+   String[] slots=PactGearDetail.SLOTS;
    for(int i=0;i<Math.min(slots.length,worn.size());i++){
    var item=worn.get(i);
    if(item.m_41619_())continue;
-   String text=item.m_41786_().getString().replaceAll("[\\r\\n|]"," ");
+   String text=PactGearDetail.clean(item.m_41786_().getString(),80).replace('|',' ');
    int max=item.m_41776_();
-   gear.add(slots[i]+" • "+text.substring(0,Math.min(80,text.length()))+(max>0?" • Bền "+(max-item.m_41773_())+"/"+max:""));
+   gear.add(slots[i]+" • "+text+(max>0?" • Bền "+(max-item.m_41773_())+"/"+max:""));
+   String baseStats="";
    if(item.m_41783_()!=null){
     int id=item.m_41783_().m_128451_("ik300");
     var recipe=PactIndex.recipes.get("trigger i2 set "+(200+id));
-    if(recipe!=null)gear.add("Gốc • "+recipe.stats());
+    if(recipe!=null){baseStats=recipe.stats();gear.add("Gốc • "+baseStats);}
    }
+   gearDetail.add(gearDetails(i,item,baseStats));
    }
   }
   return "!"+who+"\n"+money+"\n"+market+"\n"+effects+"\n"+(battle.isEmpty()?"\n-1":battle)+
     "\n"+quote+"\n"+PactNova.status(p)+"\n"+(tab==21?PactMarket.mailbox(p):"")+"\n"+
-    (tab==22?PactMarket.history(p):"")+"\n"+gear+"\n"+personal(p,"coin")+"\n"+personal(p,"level")+"\n"+p.m_19879_()+"\n"+luck+"\n"+grade+"\n"+p.m_36324_().m_38702_()+"\n"+p.m_21230_()+"\n"+(tab==36||tab==37?PactAwake.pages(p):"\n")+"\n"+(tab==16?PactKit.compare(p):"")+"\n"+(tab==36||tab==16?PactAwake.offer(p)+"\n"+PactAwake.token(p):"\n")+"\n"+PactAttendance.profile(p)+"\n"+PactOrbit.profile(p)+"\n"+PactStore.limitWire(p)+"\n"+(tab==8?PactSecretCatalog.wire(p):"")+"\n"+(tab==20||tab==16||tab==3||tab==11||tab==13?PactSaga.info(p):"")+(tab==13?"|"+Pact.d(p).m_128461_("gemLast012")+"|"+PactSaga.listings(p):"")+"\n"+(tab==20?PactAwake.towerRoomSummary(p):"");
+    (tab==22?PactMarket.history(p):"")+"\n"+gear+"\n"+personal(p,"coin")+"\n"+personal(p,"level")+"\n"+p.m_19879_()+"\n"+luck+"\n"+grade+"\n"+p.m_36324_().m_38702_()+"\n"+p.m_21230_()+"\n"+(tab==36||tab==37?PactAwake.pages(p):"\n")+"\n"+(tab==16?PactKit.compare(p):"")+"\n"+(tab==36||tab==16?PactAwake.offer(p)+"\n"+PactAwake.token(p):"\n")+"\n"+PactAttendance.profile(p)+"\n"+PactOrbit.profile(p)+"\n"+PactStore.limitWire(p)+"\n"+(tab==8?PactSecretCatalog.wire(p):"")+"\n"+(tab==20||tab==16||tab==3||tab==11||tab==13?PactSaga.info(p):"")+(tab==13?"|"+Pact.d(p).m_128461_("gemLast012")+"|"+PactSaga.listings(p):"")+"\n"+(tab==20?PactAwake.towerRoomSummary(p):"")+"\n"+gearDetail;
  }
  static void send(ServerPlayer p,boolean force){
   if(PactWire.channel==null||p.f_8906_==null)return;

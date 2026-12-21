@@ -7,6 +7,7 @@ final class PactLayout {
  static final String[] modes={"Gọn","Cổ điển","Hiệu ứng"};
  static final Path path=Path.of("config","isekai-hud65.properties");
  static final Properties prefs=new Properties();
+ static final int COMPACT_H=13;
  static final int[][] bounds=new int[4][4];
  static int mode,size,alpha,hidden;
  static {
@@ -35,7 +36,9 @@ final class PactLayout {
  }
  static void arrange(int w,int h,int members){
   int width=Math.min(230+size*60,(w-10)/5*5),x=(w-width)/2,y=h-90;
-  position(0,x,y,width,39,w,h);position(1,x,y-12,width,12,w,h);position(2,x,4,width,16,w,h);
+  int compact=Math.min(188+size*20,w-12);
+  position(0,(w-compact)/2,h-67,compact,COMPACT_H,w,h);
+  position(1,x,h-79,width,12,w,h);position(2,x,4,width,16,w,h);
   boolean small=22+members*17>y-13;
   int rows=small?(members+1)/2:members,height=rows*(small?15:17);
   position(3,3,y-13-height,small?w-6:Math.min(152,w/2-6),height,w,h);

@@ -8,6 +8,10 @@ final class SkillTreeMapCheck {
   map.pan(74,-24);p=map.position(28);
   check(map.hit(p.x(),p.y())==28,"hover and click use the drawn positions");
   check(map.hit(10,100)==-1,"off-map clicks never select hidden nodes");
+  check(map.hit(p.x(),p.y(),id->false)==-1,"hidden nodes cannot be clicked");
+  check(PactTreeMap.visible(9,1,false,false)&&!PactTreeMap.visible(9,0,false,true),"branch filter");
+  check(PactTreeMap.visible(0,1,true,false),"root stays visible");
+  check(!PactTreeMap.visible(9,-1,true,false)&&PactTreeMap.visible(9,-1,true,true),"ready filter");
   map.reset();var s=new PactTreeBalance.State(8,new int[PactTreeBalance.COUNT],0).buy(1,0);
   check(PactTreeMap.state(s,2)==PactTreeMap.Status.READY&&PactTreeMap.state(s,3)==PactTreeMap.Status.LOCKED,"distinguish ready and locked");
   s=s.buy(2,1);check(PactTreeMap.state(s,2)==PactTreeMap.Status.COMPLETE&&PactTreeMap.state(s,3)==PactTreeMap.Status.NEEDS_POINTS,"distinguish learned and insufficient points");

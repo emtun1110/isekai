@@ -38,6 +38,26 @@ public class HudCheck extends GuiGraphics {
   if(g.profilePanel!=(profile?1:0)||g.detailPanel!=(detail?1:0))
    throw new AssertionError("Sổ Dị Giới: Hồ sơ="+g.profilePanel+", Chi tiết="+g.detailPanel+", expected="+profile+"/"+detail);
  }
+ static void checkCompactCombatHud(){
+  String[] f="27/29|100|Sát thủ|Bóng Tối|0|—|-1|Một tên chiêu quá dài|12|—|-1|—|-1||Boss mẫu|45".split("[|]",-1);
+  PactWire.profile=new String[0];
+  for(int w:new int[]{240,320,480,854})for(int h:new int[]{170,220,410}){
+   var g=new HudCheck(w,h);
+   Font fnt=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
+   var view=new PactOverlay(g,fnt);
+   view.draw(f);
+   for(String line:new String[]{"♥ 27/29","✦ 100","Z ✓","C 12s","Boss mẫu"})
+    if(!g.text.contains(line))throw new AssertionError("Missing HUD line "+line+": "+g.text);
+   for(String line:new String[]{"Bóng Tối","Một tên chiêu quá dài","Sát thủ","—","X ·","V ·","R ·"})
+    if(g.text.contains(line))throw new AssertionError("Unnecessary HUD line "+line+": "+g.text);
+   int[] b=PactLayout.bounds[0];
+   if(b[3]!=13||b[1]+b[3]>h-52)throw new AssertionError("HUD blocks vanilla hotbar");
+   int[] combat=b.clone();f[14]="";g.text.clear();view.draw(f);f[14]="Boss mẫu";
+   if(!java.util.Arrays.equals(combat,b))throw new AssertionError("HUD must not expand in combat");
+   g.ctx.dispose();
+  }
+  System.out.println("ALWAYS COMPACT HUD PASS");
+ }
  static void checkRightPanel(){
   for(int width:new int[]{599,600,640,854}){
    var g=new HudCheck(width,340);
@@ -275,6 +295,25 @@ public class HudCheck extends GuiGraphics {
   PactWire.profile=new String[0];
   System.out.println("ALL WHEEL ODDS PASS");
  }
+ static void checkSkillBindingPage(){
+  var a=new PactAtlas(null);a.select(1);a.geometry(854,340);
+  a.live.add(PactIndex.entry(1,"khue bindslot 1","Bóng Tối"));
+  a.live.add(PactIndex.entry(1,"khue bindslot 5","Tuyệt chiêu"));
+  a.live.add(PactIndex.entry(1,"khue bindskill 1","Bóng Tối • 3/3"));
+  a.live.add(PactIndex.entry(1,"khue hoc 5","Ảnh Bộ nội tại"));
+  a.filter();
+  if(!a.shownRows.get(0).cmd().equals("@bindOpen")||!a.shownRows.get(1).cmd().equals(PactTreeScreen.ENTRY))throw new AssertionError("binding and passive tree are separate");
+  a.pick(a.shownRows.get(0));
+  if(a.shownRows.stream().noneMatch(x->x.cmd().equals("@infoBind0")&&x.label().contains("Bóng Tối")))throw new AssertionError("server slot assignment visible");
+  if(a.shownRows.stream().anyMatch(x->x.cmd().startsWith("khue hoc")))throw new AssertionError("learning rows excluded from binding");
+  a.pick(a.shownRows.stream().filter(x->x.cmd().equals("@bindSkill1")).findFirst().orElseThrow());
+  if(a.shownRows.stream().filter(x->x.cmd().startsWith("@bindTo")).count()!=4)throw new AssertionError("only four assignable slots");
+  a.back();
+  if(a.bindingChoice!=0||!a.bindingSkills)throw new AssertionError("back to learned skills");
+  a.escape();
+  if(a.bindingSkills||a.tab!=1)throw new AssertionError("Esc returns to skill home");
+  System.out.println("SKILL BINDING SCREEN PASS");
+ }
  public static void main(String[] args)throws Exception{
   for(int sw:new int[]{240,320,480,640})for(int tab=0;tab<9;tab++){
    var h=new PactHarborScreen();var g=new HudCheck(sw,sw==240?160:240);
@@ -289,7 +328,9 @@ public class HudCheck extends GuiGraphics {
    if(seen.size()!=(tab==0?8:14))throw new AssertionError("lost card");
   }
   System.out.println("HARBOR UI PASS");
+  checkCompactCombatHud();
   checkRightPanel();
+  checkSkillBindingPage();
   checkCharacterSummary();
   checkAtlasFriendlyCopy();
   checkAtlasNavigation();
@@ -311,7 +352,7 @@ public class HudCheck extends GuiGraphics {
    var g=new HudCheck(w,h);
    Font font=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
    String[] f="850/1000|88|Thánh Kỵ Sĩ|Trọng Kích|0|Lướt Gió|3|Kiếm Khí|8|Hộ Vệ|12|Vạn Kiếm Quy|45|Hộ tống thương nhân 1/3 · 420s|Ma Vương Thành ◆3 52s|45|↑★Minh · Thánh Kỵ Sĩ|100|↗Nam · Viêm Đế|68|←Linh · Đại Thánh Sứ|82|↓Huy · Ảnh Vương|-12|→Sương · Thần Tiễn|95".split("[|]");
-   PactWire.profile=new String[0];new PactOverlay(g,font).draw(f);if(g.count!=26)throw new AssertionError(g.count);
+   PactWire.profile=new String[0];new PactOverlay(g,font).draw(f);if(g.count!=20)throw new AssertionError(g.count);
    g.ctx.setColor(new Color(68,86,101));g.ctx.fillRect(0,0,w,h);
    f[14]="⚠ P10/10 • 2s Thiên thạch";f[16]="⌛ 299s Nam";f[17]="0";f[18]="↗14m Linh";f[19]="-58";new PactOverlay(g,font).draw(f);
    ImageIO.write(g.image,"png",new File(args[0]+w+"-"+h+".png"));System.out.println("HUD "+w+" OK");
@@ -398,8 +439,8 @@ public class HudCheck extends GuiGraphics {
    if(PactIndex.resolve("khue raid # #","99 9")!=null||PactIndex.resolve("khue bang gop #","501")!=null)throw new AssertionError("invalid");
    if(PactIndex.resolve("khue raid # #","1 4")==null||PactIndex.resolve("khue gui ?","/stop")!=null)throw new AssertionError("args");
   }
-  PactLayout.arrange(640,340,4);PactLayout.move(0,350,301,640,340);PactLayout.arrange(480,240,4);
-  if(PactLayout.bounds[0][0]!=190||PactLayout.bounds[0][1]!=201)throw new AssertionError("resize");
+  PactLayout.arrange(640,340,4);PactLayout.move(0,350,327,640,340);PactLayout.arrange(480,240,4);
+  if(PactLayout.bounds[0][0]!=220||PactLayout.bounds[0][1]!=227)throw new AssertionError("resize");
   System.out.println("HUD300 PASS");
  }
 }

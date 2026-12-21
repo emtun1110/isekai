@@ -1,0 +1,27 @@
+package vn.isekai;
+
+import java.util.Arrays;
+import java.util.List;
+
+public final class EquipmentDetailCheck {
+ static void check(boolean pass,String message){if(!pass)throw new AssertionError(message);}
+ public static void main(String[] args){
+  var details=new String[30];Arrays.fill(details,"");
+  String longName="Giày của Mầm xanh qua những tháng dài ở Vọng Tinh";
+  details[10]="Tay chính • Gươm|Chân • "+longName+" • Bền 65/100|Gốc • Giáp +3|Đầu • Mũ";
+  details[29]=PactGearDetail.encode(2,longName,List.of("Độ hiếm: Tinh xảo (2/10)","Độ bền: 65/100","Giáp: +3","Trong tháp • Thủ +1%"));
+  check(PactGearDetail.slot("Chân • "+longName)==2&&PactGearDetail.slot("Gốc • Giáp +3")==-1,"only equipped rows");
+  var live=PactGearDetail.detail(details,2);
+  check(live.name().equals(longName)&&live.lines().contains("Giáp: +3")&&live.lines().size()==4,"specific slot and full server details");
+  check(!PactGearDetail.detail(details,5).lines().contains("Giáp: +3"),"never mix attribute rows across slots");
+  var legacy=PactGearDetail.detail(Arrays.copyOf(details,29),2);
+  check(legacy.name().equals(longName)&&legacy.lines().equals(List.of("Độ bền: 65/100","Gốc: Giáp +3")),"honest compatibility fallback");
+  check(PactGearDetail.detail(details,1)==null,"empty slot");
+  String carried=PactGearDetail.encode(1,"§aTên\tnguy hiểm\n",List.of("Tốc độ\r\nX","\u001eKhông tạo bản ghi mới"));
+  check(!carried.contains("\n")&&!carried.contains("\r")&&!carried.contains("§")&&!carried.contains("\u001e"),"sanitize packet delimiters");
+  var wrap=PactGearDetail.wrap("Thanh kiếm siêu dài",8,String::length);
+  check(String.join(" ",wrap).equals("Thanh kiếm siêu dài")&&wrap.stream().allMatch(line->line.length()<=8),"wrap without truncation");
+  check(PactGearDetail.wrap("😃abc",1,s->s.codePointCount(0,s.length())).get(0).equals("😃"),"preserve codepoint");
+  System.out.println("EQUIPMENT DETAIL PASS");
+ }
+}

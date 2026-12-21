@@ -137,16 +137,21 @@ final class PactAtlas extends Screen {
  final Set<String> pinned=pins();
  String query="",status="",value="",pending="",error="";
  Entry choice;
+ int gearSlot=-1,gearScroll,gearMaxScroll;
+ record GearLayout(String[] source,int pixelWidth,int slot,net.minecraft.client.gui.Font font,List<String> rows,int titleRows){}
+ GearLayout gearLayout;
  long noticeUntil;
  int lastMouseX=Integer.MIN_VALUE,lastMouseY=Integer.MIN_VALUE;
  boolean moving;
+ boolean bindingSkills;int bindingChoice;
  PactAtlas(Component title){super(title);}
  static void open(Minecraft mc,int tab){
   PactAtlas a=new PactAtlas(Component.m_237113_("Tinh bàn Khế Ước"));mc.m_91152_(a);a.select(tab);
  }
  public boolean m_7043_(){return false;}
  void select(int n){
-  closeTowerResult();towerGroup=0;featureGroup=-1;if(awaiting==0)result="";
+  bindingSkills=false;bindingChoice=0;
+  closeGear();closeTowerResult();towerGroup=0;featureGroup=-1;if(awaiting==0)result="";
   directory=false;wheel=-1;oddsView=-1;secretSelected=-1;secretOffset=0;cursor=-1;quote="";status="";tab=n;page=0;query="";live.clear();choice=null;pending="";value="";error="";
   filter();refresh();
  }
@@ -366,7 +371,34 @@ final class PactAtlas extends Screen {
   if(towerLanding()&&k.isEmpty()){
    for(Entry e:all)if(e.cmd().equals(PactMenuHub.ENTRY)){shownRows.add(e);break;}
   }
+  if(tab==1&&bindingSkills){
+   shownRows.add(entry(1,"@bindBack",bindingChoice==0?"‹ Kỹ năng":"‹ Đổi chiêu"));
+   if(bindingChoice==0)for(Entry e:live){
+    if(e.cmd().startsWith("khue bindslot ")){
+     int slot=Pact.num(e.cmd().substring(14))-1;
+     if(slot>=0&&slot<5)shownRows.add(entry(1,"@infoBind"+slot,PactKeys.binding(slot)+" · "+e.label()+(slot==4?" (Tuyệt kỹ)":"")));
+    }
+   }
+   if(bindingChoice>0){
+    for(Entry e:live)if(e.cmd().equals("khue bindskill "+bindingChoice))
+     shownRows.add(entry(1,"@infoBoundSkill","Gán: "+e.label()));
+    for(int slot=0;slot<PactSkillSlots.COUNT;slot++){
+     String old="Chưa gán";
+     for(Entry e:live)if(e.cmd().equals("khue bindslot "+(slot+1)))old=e.label();
+     shownRows.add(entry(1,"@bindTo"+(slot+1),PactKeys.binding(slot)+" · "+old));
+    }
+   }else{
+    boolean any=false;
+    for(Entry e:live)if(e.cmd().startsWith("khue bindskill ")&&e.key().contains(k)){
+     any=true;shownRows.add(entry(1,"@bindSkill"+e.cmd().substring(15),e.label()));
+    }
+    if(!any)shownRows.add(entry(1,"@infoBindHelp",live.isEmpty()?"Đang tải kỹ năng…":k.isEmpty()?"Học chiêu chủ động để gán":"Không có chiêu khớp"));
+   }
+   return;
+  }
   if(tab==1){
+   Entry bind=entry(1,"@bindOpen","Gán chiêu • Xem phím");
+   if(bind.key().contains(k))shownRows.add(bind);
    Entry tree=entry(1,PactTreeScreen.ENTRY,"Cây kỹ năng");
    if(tree.key().contains(k))shownRows.add(tree);
   }
@@ -385,8 +417,9 @@ final class PactAtlas extends Screen {
     if(row.key().contains(k))shownRows.add(row);
    }
   }
-  for(Entry e:live)if(!e.cmd().startsWith("khue menu ")&&!e.cmd().equals("khue hud")&&e.key().contains(k)&&seen.add(e.cmd()))shownRows.add(e);
+  for(Entry e:live)if(!e.cmd().startsWith("khue bind")&&!e.cmd().startsWith("khue gan ")&&!e.cmd().startsWith("khue menu ")&&!e.cmd().equals("khue hud")&&e.key().contains(k)&&seen.add(e.cmd()))shownRows.add(e);
   for(Entry e:all){
+   if(tab==1&&e.cmd().equals("khue gan #"))continue;
    int section=section(e);
    if((k.isEmpty()||towerLanding())&&(section>=0?section:e.tab())!=tab||!k.isEmpty()&&!e.key().contains(k))continue;
    if(!live.isEmpty()&&e.cmd().endsWith(" #")&&live.stream().anyMatch(v->v.cmd().startsWith(e.cmd().substring(0,e.cmd().length()-1))))continue;
@@ -580,9 +613,9 @@ final class PactAtlas extends Screen {
   frame(p,x,y,width,height,ink);
   boolean feedback=!result.isEmpty()&&System.nanoTime()<noticeUntil;
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
-  else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tabs[tab],x+8,y+7,98,gold);
+  else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.1.9":status):switch(tab){
+  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.1.10":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -594,6 +627,7 @@ final class PactAtlas extends Screen {
   if(!feedback&&(!profileOwnsSummary||contextualHeadline))p.label(headline,x+108,y+7,width-159,ice);
   p.label("⌂",r-39,y+7,13,gold);
   p.label("×",r-16,y+7,12,paper);
+  if(gearSlot>=0){paintGear(p,left+7,top+23,width-14,height-29,true,gearSlot);return;}
   if(showingResult()){paintTower(p,x,y,width,b);rightSidebar(p,mx,my,null);return;}
   if(tab==29&&orbitPaint(p)){rightSidebar(p,mx,my,null);return;}
   if(tab==29&&oddsView>=0){oddsPanel(p);rightSidebar(p,mx,my,null);return;}
@@ -684,11 +718,16 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.1.9 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 0.1.10 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){
    Entry e=shownRows.get(hover);
+   if(equipmentSlot(e)>=0){
+    var gear=PactGearDetail.detail(info,equipmentSlot(e));
+    p.label(gear==null?e.label():gear.name(),x+8,b-42,width-16,gold);
+    p.label("Bấm để xem độ bền, chỉ số và hiệu ứng",x+8,b-31,width-16,ice);
+   }else{
    var peek=PactAtlasPeek.detail(e,info);
    if(peek!=null){
     p.label(peek.lines().get(0),x+8,b-42,width-16,gold);
@@ -714,6 +753,7 @@ final class PactAtlas extends Screen {
    }
    p.label(hint,x+8,b-31,width-16,ice);
    }
+   }
   }
   frame(p,x+6,b-19,width-12,15,glow);
   p.label("‹ Trang chính",x+10,b-16,width/2-14,paper);
@@ -721,6 +761,20 @@ final class PactAtlas extends Screen {
  }
  void pick(Entry e){
   String cmd=e.cmd();
+  if(tab==1&&cmd.equals("@bindOpen")){bindingSkills=true;bindingChoice=0;query="";page=0;cursor=-1;filter();return;}
+  if(tab==1&&bindingSkills&&cmd.equals("@bindBack")){back();return;}
+  if(tab==1&&bindingSkills&&cmd.startsWith("@bindSkill")){
+   bindingChoice=Pact.num(cmd.substring(10));query="";page=0;cursor=-1;filter();return;
+  }
+  if(tab==1&&bindingSkills&&cmd.startsWith("@bindTo")){
+   int slot=Pact.num(cmd.substring(7));
+   if(!PactSkillSlots.active(bindingChoice)||slot<1||slot>PactSkillSlots.COUNT)return;
+   var link=Minecraft.m_91087_().m_91403_();
+   if(link==null){result="Chưa kết nối máy chủ";noticeUntil=System.nanoTime()+4000000000L;return;}
+   link.m_246623_("khue ganphim "+bindingChoice+" "+slot);
+   bindingChoice=0;page=0;cursor=-1;filter();refresh();
+   return;
+  }
   if(cmd.equals(PactTreeScreen.ENTRY)){Minecraft.m_91087_().m_91152_(new PactTreeScreen(this));return;}
   if(cmd.startsWith("@feature")){group(Integer.parseInt(cmd.substring(8)));return;}
   int target=PactFeature.menu(PactFeature.id(cmd));
@@ -737,6 +791,7 @@ final class PactAtlas extends Screen {
   if(cmd.equals(DIRECTORY)){directory=true;page=0;cursor=-1;filter();return;}
   if(cmd.startsWith("@wheel")){wheel=Pact.num(cmd.substring(6));cursor=-1;page=0;filter();return;}
   if(cmd.equals("@odds36")){if(wheel>=0)oddsView=wheel<2?wheel:wheel+1;return;}
+  int equip=equipmentSlot(e);if(equip>=0){gearSlot=equip;gearScroll=0;gearMaxScroll=0;return;}
   if(cmd.startsWith("@info"))return;
   if(cmd.startsWith("@")){
    switch(cmd){
@@ -808,11 +863,13 @@ final class PactAtlas extends Screen {
   refreshAt=now+5000000000L;
  }
  void back(){
+  if(gearSlot>=0){closeGear();return;}
   if(showingResult()){closeTowerResult();return;}
   if(moving){moving=false;lastW=0;save();}
   else if(oddsView>=0){oddsView=-1;}
   else if(secrets()&&secretSelected>=0){secretSelected=-1;error="";}
   else if(choice!=null){choice=null;pending="";}
+  else if(tab==1&&bindingSkills){if(bindingChoice>0)bindingChoice=0;else bindingSkills=false;query="";page=0;cursor=-1;filter();}
   else if(!query.isEmpty()){query="";page=0;filter();}
   else if(towerLanding()&&towerGroup!=0){groupTower(0);}
   else if(featureGroup>0){group(0);}
@@ -824,6 +881,7 @@ final class PactAtlas extends Screen {
   else Minecraft.m_91087_().m_91152_(null);
  }
  boolean leaveCurrentFeature(){
+  if(gearSlot>=0){closeGear();return true;}
   trail.clear();
   if(showingResult()){closeTowerResult();return true;}
   if(moving){moving=false;drag=-1;lastW=0;save();return true;}
@@ -839,6 +897,7 @@ final class PactAtlas extends Screen {
   return false;
  }
  void escape(){
+  if(tab==1&&bindingSkills){back();return;}
   if(!leaveCurrentFeature()){rememberPage();Minecraft.m_91087_().m_91152_(null);}
  }
  public boolean m_6375_(double ax,double ay,int button){
@@ -848,6 +907,11 @@ final class PactAtlas extends Screen {
    if(index<shortcuts.length)switchTab(shortcuts[index]);return true;
   }
   if(button==1){back();return true;}
+  if(gearSlot>=0){
+   if(button==0&&x>=left&&x<left+width&&
+     (y>=top+height-26&&y<top+height||y>=top&&y<top+20&&x>=left+width-24))closeGear();
+   return true;
+  }
   if(showingResult()){
    if(button==0&&x>=left&&x<left+width){
     if(y>=top&&y<top+20&&x>=left+width-24){rememberPage();Minecraft.m_91087_().m_91152_(null);}
@@ -924,6 +988,7 @@ final class PactAtlas extends Screen {
   return true;
  }
  public boolean m_6050_(double x,double y,double d){
+  if(gearSlot>=0){if(d!=0)scrollGear(d>0?-2:2);return true;}
   if(showingResult()){if(d!=0)scrollTower(d>0?-1:1);return true;}
   if(secrets()){if(secretSelected<0)scrollSecret(d>0?-1:1);return true;}
   cursor=-1;if(!moving&&choice==null)page=clamp(page+(d>0?-1:1),last());
@@ -931,6 +996,7 @@ final class PactAtlas extends Screen {
  }
  public boolean m_7933_(int key,int scan,int mods){
   if(key==256){escape();return true;}
+  if(gearSlot>=0){if(key==264||key==265)scrollGear(key==264?1:-1);return true;}
   if(showingResult()){if(key==264||key==265)scrollTower(key==264?1:-1);return true;}
   if(key==32&&skipOrbit())return true;
   if(secrets()){if(secretSelected<0&&(key==264||key==265))scrollSecret(key==264?1:-1);return true;}
@@ -952,6 +1018,7 @@ final class PactAtlas extends Screen {
   return true;
  }
  public boolean m_5534_(char c,int mods){
+  if(gearSlot>=0)return true;
   if(showingResult())return true;
   if(secrets())return true;
   if(tab==38||oddsView>=0||orbitActive())return true;
@@ -976,7 +1043,11 @@ final class PactAtlas extends Screen {
  }
  void rightSidebar(PactOverlay p,int mx,int my,Entry selected){
   if(detail==0)return;
-  if(selected!=null){selectedDetails(p,selected);return;}
+  if(selected!=null){
+   int equip=equipmentSlot(selected);
+   if(equip>=0){paintGear(p,left+width+3,top,detail-3,height,false,equip);return;}
+   selectedDetails(p,selected);return;
+  }
   int x=left+width+3,t=top,mid=x+68;
   frame(p,x,t,detail-3,height,ink);
   p.label("HỒ SƠ  •  HUD 5.0",x+9,t+9,120,gold);
@@ -995,6 +1066,41 @@ final class PactAtlas extends Screen {
     if(!part.isBlank()){p.label(part,x+10,y,detail-22,j==0?paper:j==1?gold:ice);y+=12;}
    }
   }
+ }
+ static int equipmentSlot(Entry e){
+  return (e.tab()==8||e.tab()==16)&&e.cmd().matches("@info[0-9]+")?PactGearDetail.slot(e.label()):-1;
+ }
+ void closeGear(){gearSlot=-1;gearScroll=0;gearMaxScroll=0;}
+ void scrollGear(int delta){gearScroll=Math.max(0,Math.min(gearMaxScroll,gearScroll+delta));}
+ void paintGear(PactOverlay p,int x,int y,int w,int h,boolean expanded,int slot){
+  frame(p,x,y,w,h,ink);
+  p.label("CHI TIẾT TRANG BỊ",x+9,y+8,w-18,gold);
+  var source=PactWire.profile;
+  p.label(PactGearDetail.SLOTS[slot]+" • Đang trang bị",x+9,y+23,w-18,ice);
+  if(gearLayout==null||gearLayout.source()!=source||gearLayout.pixelWidth()!=w||gearLayout.slot()!=slot||gearLayout.font()!=p.font){
+   var gear=PactGearDetail.detail(source,slot);
+   var lines=new ArrayList<String>();int titleRows=0;
+   if(gear==null)lines.add("Chưa có dữ liệu cho vị trí này.");
+   else{
+    lines.addAll(PactGearDetail.wrap(gear.name(),w-20,p.font::m_92895_));
+    titleRows=lines.size();
+    for(String line:gear.lines())lines.addAll(PactGearDetail.wrap(line,w-20,p.font::m_92895_));
+    if(gear.lines().isEmpty())lines.add("Chưa có chỉ số chi tiết.");
+   }
+   gearLayout=new GearLayout(source,w,slot,p.font,List.copyOf(lines),titleRows);
+  }
+  var rows=gearLayout.rows();int titleRows=gearLayout.titleRows();
+  int visible=Math.max(0,(h-59)/12),offset=0;
+  if(expanded){
+   gearMaxScroll=Math.max(0,rows.size()-visible);
+   gearScroll=Math.max(0,Math.min(gearMaxScroll,gearScroll));offset=gearScroll;
+  }
+  for(int i=0;i<visible&&i+offset<rows.size();i++)
+   p.label(rows.get(i+offset),x+9,y+37+12*i,w-18,i+offset<titleRows?gold:paper);
+  if(expanded){
+   p.label("‹ Quay lại",x+9,y+h-15,80,ice);
+   if(gearMaxScroll>0)p.label("Cuộn để xem tiếp",x+w-110,y+h-15,102,ice);
+  }else p.label("Bấm món để mở chi tiết",x+9,y+h-15,w-18,ice);
  }
  static void smallLabel(PactOverlay p,String text,int x,int y,int width,int color){
   final float scale=0.92f;

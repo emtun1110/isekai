@@ -786,6 +786,15 @@ public class Pact extends SavedData {
     }
     if(v.action.startsWith("nv "))out.append(" • ").append(PactField.desc(num(v.action.substring(3))-1));
    }
+   if(page==1){
+    for(int i=0;i<5;i++){
+     int id=i==4?16:PactSkillSlots.effective(i,n(p,preset(p)+"key"+i));
+     boolean available=i==4?job(p)>=0&&lv(p)>=100:n(p,"base")>0&&rank(p,id-1)>0&&ready(p,id-1);
+     out.append("\nbindslot ").append(i+1).append("\t").append(available?(i==4?ult[job(p)]:skills[sid(p,id-1)]):"Chưa gán");
+    }
+    for(int id=1;id<=15;id++)if(PactSkillSlots.active(id)&&rank(p,id-1)>0&&ready(p,id-1))
+     out.append("\nbindskill ").append(id).append("\t").append(skills[sid(p,id-1)]).append(" • ").append(rank(p,id-1)).append("/3");
+   }
    if(p.f_8906_!=null&&out.length()<16384)PactWire.channel.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(()->p),new PactWire.Book(out.toString()));
    return;
   }
@@ -846,6 +855,16 @@ public class Pact extends SavedData {
   case "nghe":if(i>=1&&i<=6&&n(p,"base")==0){set(p,"base",i);set(p,"mana",100);set(p,"hud",1);}panel(p,1);break;
   case "chuyen":if(lv(p)>=50&&n(p,"base")>0&&job(p)<0&&i>=1&&i<=3)set(p,"job",(n(p,"base")-1)*3+i);say(p,role(p));break;
   case "hoc":if(i>=1&&i<=15&&ready(p,i-1)&&spare(p)>0&&rank(p,i-1)<3)inc(p,preset(p)+(i-1),1);panel(p,1);break;
+  case "ganphim":
+   if(!raw.trim().matches("ganphim (?:[1-9]|1[0-5]) [1-4]")||!PactSkillSlots.active(i)||!ready(p,i-1)||rank(p,i-1)==0||!idle(p)){
+    Isekai.bar(p,"Chỉ gán chiêu đã học khi không giao tranh.");return 0;
+   }
+   int[] slots=new int[PactSkillSlots.COUNT];
+   for(int k=0;k<slots.length;k++)slots[k]=n(p,preset(p)+"key"+k);
+   int[] next=PactSkillSlots.rebind(slots,j-1,i);
+   if(next==null)return 0;
+   for(int k=0;k<next.length;k++)set(p,preset(p)+"key"+k,next[k]);
+   Isekai.bar(p,"Đã gán "+skills[sid(p,i-1)]);PactWire.send(p);return 1;
   case "gan":if(i>0&&i<=15&&rank(p,i-1)>0&&i%5!=0&&idle(p))set(p,preset(p)+"key"+((i-1)%5),i);panel(p,1);break;
   case "bo":if(i>=1&&i<=3&&idle(p))set(p,"page",i-1);panel(p,1);break;
   case "tay":if(idle(p)&&x.m_41720_()==ForgeRegistries.ITEMS.getValue(new ResourceLocation("minecraft:amethyst_shard"))){x.m_41774_(1);for(int k=0;k<15;k++)set(p,preset(p)+k,0);for(int k=0;k<4;k++)d(p).m_128473_(preset(p)+"key"+k);}break;

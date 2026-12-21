@@ -96,7 +96,7 @@ public final class PactAwake {
  static int act(ServerPlayer p,int op,int arg){
   var x=p.m_21205_();
   if(op==0){for(String line:view(p).split("[|]"))say(p,line);return 1;}
-  if(op==12){say(p,"§60.1.9 • Vô tận sau T500 • M → Tháp Vọng Tinh • Bấm ô hôm nay để điểm danh • Mốc 3, 7, 15 ngày • Tân làng Mây Đào • Đến làng rồi mở /vuondao");return 1;}
+  if(op==12){say(p,"§60.1.10 • Vô tận sau T500 • M → Tháp Vọng Tinh • Bấm ô hôm nay để điểm danh • Mốc 3, 7, 15 ngày • Tân làng Mây Đào • Đến làng rồi mở /vuondao");return 1;}
   if(op==11&&arg>=0&&arg<=6){set(p,"pin33",arg);say(p,arg==0?"Đã bỏ ghim":goal(p));return 1;}
   if(op==10)return cast(p);
   if(op==22){

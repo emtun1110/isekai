@@ -117,6 +117,7 @@ final class PactTreeScreen extends Screen {
  Layout layout;PactTreeMap.View view;
  int screenW,screenH,selected=0,offset,modalOffset,waiting,pendingOp=-1,unit;
  int confirmId,confirmRevision,confirmToken,returnPoints;long deadline;
+ int focusBranch=-1;boolean readyOnly;
  String notice="";
  PactTreeReply reply;
  Modal modal=Modal.NONE;
@@ -199,15 +200,21 @@ final class PactTreeScreen extends Screen {
   Minecraft.m_91087_().m_91152_(parent);
  }
  void select(int id){if(id>=0&&id<COUNT){selected=id;offset=0;}}
+ boolean displayed(int id){
+  return PactTreeMap.visible(id,focusBranch,readyOnly,id>0&&readyOnly&&reply!=null&&reply.canUse(id)&&reply.state().can(id));
+ }
+ void overview(){focusBranch=-1;readyOnly=false;view.reset();select(0);}
+ void toggleReady(){readyOnly=!readyOnly;if(!displayed(selected))select(0);}
  void focus(int branch){
-  select(BRANCH_NODES[branch]);
+  focusBranch=branch;
+  select(displayed(BRANCH_NODES[branch])?BRANCH_NODES[branch]:0);
   view.reset();
   if(restoreFocus(branch))return;
   var a=layout.view();
   double cx=a.x+a.w/2.0,cy=a.y+a.h/2.0;
   view.zoomAt(cx,cy,1.9);
   // The starter connects to seven routes. Center between it and their first ring.
-  var n=PactTreeBalance.node(selected);var q=view.screen(n.x()*4.5,n.y()*4.5);
+  var n=PactTreeBalance.node(BRANCH_NODES[branch]);var q=view.screen(n.x()*4.5,n.y()*4.5);
   view.pan(cx-q.x(),cy-q.y());
  }
 
@@ -280,7 +287,7 @@ final class PactTreeScreen extends Screen {
  void paintGraph(PactOverlay p,int mx,int my){
   Box a=layout.view();
   box(p,a,MAP,EDGE);
-  int hovered=modal!=Modal.NONE||branchAt(mx,my)>=0||zoomAt(mx,my)!=0?-1:view.hit(mx,my);
+  int hovered=modal!=Modal.NONE||branchAt(mx,my)>=0||zoomAt(mx,my)!=0||readyBox()!=null&&readyBox().hit(mx,my)?-1:view.hit(mx,my,this::displayed);
   if(a.w>2&&a.h>2){
    p.g.m_280588_(a.x+1,a.y+1,a.right()-1,a.bottom()-1);
    try{
@@ -289,14 +296,17 @@ final class PactTreeScreen extends Screen {
      for(int x=a.x+12;x<a.right()-1;x+=19)for(int y=a.y+12;y<a.bottom()-1;y+=19)
       clip(p,a,x,y,1,1,0xff35405e);
      for(int i=1;i<COUNT;i++){
+      if(!displayed(i))continue;
       var q=view.position(i);int color=blend(PactTreeMap.branch(i).color,31);
       for(int parent:REQS[i]){
+       if(!displayed(parent))continue;
        boolean lit=i==selected||parent==selected&&parent>0;
        boolean learned=reply!=null&&reply.state().rank(i)>0&&(parent==0||reply.state().rank(parent)>0);
        edge(p,a,view.position(parent),q,lit||learned?PactTreeMap.branch(i).color:color);
       }
      }
      for(int i=0;i<COUNT;i++){
+      if(!displayed(i))continue;
       var q=view.position(i);
       if(view.inside(q.x(),q.y()))node(p,a,i,q,i==selected||i==hovered);
      }
@@ -307,12 +317,18 @@ final class PactTreeScreen extends Screen {
   for(int i=0;i<4;i++){
    var b=branchBox(i);if(b==null)continue;
    var branch=PactTreeMap.Branch.values()[i];
-   box(p,b,b.hit(mx,my)?0xff363e61:0xf4212843,blend(branch.color,74));
+   box(p,b,b.hit(mx,my)||focusBranch==i?0xff363e61:0xf4212843,focusBranch==i?GOLD:blend(branch.color,74));
    p.label(branch.label,b.x+3,b.y+3,b.w-6,branch.color);
   }
   Box minus=zoomBox(-1),plus=zoomBox(1);
   if(minus!=null){button(p,minus,"−",true,mx,my);button(p,plus,"+",true,mx,my);}
-  if(a.h>=68&&a.w>=201)p.label("Kéo / Cuộn để thu phóng",a.x+42,a.bottom()-12,a.w-46,MUTED);
+  Box ready=readyBox();
+  if(ready!=null)button(p,ready,readyOnly?"✓ Nâng được":"Nâng được",true,mx,my);
+  if(a.h>=68&&a.w>=244)p.label("Kéo / Cuộn để thu phóng",a.x+42,a.bottom()-12,a.w-118,MUTED);
+ }
+ Box readyBox(){
+  var a=layout.view();
+  return a.w<140||a.h<55?null:new Box(a.right()-71,a.bottom()-16,66,13);
  }
  Box zoomBox(int direction){
   var a=layout.view();
@@ -398,7 +414,9 @@ final class PactTreeScreen extends Screen {
   var d=new ArrayList<String>();
   if(selected==0){
    d.add("Một cây chung · 4 nhánh × 100 ô.");
-   d.add("Kéo bản đồ, cuộn để phóng to. Chọn ô để xem yêu cầu và hiệu ứng.");
+   d.add("Chọn tên nhánh để xem riêng. Nút Về tâm cây mở lại toàn bộ.");
+   d.add("Nâng được: chỉ hiện ô đủ điểm và đủ điều kiện.");
+   d.add("Kéo bản đồ, cuộn để phóng to. Chọn ô để xem hiệu ứng.");
    if(reply!=null)d.add("Điểm đã dùng: "+reply.state().spent());
    if(!notice.isBlank())d.add(notice);
    return d;
@@ -521,12 +539,13 @@ final class PactTreeScreen extends Screen {
   if(mouse==0&&layout.refresh().hit(x,y)){request(0,0,0,0);return true;}
   if(mouse==0&&layout.center().hit(x,y)){
    if(compactBuy()){if(isFocusNode())saveFocus(PactTreeBalance.branch(selected));else openBuy();}
-   else {view.reset();select(0);}
+   else overview();
    return true;
   }
   if(mouse==0&&layout.reset().hit(x,y)){openReset();return true;}
   if(mouse==0&&selected>0&&layout.detail().h>=48&&buyBox().hit(x,y)){if(isFocusNode())saveFocus(PactTreeBalance.branch(selected));else openBuy();return true;}
   if(view.inside(x,y)){
+   if(mouse==0&&readyBox()!=null&&readyBox().hit(x,y)){toggleReady();return true;}
    int b=branchAt(x,y);if(mouse==0&&b>=0){focus(b);return true;}
    int zoom=zoomAt(x,y);if(mouse==0&&zoom!=0){view.zoomAt(centerX(),centerY(),zoom>0?1.20:1/1.20);return true;}
    dragging=true;dragMoved=mouse==2;dragx=x;dragy=y;dx=dy=0;unit=mouse;
@@ -543,7 +562,7 @@ final class PactTreeScreen extends Screen {
  public boolean m_6348_(double x,double y,int mouse){
   if(!dragging||unit!=mouse)return false;
   dragging=false;
-  if(mouse==0&&!dragMoved&&branchAt(x,y)<0&&zoomAt(x,y)==0)select(view.hit(x,y));
+  if(mouse==0&&!dragMoved&&branchAt(x,y)<0&&zoomAt(x,y)==0)select(view.hit(x,y,this::displayed));
   return true;
  }
  public boolean m_6050_(double x,double y,double amount){
@@ -562,9 +581,13 @@ final class PactTreeScreen extends Screen {
   }
   if(layout==null||layout.frame().w<140||layout.frame().h<104)return false;
   if(key>=49&&key<=52){focus(key-49);return true;}
-  if(key==268){view.reset();select(0);return true;}
+  if(key==268){overview();return true;}
+  if(key==70){toggleReady();return true;}
   if(key==264||key==265){offset=Math.max(0,offset+(key==264?1:-1));return true;}
-  if(key==262||key==263){select(Math.floorMod(selected+(key==262?1:-1),COUNT));return true;}
+  if(key==262||key==263){
+   for(int next=1;next<COUNT;next++){int id=Math.floorMod(selected+(key==262?next:-next),COUNT);if(displayed(id)){select(id);break;}}
+   return true;
+  }
   if(key==257||key==335){if(isFocusNode())saveFocus(PactTreeBalance.branch(selected));else openBuy();return true;}
   return false;
  }

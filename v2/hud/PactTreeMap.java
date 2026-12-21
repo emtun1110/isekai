@@ -14,6 +14,9 @@ final class PactTreeMap {
   if(id<=0||id>=PactTreeBalance.COUNT)throw new IllegalArgumentException("Branch node required");
   return Branch.values()[PactTreeBalance.branch(id)];
  }
+ static boolean visible(int id,int focus,boolean readyOnly,boolean ready){
+  return id==0||((focus<0||PactTreeBalance.branch(id)==focus)&&(!readyOnly||ready));
+ }
  static Style style(int id){
   if(id==0)return Style.ROOT;
   var n=PactTreeBalance.node(id);
@@ -66,10 +69,12 @@ final class PactTreeMap {
    dx=u-x-w/2+(origin.x-u)*mult;dy=v-y-h/2+(origin.y-v)*mult;scale=next;
    pan(0,0);
   }
-  int hit(double u,double v){
+  int hit(double u,double v){return hit(u,v,id->true);}
+  int hit(double u,double v,java.util.function.IntPredicate displayed){
    if(!inside(u,v))return -1;
    int best=-1;double distance=Double.POSITIVE_INFINITY;
    for(int i=0;i<PactTreeBalance.COUNT;i++){
+    if(!displayed.test(i))continue;
     var at=position(i);
     if(!inside(at.x,at.y))continue;
     double d=Math.hypot(u-at.x,v-at.y);

@@ -1,0 +1,86 @@
+package vn.isekai;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.StringJoiner;
+import java.util.function.ToIntFunction;
+import java.util.regex.Pattern;
+
+/** Equipment read model shared by the profile packet and its UI. No marketplace guesses. */
+final class PactGearDetail {
+ static final int FIELD=29, MAX_LINES=12, MAX_NAME=256, MAX_LINE=96;
+ static final char RECORD='\u001e', FIELD_SEPARATOR='\t';
+ static final String[] SLOTS={"Tay chính","Tay phụ","Chân","Quần","Ngực","Đầu"};
+ static final Pattern COLORS=Pattern.compile("(?i)§[0-9a-fk-or]");
+ static final Pattern CONTROLS=Pattern.compile("[\\p{Cntrl}§]");
+ static final Pattern DURABILITY=Pattern.compile("[0-9]{1,9}/[0-9]{1,9}");
+ static final String DIVIDER=" • ";
+ record Detail(int slot,String name,List<String> lines) {}
+ static String clean(String value,int limit){
+  var plain=CONTROLS.matcher(COLORS.matcher(value).replaceAll("")).replaceAll(" ").strip();
+  if(plain.length()<=limit)return plain;
+  int end=limit;
+  if(Character.isHighSurrogate(plain.charAt(end-1)))end--;
+  return plain.substring(0,end).stripTrailing()+"…";
+ }
+ static int slot(String row){
+  for(int i=0;i<SLOTS.length;i++)if(row.startsWith(SLOTS[i]+DIVIDER))return i;
+  return -1;
+ }
+ static String encode(int slot,String name,List<String> lines){
+  if(slot<0||slot>=SLOTS.length)throw new IllegalArgumentException("Equipment slot");
+  var out=new StringJoiner(String.valueOf(FIELD_SEPARATOR));
+  out.add(Integer.toString(slot)).add(clean(name,MAX_NAME));
+  int count=0;
+  for(String text:lines){
+   String line=clean(text,MAX_LINE);
+   if(!line.isEmpty()){out.add(line);if(++count==MAX_LINES)break;}
+  }
+  return out.toString();
+ }
+ static Detail detail(String[] profile,int selected){
+  if(selected<0||selected>=SLOTS.length)return null;
+  if(profile.length>FIELD&&profile[FIELD].length()<=8800){
+   var packed=profile[FIELD].split(String.valueOf(RECORD),SLOTS.length+1);
+   for(String row:packed){
+    var fields=row.split(String.valueOf(FIELD_SEPARATOR),MAX_LINES+3);
+    if(fields.length<2||fields.length>MAX_LINES+2||!fields[0].equals(Integer.toString(selected)))continue;
+    var name=clean(fields[1],MAX_NAME);
+    if(name.isBlank())continue;
+    var lines=new ArrayList<String>();
+    for(int i=2;i<fields.length;i++){String line=clean(fields[i],MAX_LINE);if(!line.isBlank())lines.add(line);}
+    return new Detail(selected,name,List.copyOf(lines));
+   }
+  }
+  if(profile.length<=10)return null;
+  var rows=profile[10].split("[|]");
+  for(int i=0;i<rows.length;i++){
+   if(slot(rows[i])!=selected)continue;
+   String name=rows[i].substring(SLOTS[selected].length()+DIVIDER.length());
+   var lines=new ArrayList<String>();
+   int at=name.lastIndexOf(" • Bền ");
+   if(at>=0&&DURABILITY.matcher(name.substring(at+" • Bền ".length())).matches()){
+    lines.add("Độ bền: "+name.substring(at+" • Bền ".length()));
+    name=name.substring(0,at);
+   }
+   if(i+1<rows.length&&rows[i+1].startsWith("Gốc • "))lines.add("Gốc: "+rows[i+1].substring("Gốc • ".length()));
+   return new Detail(selected,clean(name,MAX_NAME),List.copyOf(lines));
+  }
+  return null;
+ }
+ static List<String> wrap(String value,int pixels,ToIntFunction<String> measure){
+  if(pixels<=0||value.isBlank())return List.of();
+  var out=new ArrayList<String>();String tail=value.strip();
+  while(!tail.isEmpty()){
+   int length=tail.length();
+   while(length>0&&measure.applyAsInt(tail.substring(0,length))>pixels)length=tail.offsetByCodePoints(length,-1);
+   if(length==0)length=tail.offsetByCodePoints(0,1);
+   else if(length<tail.length()){
+    int space=tail.lastIndexOf(' ',length);
+    if(space>0)length=space;
+   }
+   out.add(tail.substring(0,length));tail=tail.substring(length).stripLeading();
+  }
+  return out;
+ }
+}

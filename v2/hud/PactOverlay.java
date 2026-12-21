@@ -10,13 +10,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class PactOverlay {
  static final int bg=0xe31b1b36,gold=0xffffd387,ice=0xff79e2da,paper=0xfff1f4fa;
- static final int[] peak=new int[5];
- static final String[] buttons=new String[5];
- static String[] previous;
- static long refresh;
- static final int[] newIcon={1,6,17,4,14};
  static int lastW,lastH,lastN,lastSize;
- static final int[] dx={0,2,4,4,4,2,0,-2,-4,-4,-4,-2},dy={-4,-4,-2,0,2,4,4,4,2,0,-2,-4};
  static final java.util.Map<String,String> clipped=new java.util.HashMap<>();
  static Font previousFont;
  final GuiGraphics g;final Font font;
@@ -39,60 +33,62 @@ public final class PactOverlay {
   g.m_280056_(font,s,x,y,color,true);
  }
  void bar(int x,int y,int w,int percent,int c){rect(x,y,w,3,0xff344256);rect(x,y,w*Math.max(0,Math.min(100,percent))/100,3,c);}
- boolean customFood;
+ boolean compactVisible;
+ void compactBar(String[] frame,int x,int y,int limit){
+  String[] labels=new String[7];
+  labels[0]="♥ "+frame[0];labels[1]="✦ "+frame[1];
+  int[] widths=new int[7];
+  int[] colors={0xffff9189,ice,ice,ice,ice,ice,ice};
+  int count=2;
+  for(int i=0;i<5;i++){
+   int t=Integer.parseInt(frame[4+2*i]);
+   if(t<0||frame[3+2*i].isBlank()||frame[3+2*i].equals("—"))continue;
+   String state=t==0?"✓":t+"s",key=PactKeys.binding(i);
+   // A long custom binding cannot consume the space needed for its cooldown.
+   if(font.m_92895_(key)>12){
+    int end=0;
+    while(end<key.length()&&font.m_92895_(key.substring(0,end+1))<=12)end++;
+    key=end==0?"#"+(i+1):key.substring(0,end);
+   }
+   labels[count]=key+" "+state;
+   colors[count++]=t==0?ice:gold;
+  }
+  int width=1;
+  for(int i=0;i<count;i++){
+   widths[i]=font.m_92895_(labels[i])+6+size*2;
+   width+=widths[i];
+  }
+  // Squeeze the two vitals first on narrow windows; keep useful cooldowns readable.
+  for(int i=0;i<count&&width>limit;i++){
+   int floor=i==0?32:i==1?24:20;
+   int reduce=Math.min(width-limit,Math.max(widths[i]-floor,0));
+   widths[i]-=reduce;width-=reduce;
+  }
+  int left=x+(limit-width)/2;
+  rect(left,y,width,PactLayout.COMPACT_H,bg);
+  rect(left,y,width,1,mode==0?0xff61798c:0xffbf945a);
+  for(int i=0;i<count;i++){
+   if(i>1&&mode>0)rect(left,y+3,1,7,mode==2&&colors[i]==ice?ice:0xff566981);
+   label(labels[i],left+3,y+3,widths[i]-5,colors[i]);
+   left+=widths[i];
+  }
+ }
  void draw(String[] f){
+  compactVisible=false;
   int w=g.m_280182_(),h=g.m_280206_();
   if(w<240||h<170)return;
   int members=(f.length-16)/2;
   if(w!=lastW||h!=lastH||members!=lastN||size!=lastSize){
    arrange(w,h,members);lastW=w;lastH=h;lastN=members;lastSize=size;
   }
-  int x=bounds[0][0],y=bounds[0][1],cell=bounds[0][2]/5;
+  int x=bounds[0][0],y=bounds[0][1],cell=bounds[2][2]/5;
   if(shown(0)){
-  long time=System.nanoTime();
-  if(previous!=f||time-refresh>1000000000L){
-   for(int i=0;i<5;i++){
-    int t=Integer.parseInt(f[4+2*i]);
-    peak[i]=t<=0?0:Math.max(t,peak[i]);
-    buttons[i]=PactKeys.binding(i)+" "+(t<0?"·":t==0?"✓":t+"s");
-   }
-   previous=f;refresh=time;
-  }
-  rect(x,y,cell*5,39,bg);
-  var stats=PactWire.profile;
-  boolean full=stats.length>=18;
-  int food=full?Integer.parseInt(stats[16]):0;
-  rect(x,y,cell*5,1,0xffbf945a);
-  label("♥ "+f[0],x+3,y+2,cell+10,0xffff9189);
-  label("✦ "+f[1],x+cell+12,y+2,cell-8,ice);
-  if(full){
-   if(!customFood)label("Đói "+food,x+cell*2+5,y+2,cell-5,food<=6?0xffff7968:gold);
-   label("Giáp "+stats[17],x+cell*3,y+2,cell-2,paper);
-   label("Hạng "+stats[15],x+cell*4,y+2,cell-1,gold);
-  }else label(f[2],x+cell*3,y+2,cell*2-2,gold);
-  String[] hp=f[0].split("/");bar(x,y+12,cell+10,Integer.parseInt(hp[0])*100/Math.max(1,Integer.parseInt(hp[1])),0xffec646a);
-  bar(x+cell+12,y+12,cell-9,Integer.parseInt(f[1]),0xff3eabea);
-  if(full){
-   if(!customFood)bar(x+cell*2+5,y+12,cell-7,food*5,0xffffb85b);
-   bar(x+cell*3,y+12,cell-2,Integer.parseInt(stats[17])*5,0xffabbcec);
-   rect(x+4*cell,y+13,cell-2,1,gold);
-  }
-  for(int i=0;i<5;i++){
-   int a=x+cell*i,t=Integer.parseInt(f[4+2*i]);
-   rect(a+1,y+16,cell-2,22,t==0?0xff19504e:0xff223348);
-   if(mode>0)rect(a+1,y+16,cell-2,1,t==0?gold:0xff61798c);
-   if(mode==2){
-    int cx=a+cell-8,cy=y+22;
-    for(int k=0;k<12;k++)rect(cx+dx[k],cy+dy[k],1,1,k<(t*12/Math.max(1,peak[i]))?0xff495569:t==0?ice:gold);
-   }
-   if(mode>0)PactSigil.draw(this,newIcon[i],a+3,y+19,t==0?ice:gold);
-   label(buttons[i],a+(mode==0?4:12),y+18,cell-(mode==0?5:mode==2?24:14),t==0?ice:gold);
-   label(f[3+2*i],a+4,y+28,cell-5,paper);
-  }
+   compactBar(f,x,y,bounds[0][2]);
+   compactVisible=true;
   }
   x=bounds[1][0];y=bounds[1][1]+12;
   String[] info=PactWire.profile;
-  String notice=f[13].isBlank()?f[2]:f[13];
+  String notice=f[13];
   if(info.length>7&&!info[4].isEmpty()&&f[14].isEmpty()&&mode>0)notice=info[7];
   if(System.nanoTime()<PactWire.rewardUntil)notice=PactWire.reward;
   if(PactWire.reveal!=0&&System.nanoTime()-PactWire.reveal<4200000000L&&System.nanoTime()-PactWire.reveal>1500000000L)notice=PactWire.prize;
@@ -142,7 +138,7 @@ public final class PactOverlay {
  void skillNotice(String text){
   int w=g.m_280182_(),h=g.m_280206_();
   if(text.isEmpty()||w<132||h<100)return;
-  int box=Math.min(w-24,font.m_92895_(text)+16),x=(w-box)/2,y=h-66;
+  int box=Math.min(w-24,font.m_92895_(text)+16),x=(w-box)/2,y=h-(compactVisible?95:66);
   rect(x,y,box,14,0xd81b1b36);label(text,x+8,y+3,box-16,gold);
  }
  @SubscribeEvent public static void render(RenderGuiEvent.Post e){
@@ -151,7 +147,7 @@ public final class PactOverlay {
   var overlay=new PactOverlay(e.getGuiGraphics(),mc.f_91062_);
   long now=System.nanoTime();var f=PactWire.lines;
   if(now-PactWire.received<=7000000000L&&f.length>=16){
-   overlay.customFood=PactBattleHud.food(mc,e.getGuiGraphics());overlay.draw(f);
+   overlay.draw(f);
   }
   overlay.skillNotice(PactWire.skillPulse.notice(now));
  }
