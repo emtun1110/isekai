@@ -32,6 +32,12 @@ final class Upgrade222Pantheon {
     pulse(l,r,team);
     check(Isekai.at(l,r,"execute as "+selector(r)+" on vehicle if entity @s[tag=ik_chief]")>0,"mount "+f);
     check(Titan.name(r.chief).contains(name(f).split(" • ")[0]),"name "+f);
+    if(f==500){
+     Isekai.at(l,r,"kill "+selector(r));
+     while(Math.floorMod(r.seconds+r.id,5)!=0)r.seconds++;
+     pulse(l,r,team);
+     check(Isekai.at(l,r,"execute as "+selector(r)+" on vehicle if entity @s[tag=ik_chief]")>0,"recover display");
+    }
     if(f==1000){
      check(ORIGIN[19].equals("Phán Quyết"),"judgment");
      for(int phase=1;phase<=20;phase++){
@@ -57,12 +63,35 @@ final class Upgrade222Pantheon {
        life.take(Integer.MAX_VALUE);
        check(life.phase==phase&&life.hp>0,"burst skipped "+phase);
        if(phase==3&&deadline-r.seconds==5){
+        if(team.size()==2){
+         var q=team.get(1);
+         q.m_21153_(q.m_21233_());
+         PactEvolution.assist(p,q,r,1);
+         check(!run.contributed(id),"overheal");
+         q.m_21153_(6);PactAscent.history.remove(q);
+         PactEvolution.assist(p,q,r,1);
+         check(run.contributed(id)&&PactEncounter.stats(r,p).given==1,"assist");
+        }
         run.hits.add(id);
         PactEncounter.track(r,team);
         check(PactCheckpoint.value(p,r,"warning")==5,"initial warning");
        }
        if(phase==3&&deadline-r.seconds==2){
         PactEncounter.track(r,team);
+        if(team.size()==2){
+         var away=Isekai.id(team.get(1));
+         run.hits.add(away);
+         PactReturn.away.put(away,new PactReturn.Seat(r,PactReturn.now()+300_000_000_000L,null,20));
+         try{
+          PactEncounter.track(r,List.of(p));
+          var copy=PactCheckpoint.read(p,away,r);
+          check(copy.m_128451_("warning")==2&&PactReturn.phase(r,away)==3,"offline start");
+          copy.m_128405_("warning",5);
+          PactEncounter.track(r,List.of(p));
+          check(copy.m_128451_("warning")==2,"offline refresh");
+          PactCheckpoint.clear(p,away,r);
+         }finally{PactReturn.away.remove(away);}
+        }
         var t=PactCheckpoint.read(p,id,r);
         m.due=0;
         PactEncounter.restoreTimer(r,t,phase);
@@ -103,6 +132,20 @@ final class Upgrade222Pantheon {
     }
     life.hp=0;pulse(l,r,team);
     check(Isekai.at(l,r,"execute if entity "+selector(r))==0,"orphan");
+    if(f==1000&&team.size()==2){
+     var away=Isekai.id(team.get(1));
+     PactReturn.away.put(away,new PactReturn.Seat(r,PactReturn.now()+300_000_000_000L,null,20));
+     try{
+      run.hits.remove(id);
+      r.dead=r.expected=1;
+      Isekai.set(p,"inside",0); // leave without teleporting the probe
+      check(PactRescue.step(l,r,new ArrayList<>(List.of(p)),game)&&run.victory,"offline finish");
+      var mail=Pact.world(p).m_128469_(PactCheckpoint.owner(away));
+      check(run.ticket.equals(mail.m_128461_("ticket")),"offline victory");
+      mail.m_128473_("ticket");PactEncounter.mailVictory(p,r);
+      check(mail.m_128461_("ticket").isEmpty(),"mail twice");
+     }finally{PactReturn.away.remove(away);}
+    }
     defeat(p,stage);defeat(p,stage);
    }finally{
     Isekai.clean(l,r);game.rooms.remove(r.id);PactAscent.runs.remove(r);

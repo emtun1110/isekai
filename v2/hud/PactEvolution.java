@@ -114,7 +114,17 @@ public final class PactEvolution {
   List<ServerPlayer> allies=r==null?(Pact.team(p,false).isEmpty()?List.of(p):Pact.mates(p)):
    r.party.stream().map(id->p.m_20194_().m_6846_().m_11259_(id)).filter(Objects::nonNull).filter(q->PactAscent.inRoom(q,r)).toList();
   for(var q:allies)if(q.m_284548_()==p.m_284548_()&&p.m_20280_(q)<=64)
-   for(int i=0;i<amount;i++)heal(q);
+   assist(p,q,r,amount);
+ }
+ static void assist(ServerPlayer p,ServerPlayer q,Isekai.Room r,int amount){
+  float before=q.m_21223_();
+  for(int i=0;i<amount;i++)heal(q);
+  float gain=q.m_21223_()-before;
+  if(gain<=0||p==q||!PactAscent.inRoom(p,r)||!PactAscent.inRoom(q,r))return;
+  var run=PactAscent.runs.get(r);
+  if(run==null||run.rest!=0)return;
+  run.hits.add(Isekai.id(p));
+  PactEncounter.stats(r,p).given+=gain;
  }
  static boolean warming(ServerPlayer p){
   var s=sessions.get(p);

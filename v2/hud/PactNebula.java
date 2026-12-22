@@ -86,9 +86,10 @@ final class PactNebula {
    b.put("ward020."+pet,1);inc(p,SHARDS,-15);return "Đã mở Hộ chủ";
   });
   else h.info("Hộ chủ • "+rank+"%","Thú đang theo, không đi xa");
-  if(b.g("color"+pet)!=4)h.row("Áo Tinh Vân • T701","Đổi màu thú • 10 mảnh",()->{
-   if(!ready(h,pet)||b.g("color"+pet)==4||!allowed(p,701,10))return "Kiểm tra thú, tầng và mảnh";
-   b.put("color"+pet,4);inc(p,SHARDS,-10);return "Đã mặc áo Tinh Vân";
+  int price=b.g("coat020."+pet)>0?0:10;
+  if(b.g("color"+pet)!=4)h.row("Áo Tinh Vân • T701",price==0?"Mặc lại miễn phí":"Đổi màu thú • 10 mảnh",()->{
+   if(!ready(h,pet)||b.g("color"+pet)==4||price!=(b.g("coat020."+pet)>0?0:10)||!allowed(p,701,price))return "Kiểm tra thú, tầng và mảnh";
+   b.put("color"+pet,4);if(price>0)inc(p,SHARDS,-price);return "Đã mặc áo Tinh Vân";
   });
   var kit=PactJobCombat.kit(p);
   if(kit==null)return;

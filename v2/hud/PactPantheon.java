@@ -119,6 +119,12 @@ public final class PactPantheon {
    return;
   }
   int f=r.plan.n,ph=life.phase,now=r.seconds,form=form(ph,life.phases);
+  // Stagger checks across rooms. Recover a failed mount or a lost display.
+  if(m.bossPhase==ph&&Math.floorMod(now+r.id,5)==0&&
+     (m.visual==0||Isekai.at(l,r,"execute as "+Isekai.id(r.chief)+" on passengers if entity @s[type=minecraft:item_display,tag=ik_crown_"+r.id+"]")<=0)){
+   m.visual=crown(l,r,form)?1+form:0;
+   if(m.visual>0&&m.due==0)pose(l,r,form,false);
+  }
   if(m.bossPhase!=ph){
    boolean first=m.bossPhase==0;
    m.bossPhase=ph;

@@ -65,6 +65,9 @@ final class Upgrade222Nebula {
    check(b.g("star020.0")==i+1&&b.g("rare")==i+1,"quest "+i);
   }
   click(h,"Hộ chủ");click(h,"Áo Tinh Vân");click(h,"Dư âm");
+  b.put("coat020.0",0); // legacy owner, no unlock flag
+  b.put("color0",0);
+  click(h,"Áo Tinh Vân");
   check(guard(b,0)==5&&b.g("color0")==4&&n(p,"variant020.26")==1&&n(p,SHARDS)==253,"estate");
   b.put("runPet0",1);check(guard(b,0)==0,"away");
   var armor=new ItemStack(Economy.item("minecraft:iron_chestplate"));

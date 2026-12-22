@@ -22,7 +22,10 @@ final class PactBloom {
  PactBloom(CompoundTag root,String id){w=Realm.child(root,"garden003");u=Realm.child(w,id);}
  int g(String k){return Realm.get(u,k);}
  int shared(String k){return Realm.get(w,k);}
- void put(String k,int v){Realm.put(u,k,v);}
+ void put(String k,int v){
+  if(k.startsWith("color")&&(v==4||g(k)==4))Realm.put(u,"coat020."+k.substring(5),1);
+  Realm.put(u,k,v);
+ }
  void add(String k,int v){put(k,Math.max(0,Math.min(100000000,g(k)+v)));}
  int time(){return shared("clock");}
  int level(){return 1+Math.min(99,shared("xp")/100);}
