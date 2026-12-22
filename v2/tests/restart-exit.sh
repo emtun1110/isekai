@@ -17,7 +17,7 @@ case $MODE in
     crash) exit 1 ;;
 esac
 MOCK
-export ISEKAI_TEST_RESTART=read
+export ISEKAI_TEST_RESTART=read ISEKAI_CHAMPIONS_QA=0
 MODE=ok bash v2/test341.sh server probe.jar
 for mode in fail crash; do
     if MODE=$mode bash v2/test341.sh server probe.jar; then
@@ -25,4 +25,8 @@ for mode in fail crash; do
         exit 1
     fi
 done
+if ISEKAI_CHAMPIONS_QA=1 MODE=ok bash v2/test341.sh server probe.jar; then
+    echo "Missing Champions result accepted" >&2
+    exit 1
+fi
 echo "Restart exit handling PASS"

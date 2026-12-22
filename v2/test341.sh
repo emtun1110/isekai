@@ -35,6 +35,10 @@ cleanup() {
   fi
   wait "$pid" || result=1
   if failed; then result=1; fi
+  if [[ ${ISEKAI_CHAMPIONS_QA:-0} == 1 ]] && ! grep -Fq 'PHASE3 CHAMPIONS PASS' "$root/output/forge341.log"; then
+    echo "Missing Champions integration result" >&2
+    result=1
+  fi
   rm -rf "$tmp"
   rm -f "$probe"
   exit "$result"

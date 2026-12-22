@@ -13,13 +13,18 @@ import static vn.isekai.PactEvolution.*;
 final class Upgrade222Evolution {
  static void check(boolean ok,String why){if(!ok)throw new AssertionError("Evolution "+why);}
  static ServerPlayer probe(MinecraftServer server){
-  return new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"Evolution")){
+  var p=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"Evolution")){
    @Override public void m_5661_(Component msg,boolean overlay){}
    @Override public void m_213846_(Component msg){}
    @Override public void m_8999_(ServerLevel world,double x,double y,double z,float yaw,float pitch){
     m_7678_(x,y,z,yaw,pitch);
    }
   };
+  // A lethal dash can trigger RPG Leveling's XP popup even on a restart.
+  p.f_8906_=new net.minecraft.server.network.ServerGamePacketListenerImpl(server,new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND){
+   @Override public void m_129512_(net.minecraft.network.protocol.Packet<?> packet){}
+  },p);
+  return p;
  }
  static void select(ServerPlayer p,int k){
   Isekai.set(p,"job",k>=24?k-23:0);

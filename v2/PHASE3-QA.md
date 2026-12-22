@@ -20,7 +20,9 @@ cp output/forge341.log output/phase3-write.log
 ISEKAI_TEST_RESTART=read ISEKAI_REQUIRE_CHAPTERS=1 bash v2/test341.sh "$server" output/probe.jar --skill-tree
 ```
 
-Trình tạo datapack xác minh SHA-512 trước khi đọc JAR, giữ các mục Minecraft trong allow_champions và thay hai hệ số JSON. Phép đo chỉ áp dụng tăng trưởng hạng 5 trực tiếp cho zombie chưa vào world. Mục tiêu tạm thời là 40 HP và 4,5 sát thương cơ bản, chưa tính cấp RPG, phụ tố, trang bị hay độ khó.
+Trình tạo datapack xác minh SHA-512 trước khi đọc JAR, giữ các mục Minecraft trong allow_champions và thay hai hệ số JSON. Phép đo đầu áp dụng tăng trưởng hạng 5 trực tiếp cho zombie chưa vào world. Mục tiêu tạm thời là 40 HP và 4,5 sát thương cơ bản, chưa tính cấp RPG, phụ tố, trang bị hay độ khó.
+
+Phép đo tiếp theo gọi trực tiếp trình xử lý EntityJoinLevelEvent của Champions với ba zombie gán sẵn hạng 5 và không có phụ tố. Zombie thường phải đạt 40 HP và 4,5 sát thương. Hai zombie mang nhãn ik_foe hoặc ik_chief phải giữ 20 HP và 3 sát thương. Cả lượt ghi và đọc phải có PHASE3 CHAMPIONS PASS khi bật ISEKAI_CHAMPIONS_QA=1. Phép thử này chưa bao quát thứ tự chạy của các mod khác trên event bus.
 
 ## Còn phải kiểm tra
 

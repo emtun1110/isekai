@@ -118,6 +118,22 @@ public class Upgrade222 {
    System.out.println("PHASE3 zombie tier=5 growth="+growth+" hp="+hp+"->"+finalHp+" dmg="+damage+"->"+finalDamage);
    if(growth!=16 || hp!=20 || damage!=3 || finalHp!=40 || finalDamage!=4.5)
        throw new AssertionError("Champions datapack values");
+   // Force the same rank on each join, disabling random affixes for this comparison.
+   var handler=Class.forName(root+"common.ChampionEventsHandler").getConstructor().newInstance();
+   var join=handler.getClass().getMethod("onLivingJoinWorld",net.minecraftforge.event.entity.EntityJoinLevelEvent.class);
+   for(String label:new String[]{"","ik_foe","ik_chief"}){
+     var mob=new net.minecraft.world.entity.monster.Zombie(level);
+     if(!label.isEmpty())mob.m_19880_().add(label);
+     var preset=new net.minecraft.nbt.CompoundTag();
+     preset.m_128405_("tier",5);
+     var affixes=new net.minecraft.nbt.CompoundTag();
+     affixes.m_128405_("count",0);
+     preset.m_128365_("affixes",affixes);
+     mob.getPersistentData().m_128365_("ChampionsData",preset);
+     join.invoke(handler,new net.minecraftforge.event.entity.EntityJoinLevelEvent(mob,level));
+     if(mob.m_21233_()!=(label.isEmpty()?finalHp:hp) || mob.m_21133_(attack)!=(label.isEmpty()?finalDamage:damage))
+         throw new AssertionError("Champions join "+label+" hp="+mob.m_21233_()+" attack="+mob.m_21133_(attack));
+   }
    System.out.println("PHASE3 CHAMPIONS PASS");
  }
 
