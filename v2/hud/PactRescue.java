@@ -142,8 +142,13 @@ public final class PactRescue {
   if(r.training)PactChallenge.pulse(r,team);
   // The original win path also grants XP and coins before the ledger commit.
   // Apply the same participation gate to ordinary final waves and solo bosses.
-  if(!enabled(r)&&PactSky.active(r)&&r.phase==r.plan.waves&&r.expected>0&&r.dead>=r.expected){
+  if(!enabled(r)&&!r.training&&r.phase==r.plan.waves&&r.expected>0&&r.dead>=r.expected){
    var state=PactAscent.runs.get(r);
+   // Settle ordinary floors before removing idle players, including the last online one.
+   if(!r.plan.boss&&state!=null&&!team.isEmpty()){
+    state.victory=true;
+    PactEncounter.mailVictory(team.get(0),r);
+   }
    for(var p:new ArrayList<>(team))if(state==null||!state.contributed(Isekai.id(p))){
     Isekai.say(p,"§7Chưa tham chiến hoặc thực hiện mục tiêu • Không nhận thưởng.");
     game.leave(p);

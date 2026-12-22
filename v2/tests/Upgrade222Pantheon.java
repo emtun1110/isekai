@@ -8,6 +8,29 @@ final class Upgrade222Pantheon {
  static void check(boolean ok,String what){if(!ok)throw new AssertionError("Pantheon "+what);}
  static void run(Isekai game,ServerLevel l,ServerPlayer p,java.util.function.IntFunction<ServerPlayer> ally){
   var id=Isekai.id(p);
+  for(int floor:new int[]{499,501,999,1001}){
+   var room=new Isekai.Room(89,new Stage(java.math.BigInteger.valueOf(floor),false,false),false);
+   var state=new PactAscent.Run();
+   var active=ally.apply(820+floor);var idle=ally.apply(8300+floor);
+   var x=Isekai.id(active);var y=Isekai.id(idle);
+   active.m_7678_(room.x+.5,80,.5,0,0);idle.m_7678_(room.x+.5,80,.5,0,0);
+   room.party.add(x);room.party.add(y);
+   room.phase=room.plan.waves;room.seconds=70;room.expected=room.dead=1;
+   state.earlier.add(x);PactAscent.runs.put(room,state);
+   var live=new ArrayList<>(List.of(active,idle));
+   if(floor==501){
+    live.remove(active);
+    PactReturn.away.put(x,new PactReturn.Seat(room,PactReturn.now()+300000000000L,null,20));
+   }
+   boolean closed=PactRescue.step(l,room,live,game);
+   check(!live.contains(idle),"idle "+floor);
+   if(floor==501){
+    check(closed&&state.mailed&&state.ticket.equals(Pact.world(p).m_128469_(PactCheckpoint.owner(x)).m_128461_("ticket")),"ordinary mail");
+    PactReturn.away.remove(x);
+   }else check(!closed&&live.contains(active),"early credit "+floor);
+   PactAscent.runs.remove(room);
+  }
+  System.out.println("ORDINARY FILTER AND MAIL PASS");
   var team=new ArrayList<ServerPlayer>();team.add(p);
   Isekai.set(p,"inside",1);
   for(int encounter=0;encounter<105;encounter++){
@@ -93,6 +116,14 @@ final class Upgrade222Pantheon {
          }finally{PactReturn.away.remove(away);}
         }
         var t=PactCheckpoint.read(p,id,r);
+        if(team.size()==1){
+         var stats=PactEncounter.stats(r,p);
+         stats.rescues=1;stats.falls=1;stats.ready=p.m_20194_().m_129921_()+300;
+         PactEncounter.syncTimer(r,team);
+         check(t.m_128451_("rescues")==1&&t.m_128451_("falls")==1&&t.m_128451_("cooldown")==300,"same phase rescue");
+         stats.ready=0;PactEncounter.syncTimer(r,team);
+         check(t.m_128451_("cooldown")==0,"rescue cooldown");
+        }
         m.due=0;
         PactEncounter.restoreTimer(r,t,phase);
         check(m.due==deadline,"remaining time");

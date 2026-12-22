@@ -99,12 +99,16 @@ public final class PactEncounter {
   if(r.training||r.plan.n<=500||players.isEmpty()||r.chief==null)return;
   var life=Titan.alive.get(r.chief);
   var a=PactAscent.runs.get(r);
-  if(life==null||a==null||life.phase!=checkpoint(life.phase,life.phases))return;
+  if(life==null||a==null)return;
+  int at=checkpoint(life.phase,life.phases);
   var ref=players.get(0);
   // Checkpoints live in the world even while a member is reconnecting.
   for(var id:r.party)if(a.contributed(id)){
    var t=PactCheckpoint.read(ref,id,r);
-   if(t.m_128451_("phase")==life.phase&&PactCheckpoint.timer(t,r,life.phase))Pact.world(ref);
+   if(t.m_128451_("phase")!=at)continue;
+   boolean changed=PactCheckpoint.rescueState(t,a.stats.get(id),ref.m_20194_().m_129921_());
+   if(at==life.phase&&PactCheckpoint.timer(t,r,life.phase))changed=true;
+   if(changed)Pact.world(ref);
   }
  }
  static String hud(Room r){

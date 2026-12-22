@@ -82,6 +82,15 @@ final class PactCheckpoint {
   t.m_128405_("resolved",resolved);
   return true;
  }
+ static boolean rescueState(CompoundTag t,PactEncounter.Stats s,int now){
+  if(s==null)return false;
+  int cooldown=Math.max(0,s.ready-now);
+  if(t.m_128451_("falls")==s.falls&&t.m_128451_("rescues")==s.rescues&&t.m_128451_("cooldown")==cooldown)return false;
+  t.m_128405_("falls",s.falls);
+  t.m_128405_("rescues",s.rescues);
+  t.m_128405_("cooldown",cooldown);
+  return true;
+ }
  static void save(ServerPlayer ref,UUID id,Room r,int round,int phase){
   if(r.training)return;
   var old=read(ref,id,r);
@@ -101,11 +110,7 @@ final class PactCheckpoint {
     t.m_128405_("fought",a.contributed(id)?1:0);
     t.m_128359_("fighters",String.join(",",r.party.stream().filter(a::contributed).map(UUID::toString).toList()));
     var s=a.stats.get(id);
-    if(s!=null){
-     t.m_128405_("falls",s.falls);
-     t.m_128405_("rescues",s.rescues);
-     t.m_128405_("cooldown",Math.max(0,s.ready-ref.m_20194_().m_129921_()));
-    }
+    rescueState(t,s,ref.m_20194_().m_129921_());
     // track() observes the new phase before the old telegraph is cleared.
     timer(t,r,phase);
    }
@@ -173,11 +178,11 @@ final class PactCheckpoint {
     PactSaga.guild(p);
     markGuild(p,t.m_128461_("party113").isEmpty()?java.util.List.of():java.util.Arrays.stream(t.m_128461_("party113").split(",")).map(UUID::fromString).toList(),ticket,guild);
    }
-   PactAwake.loot(p,st);
+   if(st.boss)PactAwake.loot(p,st);
    if(!legacy)PactPantheon.defeat(p,st);
    Isekai.xp(p,xp);
    Isekai.say(p,"§a"+(next?"Vượt tầng ":"Hỗ trợ tầng ")+st.depth+" • +"+coins+" xu • +"+xp+" EXP");
-   Isekai.say(p,"§bĐội đã thắng khi bạn mất mạng • Đã nhận chiến lợi phẩm boss.");
+   Isekai.say(p,"§bĐội đã thắng khi bạn mất kết nối • Đã nhận thưởng tầng.");
   }
   Pact.world(p);t.m_128473_("guild113");t.m_128473_("season113");t.m_128473_("party113");t.m_128473_("special012");t.m_128473_("ticket");t.m_128473_("depth");t.m_128473_("red");t.m_128473_("risk");
  }
