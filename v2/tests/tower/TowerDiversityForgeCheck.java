@@ -58,8 +58,8 @@ public final class TowerDiversityForgeCheck {
  }
  // Probe jar only. Run in the disposable QA world, never in a player's save.
  private static int ticks=-1;
- private static long start,build,begin;
- private static final long[] costs=new long[200];
+ private static long start,build,begin,terrain;
+ private static final long[] costs=new long[400];
  private static final List<Isekai.Room> arenas=new ArrayList<>();
  private static final List<List<ServerPlayer>> parties=new ArrayList<>();
  @SubscribeEvent public static void load(net.minecraftforge.event.TickEvent.ServerTickEvent event){
@@ -80,15 +80,23 @@ public final class TowerDiversityForgeCheck {
      var a=new PactAscent.Run();a.count=5;PactAscent.runs.put(r,a);
      Isekai.at(level,r,"forceload add ~-25 ~-25 ~25 ~25");
      check(new ArenaCache().prepare(level,r),"load preparation");
+     long buildStart=System.nanoTime();
      PactTerrain.start(level,r,team);
+     terrain+=System.nanoTime()-buildStart;
+     System.out.println("LOAD GEOMETRY room="+id+" width="+PactTerrain.plans.get(r).size);
      r.seconds=30;check(Isekai.wave(level,r),"load wave");
      arenas.add(r);parties.add(team);
     }
     build=System.nanoTime()-before;
+    return;
+   }
+   // Exclude catch-up ticks caused by creating the test world in one tick.
+   if(ticks<160)return;
+   if(ticks==160){
     start=System.nanoTime();
     return;
    }
-   int elapsed=ticks-40;
+   int elapsed=ticks-160;
    if(elapsed%20==0)for(int j=0;j<arenas.size();j++){
     var r=arenas.get(j);r.seconds++;
     var team=parties.get(j);
@@ -105,8 +113,8 @@ public final class TowerDiversityForgeCheck {
      Isekai.clean(level,r);Isekai.at(level,r,"forceload remove ~-25 ~-25 ~25 ~25");
     }
     check(count>=4,"missing benchmark enemies "+count);
-    System.out.printf(java.util.Locale.ROOT,"ARENA LOAD PASS rooms=4 simulatedSeats=20 livingFoes=%d buildMs=%.1f ticks=200 TPS=%.2f p95Ms=%.2f maxMs=%.2f%n",
-       count,build/1e6,200e9/duration,costs[189]/1e6,costs[199]/1e6);
+    System.out.printf(java.util.Locale.ROOT,"ARENA LOAD PASS rooms=4 simulatedSeats=20 livingFoes=%d setupMs=%.1f terrainMs=%.1f ticks=400 TPS=%.2f p95Ms=%.2f maxMs=%.2f%n",
+       count,build/1e6,terrain/1e6,Math.min(20,400e9/duration),costs[379]/1e6,costs[399]/1e6);
     ticks=-1;
    }
   }catch(Throwable t){ticks=-1;System.out.println("TOWER DIVERSITY FORGE FAIL");t.printStackTrace();}

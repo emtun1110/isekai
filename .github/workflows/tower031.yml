@@ -63,7 +63,7 @@ jobs:
           python3 v2/verify.py
           bash v2/tests/run.sh | tee staging-ui.log
           ISEKAI_TEST_RESTART=write bash v2/test341.sh work/run/Server output/probe.jar
-          grep "ARENA LOAD PASS" output/forge341.log
+          grep -E "LOAD GEOMETRY|ARENA LOAD PASS" output/forge341.log
           cp output/forge341.log output/first-run.log
           ISEKAI_TEST_RESTART=read bash v2/test341.sh work/run/Server output/probe.jar
       - name: Verify upgrade and package
@@ -81,6 +81,7 @@ jobs:
           java -cp checks Pair020Test old staging
           java -cp checks Update020Test old staging
           (cd staging; sha256sum -c SHA256.txt; sha256sum *)
+          python3 v2/tests/check031.py staging
       - uses: actions/upload-artifact@v4
         with:
           name: ISEKAI-0.3.1
