@@ -18,7 +18,6 @@ final class PactSummit {
   return Math.floorMod(s.zone+s.layout*2+(s.red?3:0),6);}
  static final String[] names={"Aster","Neris","Kael","Veyra","Iris","Orin","Selka","Doran","Ilva","Ruen","Anka","Soren","Eira","Tavi","Yara","Oryn","Mira","Lior","Fen","Kora"};
  static final String[] houses={"Sương Lam","Trăng Tàn","Mộc Tinh","Mây Bạc","Tro Hồng","Hắc Nhật","Băng Vực","Thủy Kính","Long Mạch","Thiên Hà"};
- static int scale(int hp,Stage s,int count){return (int)Math.round(hp*(s.n<=400?1.2:1.0)*(1+0.04*Math.max(0,Math.min(5,count)-2)));}
  static String title(String base,Stage s){
   if(PactPantheon.applies(s))return PactPantheon.name(s.n);
   int i=(s.n-1)/5;

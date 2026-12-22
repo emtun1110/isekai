@@ -80,9 +80,9 @@ public final class PactPantheon {
  }
  // Keep one HP above the next threshold until the current seal resolves.
  // Applied inside Life.take, after counter and stun multipliers.
- static int limitHit(Titan.Life life,int damage){
+ static long limitHit(Titan.Life life,long damage){
   if(life.phases!=20||life.lock>0)return damage;
-  int floor=(int)((long)life.max*(life.phases-life.phase)/life.phases);
+  long floor=PactBossScale.ceiling(life.max,life.phase+1,life.phases);
   if(damage<life.hp-floor)return damage;
   for(Room r:PactAscent.runs.keySet()){
    if(r.training||r.chief==null||Titan.alive.get(r.chief)!=life)continue;
@@ -103,8 +103,13 @@ public final class PactPantheon {
  }
  static boolean crown(ServerLevel l,Room r,int form){
   String sel=selector(r);
-  Isekai.at(l,r,"kill "+sel);
   String item="{id:\"minecraft:knowledge_book\",Count:1b,tag:{CustomModelData:"+model(r.plan.n,form)+"}}";
+  if(Isekai.at(l,r,"execute as "+Isekai.id(r.chief)+" on passengers if entity @s[tag=ik_crown_"+r.id+"]")>0){
+   Isekai.at(l,r,"data merge entity "+sel+" {item:"+item+"}");
+   pose(l,r,form,false);
+   return true;
+  }
+  Isekai.at(l,r,"kill "+sel);
   if(Isekai.at(l,r,"summon item_display ~ ~2 ~ {Tags:[\"ik_guard\",\"ik_crown_"+r.id+"\"],billboard:\"vertical\",brightness:{sky:15,block:15},item_display:\"none\",item:"+item+",transformation:"+transform(form,false)+"}")<=0)return false;
   if(Isekai.at(l,r,"ride "+sel+" mount "+Isekai.id(r.chief))<=0){Isekai.at(l,r,"kill "+sel);return false;}
   pose(l,r,form,true);
@@ -167,6 +172,7 @@ public final class PactPantheon {
    return;
   }
   pose(l,r,form,false);
+  r.chief.m_6674_(net.minecraft.world.InteractionHand.MAIN_HAND);
   if(pair)Isekai.at(l,r,"particle minecraft:"+FX[second]+" ~ ~1 ~ 5 1 5 0.1 60");
   boolean broken=false;
   Isekai.at(l,r,"particle minecraft:"+FX[e]+" ~ ~1 ~ 5 1 5 0.1 60");

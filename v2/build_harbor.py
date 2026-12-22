@@ -35,6 +35,7 @@ keep.update(p.stem for p in Path('v2/hud').glob('PactShadow*.java'))
 keep.update(p.stem for p in Path('v2/hud').glob('PactCareer*.java'))
 keep.add("PactClientFxBudget")
 keep.update(("PactTerrain","TowerLayout"))
+keep.update(('Titan','PactBossScale','PactBossFocus'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
 subprocess.run([sys.executable,'v2/build.py','--features'],check=True)
 src.extend(sorted(Path('v2/hud').glob('Shadow*Mixin.java')))
@@ -58,11 +59,11 @@ for name in ('ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraM
 # Redirect only the old proximity chatter/motion pulse; quest/visit entry points stay intact.
 patch_cp=os.pathsep.join(map(str,[classes,*sorted(lib.rglob('asm-*.jar'))]))
 with TemporaryDirectory() as tmp:
-    life=Path(tmp)/'Titan$Life.class'
-    life.write_bytes(data['vn/isekai/Titan$Life.class'])
-    subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',tmp,'v2/PatchOrigin.java'],check=True)
-    subprocess.run(['java','-cp',tmp+os.pathsep+patch_cp,'PatchOrigin',str(life)],check=True)
-    data['vn/isekai/Titan$Life.class']=life.read_bytes()
+    routes=Path(tmp)/'Routes.class'
+    routes.write_bytes(data['vn/isekai/Routes.class'])
+    subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',tmp,'v2/PatchRoutes.java'],check=True)
+    subprocess.run(['java','-cp',tmp+os.pathsep+patch_cp,'PatchRoutes',str(routes)],check=True)
+    data['vn/isekai/Routes.class']=routes.read_bytes()
 patched=classes/'vn/isekai/Neighbors.class'
 patched.write_bytes(data['vn/isekai/Neighbors.class'])
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchNpcRoutine.java'],check=True)

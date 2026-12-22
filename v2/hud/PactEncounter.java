@@ -10,7 +10,8 @@ import vn.isekai.Isekai.Room;
 public final class PactEncounter {
  static final class Stats {
   int falls,rescues,ready;
-  double damage,healed,given,taken;
+  long damage;
+  double healed,given,taken;
  }
  static Stats stats(Room r,ServerPlayer p){
   return PactAscent.runs.computeIfAbsent(r,k->new PactAscent.Run()).stats.computeIfAbsent(Isekai.id(p),k->new Stats());
@@ -28,7 +29,8 @@ public final class PactEncounter {
   }
  }
  static int checkpoint(int phase,int phases){
-  if(phases==20)return phase;
+  if(phases==10)return 1+(phase-1)/2*2;
+  if(phases>=20)return 1+(phase-1)/5*5;
   int interval=phases>=13?2:phases>=9?3:2;
   return phases==3?Math.min(2,phase):1+(phase-1)/interval*interval;
  }
@@ -48,6 +50,23 @@ public final class PactEncounter {
    phase=Math.min(phase,p==null?PactReturn.phase(r,id):saved(p,r));
   }
   apply(life,phase,r);
+  // Only restore partial HP from a common attempt. Mixed and legacy groups keep the lowest phase.
+  String attempt=null;
+  long remaining=0;
+  for(var id:r.party){
+   var p=r.chief.m_20194_().m_6846_().m_11259_(id);
+   if(p==null){remaining=0;break;}
+   var t=PactCheckpoint.read(p,id,r);
+   String key=t.m_128461_("bossRun");
+   if(key.isEmpty() || attempt!=null&&!attempt.equals(key) ||
+      !PactCheckpoint.roster(r).equals(t.m_128461_("bossParty")) ||
+      t.m_128451_("bossTeam")!=life.participants || t.m_128451_("phase")!=phase){
+    remaining=0;break;
+   }
+   attempt=key;
+   remaining=Math.max(remaining,PactCheckpoint.resumeHp(t,life));
+  }
+  if(remaining>0){life.hp=remaining;r.chief.m_21153_(Titan.proxy(r.chief,life));}
   if(r.plan.n>500){
    for(var id:r.party){
     var p=r.chief.m_20194_().m_6846_().m_11259_(id);
@@ -115,7 +134,7 @@ public final class PactEncounter {
  static String hud(Room r){
   var life=r.chief==null?null:Titan.alive.get(r.chief);
   if(life==null)return "";
-  return (life.cast>=0&&life.left<=3?"⚠ ":"")+"P"+life.phase+"/"+life.phases+" • "+(life.cast>=0?life.left+"s "+Titan.MOVE[life.cast]:(life.phases==20?PactPantheon.ORIGIN[life.phase-1]:PactAscent.PHASE[life.phase])+" • "+Math.max(0,Titan.limit(r)-r.seconds)+"s");
+  return (life.cast>=0&&life.left<=3?"⚠ ":"")+"P"+life.phase+"/"+life.phases+" • "+(life.cast>=0?life.left+"s "+Titan.MOVE[life.cast]:(life.phases==20?PactPantheon.ORIGIN[life.phase-1]:PactAscent.PHASE[life.phase])+" • "+Math.max(0,Titan.limit(r)-r.seconds)+"s")+" • "+life.hp+"/"+life.max;
  }
  static void finish(Room r,List<ServerPlayer> team,boolean won){
   var a=PactAscent.runs.get(r);
@@ -123,7 +142,7 @@ public final class PactEncounter {
   a.finished=true;a.victory=won;
   for(var q:team){
    var s=stats(r,q);
-   String line=Pact.name(q)+" • ST "+Math.round(s.damage)+" • DPS "+Math.round(s.damage/Math.max(1,r.seconds-a.bossStart+1))+" • Chịu "+Math.round(s.taken)+" • Hồi cho đội "+Math.round(s.given)+" • Hồi nhận "+Math.round(s.healed)+" • Cứu "+s.rescues+" • Gục "+s.falls;
+   String line=Pact.name(q)+" • ST "+s.damage+" • DPS "+Math.round((double)s.damage/Math.max(1,r.seconds-a.bossStart+1))+" • Chịu "+Math.round(s.taken)+" • Hồi cho đội "+Math.round(s.given)+" • Hồi nhận "+Math.round(s.healed)+" • Cứu "+s.rescues+" • Gục "+s.falls;
    for(var p:team)Isekai.say(p,line);
   }
  }

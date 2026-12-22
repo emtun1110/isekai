@@ -11,7 +11,7 @@ import pathlib,shutil,zipfile
 f='output/probe.jar'
 shutil.copy('output/V2/Isekai-0.3.3.jar',f)
 with zipfile.ZipFile(f,'a') as z:
- for c in [p for g in ('Upgrade222*.class','DailyShop341Check.class','NpcForgeCheck.class','HomeReturnForgeCheck*.class','VanMayTravelForgeCheck*.class','JobSkillsForgeCheck*.class','CareerCombatForgeCheck*.class','MenuReceiptForgeCheck*.class','ShadowUltimateForgeCheck*.class','ShadowDashForgeCheck*.class','ShadowMarkForgeCheck*.class','EquipmentForgeCheck*.class','PingTargetForgeCheck*.class','TowerDiversityForgeCheck*.class') for p in pathlib.Path('output/check222/vn/isekai').glob(g)]:z.write(c,'vn/isekai/'+c.name)
+ for c in [p for g in ('PhaseOneDiskCheck.class','Upgrade222*.class','DailyShop341Check.class','NpcForgeCheck.class','HomeReturnForgeCheck*.class','VanMayTravelForgeCheck*.class','JobSkillsForgeCheck*.class','CareerCombatForgeCheck*.class','MenuReceiptForgeCheck*.class','ShadowUltimateForgeCheck*.class','ShadowDashForgeCheck*.class','ShadowMarkForgeCheck*.class','EquipmentForgeCheck*.class','PingTargetForgeCheck*.class','TowerDiversityForgeCheck*.class') for p in pathlib.Path('output/check222/vn/isekai').glob(g)]:z.write(c,'vn/isekai/'+c.name)
 PY
 java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.JobSkillsAtlasCheck
 java -cp "output/check222:$cp" vn.isekai.PactJobSkillsCheck
@@ -76,3 +76,4 @@ java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d output/ping-check v2/hu
 java -cp output/ping-check vn.isekai.PingCheck
 java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.PingMenuCheck
 java -cp "output/check222:$cp" vn.isekai.SkyCampaignCheck
+java -cp "output/check222:$cp" vn.isekai.PhaseOneCheck

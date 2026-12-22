@@ -104,6 +104,10 @@ final class PactTowerVariety {
    }
    if(PactSky.quiet(room)){casts.remove(room);return;}
    if(!tower(level)){Combat.tick(level,room,players);return;}
+   // Combat samples a player position before announcing an area. Never aim at a veiled player.
+   // Leave already announced coordinates untouched.
+   if(room.chief!=null && room.plan.bossWave(room.phase))
+     players=players.stream().filter(p->!PactShadowVeil.active(p)).toList();
    if(PactPantheon.applies(room.plan)&&room.plan.bossWave(room.phase)&&!room.training)
     drawRitual(room,participants(level,room,players));
    if(boss(room)!=null){Combat.tick(level,room,participants(level,room,players));casts.remove(room);return;}

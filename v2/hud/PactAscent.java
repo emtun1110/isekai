@@ -69,7 +69,7 @@ public final class PactAscent {
   if(!tags.contains("ik_foe"))return;
   UUID id=Isekai.id(p);
   runs.forEach((r,state)->{
-   if(state.rest==0&&r.party.contains(id)&&tags.contains("ik_room_"+r.id)){state.hits.add(id);if(r.plan.bossWave(r.phase))PactEncounter.stats(r,p).damage+=e.getAmount();}
+   if(state.rest==0&&r.party.contains(id)&&tags.contains("ik_room_"+r.id)){state.hits.add(id);if(r.plan.bossWave(r.phase)&&r.chief!=e.getEntity())PactEncounter.stats(r,p).damage+=Math.round(e.getAmount());}
   });
  }
  static String key(Room r){return (r.plan.n>500?"sky2/":"")+r.plan.depth+"/"+r.plan.red+"/"+r.plan.risk;}

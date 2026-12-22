@@ -60,7 +60,7 @@ final class PactCheckpoint {
   stats.given=Math.max(0,t.m_128459_("given"));
   stats.healed=Math.max(0,t.m_128459_("healed"));
   stats.taken=Math.max(0,t.m_128459_("taken"));
-  stats.damage=Math.max(0,t.m_128459_("damage"));
+  stats.damage=Math.max(0,t.m_128454_("damage"));
   stats.falls=Math.max(0,t.m_128451_("falls"));
   stats.rescues=Math.max(0,t.m_128451_("rescues"));
   stats.ready=p.m_20194_().m_129921_()+Math.min(400,Math.max(0,t.m_128451_("cooldown")));
@@ -102,16 +102,37 @@ final class PactCheckpoint {
   if(s==null)return false;
   int cooldown=Math.max(0,s.ready-now);
   boolean changed=t.m_128459_("given")!=s.given||t.m_128459_("healed")!=s.healed||
-   t.m_128459_("damage")!=s.damage||t.m_128459_("taken")!=s.taken;
+   t.m_128454_("damage")!=s.damage||t.m_128459_("taken")!=s.taken;
   if(changed){
    t.m_128347_("given",s.given);t.m_128347_("healed",s.healed);
-   t.m_128347_("damage",s.damage);t.m_128347_("taken",s.taken);
+   t.m_128356_("damage",s.damage);t.m_128347_("taken",s.taken);
   }
   if(!changed&&t.m_128451_("falls")==s.falls&&t.m_128451_("rescues")==s.rescues&&t.m_128451_("cooldown")==cooldown)return false;
   t.m_128405_("falls",s.falls);
   t.m_128405_("rescues",s.rescues);
   t.m_128405_("cooldown",cooldown);
   return true;
+ }
+ static String roster(Room r){
+  return String.join(",",r.party.stream().map(UUID::toString).sorted().toList());
+ }
+ static void snapshot(CompoundTag t,Room r,Titan.Life life,int phase){
+  if(life==null || life.phase!=phase || life.hp<=0)return;
+  var run=PactAscent.runs.get(r);
+  if(run==null)return;
+  t.m_128359_("bossRun",run.ticket);
+  t.m_128359_("bossParty",life.members.isEmpty()?roster(r):String.join(",",life.members.stream().map(UUID::toString).sorted().toList()));
+  t.m_128405_("bossTeam",life.participants);
+  t.m_128405_("bossPhase",phase);
+  t.m_128356_("bossHP",life.hp);
+  t.m_128356_("bossMax",life.max);
+ }
+ static long resumeHp(CompoundTag t,Titan.Life life){
+  long old=t.m_128454_("bossMax"),hp=t.m_128454_("bossHP");
+  if(old<=0 || hp<=0 || hp>old || t.m_128451_("bossPhase")!=life.phase)return life.ceiling();
+  long floor=PactBossScale.ceiling(life.max,life.phase+1,life.phases);
+  long value=old==life.max?hp:Math.round((double)hp/old*life.max);
+  return Math.min(life.ceiling(),Math.max(floor+1,value));
  }
  static void clock(ServerPlayer ref,Room r,boolean flush){
   var a=PactAscent.runs.get(r);
@@ -126,6 +147,10 @@ final class PactCheckpoint {
     t.m_128405_("fought",1);dirty=true;
    }
    if(rescueState(t,a.stats.get(id),ref.m_20194_().m_129921_()))dirty=true;
+   var life=r.chief==null?null:Titan.alive.get(r.chief);
+   if(life!=null && life.phase==t.m_128451_("phase") && life.hp!=t.m_128454_("bossHP")){
+    snapshot(t,r,life,life.phase);dirty=true;
+   }
    if(t.m_128451_("elapsed")>=elapsed)continue;
    t.m_128405_("elapsed",elapsed);dirty=true;
   }
@@ -162,6 +187,7 @@ final class PactCheckpoint {
   }
   t.m_128405_("round",Math.max(round,t.m_128451_("round")));
   t.m_128405_("phase",Math.max(phase,t.m_128451_("phase")));
+  if(r.chief!=null)snapshot(t,r,Titan.alive.get(r.chief),phase);
   t.m_128405_("elapsed",Math.min(1000000,Math.max(0,PactAscent.elapsed(r)-30)));
  }
  static void clear(ServerPlayer ref,UUID id,Room r){

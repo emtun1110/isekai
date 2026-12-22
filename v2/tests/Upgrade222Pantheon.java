@@ -106,6 +106,39 @@ final class Upgrade222Pantheon {
      check(Isekai.at(l,r,"execute as "+selector(r)+" on vehicle if entity @s[tag=ik_chief]")>0,"recover display");
     }
     if(f==1000){
+     if(!(r.chief instanceof net.minecraft.world.entity.Mob boss))throw new AssertionError("boss mob");
+     var focus=life.focus;
+     focus.choose(r,boss,life,team,100);
+     var first=boss.m_5448_();
+     check(first!=null,"initial focus");
+     focus.choose(r,boss,life,team,225);
+     if(team.size()>1)check(first!=boss.m_5448_(),"rotation");
+     var hidden=(ServerPlayer)boss.m_5448_();
+     var oldPos=hidden.m_20182_();
+     hidden.m_7678_(boss.m_20185_()+97, boss.m_20186_(), boss.m_20189_()+97,0,0);
+     check(hidden.m_20280_(boss)>96*96,"outside legacy scan");
+     life.cast=2;life.left=3;life.anchor(boss);
+     int priorX=life.centerX,priorZ=life.centerZ;
+     var speed=boss.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22279_);
+     double normal=speed.m_22135_();
+     for(int k=0;k<3;k++)focus.motion(boss,life);
+     check(speed.m_22135_()<normal,"windup speed");
+     long before=l.m_46467_();
+     PactShadowVeil.start(hidden,5);
+     check(before==l.m_46467_(),"veil delayed");
+     System.out.println("PHASE1 VEIL tick="+before+" old="+Isekai.id(hidden)+" next="+
+         (boss.m_5448_()==null?"none":Isekai.id(boss.m_5448_())));
+     check(boss.m_5448_()!=hidden && (team.size()==1?boss.m_5448_()==null:team.contains(boss.m_5448_())),"same tick veil");
+     check(life.centerX==priorX&&life.centerZ==priorZ,"fixed warning");
+     for(var member:team)if(member!=hidden)PactShadowVeil.start(member,5);
+     check(boss.m_5448_()==null,"all hidden");
+     for(var member:team)PactShadowVeil.cancel(member);
+     hidden.m_7678_(oldPos.f_82479_,oldPos.f_82480_,oldPos.f_82481_,0,0);
+     life.cast=-1;life.left=0;
+     for(int k=0;k<6;k++)focus.motion(boss,life);
+     check(Math.abs(speed.m_22135_()-normal)<1e-6,"recover speed");
+     check(life.max==PactBossScale.total(f,team.size(),100),"locked team");
+     System.out.println("PHASE1 FOCUS PASS team="+team.size());
      check(ORIGIN[19].equals("Phán Quyết"),"judgment");
      for(int phase=1;phase<=20;phase++){
       check(life.phase==phase,"natural progression "+phase);
@@ -129,7 +162,7 @@ final class Upgrade222Pantheon {
       for(;r.seconds<deadline;){
        life.take(Integer.MAX_VALUE);
        check(life.phase==phase&&life.hp>0,"burst skipped "+phase);
-       if(phase==3&&deadline-r.seconds==5){
+       if(phase==6&&deadline-r.seconds==5){
         if(team.size()==2){
          var q=team.get(1);
          q.m_21153_(q.m_21233_());
@@ -143,7 +176,7 @@ final class Upgrade222Pantheon {
         PactEncounter.track(r,team);
         check(PactCheckpoint.value(p,r,"warning")==5,"initial warning");
        }
-       if(phase==3&&deadline-r.seconds==2){
+       if(phase==6&&deadline-r.seconds==2){
         PactEncounter.track(r,team);
         if(team.size()==2){
          var away=Isekai.id(team.get(1));
@@ -152,7 +185,7 @@ final class Upgrade222Pantheon {
          try{
           PactEncounter.track(r,List.of(p));
           var copy=PactCheckpoint.read(p,away,r);
-          check(copy.m_128451_("warning")==2&&PactReturn.phase(r,away)==3,"offline start");
+          check(copy.m_128451_("warning")==2&&PactReturn.phase(r,away)==6,"offline start");
           copy.m_128405_("warning",5);
           PactEncounter.track(r,List.of(p));
           check(copy.m_128451_("warning")==2,"offline refresh");

@@ -110,7 +110,14 @@ public class Upgrade222 {
     var room=new Isekai.Room(87,new Stage(java.math.BigInteger.valueOf(1000),false,false),false);
     var run=new PactAscent.Run();PactAscent.runs.put(room,run);room.party.add(id);
     room.phase=room.plan.waves;room.seconds=120;
+    var big=new Titan.Life(new Stage(java.math.BigInteger.valueOf(2500),false,false),5);
+    var disk64=Realm.child(Pact.world(test),"phase1-qa");
     if(restartCheck.equals("read")){
+     if(disk64.m_128441_("bossMax")){
+      if(disk64.m_128454_("bossMax")!=5500000000L || PactCheckpoint.resumeHp(disk64,big)!=5499999877L ||
+         disk64.m_128451_("bossTeam")!=5)throw new AssertionError("64-bit checkpoint");
+      System.out.println("PHASE1 64 BIT DISK PASS");
+     }
      var t=PactCheckpoint.read(test,id,room);
      PactCheckpoint.restore(test,room,run,room.phase-1);
      PactEncounter.restoreTimer(room,t,18);
@@ -120,6 +127,8 @@ public class Upgrade222 {
      System.out.println("RESTART021 DISK PASS");
      return;
     }
+    big.take(123);
+    PactCheckpoint.snapshot(disk64,room,big,1);
     run.hits.add(id);
     var m=PactFrontier.map(room);m.bossPhase=18;m.due=123;
     PactEncounter.stats(room,test).rescues=2;PactEncounter.stats(room,test).given=37.5;
@@ -305,7 +314,7 @@ public class Upgrade222 {
    for(int fl=5;fl<=500;fl+=5){
     var st=new Stage(java.math.BigInteger.valueOf(fl),false,false);
     if(!names.add(Rift.title(st).split(" • ")[0]))throw new AssertionError("boss name");
-    if(Titan.total(st,1)!=Math.round(Titan.solo(st)*(fl<=400?1.2:1.0)))throw new AssertionError("HP "+fl);
+    if(Titan.total(st,1)!=Titan.solo(st))throw new AssertionError("HP "+fl);
    }
    System.out.println("BOSS310 PASS");
    int profileHp=Math.round(p.m_21223_()),profileXp=p.f_36078_;
@@ -578,7 +587,7 @@ public class Upgrade222 {
     PactRescue.down.put(xid,new PactRescue.Down(rr,x));game.rooms.put(rr.id,rr);
     if(!PactRescue.step(tower,rr,team,game)||game.rooms.containsKey(rr.id))throw new AssertionError("frozen wipe");
     PactReturn.away.remove(yid);Titan.alive.remove(rr.chief);PactAscent.runs.remove(old);
-    if(PactEncounter.checkpoint(3,3)!=2||PactEncounter.checkpoint(4,4)!=3||PactEncounter.checkpoint(9,9)!=7||PactEncounter.checkpoint(10,10)!=10)throw new AssertionError("anchor");
+    if(PactEncounter.checkpoint(3,3)!=2||PactEncounter.checkpoint(4,4)!=3||PactEncounter.checkpoint(9,9)!=7||PactEncounter.checkpoint(10,10)!=9)throw new AssertionError("anchor");
     var fast=new PactRescue.Down(rr,y);fast.need=40;
     for(int i=1;i<=40;i++)if(fast.advance(xid)!=(i==40))throw new AssertionError("support");
     var practice=new Isekai.Room(81,rr.plan,true);practice.seconds=180;

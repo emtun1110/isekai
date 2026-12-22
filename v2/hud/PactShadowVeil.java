@@ -31,6 +31,7 @@ public final class PactShadowVeil {
   if(speed!=null){speed.m_22120_(SPEED);speed.m_22118_(new AttributeModifier(SPEED,"ISEKAI Ẩn Thân",.15,AttributeModifier.Operation.MULTIPLY_TOTAL));}
   PactShadowFxServer.play(p,PactShadowFxPlan.VANISH,p.m_20182_(),p.m_20182_(),-1,10,0);
   announce(p,true);
+  PactBossFocus.vanish(p);
   for(var mob:level.m_6443_(Mob.class,p.m_20191_().m_82400_(96),m->m.m_5448_()==p))clear(mob);
  }
  public static boolean active(ServerPlayer p){
@@ -78,6 +79,10 @@ public final class PactShadowVeil {
   if(e.getEntity() instanceof Mob&&e.getNewTarget() instanceof ServerPlayer p&&active(p))e.setNewTarget(null);
  }
  @SubscribeEvent public static void oldTarget(LivingEvent.LivingTickEvent e){
+  if(e.getEntity() instanceof Mob boss && !boss.m_9236_().f_46443_ && boss.m_19880_().contains("ik_chief")){
+   var life=Titan.alive.get(boss);
+   if(life!=null)for(var r:PactAscent.runs.keySet())if(r.chief==boss){PactBossFocus.tick(r,boss,life);break;}
+  }
   if(!states.isEmpty()&&e.getEntity() instanceof Mob mob&&mob.m_5448_() instanceof ServerPlayer p&&active(p))clear(mob);
  }
  @SubscribeEvent(priority=EventPriority.HIGHEST)
