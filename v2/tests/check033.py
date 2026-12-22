@@ -5,7 +5,7 @@ import io,json,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import release_assets
 d=Path(sys.argv[1])
-files=release_assets.verify(d,'0.3.3')
+files=release_assets.verify(d,'0.3.4')
 assert len(files)==10
 print("10 verified files")
 mods=[];jars=[]
@@ -21,9 +21,9 @@ for file in files:
     data=z.read(n)
     with ZipFile(io.BytesIO(data)) as jar:
      assert jar.testzip() is None
-     if n.endswith('/Isekai-0.3.3.jar'):
-      assert b'version="0.3.3"' in jar.read('META-INF/mods.toml')
-      for c in ('PactTerrain','TowerLayout','PactCheckpoint','TowerProfiles','PactAscent','PactPantheon','PactShadowDashPlan','PactShadowStarFx','PactShadowCatalog','PactShadowUltimateMath','PactCareerCatalog','PactCareerRuntime','PactCareerSignature','PactCareerFxPlan','PactShadowFxPlan','PactShadowFxClient','PactClientFxBudget'):
+     if n.endswith('/Isekai-0.3.4.jar'):
+      assert b'version="0.3.4"' in jar.read('META-INF/mods.toml')
+      for c in ('PactWild','PactWildEvents','PactTerrain','TowerLayout','PactCheckpoint','TowerProfiles','PactAscent','PactPantheon','PactShadowDashPlan','PactShadowStarFx','PactShadowCatalog','PactShadowUltimateMath','PactCareerCatalog','PactCareerRuntime','PactCareerSignature','PactCareerFxPlan','PactShadowFxPlan','PactShadowFxClient','PactClientFxBudget'):
        assert 'vn/isekai/'+c+'.class' in jar.namelist()
       assert b'recover' in jar.read('vn/isekai/PactTerrain.class')
       assert b'commonPhase' in jar.read('vn/isekai/PactAscent.class')
@@ -37,8 +37,9 @@ for file in files:
       assert b'@a[distance=..38] slowness' in jar.read('vn/isekai/Isekai.class')
       jars.append(sha256(data).hexdigest())
     mod[n.split('/')[-1]]=sha256(data).hexdigest()
-  if p.suffix=='.mrpack':assert json.loads(z.read('modrinth.index.json'))['versionId']=='0.3.3'
-  if len(mod)>1:mods.append(mod)
+  if p.suffix=='.mrpack':assert json.loads(z.read('modrinth.index.json'))['versionId']=='0.3.4'
+  assert 'champions-forge-1.20.1-2.1.10.2.jar' in mod
+  if len(mod)>2:mods.append(mod)
 assert len(jars)==4 and len(set(jars))==1
 assert len(mods)==2 and mods[1].items()<=mods[0].items()
 print('Client/server',*[len(m) for m in mods],jars[0])

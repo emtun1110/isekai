@@ -5,12 +5,16 @@ from shutil import copyfile
 import subprocess, re, json, hashlib, sys
 from release_assets import assets, BATS, catalog, verify
 
-OLD,NEW='0.1.1','0.3.3'
+OLD,NEW='0.1.1','0.3.4'
 base,mod,out=map(Path,sys.argv[1:4])
 verify(base,OLD)
 out.mkdir(parents=True,exist_ok=True)
 def sha(data):return hashlib.sha256(data).hexdigest()
 old_name,new_name=f'Isekai-{OLD}.jar',f'Isekai-{NEW}.jar'
+champ='champions-forge-1.20.1-2.1.10.2.jar'
+elite=Path('work/champions.jar').read_bytes()
+elite_sha=hashlib.sha512(elite).hexdigest()
+assert elite_sha=='1712ea49acb28a2ce624fcd0a3f82c28c38db8691b7e7498f5d14e77dd0abdb6b186ddade2f9e2f97dcaf1863c4bbc2cfbfa84eae095d5ba6d6f9a79329f7998'
 binary=mod.read_bytes()
 with ZipFile(mod) as game:
     assert game.testzip() is None
@@ -22,6 +26,7 @@ for side,n in enumerate(assets(OLD)[:2]):
     target=out/assets(NEW)[side]
     prefix=('overrides/','Server/')[side]
     with ZipFile(base/n) as src,ZipFile(target,'w') as dst:
+        dst.writestr(ZipInfo(prefix+'mods/'+champ),elite,ZIP_DEFLATED)
         changes=0
         for old_path in src.namelist():
             name=old_path
@@ -46,6 +51,7 @@ for side,n in enumerate(assets(OLD)[:2]):
                 data=json.dumps(index,ensure_ascii=False).encode()
             elif name==prefix+'DANH-SACH-MOD.tsv':
                 rows=data.decode().splitlines()
+                rows.append(f'mods/{champ}\t{len(elite)}\t{elite_sha}\thttps://cdn.modrinth.com/data/VJZc5cJx/versions/lC2uBBu2/{champ}')
                 i=next(i for i,line in enumerate(rows) if line.startswith('mods/'+old_name+'\t'))
                 fields=rows[i].split('\t')
                 fields[:3]=['mods/'+new_name,str(len(binary)),hashlib.sha512(binary).hexdigest()]
@@ -53,6 +59,7 @@ for side,n in enumerate(assets(OLD)[:2]):
             elif side and name=='Server/backup/Backup.class':
                 data=helper
             elif side and name=='Server/SHA256.txt':
+                data=data.rstrip()+f'\n{sha(elite)}  mods/{champ}\n'.encode()
                 guide=src.read('Server/HUONG-DAN.txt')
                 data=data.replace(sha(guide).encode(),sha(guide.replace(b'ISEKAI 0.0.5',b'ISEKAI '+NEW.encode())).encode())
                 prior=sha(src.read('Server/backup/Backup.class')).encode()
@@ -77,9 +84,9 @@ for side,n in enumerate(assets(OLD)[:2]):
     with ZipFile(target) as z, ZipFile(out/assets(NEW)[6+side],'w',compression=ZIP_DEFLATED) as patch:
         reuse=[]
         for path in z.namelist():
-            if path.startswith(prefix+'mods/') and path.endswith('.jar') and not path.endswith('/'+new_name):
+            if path.startswith(prefix+'mods/') and path.endswith('.jar') and not path.endswith(('/'+new_name,'/'+champ)):
                 reuse.append(sha(z.read(path))+'\t'+path.split('/')[-1])
-            elif path=='Server/config/rpgleveling/player.toml' or path.endswith(('.bat','.txt','.tsv','Backup.class','/'+new_name)):
+            elif path=='Server/config/rpgleveling/player.toml' or path.endswith(('.bat','.txt','.tsv','Backup.class','/'+champ,'/'+new_name)):
                 patch.writestr(path,z.read(path))
         patch.writestr("SMART.tsv","\n".join(reuse))
 for bat in BATS:
