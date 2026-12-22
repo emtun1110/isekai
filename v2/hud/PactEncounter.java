@@ -104,7 +104,7 @@ public final class PactEncounter {
   int at=checkpoint(life.phase,life.phases);
   var ref=players.get(0);
   // Checkpoints live in the world even while a member is reconnecting.
-  for(var id:r.party)if(a.contributed(id)){
+  for(var id:r.party)if(a.activeCheckpoints.contains(id)&&a.contributed(id)){
    var t=PactCheckpoint.read(ref,id,r);
    if(t.m_128451_("phase")!=at)continue;
    boolean changed=PactCheckpoint.rescueState(t,a.stats.get(id),ref.m_20194_().m_129921_());

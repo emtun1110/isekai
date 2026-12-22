@@ -38,6 +38,8 @@ public final class PactAscent {
   final Set<UUID> votes=new HashSet<>(),paid=new HashSet<>();
   final String ticket=UUID.randomUUID().toString(); final Map<UUID,PactEncounter.Stats> stats=new HashMap<>();
   final Set<UUID> hits=new HashSet<>(),earlier=new HashSet<>();
+  // Only restored or newly saved records belong to this attempt.
+  final Set<UUID> activeCheckpoints=new HashSet<>();
   boolean contributed(UUID id){return hits.contains(id)||earlier.contains(id);}
   final PactSky sky=new PactSky();
   final PactRest.Wave blessing=new PactRest.Wave();
@@ -79,6 +81,11 @@ public final class PactAscent {
   int n=PactCheckpoint.value(p,r,"round");
   return n>0&&n<r.plan.waves?n:0;
  }
+ static int resumeTime(List<ServerPlayer> players,Room r,int skip){
+  return players.stream().filter(p->saved(p,r)==skip)
+   .mapToInt(p->Math.max(0,Math.min(1000000,PactCheckpoint.value(p,r,"elapsed"))))
+   .max().orElse(0);
+ }
  static void save(ServerPlayer p,Room r){
   if(r.training||r.phase>=r.plan.waves||r.phase<=saved(p,r))return;
   PactCheckpoint.migrate(p,r);
@@ -109,9 +116,14 @@ public final class PactAscent {
     if(skip>0&&!a.restart){
      a.last=r.phase=skip;
      a.count=players.size();
-     a.prior=players.stream().mapToInt(p->Math.max(0,Math.min(1000000,PactCheckpoint.value(p,r,"elapsed")))).max().orElse(0);
+     a.prior=resumeTime(players,r,skip);
      a.blessing.begin(skip);
-     for(var p:players)PactCheckpoint.restore(p,r,a,skip);
+     for(var p:players)if(saved(p,r)==skip){
+      PactCheckpoint.migrate(p,r);
+      PactCheckpoint.restore(p,r,a,skip);
+      if(r.plan.n<=500&&!a.contributed(Isekai.id(p)))
+       Isekai.say(p,"§eMốc cũ chưa ghi công. Hãy tham chiến hoặc hỗ trợ để nhận thưởng.");
+     }
     a.rest=0;
     for(var p:players)Isekai.say(p,"§bTiếp tục từ đợt "+(skip+1)+"/"+r.plan.waves);
     }

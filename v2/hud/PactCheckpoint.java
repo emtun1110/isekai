@@ -36,12 +36,14 @@ final class PactCheckpoint {
   var t=read(p,id,r);
   if(t.m_128451_("round")!=round)return;
   if(r.plan.n<=500){
+   a.activeCheckpoints.add(id);
    // Only an explicitly credited checkpoint can restore participation.
    if(t.m_128451_("fought")==1)a.earlier.add(id);
    return;
   }
   var map=PactFrontier.map(r);
   if(!Long.toString(map.seed).equals(t.m_128461_("seed"))||map.kind!=t.m_128451_("kind"))return;
+  a.activeCheckpoints.add(id);
   int gift=t.m_128451_("gift");
   if(gift>=1&&gift<=3){
    a.blessing.dealt.add(id);
@@ -102,10 +104,14 @@ final class PactCheckpoint {
   if(a==null||r.training||r.phase<=0||a.rest>0||(!flush&&r.seconds%5!=0))return;
   int elapsed=Math.min(1000000,Math.max(0,PactAscent.elapsed(r)-30));
   boolean dirty=false;
-  for(var id:r.party)if(a.contributed(id)){
+  for(var id:r.party)if(a.activeCheckpoints.contains(id)&&a.contributed(id)){
    var t=read(ref,id,r);
    int round=t.m_128451_("round");
-   if(round<=0||round>r.phase||t.m_128451_("elapsed")>=elapsed)continue;
+   if(round<=0||round>r.phase)continue;
+   if(r.plan.n<=500&&t.m_128451_("fought")!=1){
+    t.m_128405_("fought",1);dirty=true;
+   }
+   if(t.m_128451_("elapsed")>=elapsed)continue;
    t.m_128405_("elapsed",elapsed);dirty=true;
   }
   if(dirty)Pact.world(ref);
@@ -117,6 +123,7 @@ final class PactCheckpoint {
   if(r.plan.n>500&&!old.m_128441_("round"))clear(ref,id,r);
   var t=write(ref,id,r);
   var run=PactAscent.runs.get(r);
+  if(run!=null)run.activeCheckpoints.add(id);
   if(r.plan.n<=500&&run!=null&&run.contributed(id))t.m_128405_("fought",1);
   if(r.plan.n>500){
    t.m_128405_("minute",minute());

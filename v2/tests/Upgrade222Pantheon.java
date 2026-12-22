@@ -25,6 +25,23 @@ final class Upgrade222Pantheon {
    r1.phase=10;r1.seconds=33;a1.prior=PactCheckpoint.value(q,r1,"elapsed");
    PactCheckpoint.clock(q,r1,true);
    check(PactCheckpoint.value(q,r1,"elapsed")==92,"logout clock "+f);
+   var replay=new PactAscent.Run();replay.restart=true;replay.hits.add(x);
+   PactAscent.runs.put(r1,replay);r1.seconds=300;
+   PactCheckpoint.clock(q,r1,false);PactCheckpoint.clock(q,r1,true);
+   check(PactCheckpoint.value(q,r1,"elapsed")==92,"replay preserved previous clock "+f);
+   if(f==499){
+    var other=ally.apply(7949);
+    var higher=PactCheckpoint.write(other,Isekai.id(other),r1);
+    higher.m_128405_("round",11);higher.m_128405_("elapsed",500);
+    check(PactAscent.resumeTime(List.of(q,other),r1,10)==92,"mixed rounds");
+    var legacy=PactCheckpoint.read(q,x,r1);legacy.m_128473_("fought");
+    var resumed=new PactAscent.Run();PactAscent.runs.put(r1,resumed);
+    PactCheckpoint.restore(q,r1,resumed,10);
+    PactCheckpoint.clock(q,r1,true);
+    check(!resumed.contributed(x)&&legacy.m_128451_("fought")==0,"no free credit");
+    resumed.hits.add(x);PactCheckpoint.clock(q,r1,true);
+    check(legacy.m_128451_("fought")==1,"legacy participation persisted");
+   }
    PactAscent.runs.remove(r0);PactAscent.runs.remove(r1);
   }
   for(int floor:new int[]{499,501,999,1001}){
