@@ -93,7 +93,7 @@ public final class PactPantheon {
  }
  static int form(int phase,int phases){return Math.min(2,(phase-1)*3/phases);}
  static int model(int f,int form){return 720000+3*((f-500)/5)+form;}
- static String selector(Room r){return "@e[type=minecraft:item_display,tag=ik_crown_"+r.id+",distance=..32,limit=1]";}
+ static String selector(Room r){return "@e[type=minecraft:item_display,tag=ik_crown_"+r.id+",distance=..38,limit=1]";}
  static String transform(int form,boolean spread){
   float w=1.1f+.24f*form+(spread?.48f:0);
   return "{translation:[0f,"+(spread?.95f:.55f)+"f,0f],scale:["+w+"f,"+w+"f,1f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}";

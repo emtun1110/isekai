@@ -1,0 +1,30 @@
+package vn.isekai;
+import java.util.*;
+public final class TowerLayoutCheck {
+ public static void main(String[] args){
+  Set<Integer> sizes=new TreeSet<>(),styles=new HashSet<>();
+  for(int i=0;i<12000;i++){
+   int team=i%5+1,f=1+(i*37)%1500,n=Math.min(8,team+1+f/75);
+   var t=new TowerLayout(i*0x9E3779B97F4A7C15L,f,team,n,i%7==0,i%11==0,f>500&&f<=1000);
+   int s=t.size;
+   if(s<15||s>50||t.hi-t.lo+1!=s||s>32&&n<=3)throw new AssertionError(s);
+   sizes.add(s);styles.add(t.style);
+   boolean[] wall=new boolean[s*s];
+   for(var v:t.pieces)for(int x=v.x();x<=v.u();x++)for(int z=v.z();z<=v.w();z++)wall[(x-t.lo)*s+z-t.lo]=true;
+   for(int[] pos:new int[][]{{0,-7},{-6,-5},{6,-5},{-8,2},{8,2},{0,5},{-4,0},{4,0}}){
+    int x=pos[0],z=pos[1];
+    if(Math.abs(x)==8&&n<=3)continue;
+    if(x<t.lo||x>t.hi||wall[(x-t.lo)*s+z-t.lo])throw new AssertionError("spawn");
+   }
+   int[] queue=new int[s*s];int end=1;wall[0]=true;
+   for(int j=0;j<end;j++){
+    int k=queue[j];
+    for(int q:new int[]{k-1,k+1,k-s,k+s})if(q>=0&&q<s*s&&!wall[q]&&
+      Math.abs(q%s-k%s)+Math.abs(q/s-k/s)==1){wall[q]=true;queue[end++]=q;}
+   }
+   for(boolean seen:wall)if(!seen)throw new AssertionError("isolated pocket "+i);
+  }
+  if(sizes.size()!=36||styles.size()!=6)throw new AssertionError(sizes);
+  System.out.println("LAYOUT PASS 12000 / 36 sizes / 6 styles");
+ }
+}

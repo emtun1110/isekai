@@ -36,6 +36,7 @@ final class PactCheckpoint {
   var t=read(p,id,r);
   if(t.m_128451_("round")!=round)return;
   if(r.plan.n<=500){
+   restoreStats(p,r,t);
    a.activeCheckpoints.add(id);
    // Only an explicitly credited checkpoint can restore participation.
    if(t.m_128451_("fought")==1)a.earlier.add(id);
@@ -52,7 +53,14 @@ final class PactCheckpoint {
   a.sky.restore(id,t.m_128451_("skyPerk"));
   if(t.m_128451_("visited")==1)map.visited.add(id);
   if(t.m_128451_("fought")==1)a.earlier.add(id);
+  restoreStats(p,r,t);
+ }
+ static void restoreStats(ServerPlayer p,Room r,CompoundTag t){
   var stats=PactEncounter.stats(r,p);
+  stats.given=Math.max(0,t.m_128459_("given"));
+  stats.healed=Math.max(0,t.m_128459_("healed"));
+  stats.taken=Math.max(0,t.m_128459_("taken"));
+  stats.damage=Math.max(0,t.m_128459_("damage"));
   stats.falls=Math.max(0,t.m_128451_("falls"));
   stats.rescues=Math.max(0,t.m_128451_("rescues"));
   stats.ready=p.m_20194_().m_129921_()+Math.min(400,Math.max(0,t.m_128451_("cooldown")));
@@ -93,7 +101,13 @@ final class PactCheckpoint {
  static boolean rescueState(CompoundTag t,PactEncounter.Stats s,int now){
   if(s==null)return false;
   int cooldown=Math.max(0,s.ready-now);
-  if(t.m_128451_("falls")==s.falls&&t.m_128451_("rescues")==s.rescues&&t.m_128451_("cooldown")==cooldown)return false;
+  boolean changed=t.m_128459_("given")!=s.given||t.m_128459_("healed")!=s.healed||
+   t.m_128459_("damage")!=s.damage||t.m_128459_("taken")!=s.taken;
+  if(changed){
+   t.m_128347_("given",s.given);t.m_128347_("healed",s.healed);
+   t.m_128347_("damage",s.damage);t.m_128347_("taken",s.taken);
+  }
+  if(!changed&&t.m_128451_("falls")==s.falls&&t.m_128451_("rescues")==s.rescues&&t.m_128451_("cooldown")==cooldown)return false;
   t.m_128405_("falls",s.falls);
   t.m_128405_("rescues",s.rescues);
   t.m_128405_("cooldown",cooldown);
@@ -111,6 +125,7 @@ final class PactCheckpoint {
    if(r.plan.n<=500&&t.m_128451_("fought")!=1){
     t.m_128405_("fought",1);dirty=true;
    }
+   if(rescueState(t,a.stats.get(id),ref.m_20194_().m_129921_()))dirty=true;
    if(t.m_128451_("elapsed")>=elapsed)continue;
    t.m_128405_("elapsed",elapsed);dirty=true;
   }
@@ -123,7 +138,10 @@ final class PactCheckpoint {
   if(r.plan.n>500&&!old.m_128441_("round"))clear(ref,id,r);
   var t=write(ref,id,r);
   var run=PactAscent.runs.get(r);
-  if(run!=null)run.activeCheckpoints.add(id);
+  if(run!=null){
+   run.activeCheckpoints.add(id);
+   rescueState(t,run.stats.get(id),ref.m_20194_().m_129921_());
+  }
   if(r.plan.n<=500&&run!=null&&run.contributed(id))t.m_128405_("fought",1);
   if(r.plan.n>500){
    t.m_128405_("minute",minute());
@@ -137,8 +155,7 @@ final class PactCheckpoint {
     t.m_128405_("skyPerk",a.sky.perks.getOrDefault(id,0));
     t.m_128405_("fought",a.contributed(id)?1:0);
     t.m_128359_("fighters",String.join(",",r.party.stream().filter(a::contributed).map(UUID::toString).toList()));
-    var s=a.stats.get(id);
-    rescueState(t,s,ref.m_20194_().m_129921_());
+
     // track() observes the new phase before the old telegraph is cleared.
     timer(t,r,phase);
    }

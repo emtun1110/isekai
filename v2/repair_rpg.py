@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import subprocess, sys, hashlib
 
 d=Path(sys.argv[1])
-server=d/'Isekai-0.2.2-Server.zip'
+server=d/'Isekai-0.3.0-Server.zip'
 assert hashlib.sha256(server.read_bytes()).hexdigest()+'  '+server.name in (d/'SHA256.txt').read_text().splitlines()
 with TemporaryDirectory() as tmp, ZipFile(server) as pack:
     subprocess.run(['java','-jar','work/ecj.jar','-17','-proc:none','-encoding','UTF-8','-d',tmp,
@@ -28,3 +28,7 @@ popd
 pause
 exit /b %RESULT%
 '''.replace('\n','\r\n'))
+
+lines=[row for row in (d/'SHA256.txt').read_text().splitlines() if not row.endswith('  SUA-RPG.zip')]
+lines.append(hashlib.sha256((d/'SUA-RPG.zip').read_bytes()).hexdigest()+'  SUA-RPG.zip')
+(d/'SHA256.txt').write_text('\n'.join(lines)+'\n',encoding='ascii')

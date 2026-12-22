@@ -21,7 +21,7 @@ final class TowerDiversityCheck {
      check(TowerProfiles.pick(d,1,false,false,2)==null,"extra spell source");
      check(TowerProfiles.pick(d,2,false,true,0)==null,"no stacked elite on common wave");
    }
-   check(common.size()==18&&elite.size()==8&&bosses.size()==8,"catalog reachability");
+   check(common.size()==92&&elite.size()==8&&bosses.size()==8,"catalog reachability");
    var bossShapes=new HashSet<String>();
    for(var p:bosses)for(int phase=1;phase<=3;phase++)for(int round=1;round<=8;round++){
      var flags=new StringBuilder();
@@ -42,6 +42,6 @@ final class TowerDiversityCheck {
      check(TowerProfiles.mobCooldown(true,team)>=12&&TowerProfiles.mobCooldown(false,team)>=15,"cadence");
    var huge=BigInteger.TEN.pow(90).add(BigInteger.valueOf(15));
    check(TowerProfiles.pick(huge,2,true,false,0)!=null,"infinite depth floor selection");
-   System.out.println("TOWER DIVERSITY LOGIC PASS: 18 common / 8 elite / 8 boss; 192 phase/round layouts");
+   System.out.println("TOWER DIVERSITY LOGIC PASS: 92 common / 8 elite / 8 boss; 192 phase/round layouts");
  }
 }

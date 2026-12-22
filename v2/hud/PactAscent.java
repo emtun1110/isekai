@@ -32,7 +32,7 @@ public final class PactAscent {
   life.cast=moves[(life.turn+life.signature)%moves.length];
  }
  static final class Run {
-  int rest,last,count=1,form,prior;
+  int terrainPhase,rest,last,count=1,form,prior;
   boolean finished,victory,mailed,preview,restart;
   int bossStart,week,size,members;
   final Set<UUID> votes=new HashSet<>(),paid=new HashSet<>();
@@ -81,8 +81,12 @@ public final class PactAscent {
   int n=PactCheckpoint.value(p,r,"round");
   return n>0&&n<r.plan.waves?n:0;
  }
+ static int commonPhase(List<ServerPlayer> players,Room r,int skip){
+  return players.stream().filter(p->saved(p,r)==skip).mapToInt(p->PactEncounter.saved(p,r)).min().orElse(1);
+ }
  static int resumeTime(List<ServerPlayer> players,Room r,int skip){
-  return players.stream().filter(p->saved(p,r)==skip)
+  int phase=commonPhase(players,r,skip);
+  return players.stream().filter(p->saved(p,r)==skip&&PactEncounter.saved(p,r)==phase)
    .mapToInt(p->Math.max(0,Math.min(1000000,PactCheckpoint.value(p,r,"elapsed"))))
    .max().orElse(0);
  }
@@ -96,6 +100,13 @@ public final class PactAscent {
   if(!players.isEmpty()&&r.seconds%5==0)PactCheckpoint.clock(players.get(0),r,false);
   PactFrontier.step(l,r,players);
   PactPantheon.pulse(l,r,players);
+  if(r.chief!=null&&r.plan.bossWave(r.phase)){
+   var life=Titan.alive.get(r.chief);
+   if(life!=null&&life.phase!=a.terrainPhase){
+    a.terrainPhase=life.phase;
+    PactTerrain.shift(l,r,life.phase,players);
+   }
+  }
   if(r.plan.n>500&&r.phase>0&&r.plan.bossWave(r.phase))PactEncounter.syncTimer(r,players);
   PactSky.rescue(l,r,players);
   if(PactSky.active(r)&&PactSky.tick(l,r,a,players))return true;
@@ -103,12 +114,17 @@ public final class PactAscent {
    if(!a.preview||a.members!=players.size()){
     a.members=players.size();
     a.preview=true;
+    int shared=players.stream().mapToInt(p->saved(p,r)).min().orElse(0);
+    int common=commonPhase(players,r,shared);
+    boolean mixed=players.stream().anyMatch(p->saved(p,r)!=shared||PactEncounter.saved(p,r)!=common);
     for(var p:players){
      PactCheckpoint.migrate(p,r);
+     if(mixed)Isekai.say(p,"§eMốc khác nhau • Đội bắt đầu đợt "+(shared+1)+" • P"+common+" • Giữ mốc cao hơn khi hỗ trợ");
      if(saved(p,r)>0)Isekai.say(p,"§bMốc cá nhân • Đợt "+(saved(p,r)+1)+" • P"+PactEncounter.saved(p,r)+PactCheckpoint.expires(p,r)+" • Chọn chơi lại trong menu Tháp");
     }
    }
    if(r.seconds==30){
+    PactTerrain.start(l,r,players);
     a.restart=!r.party.isEmpty()&&a.votes.containsAll(r.party);
     if(a.restart)for(var p:players)Isekai.say(p,"§6Cả đội chọn xuất phát từ đầu.");
     PactChallenge.start(r,players,a);
@@ -118,7 +134,8 @@ public final class PactAscent {
      a.count=players.size();
      a.prior=resumeTime(players,r,skip);
      a.blessing.begin(skip);
-     for(var p:players)if(saved(p,r)==skip){
+     int startPhase=commonPhase(players,r,skip);
+     for(var p:players)if(saved(p,r)==skip&&PactEncounter.saved(p,r)==startPhase){
       PactCheckpoint.migrate(p,r);
       PactCheckpoint.restore(p,r,a,skip);
       if(r.plan.n<=500&&!a.contributed(Isekai.id(p)))

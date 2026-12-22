@@ -43,6 +43,12 @@ public final class TowerDiversityForgeCheck {
    game.rooms.put(room.id,room);
    PactAscent.runs.computeIfAbsent(room,k->new PactAscent.Run()).count=players.size();
    check(new ArenaCache().prepare(level,room),"arena construction");
+   if(boss){
+     for(var p:players)pos((Player)p,room,0,6);
+     PactTerrain.start(level,room,players);
+     int edge=PactTerrain.hi(room)+1;
+     check(PactTerrain.plans.containsKey(room)&&Isekai.at(level,room,"execute unless block ~"+edge+" 81 ~ air")>0,"new arena wall");
+   }
    if(boss)room.phase=room.plan.waves-1;
    check(Isekai.wave(level,room),"actual Isekai.wave spawn");
    check(room.expected==room.plan.groupSize(players.size(),room.phase)&&foes(level,room).size()==room.expected,"no extra slots");

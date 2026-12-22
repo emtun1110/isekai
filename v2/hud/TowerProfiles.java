@@ -15,7 +15,7 @@ final class TowerProfiles {
  enum Hit { SLOW, WEAK, STRIKE, STAGGER, GLOW, BREAK, HASTE, FORTIFY }
  record Profile(String name, Move move, Hit hit, int color) {}
  private static Profile p(String n, Move m, Hit h, int c){return new Profile(n,m,h,c);}
- private static final Profile[] COMMON={
+ private static final Profile[] ORIGINAL={
    p("Kiếm Vệ Bụi Sắt",Move.BEAM,Hit.STRIKE,0xfc925d),p("Nấm Bẫy Hổ Phách",Move.POOL,Hit.SLOW,0xffb038),
    p("Dạ Hành Mù Sương",Move.POOL,Hit.WEAK,0xc28aff),p("Thạch Vệ Vành Đai",Move.RING,Hit.STAGGER,0xe9a76f),
    p("Xạ Thủ Tia Lam",Move.BEAM,Hit.GLOW,0x53bafb),p("Cốt Binh Trống Trận",Move.CROSS,Hit.HASTE,0xf89f50),
@@ -26,6 +26,19 @@ final class TowerProfiles {
    p("Thư Lại Bùa Tro",Move.CHECKER,Hit.WEAK,0xf9a684),p("Kẻ Gọi Vết Nứt",Move.SPLIT,Hit.STRIKE,0xff576d),
    p("Dơi Phấn Tinh Vân",Move.TWIN,Hit.GLOW,0xc186ff),p("Kiêu Binh Bàn Cờ",Move.CHECKER,Hit.HASTE,0xfb9e64)
  };
+ // 74 regional variants. A species has a fixed attack geometry, role and aura.
+ private static final Profile[] COMMON=roster();
+ static Profile[] roster(){
+   var all=java.util.Arrays.copyOf(ORIGINAL,92);
+   String[] forms={"Vòng Vệ","Độc Sư","Thương Kỵ","Chấp Kiếm","Song Nhận","Hộ Đảo","Kỳ Sĩ","Môn Vệ","Song Hồn","Du Kích","Phong Xa"};
+   String[] clans={"Sương Bạc","Tàn Tro","Lôi Đình","Địa Chấn","Tinh Quang","Hắc Thiết","Cuồng Phong","Kim Cương"};
+   int[] colors={0x91d5ff,0xca83eb,0xff6959,0xdca25e,0xfce981,0xbb99ff,0x55eee0,0x82e965};
+   for(int n=0;n<all.length-ORIGINAL.length;n++){
+     int shape=n%forms.length,role=(n/forms.length+shape*3)%clans.length;
+     all[n+ORIGINAL.length]=p(forms[shape]+" "+clans[role],Move.values()[shape],Hit.values()[role],colors[role]);
+   }
+   return all;
+ }
  private static final Profile[] ELITE={
    p("Chấp Pháp Hỏa Ấn",Move.TWIN,Hit.STRIKE,0xff724f),p("Đốc Chiến Tàn Tinh",Move.PINWHEEL,Hit.HASTE,0xeac16e),
    p("Thiết Tướng Áo Lam",Move.CROSS,Hit.FORTIFY,0x69c4ff),p("Mộc Vệ Cuồng Triều",Move.CORRIDOR,Hit.STAGGER,0xeb73ab),
@@ -54,7 +67,7 @@ final class TowerProfiles {
    }
    if(depth.compareTo(BigInteger.valueOf(35))<0||wave==1&&depth.compareTo(BigInteger.valueOf(80))>=0
      ||depth.testBit(0)==(wave%2==0))return null;
-   int unlocked=depth.compareTo(BigInteger.valueOf(70))<0?6:depth.compareTo(BigInteger.valueOf(110))<0?12:18;
+   int unlocked=depth.compareTo(BigInteger.valueOf(70))<0?6:depth.compareTo(BigInteger.valueOf(110))<0?12:depth.compareTo(BigInteger.valueOf(200))<0?18:COMMON.length;
    return COMMON[(depth.shiftRight(1).mod(BigInteger.valueOf(unlocked)).intValue()+wave)%unlocked];
  }
  static int mobCooldown(boolean elite,int party){return (elite?16:20)-Math.min(4,Math.max(0,party-1));}

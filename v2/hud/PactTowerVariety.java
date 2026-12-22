@@ -31,7 +31,7 @@ final class PactTowerVariety {
    return TowerProfiles.pick(room.plan.depth,room.phase,boss,elite,slot);
  }
  private static List<LivingEntity> foes(ServerLevel level,Isekai.Room room){
-   var box=new AABB(room.x-14.75,79.5,-14.25,room.x+15.25,90.5,15.25);
+   var box=new AABB(room.x-26,74,-26,room.x+27,92,27);
    return level.m_6443_(LivingEntity.class,box,e->e.m_6084_()&&e.m_19880_().contains("ik_room_"+room.id)
      &&e.m_19880_().contains("ik_foe"));
  }
@@ -58,12 +58,16 @@ final class PactTowerVariety {
    if(boss||elite)name+=" • "+actor.m_7755_().getString();
    actor.m_6593_(Component.m_237113_(name));
    actor.m_19880_().add(MARK);
+   if(!boss&&room.plan.n>=200){
+     String[] crests={"packed_ice","purple_stained_glass","magma_block","dripstone_block","glowstone","polished_blackstone","oxidized_copper","amethyst_block"};
+     Isekai.at(level,room,"particle minecraft:block "+crests[p.hit().ordinal()]+" "+actor.m_20185_()+" "+(actor.m_20186_()+1)+" "+actor.m_20189_()+" .35 .5 .35 .04 16");
+   }
    return result;
  }
  static boolean participant(ServerLevel level,Isekai.Room room,ServerPlayer p){
    return p.m_284548_()==level&&p.m_6084_()&&!p.m_5833_()&&!PactRescue.fallen(p)&&Isekai.val(p,"inside")==1
      &&room.party.contains(Isekai.id(p))
-     &&TowerProfiles.inRoom(x(room,p),p.m_20186_(),z(p));
+     &&PactTerrain.inside(room,x(room,p),p.m_20186_(),z(p));
  }
  static List<ServerPlayer> participants(ServerLevel l,Isekai.Room r,List<ServerPlayer> players){
    return players.stream().filter(p->participant(l,r,p)).limit(5).toList();
@@ -100,7 +104,7 @@ final class PactTowerVariety {
      state.next=room.seconds+(elite?4:5);state.round=0;state.resolve=0;
      state.source=foes(level,room).stream().filter(e->marked(room,e)).findFirst().orElse(null);
    }
-   if(!marked(room,state.source)||!TowerProfiles.inRoom(x(room,state.source),state.source.m_20186_(),z(state.source))){
+   if(!marked(room,state.source)||!PactTerrain.inside(room,x(room,state.source),state.source.m_20186_(),z(state.source))){
      state.resolve=0;return;
    }
    if(state.resolve==0&&room.seconds>=state.next){
@@ -132,7 +136,7 @@ final class PactTowerVariety {
      }
    }
    if(missed&&(state.profile.hit()==TowerProfiles.Hit.HASTE||state.profile.hit()==TowerProfiles.Hit.FORTIFY))
-     Isekai.at(level,room,"effect give @e[tag="+MARK+",tag=ik_foe,tag=ik_room_"+room.id+",distance=..17,limit=1] "
+     Isekai.at(level,room,"effect give @e[tag="+MARK+",tag=ik_foe,tag=ik_room_"+room.id+",distance=..38,limit=1] "
        +(state.profile.hit()==TowerProfiles.Hit.HASTE?"speed":"resistance")+" 3 0 true");
    state.resolve=0;
    state.next=room.seconds+TowerProfiles.mobCooldown(elite,live.size());

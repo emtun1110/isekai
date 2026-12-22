@@ -25,8 +25,8 @@ final class PactShadowDash {
  }
  static boolean safe(ServerPlayer p,AABB b){
   var l=p.m_284548_();var room=PactEncounter.room(p);
-  if(room!=null&&(b.f_82288_<room.x-14.75||b.f_82291_>room.x+15.25||b.f_82289_<79.5||
-      b.f_82292_>90.5||b.f_82290_<-14.25||b.f_82293_>15.25))return false;
+  if(room!=null&&(b.f_82288_<room.x+PactTerrain.lo(room)||b.f_82291_>room.x+PactTerrain.hi(room)+1||b.f_82289_<79.5||
+      b.f_82292_>90.5||b.f_82290_<PactTerrain.lo(room)||b.f_82293_>PactTerrain.hi(room)+1))return false;
   for(double x:new double[]{b.f_82288_,b.f_82291_})for(double z:new double[]{b.f_82290_,b.f_82293_}){
    var q=BlockPos.m_274561_(x,b.f_82289_,z);
    if(!l.m_46749_(q)||!l.m_6857_().m_61937_(q))return false;

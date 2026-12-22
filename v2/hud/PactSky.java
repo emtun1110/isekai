@@ -385,7 +385,7 @@ final class PactSky {
   return false;
  }
  static List<LivingEntity> actors(ServerLevel l,Room r,String tag){
-  return l.m_6443_(LivingEntity.class,new AABB(r.x-15,74,-15,r.x+16,92,16),
+  return l.m_6443_(LivingEntity.class,new AABB(r.x-26,74,-26,r.x+27,92,27),
    e->e.m_6084_()&&e.m_19880_().contains("ik_room_"+r.id)&&e.m_19880_().contains(tag));
  }
  void mechanics(ServerLevel l,Room r,ServerPlayer p,double x,double z,int t,PactAscent.Run a,boolean tap){
