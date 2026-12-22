@@ -15,7 +15,42 @@ public class Backup {
             return addr.getHostAddress().equals(ip)&&second>=64&&second<=127;
         }catch(Exception e){return false;}
     }
+    static void checkLevel() throws IOException {
+        Path file=Path.of("config/rpgleveling/player.toml");
+        boolean player=false,found=false,seen=false;
+        String error="Kiem tra config/rpgleveling/player.toml: can [player] maxLevel = 500. Chay CAP-NHAT-SERVER.bat de sua.";
+        if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||!file.toRealPath().equals(file.toAbsolutePath()))throw new IOException(error);
+        for(String line:Files.readAllLines(file)){
+            String row=line.split("#",2)[0].strip();
+            if(row.startsWith("[")){
+                player=row.equals("[player]");
+                if(player&&seen)throw new IOException(error);
+                seen|=player;
+            }else if(player&&row.matches("maxLevel\\h*=.*")){
+                if(found||!row.matches("maxLevel\\h*=\\h*500"))throw new IOException(error);
+                found=true;
+            }
+        }
+        if(!found)throw new IOException(error);
+    }
+    static String owner(String world){return "ISEKAI automatic world backup v1/"+world;}
+    static void rotate(Path dir,Path latest,String world)throws IOException{
+        List<Path> candidates=new ArrayList<>();
+        try(var files=Files.newDirectoryStream(dir,"world-*.zip")){
+            for(Path file:files){
+                if(file.equals(latest)||!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)
+                    ||!file.getFileName().toString().matches("world-[0-9]{8}-[0-9]{6}-[0-9]{3}[.]zip"))continue;
+                try(var z=new ZipFile(file.toFile())){
+                    if(owner(world).equals(z.getComment())&&z.getEntry(world+"/level.dat")!=null)candidates.add(file);
+                }catch(IOException bad){System.err.println("Giu lai de kiem tra: "+file);}
+            }
+        }
+        candidates.sort(Comparator.reverseOrder());
+        // The new archive has already passed a full CRC check and atomic publication.
+        for(int i=2;i<candidates.size();i++)Files.delete(candidates.get(i));
+    }
     public static void main(String[] args) throws Exception {
+        if(args.length==1&&args[0].equals("--rpg"))checkLevel();
         Properties cfg=new Properties();
         try(var in=Files.newInputStream(Path.of("server.properties"))){cfg.load(in);}
         if(args.length>0 && args[0].equals("--local") &&
@@ -51,9 +86,11 @@ public class Backup {
             var held=channel.tryLock()){
             if(held==null) throw new IOException("Stop Minecraft before backup");
             Path dir=Files.createDirectories(Path.of("../ISEKAI-backups"));
+            if(Files.isSymbolicLink(dir))throw new IOException("Backup directory is a link");
             Path tmp=Files.createTempFile(dir,"world-",".partial");
             try{
                 try(var out=new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(tmp)))){
+                    out.setComment(owner(name));
                     out.setLevel(1);
                     for(Path root:List.of(world,Path.of("config"),Path.of("giftcode.txt"),Path.of("server.properties"),Path.of("SHA256.txt"),Path.of("friends.properties"),Path.of("whitelist.json"),Path.of("ops.json"),Path.of("banned-players.json"),Path.of("banned-ips.json"))){
                         if(Files.notExists(root))continue;
@@ -85,6 +122,8 @@ public class Backup {
                 var dest=dir.resolve("world-"+LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS"))+".zip");
                 Files.move(tmp,dest);
                 System.out.println("Backup OK: "+dest);
+                try{rotate(dir,dest,name);}
+                catch(IOException ex){System.err.println("Khong don duoc backup: "+ex);}
             }finally{Files.deleteIfExists(tmp);}
         }
     }

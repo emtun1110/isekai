@@ -35,7 +35,7 @@ public class CleanTest {
     if(server)Files.createFile(damaged.resolve("CHAY-SERVER.bat"));
     Files.writeString(Files.createDirectories(damaged.resolve(server?"Server/mods":"mods")).resolve("Isekai-0.0.7.jar"),"damaged");
     Update.tidy(root,server,catalog,damaged);
-    check(Files.exists(a[0])&&Update.healthy(a[0],server,catalog));
+    check(Files.exists(a[0])&&Update.healthyMods(a[0],server,catalog));
    }
    System.out.println("SMART CLEAN PASS");
   }finally{Update.clean(home);}

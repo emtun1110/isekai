@@ -28,6 +28,42 @@ public final class Update {
   Files.createDirectories(b.getParent());
   Files.move(a,b,StandardCopyOption.ATOMIC_MOVE);
  }
+ static final String RPG="Server/config/rpgleveling/player.toml";
+ // Only edit a single numeric key inside [player]. Preserve comments, CRLF and private settings.
+ static String level500(String raw)throws IOException{
+  var section=Pattern.compile("(?m)^\\h*\\[player\\]\\h*(?:#.*)?$").matcher(raw);
+  require(section.find(),"Thieu [player] trong "+RPG);
+  int start=section.end();
+  require(!section.find(),"Trung [player] trong "+RPG);
+  var next=Pattern.compile("(?m)^\\h*\\[").matcher(raw);
+  int end=next.find(start)?next.start():raw.length();
+  var key=Pattern.compile("(?m)^\\h*maxLevel\\h*=[^\\r\\n]*").matcher(raw).region(start,end);
+  require(key.find(),"Thieu maxLevel trong "+RPG);
+  var value=Pattern.compile("maxLevel\\h*=\\h*([0-9]+)\\h*(?:#.*)?$").matcher(key.group());
+  require(value.find(),"Sai maxLevel trong "+RPG);
+  int a=key.start()+value.start(1),b=key.start()+value.end(1);
+  require(!key.find(),"Trung maxLevel trong "+RPG);
+  return raw.substring(0,a)+"500"+raw.substring(b);
+ }
+ static boolean levelOK(Path file)throws IOException{
+  if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||!file.toRealPath().equals(file.toAbsolutePath().normalize()))return false;
+  String raw=Files.readString(file);
+  try{return raw.equals(level500(raw));}catch(IOException invalid){return false;}
+ }
+ static void prepareLevel(Path root,Path stage,List<String> targets)throws IOException{
+  Path current=root.resolve(RPG),incoming=stage.resolve(RPG);
+  require(levelOK(incoming),"Goi thieu cau hinh RPG cap 500");
+  for(Path dir:List.of(current.getParent().getParent(),current.getParent())){
+   if(Files.notExists(dir,LinkOption.NOFOLLOW_LINKS))Files.createDirectory(dir);
+   require(dir.toRealPath().equals(dir),"Thu muc lien ket: "+dir);
+  }
+  if(Files.notExists(current,LinkOption.NOFOLLOW_LINKS))return;
+  require(Files.isRegularFile(current,LinkOption.NOFOLLOW_LINKS),"Can kiem tra "+current);
+  String raw=Files.readString(current),fixed=level500(raw);
+  if(raw.equals(fixed)){targets.remove(RPG);return;}
+  System.out.println("Sua maxLevel ve 500. Giu ban cu trong backup.");
+  Files.writeString(incoming,fixed);
+ }
  static void apply(Path root,boolean server,Path archive,String expected)throws Exception{
   apply(root,server,archive,expected,p->{} );
  }
@@ -49,7 +85,7 @@ public final class Update {
      String n=e.getName();
      if(!server){if(!n.startsWith(prefix))continue;n=n.substring(prefix.length());}
      boolean jar=n.startsWith(mods+"/");
-     if(!jar&&!Set.of(bat,"CHAY-SERVER.bat","Server/SHA256.txt","Server/HUONG-DAN.txt","Server/backup/Backup.class","DANH-SACH-MOD.tsv","00-MRPACK.txt").contains(n))continue;
+     if(!jar&&!(server&&n.equals(RPG))&&!Set.of(bat,"CHAY-SERVER.bat","Server/SHA256.txt","Server/HUONG-DAN.txt","Server/backup/Backup.class","DANH-SACH-MOD.tsv","00-MRPACK.txt").contains(n))continue;
      require(!n.contains("..")&&!n.contains("\\")&&!n.contains(":")&&(!jar||n.substring(mods.length()+1).matches("[^/]+[.]jar")),"Duong dan khong hop le");
      Path out=stage.resolve(n);
      Files.createDirectories(out.getParent());
@@ -79,6 +115,7 @@ public final class Update {
    targets.add(marker);
    if(server){
     require(root.resolve("Server").toRealPath().equals(root.resolve("Server")),"Sai Server");
+    prepareLevel(root,stage,targets);
     Files.createDirectories(root.resolve("Server/backup"));
    }
    for(String t:targets){
@@ -291,6 +328,12 @@ public final class Update {
   return ids;
  }
  static boolean healthy(Path root,boolean server,Path index)throws Exception{
+  if(server&&!levelOK(root.resolve(RPG))){
+   System.out.println("Kiem tra "+RPG+" (maxLevel = 500)");return false;
+  }
+  return healthyMods(root,server,index);
+ }
+ static boolean healthyMods(Path root,boolean server,Path index)throws Exception{
   Path mods=root.resolve(server?"Server/mods":"mods");
   var names=new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
   var hashes=new HashSet<String>();
@@ -387,7 +430,7 @@ public final class Update {
   idle(root,server);
   try(var ch=java.nio.channels.FileChannel.open(root.resolve(".isekai-update.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);var held=ch.tryLock()){
    require(held!=null,"Dang cap nhat");
-   var names=server?List.of("Server/mods","CHAY-SERVER.bat","Server/backup/Backup.class","Server/SHA256.txt","Server/HUONG-DAN.txt","CAP-NHAT-SERVER.bat","ISEKAI-SERVER.txt"):
+   var names=server?List.of(RPG,"Server/mods","CHAY-SERVER.bat","Server/backup/Backup.class","Server/SHA256.txt","Server/HUONG-DAN.txt","CAP-NHAT-SERVER.bat","ISEKAI-SERVER.txt"):
     List.of("mods","DANH-SACH-MOD.tsv","00-MRPACK.txt","CAP-NHAT-CLIENT.bat","ISEKAI-CLIENT.txt");
    Path manifest=backup.resolve(".absent");
    var absent=Files.exists(manifest)?Files.readAllLines(manifest):List.<String>of();
@@ -479,10 +522,10 @@ public final class Update {
    Path keep=fresh!=null?fresh:old.isEmpty()?null:old.get(0);
    // A repair can leave the newest backup incomplete. Never prune the
    // previous installation on the strength of filenames alone.
-   if(keep!=null&&(index==null||!healthy(keep,server,index))){
+   if(keep!=null&&(index==null||!healthyMods(keep,server,index))){
     keep=null;
     if(index!=null)for(Path candidate:old){
-     if(healthy(candidate,server,index)){keep=candidate;break;}
+     if(healthyMods(candidate,server,index)){keep=candidate;break;}
     }
    }
    long bytes=0;int count=0;

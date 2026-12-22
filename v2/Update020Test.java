@@ -28,6 +28,28 @@ class Update020Test {
     check("0.1.21".equals(Update.version(root,server)),"interrupted download");
     Update.apply(root,server,next,sum);
     check("0.2.0".equals(Update.version(root,server))&&Update.healthy(root,server,index),"new");
+    if(server){
+     Path cfg=root.resolve(Update.RPG),smart=next.resolveSibling("Smart-Server.zip");
+     String original=Files.readString(cfg),digest=Update.hash(smart);
+     Files.delete(cfg);
+     check(!Update.healthy(root,true,index),"missing config");
+     Update.apply(root,true,smart,digest);
+     check(Files.readString(cfg).equals(original),"restore defaults");
+     String custom="[player]\r\n\tmaxLevel = 100 # keep\r\nxpBase = 77\r\n[private]\r\nmaxLevel = 42\r\n";
+     Files.writeString(cfg,custom);
+     check(!Update.healthy(root,true,index),"low cap");
+     Path saved=Update.apply(root,true,smart,digest,x->{},true);
+     check(Files.readString(cfg).equals(custom.replace("100","500"))&&
+           Files.readString(saved.resolve(Update.RPG)).equals(custom),"preserve settings");
+     check(Update.recoverBeforeSingle(false)&&Files.readString(cfg).equals(custom),"config rollback");
+     Files.writeString(cfg,"[player]\nmaxLevel = invalid");
+     try{Update.apply(root,true,smart,digest);throw new AssertionError("invalid config");}
+     catch(IOException expected){check(Files.readString(cfg).endsWith("invalid"),"unchanged");}
+     Files.writeString(cfg,custom);
+     Update.apply(root,true,next,sum);
+     check(Update.healthy(root,true,index)&&Files.readString(cfg).equals(custom.replace("100","500")),"full repair");
+     System.out.println("RPG REPAIR AND ROLLBACK PASS");
+    }
     Path jar=mods.resolve("Isekai-0.2.0.jar");
     for(int i=0;i<3;i++){
      if(i==0)Files.delete(jar);

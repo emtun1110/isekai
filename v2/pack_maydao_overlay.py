@@ -39,7 +39,8 @@ for side,n in enumerate(assets(OLD)[:2]):
                 data=data.replace(b'Kiem tra 43 mod',b'Kiem tra mod')
                 data=re.sub(rb'Isekai-[0-9.]+[.]jar',new_name.encode(),data)
                 data=re.sub(rb'title ISEKAI [0-9.]+',b'title ISEKAI '+NEW.encode(),data)
-                assert new_name.encode() in data
+                data=data.replace(b'-cp backup Backup\r\n',b'-cp backup Backup --rpg\r\n')
+                assert new_name.encode() in data and b'Backup --rpg' in data
             elif name=='modrinth.index.json':
                 index=json.loads(data);index.update(versionId=NEW,name=f'ISEKAI {NEW} • Sổ Dị Giới')
                 data=json.dumps(index,ensure_ascii=False).encode()
@@ -78,7 +79,7 @@ for side,n in enumerate(assets(OLD)[:2]):
         for path in z.namelist():
             if path.startswith(prefix+'mods/') and path.endswith('.jar') and not path.endswith('/'+new_name):
                 reuse.append(sha(z.read(path))+'\t'+path.split('/')[-1])
-            elif path.endswith(('.bat','.txt','.tsv','Backup.class','/'+new_name)):
+            elif path=='Server/config/rpgleveling/player.toml' or path.endswith(('.bat','.txt','.tsv','Backup.class','/'+new_name)):
                 patch.writestr(path,z.read(path))
         patch.writestr("SMART.tsv","\n".join(reuse))
 for bat in BATS:
