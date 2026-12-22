@@ -92,7 +92,7 @@ for root,side in [(c,'Client'),(s,'Server')]:
  root.rename(work/side)
  shutil.copytree(folder,root)
 verify('0.1.21')
-p=sp.run(['java','-cp','.;app.jar','Crash',c,s])
+p=sp.run(['java','-cp','.;app.jar','Crash'],env=dict(os.environ,CLIENT=str(c),HOST=str(s)))
 assert p.returncode==44
 run(False)
 verify('0.1.21')
@@ -100,3 +100,11 @@ print('INTERRUPTION RECOVERY PASS')
 run()
 verify('0.2.0')
 print('WINDOWS CHOICE 3 PASS')
+# Exercise the same BAT when called from a PowerShell 7 environment.
+if os.getenv('ORIGINAL_MODULES'):
+ env=dict(os.environ,PSModulePath=os.environ['ORIGINAL_MODULES'],CLIENT=str(c),HOST=str(s),JAVA_TOOL_OPTIONS='-javaagent:ui.jar')
+ data=('@echo off\r\nsetlocal\r\nset "PSModulePath="\r\ncall "%~dp0'+bat+'"\r\nexit /b %errorlevel%\r\n').encode('ascii')
+ P('RUN-RC2.cmd').write_bytes(data)
+ sp.run(['cmd.exe','/d','/c','RUN-RC2.cmd'],input=b'3\r\nx\r\n',env=env,timeout=105,check=True)
+ verify('0.2.0')
+ print('PSMODULEPATH WORKAROUND PASS')
