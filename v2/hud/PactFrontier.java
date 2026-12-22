@@ -183,6 +183,7 @@ final class PactFrontier {
  }
  static boolean award(ServerPlayer p,Stage stage,boolean party,int kind){
   var depth=stage.depth;
+  PactEvolution.credit(p,stage);
   if(!Isekai.book(p).best().equals(depth))return false;
   if(PactHeritage.active(stage))return false;
   String ladder=stage.n>1000?"endless/"+board(party):board(party);

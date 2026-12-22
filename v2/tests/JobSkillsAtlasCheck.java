@@ -9,7 +9,9 @@ public final class JobSkillsAtlasCheck {
   view.live.add(PactIndex.entry(1,"khue bindskill 1","Bước vô thanh"));
   view.live.add(PactIndex.entry(1,"khue hoc 8","Chiêu cũ"));
   view.skillInfo.put(1,new PactSkillInfo.Detail("Bước vô thanh",List.of("Ẩn thân 3 giây.")));
+  view.live.add(PactIndex.entry(1,"khue evo 26 2","Hỗ trợ"));
   view.filter();
+  if(view.shownRows.stream().noneMatch(e->e.cmd().equals("khue evo 26 2")))throw new AssertionError("evolution choice");
   for(var e:view.shownRows)if(e.cmd().startsWith("khue hoc ")||e.cmd().startsWith("khue bindskill "))throw new AssertionError("legacy/cross menu rows visible");
   var first=view.shownRows.stream().filter(e->e.cmd().equals("khue jobskill 1")).findFirst().orElseThrow();
   if(PactAtlas.skillId(first)!=1)throw new AssertionError("locked move must have hover detail");

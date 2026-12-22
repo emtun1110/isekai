@@ -706,6 +706,7 @@ public class Pact extends SavedData {
     var kit=PactJobCombat.kit(p);
     if(kit!=null){
      for(int i=0;i<5;i++){
+      if(i==0)PactEvolution.panel(p,kit,out);
       out.append("\nskillinfo ").append(i+1).append("\t").append(PactJobCombat.detail(p,i));
       out.append("\njobmeta ").append(i+1).append("\t").append(kit.id()).append("|").append(PactJobCombat.rank(p,i)).append("|").append(PactJobCombat.lock(p,i));
      }
@@ -778,6 +779,11 @@ public class Pact extends SavedData {
   if(PactTravel.command(raw))return PactTravelServer.run(p,raw.substring(7));
   if(!free(p)&&!towerAction(p,raw)){menuCapture(p,"Không thể dùng thao tác này trong khu hoặc trận hiện tại.");return 0;}
   String[] a=(raw.trim()+" - - -").split(" +");String op=a[0];int i=num(a[1]),j=num(a[2]);var q=who(a[1]);var x=p.m_21205_();
+  if(op.equals("evo")&&raw.matches("evo [0-9]{1,2} [12]")){
+   int ok=PactEvolution.choose(p,i,j);
+   PactWire.feedback(p,ok==1?"Đã đổi nhánh tiến hóa":"Cần tầng 650, đúng nghề và ngoài trận.");
+   return ok;
+  }
   if(op.equals("vuondao"))return PactBloom.open(p,i,j);
   if(op.equals("mua"))return PactStore.buy(p,i,j);
   if(op.equals("quay"))return PactOrbit.start(p,i,j,num(a[3]),Star.now());

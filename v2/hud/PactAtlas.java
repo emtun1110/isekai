@@ -442,7 +442,7 @@ final class PactAtlas extends Screen {
    if(bind.key().contains(k))shownRows.add(bind);
    Entry tree=entry(1,PactTreeScreen.ENTRY,"Cây kỹ năng");
    if(tree.key().contains(k))shownRows.add(tree);
-   for(Entry e:live)if(e.cmd().matches("khue (?:jobskill|nghe|chuyen|bo) [0-9]+")&&e.key().contains(k))shownRows.add(e);
+   for(Entry e:live)if(e.cmd().matches("khue (?:(?:jobskill|nghe|chuyen|bo) [0-9]+|evo [0-9]+ [012])")&&e.key().contains(k))shownRows.add(e);
    if(canResetJob()){
     Entry reset=entry(1,RESET_JOB,"Đặt lại SP Ảnh Bộ");
     if(reset.key().contains(k))shownRows.add(reset);
@@ -859,6 +859,12 @@ final class PactAtlas extends Screen {
   if(cmd.equals("khue ping")){
    if(Minecraft.m_91087_().m_91403_()!=null)PactWire.requestMapPing();
    else{result="Chưa kết nối máy chủ";noticeUntil=System.nanoTime()+4000000000L;}
+   return;
+  }
+  if(tab==1&&cmd.startsWith("khue evo ")){
+   if(cmd.endsWith(" 0")){result=e.label();noticeUntil=System.nanoTime()+4000000000L;return;}
+   var link=Minecraft.m_91087_().m_91403_();
+   if(link!=null){link.m_246623_(cmd);refresh();}
    return;
   }
   if(tab==1&&cmd.equals(RESET_JOB)){

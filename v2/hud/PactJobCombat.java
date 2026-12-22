@@ -170,6 +170,7 @@ final class PactJobCombat {
   if(s.ultimate())rows.add("Tụ lực khoảng 1 giây • Phím chiêu cuối");
   else if(r>0){for(int j=0;j<4;j++)if(bound(p,j)==i+1)rows.add("Ô đang gán: "+(j+1));}
   rows.add(r==3?"Đã đạt bậc tối đa.":"Bậc "+(r+1)+": Cấp "+s.level(r)+" • "+s.cost(r)+" SP (còn "+spare(p)+")");
+  PactEvolution.detail(p,i,rows);
   return PactSkillInfo.encode(s.name(),rows);
  }
  private static String shadowDetail(ServerPlayer p,PactJobSkills.Skill s,int rank){
@@ -179,7 +180,7 @@ final class PactJobCombat {
   switch(i){
    case 0 -> {rows.add("Ẩn hoàn toàn và cắt khóa mục tiêu của quái. Không tấn công khi ẩn.");rows.add("Tự hết hoặc bấm lại để hiện; sau khi hiện mới hồi chiêu.");}
    case 1 -> {rows.add("Đâm 1 quái trong 5 ô. Xuyên giáp cho riêng đòn này.");rows.add("Xuyên giáp: "+compare(rank,cap,q->PactShadowCatalog.penetration(q))+" %");}
-   case 2 -> {rows.add("Tối đa 4 quái; mỗi con sau nhận 65% lực con trước.");rows.add("Quãng lướt: "+compare(rank,cap,q->PactShadowCatalog.dash(q))+" ô • Hụt giảm 50% hồi");}
+   case 2 -> {rows.add("Tối đa 4 quái; mỗi con sau nhận 65% lực con trước.");rows.add("Quãng lướt: "+compare(rank,cap,q->PactShadowCatalog.dash(q)+(PactEvolution.floor(p)>=500?1:0))+" ô • Hụt giảm 50% hồi");}
    case 3 -> {rows.add("Dấu 15 giây • Tầm 10 ô • Sau 1 giây tốc biến tối đa 15 ô.");rows.add("Sau 0,5 giây liên trảm 5 nhát; ≥3 nhát: +25% tổng lực, −30% hồi.");}
    case 4 -> {rows.add("Giữ 1–3 giây, thả mới chém. Nón 7 ô, tối đa 4 quái.");rows.add("Vẽ sao 2 giây, dư ảnh chém 4 giây; xong mới hồi.");rows.add("Không có quái lúc thả: giảm nửa hồi. Chuột phải hủy khi tụ.");}
   }
@@ -189,6 +190,7 @@ final class PactJobCombat {
   rows.add("Mana: "+compare(rank,cap,q->s.stats(q).mana()));
   rows.add("Hồi chiêu: "+compare(rank,cap,q->s.stats(q).cooldown())+" giây");
   rows.add(rank==cap?"MAX": "Bậc tiếp: Lv "+s.level(rank)+" • "+s.cost(rank)+" SP • Còn "+spare(p)+" SP");
+  PactEvolution.detail(p,i,rows);
   return PactSkillInfo.encode(s.name(),rows);
  }
  private static String compare(int rank,int cap,java.util.function.IntFunction<Number> f){
@@ -225,13 +227,17 @@ final class PactJobCombat {
   int tier=rank(p,i);var stats=PactShadowCatalog.stats(i,tier);
   if(i==3&&PactShadowMark.pending(p)){PactShadowMark.press(p,tier,veil);return;}
   int cd=shadowCooldownTicks(p,i);
-  if(cd>0){PactWire.skillFailure(p,key,"Hồi chiêu còn "+((cd+19)/20)+" giây");return;}
+  // A key edge inside the 5-tick guard must not trigger the client's 3s rejection lock.
+  if(i==2&&cd>0&&PactEvolution.warming(p))return;
+  boolean second=i==2&&cd>0&&PactEvolution.repeat(p);
+  if(cd>0&&!second){PactWire.skillFailure(p,key,"Hồi chiêu còn "+((cd+19)/20)+" giây");return;}
   if(Pact.n(p,"mana")<stats.mana()){PactWire.skillFailure(p,key,"Thiếu mana");return;}
   switch(i){
    case 0 -> {
     Pact.inc(p,"mana",-stats.mana());Pact.set(p,"shade",1);
     Isekai.cmd(p,"playsound minecraft:entity.evoker.prepare_summon master @s ~ ~ ~ 0.55 0.75");
     PactShadowVeil.start(p,stats.seconds(),()->shadowCooldownStart(p,0,stats.cooldown()*20));
+    PactEvolution.paid(p,0);
     Isekai.bar(p,"Ẩn Thân • "+stats.seconds()+" giây");
    }
    case 1 -> {
@@ -241,15 +247,21 @@ final class PactJobCombat {
     Pact.strike(p,target,piercing(stats.power(),target.m_21230_(),
       (float)target.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22285_),PactShadowCatalog.penetration(tier)));
     PactShadowDash.particle(p,target.m_20182_(),target.m_21230_()>0,8);
+    PactEvolution.paid(p,1);
     Isekai.bar(p,"Ảnh sát đâm lén");
    }
    case 2 -> {
     int outcome=PactShadowDash.cast(p,tier,veil);
     if(outcome<0){PactWire.skillFailure(p,key,"Không có đường lướt an toàn.");return;}
-    Pact.inc(p,"mana",-stats.mana());shadowCooldownStart(p,2,stats.cooldown()*(outcome==0?10:20));
+    Pact.inc(p,"mana",-stats.mana());
+    PactEvolution.dash(p,second);
+    if(!second){
+     shadowCooldownStart(p,2,stats.cooldown()*(outcome==0?10:20));
+     PactEvolution.paid(p,2);
+    }
     if(outcome>0&&!veil)Pact.combat(p);
    }
-   case 3 -> PactShadowMark.press(p,tier,veil);
+   case 3 -> {if(PactShadowMark.press(p,tier,veil))PactEvolution.paid(p,3);}
    case 4 -> {if(!release&&PactShadowUltimate.press(p,tier))PactWire.shadowHold(p,true);}
    default -> {}
   }
@@ -351,6 +363,7 @@ final class PactJobCombat {
   if(e==AMBUSH&&hidden)p.m_21195_(MobEffects.f_19609_);
   if(e==DRAIN&&landed)PactFlow.heal(p,p,Math.min(5,power*.23f));
   if(landed&&technique!=null)technique.landed(stats.mana());
+  PactEvolution.paid(p,i);
   PactTreeCooldown.castDone(p,slot,next,treeTarget&&landed);
   if(s.ultimate())PactTreeCharge.landed(p,accelerated,landed);
   PactArt.play(p,art,Math.min(3,i),s.ultimate(),false,mobs.isEmpty()?p.m_20182_():mobs.get(0).m_20182_());

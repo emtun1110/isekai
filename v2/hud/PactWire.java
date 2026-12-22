@@ -251,9 +251,10 @@ public class PactWire {
   for(int i=0;i<5;i++){
    int slot=PactJobCombat.bound(p,i)-1;
    boolean learned=PactJobCombat.active(p,slot);
-   s.add(learned?kit.skills().get(slot).name():"—");
+   boolean echo=learned&&slot==2&&PactEvolution.repeat(p);
+   s.add(echo?"Lướt lại • 30 MP":learned?kit.skills().get(slot).name():"—");
    int cd=PactJobCombat.cooldown(p,slot);
-   s.add(""+(learned?PactTreeCooldown.hudCooldown(p,i==4?15:slot,PactJobCombat.expiry(p,slot),cd):-1));
+   s.add(""+(echo?0:learned?PactTreeCooldown.hudCooldown(p,i==4?15:slot,PactJobCombat.expiry(p,slot),cd):-1));
   }
   var r=runs.get(id(p));int m=n(p,"mission")-1;
   String rhythm=PactSaga.rhythm(p);s.add(!rhythm.isEmpty()?rhythm:n(p,"pin33")>0?PactAwake.goal(p):m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"");

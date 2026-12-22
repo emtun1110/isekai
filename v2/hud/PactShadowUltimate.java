@@ -111,6 +111,7 @@ public final class PactShadowUltimate {
     m->eligible(p,c,m)&&cone(eye,aim,m.m_146892_()));
   c.targets=inCone.stream().sorted(Comparator.comparingDouble(m->p.m_20280_(m))).limit(4).toList();
   Pact.inc(p,"mana",-80);
+  PactEvolution.paid(p,4);
   Pact.combat(p);
   c.paid=true;c.release=Star.tick;
   var speed=p.m_21051_(Attributes.f_22279_);

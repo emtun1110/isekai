@@ -48,15 +48,17 @@ final class PactShadowDash {
  }
  static int cast(ServerPlayer p,int rank,boolean veiled){
   if(rank<1||rank>RANGE.length)return -1;
+  int floor=PactEvolution.floor(p);
+  double range=RANGE[rank-1]+(floor>=500?1:0);
   var start=p.m_20182_();var v=p.m_20154_();double len=Math.hypot(v.f_82479_,v.f_82481_);
   if(len<.001)return -1;
   var forward=new Vec3(v.f_82479_/len,0,v.f_82481_/len);
-  var mobs=p.m_284548_().m_6443_(Mob.class,p.m_20191_().m_82400_(RANGE[rank-1]+1),m->eligible(p,m));
+  var mobs=p.m_284548_().m_6443_(Mob.class,p.m_20191_().m_82400_(range+1),m->eligible(p,m));
   mobs.sort(Comparator.comparingDouble(p::m_20280_));
   var hits=new LinkedHashSet<Mob>();Vec3 end=start;
-  int steps=(int)Math.ceil(RANGE[rank-1]/STEP);
+  int steps=(int)Math.ceil(range/STEP);
   for(int i=1;i<=steps;i++){
-   var candidate=point(start,forward,RANGE[rank-1]*i/steps);var box=box(p,candidate);
+   var candidate=point(start,forward,range*i/steps);var box=box(p,candidate);
    if(!safe(p,box))break;
    end=candidate;
    for(var m:mobs)if(hits.size()<4&&intersects(box,m.m_20191_()))hits.add(m);
@@ -64,7 +66,8 @@ final class PactShadowDash {
   if(end==start)return -1;
   go(p,end);
   if(!veiled){
-   float damage=POWER[rank-1];
+   if(floor>=600)for(int i=0;i<4;i++)particle(p,point(start,forward,Math.sqrt(start.m_82554_(end))*i/4),false,12);
+   float damage=POWER[rank-1]*(floor>=800?1.15f:1f);
    for(var m:hits){Pact.strike(p,m,damage);damage*=.65f;}
    particle(p,start,false,4);particle(p,end,true,5);
   }
