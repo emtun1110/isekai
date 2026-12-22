@@ -1,0 +1,55 @@
+name: Publish verified ISEKAI 0.3.1
+on:
+  push:
+    branches: [publish-tower-031]
+permissions:
+  contents: read
+concurrency:
+  group: isekai-release-031
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: d705707e9aa1e1b0a944007b28712a0f80d72c22
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = d705707e9aa1e1b0a944007b28712a0f80d72c22
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.0
+          gh api repos/emtun1110/isekai/actions/runs/51024843334 | jq -e '.head_sha=="d705707e9aa1e1b0a944007b28712a0f80d72c22" and .conclusion=="success"'
+          gh api repos/emtun1110/isekai/actions/artifacts/17532424460/zip > build.zip
+          echo 'aa4b0278677f0b9c6c224ade5deb5f132bc578e11912bb8ffa2f7b501d7f5da9  build.zip' | sha256sum -c -
+          unzip -q build.zip -d staging
+          (cd staging && sha256sum -c SHA256.txt)
+          python3 v2/tests/check031.py staging
+          cp v2/RELEASE-031.md notes.md
+          gh release create v0.3.1 staging/* --draft --target d705707e9aa1e1b0a944007b28712a0f80d72c22 --title 'ISEKAI 0.3.1 • Tháp Vọng Tinh' --notes-file notes.md
+          gh release view v0.3.1 --json assets --jq '.assets | length' | grep -x 10
+          gh release edit v0.3.1 --draft=false --latest
+  launcher:
+    needs: publish
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: d705707e9aa1e1b0a944007b28712a0f80d72c22
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python v2/live_triple.py ${{ matrix.side }} 0.3.0 0.3.1
