@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Run from repo root after building the candidate. Only operate on a fresh, local QA copy.
+set -euo pipefail
+old=$(realpath "${1:?directory with verified 0.3.3 server zip}")
+base=$(realpath work/run/Server)
+new=$(realpath output/V2/Isekai-0.3.3.jar)
+dir=$(mktemp -d "$PWD/output/legacy.XXXXXX")
+echo "$dir"
+(cd "$old"; echo '875de86a58e89aa85dcc7ba6e371eac251631061c2f1c3e95ead30cc3f3cf3a6  Isekai-0.3.3-Server.zip' | sha256sum -c -)
+unzip -q "$old/Isekai-0.3.3-Server.zip" 'Server/*' -d "$dir"
+s=$dir/Server
+cp -r "$base"/{libraries,run.sh,eula.txt,user_jvm_args.txt,server.properties} "$s/"
+grep -qx 'server-ip=127.0.0.1' "$s/server.properties"
+grep -qx 'level-name=qa-341-only' "$s/server.properties"
+sed -i 's/^server-port=.*/server-port=29645/' "$s/server.properties"
+test ! -e "$s/qa-341-only"
+jar=$s/mods/Isekai-0.3.3.jar
+cp="$jar:$(echo "$s"/mods/rpgleveling-*.jar):$(echo "$s"/libraries/net/minecraftforge/forge/*/*-server.jar):$(find "$s/libraries" -name '*.jar'|paste -sd:)"
+java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$cp" -d "$dir/classes" v2/tests/legacy/Legacy033.java
+inject(){
+ python3 - "$jar" "$dir/classes" <<'PY'
+import zipfile,sys
+name='vn/isekai/Legacy033.class'
+with zipfile.ZipFile(sys.argv[1],'a') as z:z.write(sys.argv[2]+'/'+name,name)
+PY
+}
+boot(){
+ local mode=$1 log="$dir/$1.log"
+ mkfifo "$dir/$mode.input"
+ exec 5<>"$dir/$mode.input"
+ (cd "$s"; ISEKAI_LEGACY_QA="$mode" timeout 480 bash run.sh nogui) <&5 >"$log" 2>&1 &
+ local pid=$!
+ for i in {1..420}; do
+  if grep -q 'LEGACY033 ' "$log" || ! kill -0 "$pid" 2>/dev/null; then break; fi
+  sleep 1
+ done
+ echo stop >&5
+ wait "$pid"
+ exec 5>&-
+ grep -F "LEGACY033 $mode FLOOR 1075 LEVEL 85 PASS" "$log"
+}
+inject
+boot seed
+mv "$s/qa-341-only" "$dir/original"
+cp -r "$dir/original" "$s/qa-341-only"
+cp "$new" "$jar"
+cp "$base"/mods/*champions*.jar "$s/mods/"
+cp -r "$base/qa-341-only/datapacks/." "$s/qa-341-only/datapacks/"
+inject
+boot upgrade
+boot restart

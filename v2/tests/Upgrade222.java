@@ -123,12 +123,13 @@ public class Upgrade222 {
  }
  static void eventSite(net.minecraft.server.level.ServerLevel level,ServerPlayer actor){
    var spawn=level.m_220360_();
-   int x=((spawn.m_123341_()+400)&~15)+4,z=(spawn.m_123343_()&~15)+4;
+   int x=((spawn.m_123341_()+400)&~15)+6,z=(spawn.m_123343_()&~15)+8;
    var pos=new net.minecraft.core.BlockPos(x,176,z);
    level.m_6325_(x>>4,z>>4);
    actor.m_7678_(x-18,173,z,0,0);
    if(!PactWildEvents.eligible(actor))throw new AssertionError("event audience ineligible");
-   Isekai.cmd(actor,"fillbiome "+x+" 168 "+z+" "+(x+8)+" 184 "+(z+4)+" minecraft:plains");
+   var server=level.m_7654_();
+   server.m_129892_().m_230957_(server.m_129893_(),"fillbiome "+(x-6)+" 168 "+(z-8)+" "+(x+9)+" 184 "+(z+7)+" minecraft:plains");
    for(int i=0;i<=4;i+=2){
     var p=pos.m_7918_(i,0,0);
     level.m_7731_(p.m_7495_(),Island.block("grass_block"),3);
