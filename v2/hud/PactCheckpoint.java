@@ -93,9 +93,11 @@ final class PactCheckpoint {
      t.m_128405_("rescues",s.rescues);
      t.m_128405_("cooldown",Math.max(0,s.ready-ref.m_20194_().m_129921_()));
     }
-    t.m_128405_("turn",m.turn);
+    // track() observes the new phase before the old telegraph is cleared.
+    boolean samePhase=m.bossPhase==phase||!PactPantheon.applies(r.plan);
+    t.m_128405_("turn",samePhase?m.turn:0);
     t.m_128405_("mode",m.mode);
-    t.m_128405_("warning",Math.max(0,m.due-r.seconds));
+    t.m_128405_("warning",samePhase?Math.max(0,m.due-r.seconds):0);
    }
   }
   t.m_128405_("round",Math.max(round,t.m_128451_("round")));
@@ -162,6 +164,7 @@ final class PactCheckpoint {
     markGuild(p,t.m_128461_("party113").isEmpty()?java.util.List.of():java.util.Arrays.stream(t.m_128461_("party113").split(",")).map(UUID::fromString).toList(),ticket,guild);
    }
    PactAwake.loot(p,st);
+   if(!legacy)PactPantheon.defeat(p,st);
    Isekai.xp(p,xp);
    Isekai.say(p,"§a"+(next?"Vượt tầng ":"Hỗ trợ tầng ")+st.depth+" • +"+coins+" xu • +"+xp+" EXP");
    Isekai.say(p,"§bĐội đã thắng khi bạn mất mạng • Đã nhận chiến lợi phẩm boss.");

@@ -80,31 +80,9 @@ final class PactFrontier {
    default -> Math.abs(z)<=4;
   };
  }
- static final String[] hints={"Vào tâm ≤6 ô","Rời tâm ≥7 ô","Đứng trên trục Bắc–Nam","Đứng trên trục Đông–Tây"};
- static void ritual(Room r,MapRoll m,List<ServerPlayer> players){
-  if(r.chief==null||!r.plan.bossWave(r.phase))return;
-  var life=Titan.alive.get(r.chief);
-  if(life==null||life.hp<=0)return;
-  int now=r.seconds;
-  if(m.due==0){
-   int period=r.plan.n==1000?Math.max(12,22-life.phase/2):26;
-   if(now-m.last<period)return;
-   m.mode=Math.floorMod(life.phase+m.turn+++(r.plan.n-501)/100,4);
-   m.due=now+5;
-  }
-  for(var p:players){
-   if(!p.m_6084_()||PactRescue.fallen(p)||!PactAscent.inRoom(p,r))continue;
-   boolean ok=safe(m.mode,p.m_20185_()-r.x-.5,p.m_20189_()-.5);
-   if(now<m.due){
-    Isekai.bar(p,(ok?"§a✓ ":"§c⚠ ")+hints[m.mode]+" • "+(m.due-now)+"s");
-    if(now==m.due-5)Isekai.say(p,"§6Ấn trận • "+hints[m.mode]+" trong 5 giây");
-   }else if(!ok)Isekai.fx(p,m.mode%2==0?"weakness":"slowness",4,0);
-   else Isekai.fx(p,"resistance",3,0);
-  }
-  if(now>=m.due){m.due=0;m.last=now;}
- }
  static final class MapRoll {
   int due,last,mode,turn;
+  int bossPhase,visual;
   final int biome,kind,x,z;
   int size;
   boolean built;
@@ -156,7 +134,6 @@ final class PactFrontier {
    Isekai.say(p,"§b"+title+" • T"+r.plan.depth);
    if(m.kind!=0)Isekai.say(p,"§e"+EVENTS[m.kind]+" • "+(m.kind==1?"Tìm ô thạch anh tím":(m.x>0?"Đông":"Tây")+" "+(m.z>0?"Nam":"Bắc"))+" • Giữ Shift trên ô màu rồi thắng tầng.");
   }
-  if(!endless(r.plan)&&r.plan.n>500&&r.plan.boss)ritual(r,m,players);
   if(r.phase<=0||r.dead>=r.expected)return;
   for(var p:players){
    if(!p.m_6084_()||PactRescue.fallen(p)||!PactAscent.inRoom(p,r))continue;

@@ -50,6 +50,7 @@ final class PactIndex {
   add(17,"tinh33 37;Săn boss • 10 phút đầu giờ|tinh33 44;Hẹn / hủy săn đầu giờ tới • đứng xa nhà|tinh33 36;Bật / tắt hào quang mùa");
   add(11,"tinh33 38;Liên kết thú • 4 mảnh");
   add(16,"tinh33 34;Tái luyện ngẫu nhiên • 3 mảnh|tinh33 35;Đóng ấn bộ cầm tay • 5 mảnh|tinh33 39;Chế tác ba ngọc I • 6 mảnh");
+  add(20,"tinh33 46;Nhật ký săn boss|tinh33 47;Nhận kiếm boss");
   add(20,"tinh33 45;Vô Tận di sản • Luyện solo|tinh33 20;Xem mốc tháp|tinh33 17;Bỏ phiếu chơi từ đầu|tinh33 18;Bật/tắt thử thách luyện boss|tinh33 19;Kỷ lục tuần");
   add(1,"nova 1;Lướt • 35 thể lực|nova 2;Đỡ • 25 thể lực|nova 3;Bùng nộ • 100|nova 4;Cứu trợ • 20 MP");
   add(21,"@7;Thư vật phẩm • gửi và rút|@13;Giao dịch|vi;Ví tiền");

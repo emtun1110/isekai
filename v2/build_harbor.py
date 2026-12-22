@@ -26,7 +26,7 @@ stubs=sorted(Path('work/v65/stubs').glob('*.java'))
 keep={"PactCheckpoint",'PactSafe','PactStatus','PactFrontier','PactSaga','PactAscent','PactEncounter','PactSummit','PactHarbor','PactHarborScreen','PactIsles','PactEstate','PactBloom','PactWire','PactAtlas','PactAwake','PactFeature','PactChallenge','PactTowerMenu','PactInspect','PactMayDao','PactMayaViews','PactMenuHub','Pact','PactKeys','PactOverlay','PactSkillPulse','PactMenuFlow','PactNpcActors','PactNpcRoutine','PactTreeBalance','PactTreeMap','PactTreeReset','PactTreeReply','PactTreeServer','PactTreeScreen','PactTreeTxn','PactTreeImpact','PactTreeEffects','PactTreeOffense','PactTreeOffenseMath','PactTreeRange','PactTreeProtection','PactTreeAid','PactRescue','PactTreeCadence','PactTreeCadenceMath','PactTreeTechnique','PactTreeTechniqueMath','PactTreeCooldown','PactTreeCharge','PactTreeRemaining','PactTreeRemainingMath','PactHomeReturn','PactSkillSlots'}
 keep.update(("PactGift",'PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent','PactStore','PactAtlasIcons','PactJobSkills','PactJobCombat'))
 keep.add("PactHeritage")
-keep.update(("PactRegions","PactSky"))
+keep.update(("PactRegions","PactSky","PactPantheon"))
 keep.update(('PactSkillActiveHud','PactTravel','PactTravelServer'))
 keep.update(p.stem for p in Path('v2/hud').glob('PactShadow*.java'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
@@ -111,6 +111,8 @@ assert not any(b'i2reb' in v or b'i2:try/15' in v or b'trigger i2 set 15' in v o
 assert count>100 and not any(b'/trigger i2' in v for k,v in data.items() if k.endswith('.mcfunction'))
 # Candidate output is only replaced after the tower transform has passed its
 # exact call-site checks. A failed transform cannot publish a shop-only jar.
+import boss_models
+boss_models.install(data)
 with TemporaryDirectory(dir=out) as scratch:
     stage=Path(scratch)
     prototype=stage/'combined-input.jar'

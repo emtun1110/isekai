@@ -87,6 +87,7 @@ public final class PactAscent {
  static boolean camp(ServerLevel l,Room r,List<ServerPlayer> players){
   Run a=runs.computeIfAbsent(r,k->new Run());
   PactFrontier.step(l,r,players);
+  PactPantheon.pulse(l,r,players);
   PactSky.rescue(l,r,players);
   if(PactSky.active(r)&&PactSky.tick(l,r,a,players))return true;
   if(r.phase==0){
@@ -167,9 +168,14 @@ public final class PactAscent {
  public static void restCombat(LivingHurtEvent e){
   if(e.getAmount()<=0)return;
   PactSky.damage(e);
-  if(e.getSource().m_7639_() instanceof ServerPlayer p&&e.getSource().m_7640_()==p){
+  if(e.getSource().m_7639_() instanceof ServerPlayer p){
    Room r=PactEncounter.room(p);
-   if(roomFoe(e.getEntity(),r))e.setAmount(PactRest.outgoing(restBonus(p,r),e.getAmount()));
+   boolean melee=e.getSource().m_7640_()==p;
+   if(r!=null&&r.chief==e.getEntity()&&inRoom(p,r)){
+    float hit=PactPantheon.strike(p,r,e.getAmount());
+    e.setAmount(melee?PactPantheon.blade(p,r,hit):hit);
+   }
+   if(melee&&roomFoe(e.getEntity(),r))e.setAmount(PactRest.outgoing(restBonus(p,r),e.getAmount()));
   }
   if(e.getEntity() instanceof ServerPlayer p){
    Room r=PactEncounter.room(p);

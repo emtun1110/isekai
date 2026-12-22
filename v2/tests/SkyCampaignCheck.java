@@ -16,6 +16,13 @@ for(int f=501;f<=1000;f++){
  if(f%10==1){int code=0;for(int j=0;j<4;j++)code=3*code+PactSky.puzzle(f,j);codes.add(code);areas.add(PactRegions.zone(f).name());}
 }
 if(codes.size()!=50||areas.size()!=50||PactRegions.ALL.size()!=50)throw new AssertionError("regions");
+int[] ranks=new int[5];
+for(int floor=505;floor<=1000;floor+=5)ranks[PactPantheon.rank(floor)]++;
+if(!java.util.Arrays.equals(ranks,new int[]{50,40,5,4,1}))throw new AssertionError("ranks");
+for(int mode=0;mode<PactPantheon.SAFE.length;mode++){
+ int safe=0;for(int x=-10;x<=10;x++)for(int z=-10;z<=10;z++)if(PactPantheon.safe(mode,x,z))safe++;
+ if(safe==0||safe==441)throw new AssertionError("safe zone "+mode);
+}
 int bosses=0;var labels=new java.util.HashSet<String>();
    for(int f=1;f<=1001;f++){
     Stage s=new Stage(java.math.BigInteger.valueOf(f),false,false);

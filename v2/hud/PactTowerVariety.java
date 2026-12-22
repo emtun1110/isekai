@@ -82,6 +82,8 @@ final class PactTowerVariety {
  static void tick(ServerLevel level,Isekai.Room room,List<ServerPlayer> players){
    if(PactSky.quiet(room)){casts.remove(room);return;}
    if(!tower(level)){Combat.tick(level,room,players);return;}
+   if(PactPantheon.applies(room.plan)&&room.plan.bossWave(room.phase)&&!room.training)
+    drawRitual(room,participants(level,room,players));
    if(boss(room)!=null){Combat.tick(level,room,participants(level,room,players));casts.remove(room);return;}
    Combat.tick(level,room,players);
    if(room.phase<1||room.plan.bossWave(room.phase)||room.dead>=room.expected){casts.remove(room);return;}
@@ -211,6 +213,19 @@ final class PactTowerVariety {
        &&TowerProfiles.danger(profile,x,z+.85,a,b,round,phase)==red
        &&TowerProfiles.danger(profile,x,z-.85,a,b,round,phase)==red))continue;
      emit(players,red?danger:SAFE,x+room.x+.5,hit?80.55:80.12,z+.5,hit?2:1);
+   }
+ }
+ // Sample only the safe side of the boundary. Use the same test as the hit.
+ private static void drawRitual(Isekai.Room room,List<ServerPlayer> players){
+   var m=PactFrontier.map(room);
+   if(m.due<=room.seconds||players.isEmpty())return;
+   int sent=0;
+   for(int x=-10;x<=10;x+=2)for(int z=-10;z<=10;z+=2){
+     if(!PactPantheon.safe(m.mode,x,z))continue;
+     if(PactPantheon.safe(m.mode,x-2,z)&&PactPantheon.safe(m.mode,x+2,z)
+       &&PactPantheon.safe(m.mode,x,z-2)&&PactPantheon.safe(m.mode,x,z+2))continue;
+     emit(players,SAFE,x+room.x+.5,80.3,z+.5,2);
+     if(++sent>=44)return;
    }
  }
  private static void emit(List<ServerPlayer> players,DustParticleOptions dust,double x,double y,double z,int count){

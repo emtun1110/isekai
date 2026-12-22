@@ -55,7 +55,7 @@ public final class PactEncounter {
     if(p==null||saved(p,r)!=phase)continue;
     var t=PactCheckpoint.read(p,id,r);
     map.turn=Math.max(0,t.m_128451_("turn"));
-    map.mode=Math.floorMod(t.m_128451_("mode"),4);
+    map.mode=Math.floorMod(t.m_128451_("mode"),PactPantheon.SAFE.length);
     map.last=r.seconds;
     if(t.m_128451_("warning")>0)map.due=r.seconds+5;
     break;
@@ -112,6 +112,7 @@ public final class PactEncounter {
   if(!r.plan.bossWave(r.phase)||!a.victory)return;
   if(a.contributed(id)){
    PactAwake.loot(q,r.plan);
+   PactPantheon.defeat(q,r.plan);
    var s=stats(r,q);
    String group=PactChallenge.group(r.finishers);
    int duration=Math.max(1,PactAscent.elapsed(r)-30);

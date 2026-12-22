@@ -296,6 +296,8 @@ public final class PactAwake {
  }
  static String towerMenu(ServerPlayer p,int op){
   if(op==45)return PactHeritage.enter(p);
+  if(op==46)return PactPantheon.journal(p);
+  if(op==47)return idle(p)&&!Star.deals.containsKey(id(p))?PactPantheon.claim(p):"Chỉ nhận ngoài trận và giao dịch.";
   var lines=new java.util.ArrayList<String>();
   if(op==17||op==20)towerCheck(p,op,lines::add);
   else if(op==18||op==19)PactChallenge.info(p,op==18,lines::add);
