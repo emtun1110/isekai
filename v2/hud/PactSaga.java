@@ -343,8 +343,8 @@ public final class PactSaga {
    reply.accept("§bMảnh Tinh Vân "+n(p,"shards010")+" • Phiếu "+n(p,"trader010")+" • Bộ nghề "+setCount(p)+"/6");
    if(job(p)>=0)reply.accept("Tinh thông "+role(p)+" • "+n(p,"skyMaster"+job(p))+"/32 • 4 món bộ nghề • +1% mỗi 4 bậc");
    if(n(p,"skyOrigin")==1)reply.accept("§6Danh hiệu • Người viết lại Khởi Nguyên");
-   reply.accept("T501–1000 • Mốc lưu 72 giờ • Boss kỷ lục tăng tinh thông nghề");
-   reply.accept("Tầng kỷ lục mới +1 • Boss +3 • Săn quái mỗi ngày +2 • Sau T1000 mở Vô tận");
+   reply.accept("T501–2500 • Mốc lưu 72 giờ • Boss kỷ lục tăng tinh thông nghề");
+   reply.accept("Tầng kỷ lục mới +1 • Boss +3 • Săn quái mỗi ngày +2 • Sau T2500 mở Vô tận");
    reply.accept("Nhiệm vụ ngày • "+target()+" "+(n(p,"day010")==day()?n(p,"kills010"):0)+"/8");
    if(!team(p,true).isEmpty()){
     var g=group(p,true);reply.accept("Boss bang mùa này "+(g.m_128451_("cycle010")==season()?g.m_128451_("stars010"):0)+" • Mỗi 5 boss +5 sao quỹ");

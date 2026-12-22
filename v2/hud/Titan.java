@@ -237,7 +237,7 @@ public final class Titan {
                      }
 
                      if (king && life.phase >= 3) {
-                        Isekai.at(level, room, "effect give @e[tag=ik_chief,tag=ik_room_" + room.id + ",distance=..30] speed 5 " + (life.phase - 3) + " true");
+                        Isekai.at(level, room, "effect give @e[tag=ik_chief,tag=ik_room_" + room.id + ",distance=..74] speed 5 " + (life.phase - 3) + " true");
                      }
                   }
 
@@ -250,12 +250,12 @@ public final class Titan {
                         Isekai.title(player, "§cCuồng nộ • 10% HP");
                      }
 
-                     Isekai.at(level, room, "effect give @e[tag=ik_chief,tag=ik_room_" + room.id + ",distance=..30] speed 12 1 true");
+                     Isekai.at(level, room, "effect give @e[tag=ik_chief,tag=ik_room_" + room.id + ",distance=..74] speed 12 1 true");
                   }
 
                   if (life.stun > 0) {
                      if (life.stun == 2) {
-                        Isekai.at(level, room, "effect give @e[tag=ik_chief,tag=ik_room_" + room.id + ",distance=..30] slowness 2 8 true");
+                        Isekai.at(level, room, "effect give @e[tag=ik_chief,tag=ik_room_" + room.id + ",distance=..74] slowness 2 8 true");
                      }
 
                      for (ServerPlayer player : players) {
@@ -269,12 +269,13 @@ public final class Titan {
                            return;
                         }
 
-                        int[] moves = PactAscent.KING[life.phase];
+                        int[] moves = PactAscent.KING[1+(life.phase-1)%20];
                         life.cast = !king && (!room.plan.late || !room.plan.risk || room.plan.local % 25 != 0)
                            ? Math.floorMod(life.signature + life.turn * (1 + life.trait % 4) + life.phase - 1, 10)
                            : moves[life.turn % moves.length];
                         PactAscent.skill(life);
                         life.anchor(boss);
+                        PactSignals.cue(level,room,life,0);
                         life.turn++;
                         life.left = king && life.phase >= 4 ? 2 : (room.plan.n < 50 ? 4 : 3);
                      }
@@ -291,9 +292,11 @@ public final class Titan {
                         }
 
                         Isekai.at(level, room, "particle minecraft:end_rod ~ ~1 ~ 2 0.3 2 0.02 16");
+                        if(life.left==1)PactSignals.cue(level,room,life,1);
                         life.left--;
                      } else {
                         boss.m_6674_(net.minecraft.world.InteractionHand.MAIN_HAND);
+                        PactSignals.cue(level,room,life,2);
                         int hits = 0;
 
                         for (ServerPlayer player : players) {
@@ -330,7 +333,7 @@ public final class Titan {
                               room,
                               "effect give @e[tag=ik_chief,tag=ik_room_"
                                  + room.id
-                                 + ",distance=..30] "
+                                 + ",distance=..74] "
                                  + (life.trait != 6 && (!king || life.turn % 2 != 0) ? "resistance" : "speed")
                                  + " 3 0 true"
                            );
@@ -348,7 +351,7 @@ public final class Titan {
 
    static final class Life {
       final long max;
-      final int participants;
+      final int participants, floor;
       final Set<UUID> members;
       final PactBossFocus focus = new PactBossFocus();
       final int base;
@@ -410,6 +413,7 @@ public final class Titan {
 
       Life(Stage stage, int count,Set<UUID> members) {
          this.members=Set.copyOf(members);
+         this.floor=stage.n;
          this.run = new Run(stage.n);
          this.base = Titan.solo(stage);
          this.participants = Math.max(1,Math.min(5,count));

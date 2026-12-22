@@ -27,7 +27,7 @@ final class PactSky {
  boolean done;
  Kind kind=Kind.BATTLE;
  static boolean active(Room r){
-  return r!=null&&!r.training&&r.plan.n>=501&&r.plan.n<=1000&&!PactHeritage.active(r.plan);
+  return r!=null&&!r.training&&r.plan.n>=501&&r.plan.n<=2500&&!PactHeritage.active(r.plan);
  }
  static int chapter(Room r){return index(r.plan.n)/10;}
  static boolean has(Room r,int c){return chapter(r)==c||chapter(r)==4;}
@@ -385,7 +385,7 @@ final class PactSky {
   return false;
  }
  static List<LivingEntity> actors(ServerLevel l,Room r,String tag){
-  return l.m_6443_(LivingEntity.class,new AABB(r.x-26,74,-26,r.x+27,92,27),
+  return l.m_6443_(LivingEntity.class,new AABB(r.x-52,74,-52,r.x+53,92,53),
    e->e.m_6084_()&&e.m_19880_().contains("ik_room_"+r.id)&&e.m_19880_().contains(tag));
  }
  void mechanics(ServerLevel l,Room r,ServerPlayer p,double x,double z,int t,PactAscent.Run a,boolean tap){

@@ -43,7 +43,7 @@ final class PactIndex {
   add(44,"travel info;Xem nhà đã lưu|travel home;Về nhà|travel set;Đặt hoặc đổi nhà");
   add(11,"tinh33 21 1;Nhánh thú • Sức mạnh|tinh33 21 2;Nhánh thú • Kháng đòn|tinh33 21 3;Nhánh thú • Hồi phục|tinh33 22;Chiêu linh thú • 60s");
   for(int i=1;i<=3;i++)add(16,"tinh33 23 "+i+";Lưu hai tay "+i+"|tinh33 24 "+i+";Đổi hai tay "+i);
-  add(20,"tinh33 30;Top 10 Solo|tinh33 31;Top 10 Tổ đội|tinh33 32;Tinh Vân • Vô tận sau T1000|tinh33 33;Thương nhân • Đổi 1 phiếu lấy ngọc II");
+  add(20,"tinh33 30;Top 10 Solo|tinh33 31;Top 10 Tổ đội|tinh33 32;Tinh Vân • Vô tận sau T2500|tinh33 33;Thương nhân • Đổi 1 phiếu lấy ngọc II");
   add(13,"tinh33 40;Đăng / gỡ Hồng II • 4 mảnh|tinh33 41;Xem tin Hồng II|tinh33 42 #;Mua Hồng II • 4 mảnh • nhập mã");
   add(4,"tinh33 43;Gọi Umbra bang hội • cần đồng môn");
   add(3,"tinh33 32;Hành trình mùa • Săn quái ngày");

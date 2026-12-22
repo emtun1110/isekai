@@ -77,9 +77,10 @@ final class Upgrade222Pantheon {
   System.out.println("ORDINARY FILTER AND MAIL PASS");
   var team=new ArrayList<ServerPlayer>();team.add(p);
   Isekai.set(p,"inside",1);
-  for(int encounter=0;encounter<105;encounter++){
-   int f=Math.min(1000,500+5*encounter);
-   if(encounter>100)team.add(ally.apply(400+encounter));
+  for(int encounter=0;encounter<405;encounter++){
+   int f=encounter>=105?1005+5*(encounter-105):Math.min(1000,500+5*encounter);
+   if(encounter==105)team.subList(1,team.size()).clear();
+   if(encounter>100&&encounter<105)team.add(ally.apply(400+encounter));
    Stage stage=new Stage(java.math.BigInteger.valueOf(f),false,false);
    var r=new Isekai.Room(7,stage,false);
    for(var member:team){
@@ -90,6 +91,12 @@ final class Upgrade222Pantheon {
    var run=new PactAscent.Run();PactAscent.runs.put(r,run);
    try{
     if(f%100==0)check(new ArenaCache().prepare(l,r),"arena "+f);
+    if(f==2500){
+     p.m_7678_(r.x+.5,80,4.5,0,0);
+     for(int second=1;second<30;second++)PactTerrain.warm(l,r,1);
+     PactTerrain.start(l,r,team);
+     check(PactTerrain.hi(r)==49&&Isekai.at(l,r,"execute unless block ~49 79 ~ air")>0&&Isekai.at(l,r,"execute unless block ~-51 81 ~ air")>0,"100x100");
+    }
     r.phase=stage.waves-1;
     r.seconds=31;
     check(PactSky.wave(l,r)&&r.chief!=null,"spawn "+f);
@@ -145,7 +152,7 @@ final class Upgrade222Pantheon {
       while(life.lock>0){life.lock--;r.seconds++;}
       pulse(l,r,team);
       check(m.due==r.seconds+5,"opening "+phase);
-      check(m.visual==1+form(phase,20),"Origin form "+phase);
+      check(m.visual==1+formFor(f,phase,20),"Origin form "+phase);
       check(Isekai.at(l,r,"execute if entity "+selector(r).replace("limit=1","limit=1,nbt={item:{tag:{CustomModelData:"+model(f,m.visual-1)+"}}}") )>0,"Origin model "+phase);
       if(phase==16){
        for(int tick=0;tick<5;tick++){r.seconds++;pulse(l,r,List.of());}
@@ -226,7 +233,7 @@ final class Upgrade222Pantheon {
      for(int phase=1;phase<=life.phases;phase++){
       life.phase=phase;life.lock=life.stun=0;life.hp=life.ceiling();life.cast=-1;
       r.seconds++;pulse(l,r,team);
-      check(m.visual==1+form(phase,life.phases),"transform");
+      check(m.visual==1+formFor(f,phase,life.phases),"transform");
       check(Isekai.at(l,r,"execute if entity "+selector(r).replace("limit=1","limit=1,nbt={item:{tag:{CustomModelData:"+model(f,m.visual-1)+"}}}") )>0,"model "+f+" P"+phase);
       check(DEBUFF[element(f,phase)].equals(wards.get(r.chief)),"ward");
       r.seconds+=25;pulse(l,r,team);
@@ -241,7 +248,7 @@ final class Upgrade222Pantheon {
       life.open.clear();pulse(l,r,team);check(life.open.isEmpty(),"double hit");
       if(phase==life.phases){
        r.seconds+=25;life.cast=-1;pulse(l,r,team);
-       check(m.mode==8+family(f)&&m.due==r.seconds+5,"signature "+f);
+       check(m.mode==8+family(f)%6&&m.due==r.seconds+5,"signature "+f);
       }
      }
     }
@@ -261,18 +268,30 @@ final class Upgrade222Pantheon {
       check(mail.m_128461_("ticket").isEmpty(),"mail twice");
      }finally{PactReturn.away.remove(away);}
     }
-    defeat(p,stage);defeat(p,stage);
+    defeat(p,stage);
+    var balance=Isekai.book(p).coin();
+    defeat(p,stage);
+    check(balance.equals(Isekai.book(p).coin()),"duplicate coin "+f);
+    if(f%500==0)check(Pact.n(p,"chapterPaid"+f)==1,"chapter award "+f);
    }finally{
-    Isekai.clean(l,r);game.rooms.remove(r.id);PactAscent.runs.remove(r);
+    if(f==2500)check(Isekai.at(l,r,"summon armor_stand ~48 82 ~ {Tags:[\"ik_guard\",\"qa_edge\"]}")>0,"edge summon");
+    Isekai.clean(l,r);
+    if(f==2500){
+     check(Isekai.at(l,r,"execute if entity @e[tag=qa_edge]")==0,"outer cleanup");
+     for(int i=0;i<60;i++)PactTerrain.sweep();
+     check(Isekai.at(l,r,"execute if block ~49 79 ~ air")>0,"outer floor cleared");
+     System.out.println("PHASE2 PANTHEON 401 BOSSES 125 CHAPTER PHASES EDGE CLEANUP PASS");
+    }
+    game.rooms.remove(r.id);PactAscent.runs.remove(r);
    }
   }
   Isekai.set(p,"inside",0);
-  check(PactFeature.run(p,946).contains("100/100"),"book");
+  check(PactFeature.run(p,946).contains("400/400"),"book");
   var inv=p.m_150109_();
   for(int i=0;i<36;i++)inv.m_6836_(i,new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft","stone"))));
   check(PactFeature.run(p,947).contains("Túi đầy")&&Pact.n(p,"blade020_500")==0,"full");
   for(int i=0;i<36;i++)inv.m_6836_(i,net.minecraft.world.item.ItemStack.f_41583_);
-  for(int i=0;i<6;i++)check(PactFeature.run(p,947).contains("Đã nhận kiếm"),"relic "+i);
+  for(int i=0;i<21;i++)check(PactFeature.run(p,947).contains("Đã nhận kiếm"),"relic "+i);
   check(PactFeature.run(p,947).contains("Không có kiếm"),"duplicate");
   System.out.println("SKY PANTHEON FORGE PASS");
  }

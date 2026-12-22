@@ -81,6 +81,7 @@ public final class TowerDiversityForgeCheck {
      Isekai.at(level,r,"forceload add ~-25 ~-25 ~25 ~25");
      check(new ArenaCache().prepare(level,r),"load preparation");
      long buildStart=System.nanoTime();
+     for(int second=1;second<30;second++)PactTerrain.warm(level,r,5);
      PactTerrain.start(level,r,team);
      terrain+=System.nanoTime()-buildStart;
      System.out.println("LOAD GEOMETRY room="+id+" width="+PactTerrain.plans.get(r).size);
@@ -126,6 +127,21 @@ public final class TowerDiversityForgeCheck {
      var game=(Isekai)ModList.get().getModContainerById("isekai").orElseThrow().getMod();
      var solo=new Player(server,level,"TowerDraftSolo");
      var other=new Player(server,level,"TowerDraftAway");
+     var small=new Isekai.Room(7,new Stage(BigInteger.TWO,false,false),false);
+     var seats=new ArrayList<ServerPlayer>();
+     for(int i=-2;i<=2;i++){
+       var member=new Player(server,level,"Small"+(i+2));
+       pos(member,small,i*2,0);
+       seats.add(member);
+     }
+     check(new ArenaCache().prepare(level,small),"compact lobby");
+     PactTerrain.start(level,small,seats);
+     check(PactTerrain.plans.get(small).size==15,"15x15");
+     for(var member:seats)small.party.add(Isekai.id(member));
+     check(Isekai.wave(level,small)&&foes(level,small).size()==small.expected,"compact wave");
+     for(var mob:foes(level,small))check(Math.abs(mob.m_20185_()-small.x-.5)<7&&Math.abs(mob.m_20189_()-.5)<7,"inside compact hall");
+     cleanup(level,game,small);
+     System.out.println("PHASE2 15x15 FIVE SEATS PASS");
      var early=new Isekai.Room(7,new Stage(BigInteger.valueOf(5),false,false),false);
      setup(level,game,early,List.of(solo),true);
      check(early.chief!=null&&!early.chief.m_19880_().contains(PactTowerVariety.MARK),"protected early boss unchanged");

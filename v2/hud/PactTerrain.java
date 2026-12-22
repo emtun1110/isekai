@@ -1,6 +1,6 @@
 package vn.isekai;
 import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
+
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -18,12 +18,72 @@ final class PactTerrain {
  static boolean free(ServerLevel l,Room r,int x,int z,int u,int w){
   return l.m_6443_(LivingEntity.class,new AABB(r.x+x-.4,79,z-.4,r.x+u+1.4,86,w+1.4),e->e.m_6084_()).isEmpty();
  }
+ static final Map<Room,Integer> warmed=new WeakHashMap<>();
+ record Prep(int size,BitSet rows){}
+ record Sweep(ServerLevel level,Room room,int row,int end){}
+ static final Map<Integer,Sweep> cleanup=new LinkedHashMap<>();
+ static void retire(ServerLevel l,Room r){
+  var t=plans.remove(r);
+  var prep=prepared.remove(r);
+  warmed.remove(r);
+  int size=t!=null?t.size:prep==null?0:prep.size();
+  if(size>29)cleanup.put(r.id,new Sweep(l,r,-size/2-1,size-size/2));
+ }
+ static void sweep(){
+  if(cleanup.isEmpty())return;
+  var task=cleanup.values().iterator().next();
+  var r=task.room();
+  int x=task.row(),b=task.end(),a=-b-1;
+  for(int i=0;i<2&&x<=b;i++,x++){
+   if(Math.abs(x)>15)fill(task.level(),r,x,78,a,x,91,b,"air");
+   else if(b>15){
+    fill(task.level(),r,x,78,a,x,91,-16,"air");
+    fill(task.level(),r,x,78,16,x,91,b,"air");
+   }
+  }
+  if(x>b)cleanup.remove(r.id);
+  else cleanup.put(r.id,new Sweep(task.level(),r,x,b));
+ }
+ static final Map<Room,Prep> prepared=new WeakHashMap<>();
+ // Stage the outer hall in strips while the lobby is still sealed.
+ static void strip(ServerLevel l,Room r,TowerLayout t,int i,int x){
+  if(Math.abs(x)>15)deck(l,r,i,x,t.lo,x,t.hi);
+  else{
+   deck(l,r,i,x,t.lo,x,-16);
+   deck(l,r,i,x,16,x,t.hi);
+  }
+ }
+ static void deck(ServerLevel l,Room r,int i,int x,int z,int u,int w){
+  if(z>w||x>u)return;
+  fill(l,r,x,80,z,u,90,w,"air");
+  fill(l,r,x,79,z,u,79,w,floors[i]);
+  fill(l,r,x,91,z,u,91,w,"tinted_glass");
+ }
+ static void warm(ServerLevel l,Room r,int count){
+  if(r.training||count==0||!"isekai:tower".equals(Isekai.dim(l)))return;
+  cleanup.remove(r.id);
+  var m=PactFrontier.map(r);
+  var t=new TowerLayout(m.seed,r.plan.n,count,r.plan.groupSize(count,1),r.plan.boss,m.kind!=0,PactSky.active(r));
+  int a=(r.x+t.lo-1)>>4,b=(r.x+t.hi+1)>>4,c=(t.lo-1)>>4,d=(t.hi+1)>>4;
+  int i=warmed.getOrDefault(r,0),width=d-c+1;
+  for(int j=0;j<3&&i<(b-a+1)*width;j++,i++)l.m_6325_(a+i/width,c+i%width);
+  warmed.put(r,i);
+  if(t.size<45||i<(b-a+1)*width)return;
+  var prep=prepared.computeIfAbsent(r,k->new Prep(t.size,new BitSet()));
+  if(t.size!=prep.size())return;
+  int row=prep.rows().nextClearBit(0);
+  for(int stop=Math.min(t.size,row+15);row<stop;row++){
+   strip(l,r,t,m.biome,t.lo+row);
+   prep.rows().set(row);
+  }
+ }
  static void start(ServerLevel l,Room r,List<ServerPlayer> team){
   if(team.isEmpty()||r.training||plans.containsKey(r)||!"isekai:tower".equals(Isekai.dim(l)))return;
+  cleanup.remove(r.id);
   var m=PactFrontier.map(r);
   int count=Math.min(5,team.size()),i=m.biome;
   boolean sky=PactSky.active(r);
-  var t=new TowerLayout(ThreadLocalRandom.current().nextLong(),r.plan.n,count,r.plan.groupSize(count,1),r.plan.boss,m.kind!=0,sky);
+  var t=new TowerLayout(m.seed,r.plan.n,count,r.plan.groupSize(count,1),r.plan.boss,m.kind!=0,sky);
   int a=t.lo,b=t.hi;
   for(int cx=(r.x+a-1)>>4;cx<=(r.x+b+1)>>4;cx++)
    for(int cz=(a-1)>>4;cz<=(b+1)>>4;cz++)l.m_6325_(cx,cz);
@@ -36,18 +96,15 @@ final class PactTerrain {
    seat++;
   }
   // Sky puzzle pads and overhead clues occupy the original core.
-  if(!sky){
-   fill(l,r,a,80,a,b,90,b,"air");
-   fill(l,r,a,79,a,b,79,b,floors[i]);
-   fill(l,r,a,91,a,b,91,b,"tinted_glass");
-  }else if(b>14||a< -14){
-   for(int[] v:new int[][]{{a,a,-15,b},{15,a,b,b},{-14,a,14,-15},{-14,15,14,b}}){
-    if(v[0]>v[2]||v[1]>v[3])continue;
-    fill(l,r,v[0],80,v[1],v[2],90,v[3],"air");
-    fill(l,r,v[0],79,v[1],v[2],79,v[3],floors[i]);
-    fill(l,r,v[0],91,v[1],v[2],91,v[3],"tinted_glass");
-   }
+  var prep=prepared.remove(r);
+  if(prep!=null&&prep.size()==t.size){
+   for(int row=0;row<t.size;row++)if(!prep.rows().get(row))strip(l,r,t,i,a+row);
+   a=-15;b=15;
   }
+  if(!sky)deck(l,r,i,a,a,b,b);
+  else for(int[] v:new int[][]{{a,a,-15,b},{15,a,b,b},{-14,a,14,-15},{-14,15,14,b}})
+   deck(l,r,i,v[0],v[1],v[2],v[3]);
+  a=t.lo;b=t.hi;
   for(int edge:new int[]{a-1,b+1}){
    fill(l,r,edge,79,a-1,edge,91,b+1,walls[i]);
    fill(l,r,a,79,edge,b,91,edge,walls[i]);

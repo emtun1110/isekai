@@ -12,23 +12,29 @@ import vn.isekai.Isekai.Room;
 
 @Mod.EventBusSubscriber(modid="isekai")
 public final class PactAscent {
+ @SubscribeEvent public static void cleanOuter(net.minecraftforge.event.TickEvent.ServerTickEvent event){
+  if(event.phase==net.minecraftforge.event.TickEvent.Phase.END)PactTerrain.sweep();
+ }
+ @SubscribeEvent public static void stopOuter(net.minecraftforge.event.server.ServerStoppedEvent event){
+  PactTerrain.cleanup.clear();
+ }
  static final int[] ROUNDS={3,5,7,10,15,20,25,30,30,32,34,36,38,40,40,40,40,40};
  static int phases(Stage s){
   if(PactHeritage.active(s))return 10;
   int n=s.n;
-  if(n>1000)return 15;
+  if(n>1000)return PactChapters.phases(n);
   if(n==1000)return 20;
   if(n>500)return 11+(n-501)/100;
   return n<=25?3:n<=50?4:n<=100?5:n<=200?6:n<=300?7:n<=400?8:n<500?9:10;
  }
- static int waves(Stage s){return ROUNDS[phases(s)-3];}
+ static int waves(Stage s){return ROUNDS[Math.min(ROUNDS.length-1,phases(s)-3)];}
  static int limit(int base,Room r){
   return r==null?base:base+45*(r.plan.waves-3)+(r.plan.boss?25*(phases(r.plan)-3):0);
  }
  static final String[] PHASE={"","Bình minh","Nguyệt triều","Nhật thực","Tinh vỡ","Tận thế","Hư vô","Long nộ","Huyết nguyệt","Thiên phạt","Diệt tinh","Phong ấn","Long hồn","Ảo ảnh","Thần vực","Sụp đổ","Thời không","Vạn tượng","Vô cực","Tái sinh","Khởi Nguyên"};
  static final int[][] KING={{},{0,1,3},{6,7,8,5},{2,4,9,5},{0,8,2,9,5},{9,2,5,8,0,1},{3,7,4,6},{1,9,6,3,2},{7,0,5,4,8},{8,6,2,1,9,4},{9,3,6,0,4,8,2,5},{0,4,8,2,6},{3,7,2,5,9},{6,8,0,1,7},{5,9,1,6,8},{9,2,4,6,0,5},{7,0,4,9,3,1},{1,8,6,2,7,5},{9,4,0,5,8,1,2},{4,2,7,9,6,3,8},{0,9,1,8,2,7,3,6,4,5}};
  static void skill(Titan.Life life){
-  int[] moves=KING[life.phase];
+  int[] moves=KING[1+(life.phase-1)%20];
   life.cast=moves[(life.turn+life.signature)%moves.length];
  }
  static final class Run {
@@ -125,6 +131,7 @@ public final class PactAscent {
      if(saved(p,r)>0)Isekai.say(p,"§bMốc cá nhân • Đợt "+(saved(p,r)+1)+" • P"+PactEncounter.saved(p,r)+PactCheckpoint.expires(p,r)+" • Chọn chơi lại trong menu Tháp");
     }
    }
+   if(r.seconds<30)PactTerrain.warm(l,r,players.size());
    if(r.seconds==30){
     PactTerrain.start(l,r,players);
     a.restart=!r.party.isEmpty()&&a.votes.containsAll(r.party);
@@ -249,7 +256,7 @@ public final class PactAscent {
     Isekai.cmd(p,"playsound minecraft:block.end_portal.spawn master @s ~ ~ ~ 0.45 1.2");
    }
   }
-  for(var p:party)Isekai.say(p,"§6✦ "+(life.phases==20?PactPantheon.ORIGIN[a.form-1]:PHASE[a.form])+" • P"+a.form+"/"+life.phases);
+  for(var p:party)Isekai.say(p,"§6✦ "+PactChapters.label(r.plan.n,a.form)+" • P"+a.form+"/"+life.phases);
  }
  record Heal(long tick,float amount){}
  static final Map<ServerPlayer,Deque<Heal>> history=new WeakHashMap<>();

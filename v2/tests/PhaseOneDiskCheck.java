@@ -12,7 +12,7 @@ import java.io.*;
 public class PhaseOneDiskCheck {
  @SubscribeEvent public static void verify(ServerStartedEvent event)throws Exception{
   int cases=0;
-  for(int floor:new int[]{500,1000}){
+  for(int floor:new int[]{500,1000,1500,2000,2500}){
    for(int size=1;size<=5;size++){
     var room=new Isekai.Room(87,new Stage(BigInteger.valueOf(floor),false,false),false);
     var run=new PactAscent.Run();
@@ -37,7 +37,7 @@ public class PhaseOneDiskCheck {
     } finally { PactAscent.runs.remove(room); }
    }
   }
-  if(cases!=45)throw new AssertionError(cases);
-  System.out.println("PHASE1 T500 + T1000 NBT PASS cases="+cases);
+  if(cases!=140)throw new AssertionError(cases);
+  System.out.println("PHASE2 FIVE CHAPTERS NBT PASS cases="+cases);
  }
 }

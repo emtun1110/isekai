@@ -3,6 +3,7 @@ import java.util.*;
 
 /** Inclusive walkable coordinates. Keep the original wave slots and cross paths clear. */
 final class TowerLayout {
+ static final int VERSION=2;
  record Piece(int x,int z,int u,int w,int height){}
  static final String[] NAMES={"Trụ sao","Song hành lang","Cầu treo","Bậc nguyệt","Sân tứ phương","Lối vòng"};
  final int size,lo,hi,style,crossing;
@@ -16,14 +17,13 @@ final class TowerLayout {
  final List<Piece> pieces=new ArrayList<>();
  TowerLayout(long seed,int floor,int party,int mobs,boolean boss,boolean event,boolean sky){
   this.sky=sky;
-  Random rng=new Random(seed);
+  Random rng=new Random(seed ^ floor*0xD1B54A32D192ED03L ^ VERSION);
   int min=Math.max(mobs<=3?15:21,boss?25:15);
-  if(sky)min=29;
+  if(sky)min=37;
   else if(event)min=Math.max(min,21);
   if(sky&&boss)min=37;
-  int cap=Math.min(50,14+3*mobs+2*(party-1)+Math.min(4,floor/100)+(boss?4:0));
-  int rolled=min+rng.nextInt(1+Math.max(0,cap-min));
-  size=sky&&rolled<37?29:rolled;
+  int cap=mobs<=3?(event?21:32):100;
+  size=floor==2500?100:floor==2&&!event&&!boss?15:floor==1&&mobs<=3&&!event&&!boss?15:min+rng.nextInt(1+Math.max(0,cap-min));
   lo=-size/2;hi=lo+size-1;
   style=rng.nextInt(NAMES.length);
   crossing=Math.min(hi-1,4+rng.nextInt(3));
@@ -56,6 +56,22 @@ final class TowerLayout {
     add(d*flank,e*5,d*flank,e*7,3);
     if(hi>=18)add(d*5,e*flank,d*7,e*flank,2);
    }
+  }
+  // Alternating banks, spokes, terraces, arcades and broken rings.
+  int chapter=Math.min(4,(floor-1)/500);
+  for(int x=lo+3;x<=hi-5;x+=6)for(int z=lo+3;z<=hi-5;z+=6){
+   int m=Math.abs(x+1),n=Math.abs(z+1);
+   if(m<5||n<5||Math.max(m,n)<17||rng.nextInt(100)<47)continue;
+   boolean along=switch(chapter){
+    case 0 -> (x-lo)%12==3;
+    case 1 -> m>n;
+    case 2 -> x*z>0;
+    case 3 -> (z-lo)%12==3;
+    default -> m<n;
+   };
+   int length=1+rng.nextInt(3);
+   int height=2+rng.nextInt(4);
+   add(x,z,x+(along?length:0),z+(along?0:length),height);
   }
  }
  void add(int x,int z,int u,int w,int h){

@@ -7,10 +7,11 @@ def install(data):
     overrides=root['overrides']
     assert max(x['predicate']['custom_model_data'] for x in overrides)<720000
     palette=['amethyst_block','diamond_block','redstone_block','purpur_block','gold_block','crying_obsidian']
-    for number in range(101):
-        family=(number+19)//20
-        for form in range(3):
-            code=720000+number*3+form
+    for number in range(401):
+        family=((number+19)//20)%6
+        for stage in range({0:2,100:4,200:5,300:6,400:8}.get(number,3)):
+            form=stage%3
+            code=720000+number*8+stage
             name='sky_crown_'+str(code)
             parts=[]
             def box(x,y,z,w,h,d,color):
@@ -49,11 +50,14 @@ def install(data):
                     blade(2,15+form,2,2,'rim')
             for i in range(5):
                 if (number%20+1)&(1<<i):box(3+2*i,3,6,1,2,1,'rim')
+            for bit in range(5):
+                if (number//20)&(1<<bit):box(3+2*bit,1,6,1,1,1,'gem')
+            if stage>=3:box(7,12,7,2,stage,2,'rim')
             textures={'gem':'minecraft:block/'+palette[family],
                       'rim':'minecraft:block/'+['iron_block','gold_block','sea_lantern'][form]}
             if number==100:textures['gem']='minecraft:block/'+['obsidian','amethyst_block','diamond_block'][form]
             data['assets/isekai/models/item/'+name+'.json']=json.dumps(
                 {'textures':textures,'elements':parts},separators=(',',':')).encode()
             overrides.append({'predicate':{'custom_model_data':code},'model':'isekai:item/'+name})
-    overrides.append({'predicate':{'custom_model_data':720303},'model':'isekai:item/book_default'})
+    overrides.append({'predicate':{'custom_model_data':723208},'model':'isekai:item/book_default'})
     data[key]=json.dumps(root,separators=(',',':')).encode()

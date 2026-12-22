@@ -32,11 +32,15 @@ final class PactTowerVariety {
    return TowerProfiles.pick(room.plan.depth,room.phase,boss,elite,slot);
  }
  private static List<LivingEntity> foes(ServerLevel level,Isekai.Room room){
-   var box=new AABB(room.x-26,74,-26,room.x+27,92,27);
+   var box=new AABB(room.x-52,74,-52,room.x+52,92,52);
    return level.m_6443_(LivingEntity.class,box,e->e.m_6084_()&&e.m_19880_().contains("ik_room_"+room.id)
      &&e.m_19880_().contains("ik_foe"));
  }
  static int summon(ServerLevel level,Isekai.Room room,String command,boolean boss,int slot){
+   if(PactTerrain.hi(room)<8){
+     command=command.replace(" ~-8 ~ ~2 "," ~-5 ~ ~0 ").replace(" ~8 ~ ~2 "," ~5 ~ ~0 ")
+       .replace(" ~0 ~ ~-7 "," ~0 ~ ~-6 ");
+   }
    if(PactSky.nativeMob(room,slot))return PactSky.spawn(level,room,command,slot);
    boolean elite=!boss&&slot==0&&room.spire.elite>0;
    Profile p=tower(level)&&(!room.plan.bossWave(room.phase)||boss)?profile(room,boss,elite,slot):null;
@@ -158,7 +162,7 @@ final class PactTowerVariety {
      }
    }
    if(missed&&(state.profile.hit()==TowerProfiles.Hit.HASTE||state.profile.hit()==TowerProfiles.Hit.FORTIFY))
-     Isekai.at(level,room,"effect give @e[tag="+MARK+",tag=ik_foe,tag=ik_room_"+room.id+",distance=..38,limit=1] "
+     Isekai.at(level,room,"effect give @e[tag="+MARK+",tag=ik_foe,tag=ik_room_"+room.id+",distance=..74,limit=1] "
        +(state.profile.hit()==TowerProfiles.Hit.HASTE?"speed":"resistance")+" 3 0 true");
    state.resolve=0;
    state.next=room.seconds+TowerProfiles.mobCooldown(elite,live.size());

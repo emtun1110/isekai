@@ -20,7 +20,7 @@ final class PactCheckpoint {
   return Realm.child(Realm.child(Pact.world(p),owner(id)),key(r));
  }
  static boolean anchor(int floor,int round,int waves,boolean boss){
-  if(floor<=500||floor>1000)return true;
+  if(floor<=500||floor>2500)return true;
   int every=floor<=600?5:floor<=700?4:floor<=900?3:2;
   return round%every==0||(boss&&round==waves-1);
  }
@@ -162,6 +162,9 @@ final class PactCheckpoint {
   if(round<=old.m_128451_("round")&&phase<=Math.max(1,old.m_128451_("phase")))return;
   if(r.plan.n>500&&!old.m_128441_("round"))clear(ref,id,r);
   var t=write(ref,id,r);
+  t.m_128405_("layoutVersion",TowerLayout.VERSION);
+  t.m_128359_("layoutSeed",Long.toString(PactFrontier.map(r).seed));
+  t.m_128405_("layoutFloor",r.plan.n);
   var run=PactAscent.runs.get(r);
   if(run!=null){
    run.activeCheckpoints.add(id);

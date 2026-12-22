@@ -3,6 +3,8 @@ from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
 from hashlib import sha256
 import os,sys,subprocess,tempfile
+if Path("v2/hud/PactChapters.java").exists():
+ raise SystemExit("Phase 2 needs the full build. Run python3 v2/build_harbor.py <baseline-mod.jar> <server>")
 base,server=map(Path,sys.argv[1:3])
 assert sha256(base.read_bytes()).hexdigest()=="e39bd3427f62decfed4a2b31fa878928a319233a302edb1086687822574699a1"
 lib=server/'libraries'

@@ -59,7 +59,8 @@ final class PactFrontier {
  static String region(Stage s){
   if(PactHeritage.active(s))return "Di sản • "+CURSES[cycle(s)];
   if(s.n<=500)return "Vọng Tinh";
-  if(s.n>1000)return "Vô tận • "+CURSES[cycle(s)];
+  if(s.n>1000&&s.n<=2500)return PactChapters.area(s.n);
+  if(s.n>2500)return "Vô tận • "+CURSES[cycle(s)];
   if(s.n==1000)return "Thần Điện Khởi Nguyên";
   int i=(s.n-501)/10;
   return new String[]{"Thiên Không","Long Giới","Hư Không","Thần Giới","Tận Thế"}[i/10]+" • "+PactRegions.zone(s.n).name();
@@ -69,8 +70,8 @@ final class PactFrontier {
   if(s.n>1000)return 3+Math.min(5,(s.n-1001)/100)+(s.risk?2:s.red?1:0);
   return s.n==1000?100:new int[]{3,4,5,6,8}[(s.n-501)/100];
  }
- static boolean endless(Stage s){return s.n>1000||PactHeritage.active(s);}
- static int cycle(Stage s){return endless(s)?s.depth.subtract(BigInteger.valueOf(PactHeritage.active(s)?501:1001)).divide(BigInteger.TEN).mod(BigInteger.valueOf(3)).intValue():-1;}
+ static boolean endless(Stage s){return s.n>2500||PactHeritage.active(s);}
+ static int cycle(Stage s){return endless(s)?s.depth.subtract(BigInteger.valueOf(PactHeritage.active(s)?501:2501)).divide(BigInteger.TEN).mod(BigInteger.valueOf(3)).intValue():-1;}
  // Alternating telegraphs, one resolution per cycle even after lag.
  static boolean safe(int mode,double x,double z){
   return switch(mode){
@@ -191,20 +192,24 @@ final class PactFrontier {
   PactEvolution.credit(p,stage);
   if(!Isekai.book(p).best().equals(depth))return false;
   if(PactHeritage.active(stage))return false;
-  String ladder=stage.n>1000?"endless/"+board(party):board(party);
+  String ladder=stage.n>2500?"endless/"+board(party):board(party);
   String personal=ladder+"Best";
   String prior=d(p).m_128461_(personal);
   if(!prior.isEmpty()&&new BigInteger(prior).compareTo(depth)>=0)return false;
   d(p).m_128359_(personal,depth.toString());
-  record(Realm.child(world(p),stage.n>1000?ladder:"story/"+ladder),new Score(uuid(p),name(p),depth));
-  String reward=stage.n>1000?"endless/paid":"frontierBest";
+  record(Realm.child(world(p),stage.n>2500?ladder:"story/"+ladder),new Score(uuid(p),name(p),depth));
+  String reward=stage.n>2500?"endless/paid":"frontierBest";
   String best=d(p).m_128461_(reward);
+  if(stage.n>1000&&stage.n<=2500){
+   String archived=d(p).m_128461_("endless/paid");
+   if(archived.matches("[0-9]+")&&new BigInteger(archived).compareTo(depth)>=0)return false;
+  }
   if(!best.isEmpty()&&new BigInteger(best).compareTo(depth)>=0)return false;
   d(p).m_128359_(reward,depth.toString());
   int base=shards(stage),extra=kind==1?2:kind==2?4:0;
   int shards=base+extra;
   inc(p,"shards010",shards);
-  if(stage.n>500&&stage.n<=1000&&stage.boss){
+  if(stage.n>500&&stage.n<=2500&&stage.boss){
    int j=job(p);
    if(j>=0&&n(p,"skyMaster"+j)<32){
     int rank=inc(p,"skyMaster"+j,1);
@@ -219,7 +224,9 @@ final class PactFrontier {
   if(kind==3)inc(p,"trader010",1);
   Isekai.say(p,"§b+"+base+" mảnh Tinh Vân kỷ lục"+(extra>0?" • +"+extra+" mảnh phòng đặc biệt":"")+(kind==3?" • +1 phiếu thương nhân":"")+" • M → Tháp Vọng Tinh");
   if(depth.equals(BigInteger.valueOf(500)))Isekai.say(p,"§dCổng Thiên Giới đã mở • T501");
-  if(depth.equals(BigInteger.valueOf(1000)))Isekai.say(p,"§dMở Vô tận • T1001 trở đi, dị biến đổi mỗi 10 tầng.");
+  if(depth.equals(BigInteger.valueOf(1000)))Isekai.say(p,"§dMở chương III • Vực Thẳm Vĩnh Hằng");
+  if(stage.n==1500||stage.n==2000)Isekai.say(p,"§dMở chương • "+PactChapters.CH[stage.n/500]);
+  if(stage.n==2500)Isekai.say(p,"§dMở Vô tận • T2501");
   PactSaga.progress(p,stage.boss?3:1);
   return true;
  }

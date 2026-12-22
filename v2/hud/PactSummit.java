@@ -35,6 +35,12 @@ final class PactSummit {
   return s.n<50?mobs[i%2]:mobs[i];
  }
  static void fill(ServerLevel l,Room r,int x,int y,int z,int u,int v,int w,String block){
+  if(x<u&&(u-x+1)*(v-y+1)*(w-z+1)>8192){
+   int mid=x+(u-x)/2;
+   fill(l,r,x,y,z,mid,v,w,block);
+   fill(l,r,mid+1,y,z,u,v,w,block);
+   return;
+  }
   Isekai.at(l,r,"fill ~"+x+" "+y+" ~"+z+" ~"+u+" "+v+" ~"+w+" "+block);
  }
  // Coordinates remain inside the original 2x2 chunk ticket. Leave the spawn and puzzle core intact.

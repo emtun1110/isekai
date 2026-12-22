@@ -30,7 +30,7 @@ for(int mode=0;mode<PactPantheon.SAFE.length;mode++){
 int bosses=0;var labels=new java.util.HashSet<String>();
    for(int f=1;f<=1001;f++){
     Stage s=new Stage(java.math.BigInteger.valueOf(f),false,false);
-    int tier=f>1000?12:f==1000?17:f>500?8+(f-501)/100:f==500?7:f>400?6:f>300?5:f>200?4:f>100?3:f>50?2:f>25?1:0;
+    int tier=f>1000?13:f==1000?17:f>500?8+(f-501)/100:f==500?7:f>400?6:f>300?5:f>200?4:f>100?3:f>50?2:f>25?1:0;
     if(s.waves!=new int[]{3,5,7,10,15,20,25,30,30,32,34,36,38,40,40,40,40,40}[tier])throw new AssertionError(f);
     int reward=f<=500?1:f==1000?100:f>1000?3:new int[]{3,4,5,6,8}[(f-501)/100];
     if(PactFrontier.shards(s)!=reward||PactFrontier.region(s).isEmpty())throw new AssertionError(f);

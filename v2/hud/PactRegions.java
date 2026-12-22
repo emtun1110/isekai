@@ -57,12 +57,18 @@ final class PactRegions {
  Lò Tái Tạo|Kẻ luyện tro|Tro tàn có thể đúc thành chìa khóa.|Đúc chìa Khởi Nguyên|chiseled_polished_blackstone|witch
  Ngưỡng Sáng Thế|Thủ vệ hạt giống|Chỉ còn một hạt giống để viết lại thế giới.|Trao hạt giống|obsidian|vindicator
  """.lines().map(line->line.split("[|]")).map(a->new Zone(a[0],a[1],a[2],a[3],a[4],a[5])).toList();
- static int index(int floor){return (floor-501)/10;}
- static Zone zone(int floor){return ALL.get(index(floor));}
+ static int index(int floor){return Math.floorMod((floor-501)/10,50);}
+ static Zone zone(int floor){
+  var base=ALL.get(index(floor));
+  if(floor<=1000||floor>2500)return base;
+  int chapter=(floor-1001)/500;
+  String stone=new String[]{"crying_obsidian","quartz_block","amethyst_block"}[chapter];
+  return new Zone(PactChapters.area(floor),base.enemy(),base.story(),base.task(),stone,base.mob());
+ }
  enum Kind { BATTLE, REST, TREASURE, TRADE, PUZZLE, DEFEND, SURVIVE, CLAIM, HUNT, RACE, MINI }
  // One slot per tenth. Both the opener and final encounter remain untouched.
  static Kind round(int floor,int wave,int total){
-  if(floor<501||floor>1000||wave<=1||wave>=total)return Kind.BATTLE;
+  if(floor<501||floor>2500||wave<=1||wave>=total)return Kind.BATTLE;
   int slot=(wave-2)*10/(total-2);
   if(wave!=2+(slot*(total-2)+9)/10)return Kind.BATTLE;
   int offset=(floor-501)%7;

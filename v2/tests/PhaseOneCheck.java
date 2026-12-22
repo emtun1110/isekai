@@ -16,7 +16,7 @@ final class PhaseOneCheck {
     var life=new Titan.Life(stage,i+1);
     long h=Long.parseLong(fields[i+2]);
     if(life.max!=h||life.hp!=h||life.participants!=i+1)throw new AssertionError(row);
-    if(floor<=1000&&life.phases!=Integer.parseInt(fields[1]))throw new AssertionError(floor);
+    if(life.phases!=Integer.parseInt(fields[1]))throw new AssertionError(floor);
     if(floor>5&&floor%500==5){
      if(h*2!=prev[i])throw new AssertionError(floor);
      transitions++;

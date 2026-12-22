@@ -6,6 +6,8 @@ cp="$(echo work/run/Server/mods/rpgleveling-*.jar):$(echo work/run/Server/mods/i
 mkdir -p output/check222
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$cp" -d output/check222 v2/tests/*.java v2/tests/tower/TowerDiversityForgeCheck.java
 java -cp "output/check222:$cp" vn.isekai.TowerLayoutCheck
+java -cp "output/check222:$cp" vn.isekai.ChapterLayoutCheck
+java -cp "output/check222:$cp" vn.isekai.ChapterRoutesCheck
 python3 - <<'PY'
 import pathlib,shutil,zipfile
 f='output/probe.jar'

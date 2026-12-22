@@ -134,7 +134,7 @@ public final class PactEncounter {
  static String hud(Room r){
   var life=r.chief==null?null:Titan.alive.get(r.chief);
   if(life==null)return "";
-  return (life.cast>=0&&life.left<=3?"⚠ ":"")+"P"+life.phase+"/"+life.phases+" • "+(life.cast>=0?life.left+"s "+Titan.MOVE[life.cast]:(life.phases==20?PactPantheon.ORIGIN[life.phase-1]:PactAscent.PHASE[life.phase])+" • "+Math.max(0,Titan.limit(r)-r.seconds)+"s")+" • "+life.hp+"/"+life.max;
+  return (life.cast>=0&&life.left<=3?"⚠ ":"")+"P"+life.phase+"/"+life.phases+" • "+(life.cast>=0?life.left+"s "+Titan.MOVE[life.cast]:PactChapters.label(r.plan.n,life.phase)+" • "+Math.max(0,Titan.limit(r)-r.seconds)+"s")+" • "+life.hp+"/"+life.max;
  }
  static void finish(Room r,List<ServerPlayer> team,boolean won){
   var a=PactAscent.runs.get(r);
