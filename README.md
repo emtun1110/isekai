@@ -1,8 +1,8 @@
-# ISEKAI 0.3.2 • Ảnh Bộ: Ngũ Tinh
+# ISEKAI 0.3.3 • Bách Nghề
 
-[Bản tải chính thức (Client, Server, ba BAT)](https://github.com/emtun1110/isekai/releases/latest) · [Chi tiết 0.3.2](v2/RELEASE-032.md)
+[Bản tải chính thức (Client, Server, ba BAT)](https://github.com/emtun1110/isekai/releases/latest) · [Chi tiết 0.3.3](v2/RELEASE-033.md)
 
-Năm chiêu Ảnh Bộ có 10 bậc, chi phí và hồi chiêu riêng, lướt liên tục và kết ấn Ngũ Tinh. Các nghề khác giữ nguyên. Cập nhật cả client và server sau khi dừng game, sao lưu world.
+32 nghề, 160 chiêu, 10 bậc mỗi chiêu. 31 nghề được cân theo vai trò và hiệu ứng riêng; nâng hiệu ứng cả năm chiêu Ảnh Bộ, giữ cơ chế và chỉ số 0.3.2. Cập nhật cả client và server sau khi dừng game, sao lưu world.
 
 ## Ghi chú các phiên bản trước
 

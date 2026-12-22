@@ -78,11 +78,13 @@ public final class PactShadowUltimate {
   if(active(p))return true;
   if(tier<1||tier>PactShadowCatalog.MAX||!usable(p)||PactJobCombat.shadowCooldownTicks(p,SLOT)>0)return false;
   CASTS.put(p,new Cast(p,tier));
+  PactShadowFxServer.play(p,PactShadowFxPlan.CHARGE,p.m_20182_(),p.m_20182_(),p.m_19879_(),300,0);
   Isekai.bar(p,"§dNgũ Tinh • Giữ 1–3 giây rồi thả");
   return true;
  }
  private static void finish(ServerPlayer p,Cast c){
   if(!CASTS.remove(p,c))return;
+  if(!c.paid)PactShadowFxServer.stop(p,PactShadowFxPlan.CHARGE);
   if(c.paid){
    var speed=p.m_21051_(Attributes.f_22279_);
    if(speed!=null)speed.m_22120_(ANCHOR);
@@ -115,6 +117,7 @@ public final class PactShadowUltimate {
   PactEvolution.paid(p,4);
   Pact.combat(p);
   c.paid=true;c.release=Star.tick;
+  PactShadowFxServer.stop(p,PactShadowFxPlan.CHARGE);
   var speed=p.m_21051_(Attributes.f_22279_);
   if(speed!=null){
    speed.m_22120_(ANCHOR);
@@ -191,7 +194,7 @@ public final class PactShadowUltimate {
   if(!valid(p,c)){finish(p,c);return;}
   if(!c.paid){
    int elapsed=Star.tick-c.start;
-   if(elapsed%10==0)outline(p,c,elapsed);
+   // The client renders the visible aim cone and charging glyph.
    if(elapsed%10==0)Isekai.bar(p,elapsed<20?"§dNgũ Tinh • Giữ đủ 1 giây":"§dNgũ Tinh • +"+Math.round(100*PactShadowUltimateMath.bonus(elapsed))+"% • Thả để tung chiêu");
    return;
   }
@@ -209,6 +212,7 @@ public final class PactShadowUltimate {
     float finale=PactShadowUltimateMath.finisher(c.tier,c.targets.size(),c.held);
     for(var m:c.targets)if(eligible(p,c,m))Pact.strike(p,m,finale);
     finisher(c.world,c.path);c.completed=true;
+    if(p.f_8906_!=null)Isekai.cmd(p,"playsound minecraft:entity.evoker.cast_spell master @s ~ ~ ~ 0.9 0.65");
    }
    finish(p,c);return;
   }
@@ -225,10 +229,10 @@ public final class PactShadowUltimate {
  }
  private static void finisher(ServerLevel l,Vec3[] path){
   double x=0,z=0;
-  for(int i=0;i<5;i++){x+=path[i].f_82479_;z+=path[i].f_82481_;trace(l,path[i],path[i+1],true);}
+  for(int i=0;i<5;i++){x+=path[i].f_82479_;z+=path[i].f_82481_;}
   x/=5;z/=5;double y=path[0].f_82480_+.15;
-  for(int j=0;j<24;j++){
-   double a=j*Math.PI/12;
+  for(int j=0;j<8;j++){
+   double a=j*Math.PI/4;
    double xx=x+Math.cos(a)*3,zz=z+Math.sin(a)*3;
    var b=BlockPos.m_274561_(xx,y,zz);
    if(l.m_46805_(b)&&l.m_6857_().m_61937_(b)&&l.m_8055_(b).m_60795_())

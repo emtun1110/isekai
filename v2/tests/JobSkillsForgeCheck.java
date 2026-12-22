@@ -50,16 +50,21 @@ public final class JobSkillsForgeCheck {
    check(Pact.n(p,Pact.preset(p)+5)==2,"legacy rank untouched");
    Pact.set(p,"fight",Star.now()+5);check(!PactJobCombat.bind(p,26,1,2),"no rebinding in combat");
    Isekai.set(p,"job",7);check(PactJobCombat.kit(p).id()==30&&PactJobCombat.rank(p,0)==0,"new profession does not inherit another profession spell");
+   String oldPrefix=PactJobCombat.prefix(p,PactJobCombat.kit(p));
+   Pact.set(p,oldPrefix+"r0",3); // untouched .3.2 legacy non-shadow save: rank 3 cost 4.
+   check(PactJobCombat.spare(p)==56&&PactJobCombat.active(p,0),"legacy rank and actual four SP preserved");
+   check(PactJobCombat.buy(p,30,1,3).startsWith("Đã nâng")&&PactJobCombat.spare(p)==41,"new rank adds only 15 SP");
    check(PactJobCombat.buy(p,30,2,0).startsWith("Đã học"),"knight opens defensive action");
    Pact.cast(p,1);
-   level.setLevel(50);
+   level.setLevel(150);
    check(PactJobCombat.buy(p,30,4,0).startsWith("Đã học")&&PactJobCombat.buy(p,30,4,1).startsWith("Đã nâng"),"knight team shield bought to rank two");
-   int beforeWard=Pact.n(p,"mana");Pact.cast(p,3);
-   check(Pact.n(p,"mana")==beforeWard-21,"longer team ward pays its actual extra mana");
+   Pact.set(p,"mana",100);int beforeWard=Pact.n(p,"mana");Pact.cast(p,3);
+   check(Pact.n(p,"mana")==beforeWard-PactJobCombat.kit(p).skills().get(3).stats(2).mana(),"longer team ward pays its actual extra mana");
    check(p.m_21124_(net.minecraftforge.registries.ForgeRegistries.MOB_EFFECTS.getValue(new net.minecraft.resources.ResourceLocation("minecraft","resistance")))!=null,"knight has a different defensive effect");
    Isekai.set(p,"job",3);check(PactJobCombat.rank(p,0)==3,"previous occupation allocation retained independently");
    Upgrade222Evolution.run(server);
    ShadowMarkForgeCheck.run(server);
+   CareerCombatForgeCheck.run(server);
    System.out.println("JOB SKILLS FORGE PASS");
   }catch(Throwable t){t.printStackTrace();System.out.println("JOB SKILLS FORGE FAIL");}finally{Star.srv=previous;}
  }

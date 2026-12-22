@@ -1,0 +1,83 @@
+package vn.isekai;
+
+import java.util.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
+public final class PactCareerVisualClient {
+ private record Scene(int kit,int slot,Vec3 origin,double dx,double dz,int range,int duration,long born,List<Vec3> target){}
+ private static ClientLevel world;
+ private static long lastTick=-1;
+ private static final ArrayDeque<Scene> scenes=new ArrayDeque<>();
+ private static void sync(ClientLevel current){if(current!=world){world=current;scenes.clear();lastTick=-1;}}
+ static void accept(String data){
+  var mc=Minecraft.m_91087_();sync(mc.f_91073_);
+  if(world==null||mc.f_91074_==null||data.length()>384)return;
+  try{
+   String[] p=data.split("\\|",-1);
+   if(p.length!=10)return;
+   int kit=Integer.parseInt(p[0]),slot=Integer.parseInt(p[1]),range=Integer.parseInt(p[7]),duration=Integer.parseInt(p[8]);
+   if(kit<0||kit>=32||kit==26||slot<0||slot>=5||range<0||range>32||duration<12||duration>80)return;
+   Vec3 origin=new Vec3(Double.parseDouble(p[2]),Double.parseDouble(p[3]),Double.parseDouble(p[4]));
+   double dx=Double.parseDouble(p[5]),dz=Double.parseDouble(p[6]);
+   if(!Double.isFinite(dx)||!Double.isFinite(dz)||Math.abs(dx)>1.01||Math.abs(dz)>1.01||!Double.isFinite(origin.f_82479_)||!Double.isFinite(origin.f_82480_)||!Double.isFinite(origin.f_82481_)
+      ||((net.minecraft.world.entity.Entity)(Object)mc.f_91074_).m_20182_().m_82554_(origin)>4096)return;
+   var targets=new ArrayList<Vec3>();
+   if(!p[9].isEmpty())for(String raw:p[9].split(";")){
+    if(targets.size()>=6)return;
+    String[] xyz=raw.split(",");if(xyz.length!=3)return;
+    Vec3 q=new Vec3(Double.parseDouble(xyz[0]),Double.parseDouble(xyz[1]),Double.parseDouble(xyz[2]));
+    if(!Double.isFinite(q.f_82479_)||!Double.isFinite(q.f_82480_)||!Double.isFinite(q.f_82481_)||q.m_82556_()>1024)return;
+    targets.add(q);
+   }
+   if(scenes.size()>=32)scenes.removeFirst();
+   scenes.addLast(new Scene(kit,slot,origin,dx,dz,range,duration,time(),List.copyOf(targets)));
+  }catch(NumberFormatException ignored){}
+ }
+ private static long time(){return ((net.minecraft.world.level.Level)(Object)world).m_46467_();}
+ private static DustParticleOptions color(int c,float size){return new DustParticleOptions(new Vector3f((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f),size);}
+ @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event){
+  if(event.phase!=TickEvent.Phase.END)return;
+  sync(Minecraft.m_91087_().f_91073_);
+  if(world==null)return;
+  long now=time();if(now==lastTick)return;lastTick=now;
+  var level=(net.minecraft.world.level.Level)(Object)world;
+  int globalBudget=180;
+  var it=scenes.iterator();
+  while(it.hasNext()){
+   var s=it.next();int age=(int)(now-s.born);
+   if(age<0||age>s.duration){it.remove();continue;}
+   if(globalBudget<=0)continue;
+   var target=s.target.isEmpty()?new Vec3(0,0,0):s.target.get(0);
+   var fx=PactCareerFxPlan.style(s.kit);
+   var primary=color(fx.primary(),s.slot==4?1.3f:.95f);var accent=color(fx.accent(),.8f);
+   var points=PactCareerFxPlan.frame(s.kit,s.slot,age,s.duration,s.dx,s.dz,target.f_82479_,target.f_82480_,target.f_82481_,s.range);
+   int local=36;
+   for(var pt:points){
+    if(local<=0||globalBudget<=0)break;
+    double x=s.origin.f_82479_+pt.x(),y=s.origin.f_82480_+pt.y(),z=s.origin.f_82481_+pt.z();
+    if(level.m_8055_(BlockPos.m_274561_(x,y,z)).m_60795_()){
+     if(!PactClientFxBudget.claim(world,now,false)){globalBudget=0;break;}
+     level.m_7106_(pt.accent()?accent:primary,x,y,z,0,0,0);local--;globalBudget--;
+    }
+   }
+   // Additional impact marks follow the real selected hostiles, within the same budget.
+   if(age%6==0)for(var q:s.target){
+    if(local<=0||globalBudget<=0)break;
+    double x=s.origin.f_82479_+q.f_82479_,y=s.origin.f_82480_+q.f_82480_+1,z=s.origin.f_82481_+q.f_82481_;
+    if(!PactClientFxBudget.claim(world,now,false)){globalBudget=0;break;}
+    level.m_7106_(accent,x,y,z,0,.035,0);local--;globalBudget--;
+   }
+  }
+ }
+ private PactCareerVisualClient(){}
+}

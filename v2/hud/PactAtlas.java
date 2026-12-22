@@ -20,8 +20,9 @@ final class PactAtlas extends Screen {
   String badge(){return rank>=max()?"MAX":action.startsWith("Cần Lv")?action.substring(4):rank>0?rank+"/"+max():"Chưa học";}
   boolean canUpgrade(){return rank<max()&&(action.startsWith("Học")||action.startsWith("Nâng"));}
  }
- static int maxJobRank(int kit){return kit==26?PactShadowCatalog.MAX:3;}
- boolean canResetJob(){return jobMeta.values().stream().anyMatch(meta->meta.kit==26);}
+ static int maxJobRank(int kit){return PactShadowCatalog.MAX;}
+ int resetKit(){return jobMeta.values().stream().mapToInt(JobMeta::kit).findFirst().orElse(-1);}
+ boolean canResetJob(){return resetKit()>=0&&resetKit()<32;}
  boolean resetJobChoice(){return choice!=null&&RESET_JOB.equals(choice.cmd());}
  final Map<Integer,JobMeta> jobMeta=new HashMap<>();
  boolean jobChoice(){return choice!=null&&choice.cmd().startsWith("khue jobskill ");}
@@ -444,7 +445,7 @@ final class PactAtlas extends Screen {
    if(tree.key().contains(k))shownRows.add(tree);
    for(Entry e:live)if(e.cmd().matches("khue (?:(?:jobskill|nghe|chuyen|bo) [0-9]+|evo [0-9]+ [012])")&&e.key().contains(k))shownRows.add(e);
    if(canResetJob()){
-    Entry reset=entry(1,RESET_JOB,"Đặt lại SP Ảnh Bộ");
+    Entry reset=entry(1,RESET_JOB,resetKit()==26?"Đặt lại SP Ảnh Bộ":"Đặt lại SP nghề hiện tại");
     if(reset.key().contains(k))shownRows.add(reset);
    }
    return;
@@ -663,7 +664,7 @@ final class PactAtlas extends Screen {
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
   else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.2":status):switch(tab){
+  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.3":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40,42->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -685,7 +686,7 @@ final class PactAtlas extends Screen {
   if(secrets()){paintSecrets(p,mx,my);return;}
   if(resetJobChoice()){
    int yy=y+30;
-   for(String line:List.of("Đặt lại kỹ năng Ảnh Bộ","Phí: 5.000 xu","Hoàn SP đã dùng cho kỹ năng Ảnh Bộ.","Gỡ các bậc đã học và các phím gán của Ảnh Bộ.")){
+   for(String line:List.of(resetKit()==26?"Đặt lại kỹ năng Ảnh Bộ":"Đặt lại kỹ năng nghề hiện tại","Phí: 5.000 xu","Hoàn đúng SP đã dùng của bộ này.","Gỡ bậc đã học và phím gán; không đổi nghề khác.")){
     for(String row:PactGearDetail.wrap(line,width-24,p.font::m_92895_)){
      if(yy+10<b-35)p.label(row,x+12,yy,width-24,gold);
      yy+=13;
@@ -803,7 +804,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.3.2 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 0.3.3 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){
@@ -951,7 +952,7 @@ final class PactAtlas extends Screen {
    if(!canResetJob())return;
    if(Minecraft.m_91087_().m_91403_()==null){result="Chưa kết nối máy chủ";noticeUntil=System.nanoTime()+4000000000L;return;}
    choice=null;pending="";
-   PactWire.jobRequest(2,26,0,0);
+   PactWire.jobRequest(2,resetKit(),0,0);
    return;
   }
   if(jobChoice()){

@@ -62,11 +62,11 @@ public class PactWire {
  }
  static void syncSkillEffects(ServerPlayer p){
   if(channel==null||p.f_8906_==null)return;
-  if(n(p,"hud")!=1||!PactJobCombat.shadow(p)){clearSkillEffects(p);return;}
+  if(n(p,"hud")!=1||PactJobCombat.kit(p)==null){clearSkillEffects(p);return;}
   var frame=new StringJoiner(",");boolean any=false;
   for(int physical=0;physical<5;physical++){
    int slot=PactJobCombat.bound(p,physical)-1;
-   long ticks=switch(slot){
+   long ticks=!PactJobCombat.shadow(p)?PactCareerRuntime.effectTicks(p,slot):switch(slot){
     case 0->PactShadowVeil.effectTicks(p);
     case 2->PactShadowDash.effectTicks(p);
     case 3->PactShadowMark.effectTicks(p);
@@ -161,6 +161,8 @@ public class PactWire {
    channel.send(PacketDistributor.PLAYER.with(()->q),packet);
  }
  static void receive(String value){
+  if(value.startsWith("~h")){PactShadowFxClient.accept(value.substring(2));return;}
+  if(value.startsWith("~j")){PactCareerVisualClient.accept(value.substring(2));return;}
   if(value.startsWith("~d")){activeSkillSeconds=PactSkillActiveHud.decode(value.substring(2));return;}
   if(value.startsWith("~w")){PactShadowAvatar.accept(value.substring(2));return;}
   if(value.startsWith("~y")){PactShadowSceneClient.receive(value.substring(2));return;}
@@ -210,7 +212,7 @@ public class PactWire {
      shadowHold(p,false);
     }return;}
     if(!free(p)||p.m_5803_()||p.f_36096_!=p.f_36095_){feedback(p,"Hiện chưa thể học hoặc gán chiêu.");return;}
-    String result=f.op==2?PactJobCombat.resetShadow(p,f.kit):f.op==0?PactJobCombat.buy(p,f.kit,f.skill,f.value):
+    String result=f.op==2?PactJobCombat.resetCareer(p,f.kit):f.op==0?PactJobCombat.buy(p,f.kit,f.skill,f.value):
         PactJobCombat.bind(p,f.kit,f.skill,f.value)?"Đã gán chiêu.":"Chỉ gán chiêu đã học khi không giao tranh.";
     feedback(p,result);send(p);
    });ctx.setPacketHandled(true);
@@ -247,15 +249,15 @@ public class PactWire {
  static String snapshot(ServerPlayer p){
   if(n(p,"hud")!=1)return "";
   var s=new StringJoiner("\n");
-  s.add(Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())).add(PactJobCombat.shadow(p)?n(p,"mana")+"/"+PactJobCombat.manaCap(p):""+n(p,"mana")).add(PactFlow.status(p));
+  s.add(Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())).add(PactJobCombat.kit(p)!=null?n(p,"mana")+"/"+PactJobCombat.manaCap(p):""+n(p,"mana")).add(PactFlow.status(p));
   var kit=PactJobCombat.kit(p);
   for(int i=0;i<5;i++){
    int slot=PactJobCombat.bound(p,i)-1;
    boolean learned=PactJobCombat.active(p,slot);
-   boolean echo=learned&&slot==2&&PactEvolution.repeat(p);
+   boolean echo=learned&&PactJobCombat.shadow(p)&&slot==2&&PactEvolution.repeat(p);
    s.add(echo?"Lướt lại • "+PactShadowCatalog.stats(2,PactJobCombat.rank(p,2)).mana()+" MP":learned?kit.skills().get(slot).name():"—");
    int cd=PactJobCombat.cooldown(p,slot);
-   s.add(""+(echo?0:learned?(PactJobCombat.shadow(p)?cd:PactTreeCooldown.hudCooldown(p,i==4?15:slot,PactJobCombat.expiry(p,slot),cd)):-1));
+   s.add(""+(echo?0:learned?cd:-1));
   }
   var r=runs.get(id(p));int m=n(p,"mission")-1;
   String rhythm=PactSaga.rhythm(p);s.add(!rhythm.isEmpty()?rhythm:n(p,"pin33")>0?PactAwake.goal(p):m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"");

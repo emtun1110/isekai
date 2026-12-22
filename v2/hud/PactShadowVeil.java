@@ -29,6 +29,7 @@ public final class PactShadowVeil {
   states.put(p,new Veil(level,new PactShadowVeilClock(level,level.m_46467_(),seconds,after),Pact.n(p,"page")));
   var speed=p.m_21051_(Attributes.f_22279_);
   if(speed!=null){speed.m_22120_(SPEED);speed.m_22118_(new AttributeModifier(SPEED,"ISEKAI Ẩn Thân",.15,AttributeModifier.Operation.MULTIPLY_TOTAL));}
+  PactShadowFxServer.play(p,PactShadowFxPlan.VANISH,p.m_20182_(),p.m_20182_(),-1,10,0);
   announce(p,true);
   for(var mob:level.m_6443_(Mob.class,p.m_20191_().m_82400_(96),m->m.m_5448_()==p))clear(mob);
  }
@@ -41,7 +42,7 @@ public final class PactShadowVeil {
  static boolean cancel(ServerPlayer p){
   var v=states.remove(p);if(v==null)return false;
   var speed=p.m_21051_(Attributes.f_22279_);if(speed!=null)speed.m_22120_(SPEED);
-  try{announce(p,false);}
+  try{announce(p,false);if(p.m_6084_()&&p.m_284548_()==v.level)PactShadowFxServer.play(p,PactShadowFxPlan.REVEAL,p.m_20182_(),p.m_20182_(),-1,12,0);}
   finally{v.clock.finish();}
   return true;
  }

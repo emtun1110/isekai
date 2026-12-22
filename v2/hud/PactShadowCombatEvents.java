@@ -16,7 +16,8 @@ public final class PactShadowCombatEvents {
   if(PactShadowVeil.effectPending(p)&&!PactShadowVeil.active(p))PactShadowVeil.cancel(p);
   boolean active=PactShadowDash.pending(p)||PactShadowMark.pending(p)||PactShadowUltimate.active(p)||PactShadowVeil.active(p);
   if(active)PactJobCombat.tickShadow(p);
-  if(active||PactWire.hasSkillEffectFrame(p))PactWire.syncSkillEffects(p);
+  boolean career=PactCareerRuntime.has(p);if(career)PactCareerRuntime.tick(p);
+  if(active||career||PactWire.hasSkillEffectFrame(p))PactWire.syncSkillEffects(p);
  }
  @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){
   if(e.getEntity() instanceof ServerPlayer p)end(p);
@@ -29,6 +30,7 @@ public final class PactShadowCombatEvents {
   if(e.getEntity() instanceof ServerPlayer p&&e.getAmount()>0&&PactShadowDash.pending(p)&&!PactShadowVeil.active(p))PactShadowDash.cancel(p);
  }
  private static void end(ServerPlayer p){
+  if(PactCareerRuntime.has(p)){PactJobCombat.cancelCharge(p);PactFlow.charging.remove(Star.id(p));PactCareerRuntime.clear(p);}
   PactShadowDash.cancel(p);PactEvolution.clear(p);PactShadowVeil.cancel(p);
   PactShadowMark.cancel(p);PactShadowUltimate.abort(p);PactWire.shadowHold(p,false);PactWire.clearSkillEffects(p);
  }

@@ -22,8 +22,15 @@ final class PactJobCombat {
   if(highest!=Pact.n(p,"career1.shadow.high"))Pact.set(p,"career1.shadow.high",highest);
   return highest;
  }
- static int manaCap(ServerPlayer p){return shadow(p)?PactShadowCatalog.maxMana(shadowLevel(p)):100;}
- static int skillLevel(ServerPlayer p){return shadow(p)?shadowLevel(p):Pact.lv(p);}
+ static int manaCap(ServerPlayer p){return kit(p)==null?100:PactShadowCatalog.maxMana(skillLevel(p));}
+ static int careerLevel(ServerPlayer p){
+  var progress=Isekai.book(p);
+  int level=PactTreeTxn.level(Pact.lv(p),progress.read("asc").signum()>0,progress.read("ascN"));
+  int highest=Math.max(Math.max(level,Pact.n(p,"career1.shadow.high")),Pact.n(p,"career1.career.high"));
+  if(highest!=Pact.n(p,"career1.career.high"))Pact.set(p,"career1.career.high",highest);
+  return highest;
+ }
+ static int skillLevel(ServerPlayer p){return shadow(p)?shadowLevel(p):careerLevel(p);}
  static boolean shadowWeapon(ServerPlayer p){
   var held=p.m_21205_();
   if(held.m_41619_())return false;
@@ -77,7 +84,8 @@ final class PactJobCombat {
  private static final Map<ServerPlayer,Charge> charging=new WeakHashMap<>();
  static boolean cancelCharge(ServerPlayer p){boolean holding=PactShadowUltimate.cancel(p);
   if(holding)PactWire.shadowHold(p,false);
-  return holding|charging.remove(p)!=null;}
+  return holding|cancelCareerCharge(p);}
+ static boolean cancelCareerCharge(ServerPlayer p){return charging.remove(p)!=null|PactCareerRuntime.cancelCharge(p);}
  static boolean canCast(ServerPlayer p){
   return p.m_6084_()&&!p.m_5803_()&&!PactRescue.fallen(p)&&!Pact.games.containsKey(id(p))&&
    (Isekai.val(p,"inside")==0?free(p):Pact.inSkillTower(p));
@@ -104,9 +112,18 @@ final class PactJobCombat {
  }
  static int spare(ServerPlayer p){
   var k=kit(p);if(k==null)return 0;
-  int points=shadow(p)?PactShadowCatalog.points(shadowLevel(p)):Math.min(30,Pact.lv(p)/5+1);
-  for(int i=0;i<5;i++)for(int j=0;j<rank(p,i);j++)points-=k.skills().get(i).cost(j);
+  int points=PactShadowCatalog.points(skillLevel(p));
+  for(int i=0;i<5;i++)points-=paid(p,k,i);
   return Math.max(0,points);
+ }
+ private static int paid(ServerPlayer p,PactJobSkills.Kit k,int slot){
+  int r=rank(p,slot);
+  if(k.id()==26)return PactShadowCatalog.spent(r);
+  String key=prefix(p,k)+"paid"+slot;
+  return PactCareerLedger.paid(slot,r,Pact.d(p).m_128441_(key)?Pact.n(p,key):null);
+ }
+ static void rememberPayment(ServerPlayer p,PactJobSkills.Kit k,int slot,int r){
+  if(k.id()!=26)Pact.set(p,prefix(p,k)+"paid"+slot,PactCareerLedger.advance(slot,r,paid(p,k,slot)));
  }
  static int bound(ServerPlayer p,int physical){
   var k=kit(p);if(k==null||physical<0||physical>4)return 0;
@@ -114,16 +131,46 @@ final class PactJobCombat {
  }
  static boolean active(ServerPlayer p,int i){
   var k=kit(p);int r=rank(p,i);
-  return k!=null&&r>0&&(shadow(p)||skillLevel(p)>=k.skills().get(i).level(r-1));
+  return k!=null&&r>0; // Purchased before an increased level gate remains usable.
  }
- static int expiry(ServerPlayer p,int i){return shadow(p)?now()+(shadowCooldownTicks(p,i)+19)/20:Pact.n(p,"career1.cd"+i);}
- static int cooldown(ServerPlayer p,int i){return Math.max(0,expiry(p,i)-now());}
+ static long careerDeadline(ServerPlayer p,int i){
+  if(i<0||i>=5)return 0;
+  return PactCareerCooldown.resolve(Pact.d(p).m_128454_("career1.cdms"+i),Pact.n(p,"career1.cd"+i));
+ }
+ static int careerCooldownStart(ServerPlayer p,int i,int ticks){
+  if(i<0||i>=5||ticks<=0)return 0;
+  long deadline=PactCareerCooldown.deadline(System.currentTimeMillis(),ticks,shadowRecovery(p));
+  int wall=PactCareerCooldown.legacyCeil(deadline);
+  Pact.d(p).m_128356_("career1.cdms"+i,deadline);Pact.set(p,"career1.cd"+i,wall);
+  return PactCareerCooldown.secondsLeft(deadline,System.currentTimeMillis());
+ }
+ static int expiry(ServerPlayer p,int i){return now()+cooldown(p,i);}
+ static int cooldown(ServerPlayer p,int i){return shadow(p)?(shadowCooldownTicks(p,i)+19)/20:PactCareerCooldown.secondsLeft(careerDeadline(p,i),System.currentTimeMillis());}
  static List<Mob> targets(ServerPlayer p,PactJobSkills.Skill skill){
   int r=skill.range(), b=branch(p);
   if(skill.targets()==0)return List.of();
   var room=Pact.inSkillTower(p)?PactEncounter.room(p):null;
-  return PactTreeRange.targets(p,r,b,skill.ultimate(),true).stream()
+  if(skill.shadowSlot()>=0)return PactTreeRange.targets(p,r,b,skill.ultimate(),true).stream()
    .filter(m->room==null||m.m_19880_().contains("ik_room_"+room.id)).limit(skill.targets()).toList();
+  var pool=new LinkedHashSet<>(PactTreeRange.targets(p,r,b,skill.ultimate(),true));
+  // The old list is retained for its tree range fringe; include modded Enemy implementations too.
+  p.m_284548_().m_6443_(Mob.class,p.m_20191_().m_82400_(r),m->PactShadowDash.eligible(p,m)
+    &&p.m_142582_(m)&&p.m_20280_(m)<=r*r).stream().sorted(Comparator.comparingDouble(p::m_20280_)).limit(12).forEach(pool::add);
+  var candidates=pool.stream().filter(m->PactShadowDash.eligible(p,m)&&p.m_142582_(m)
+    &&(room==null||m.m_19880_().contains("ik_room_"+room.id))).limit(16).toList();
+  var points=new ArrayList<PactCareerAim.Point>();
+  for(int i=0;i<candidates.size();i++){
+   var m=candidates.get(i);points.add(new PactCareerAim.Point(i,m.m_20185_()-p.m_20185_(),m.m_20186_()-p.m_20186_(),m.m_20189_()-p.m_20189_()));
+  }
+  var dir=p.m_20154_();var shape=PactCareerCatalog.target(skill.owner(),skill.slot());
+  var selected=PactCareerAim.select(shape,points,dir.f_82479_,dir.f_82481_,skill.targets(),skill.ultimate()?5:3.5);
+  var result=new ArrayList<Mob>();
+  for(int i:selected){
+   var m=candidates.get(i);
+   if(shape==PactCareerCatalog.Target.CHAIN&&!result.isEmpty()&&!result.get(result.size()-1).m_142582_(m))break;
+   result.add(m);
+  }
+  return List.copyOf(result);
  }
  static String buy(ServerPlayer p,int quoteKit,int id,int expected){
   var k=kit(p);
@@ -134,7 +181,7 @@ final class PactJobCombat {
    case LEVEL -> "Chưa đủ cấp "+s.level(r)+".";
    case SP -> "Cần "+s.cost(r)+" SP để nâng.";
    case STALE -> "Bậc chiêu đã đổi. Xem lại trước khi nâng.";
-   case OK -> {Pact.set(p,prefix(p,k)+"r"+slot,r+1);yield (r==0?"Đã học ":"Đã nâng ")+s.name()+" • Bậc "+(r+1);}
+   case OK -> {rememberPayment(p,k,slot,r);Pact.set(p,prefix(p,k)+"r"+slot,r+1);yield (r==0?"Đã học ":"Đã nâng ")+s.name()+" • Bậc "+(r+1);}
   };
  }
  static boolean bind(ServerPlayer p,int quoteKit,int id,int slot){
@@ -157,31 +204,50 @@ final class PactJobCombat {
   reset(p);
   return "Đã hoàn "+refund+" SP • Đã trừ 5.000 xu";
  }
+ static String resetCareer(ServerPlayer p,int quoteKit){
+  if(shadow(p))return resetShadow(p,quoteKit);
+  var k=kit(p);
+  if(k==null||k.id()!=quoteKit||!Pact.idle(p)||PactRescue.fallen(p)||!free(p)||PactEncounter.room(p)!=null||charging.containsKey(p)||PactFlow.charging.containsKey(id(p))||PactCareerRuntime.bursting(p))
+   return "Hiện không thể đặt lại SP của nghề này.";
+  int refund=0;
+  for(int i=0;i<5;i++)refund+=paid(p,k,i);
+  if(refund==0)return "Chưa có SP nào để đặt lại.";
+  if(!Isekai.book(p).spend(PactShadowCatalog.RESET_COINS))return "Không đủ 5.000 xu hoặc ví đang khóa.";
+  reset(p);
+  return "Đã hoàn "+refund+" SP • Đã trừ 5.000 xu";
+ }
  static void reset(ServerPlayer p){
   var k=kit(p);if(k==null)return;
   String prefix=prefix(p,k);
-  for(int i=0;i<5;i++)Pact.set(p,prefix+"r"+i,0);
+  for(int i=0;i<5;i++){Pact.set(p,prefix+"r"+i,0);if(k.id()!=26)Pact.d(p).m_128473_(prefix+"paid"+i);}
   for(int i=0;i<4;i++)Pact.d(p).m_128473_(prefix+"key"+i);
  }
  static String detail(ServerPlayer p,int i){
   var k=kit(p);if(k==null||i<0||i>4)return "";
   var s=k.skills().get(i);int r=rank(p,i);var rows=new ArrayList<String>();
   if(s.shadowSlot()>=0)return shadowDetail(p,s,r);
-  rows.add(role(p)+" • "+(s.ultimate()?"Chiêu cuối":"Chủ động")+" • Bậc "+r+"/3");
+  rows.add(role(p)+" • "+(s.ultimate()?"Chiêu cuối":"Chủ động")+" • Bậc "+r+"/"+s.maxRank());
   rows.add(s.effect().label+".");
+  var signature=PactCareerSignature.design(k.id());
+  rows.add(signature.name()+" • "+signature.condition());
+  rows.add("Kiểu đánh: "+PactCareerCatalog.target(k.id(),i).label);
+  if(s.ultimate()&&s.base()>0&&s.targets()>0)rows.add("Liên kích "+PactCareerBurstPlan.forKit(k.id()).hits().size()+" nhịp • Tổng sát thương gốc không đổi.");
   if(s.effect()==WARD&&branch(p)==14)rows.add("Nghề Kết giới còn tạo lớp hấp thụ sát thương.");
-  if(s.base()>0)rows.add((s.effect()==HEAL||s.effect()==CLEANSE?"Hồi máu gốc: ":"Lực gốc: ")+preview(r,j->s.stats(j).power()));
+  if(s.base()>0)rows.add((s.effect()==HEAL||s.effect()==CLEANSE?"Hồi máu gốc: ":"Tổng lực gốc: ")+preview(r,j->s.stats(j).power()));
   if(s.duration()>0)rows.add("Thời gian: "+preview(r,j->s.stats(j).seconds()+(s.effect()==PET?6:0))+" giây");
+  if(s.effect()==DASH)rows.add("Quãng lướt: "+compare(r,s.maxRank(),q->PactCareerCatalog.dashDistance(k.id(),q))+" ô • Có vật cản thì dừng.");
   if(s.effect()==SACRIFICE)rows.add("Chỉ thi triển khi còn trên 2 máu.");
   if(s.effect()==DETONATE||s.effect()==SHATTER||s.effect()==CORRODE||s.effect()==HUNT||s.effect()==AMBUSH||s.effect()==EXECUTE)
    rows.add("Đủ điều kiện: +25% lực; không tự cộng dồn.");
-  if(s.effect()==VENOM)rows.add("Cấp Độc: "+preview(r,j->Math.min(2,j)));
+  if(s.effect()==VENOM)rows.add("Cấp Độc: "+preview(r,j->1+Math.min(2,(j-1)/4)));
   rows.add("Mana: "+preview(r,j->s.stats(j).mana()));
-  rows.add("Hồi chiêu: "+preview(r,j->s.stats(j).cooldown())+" giây");
+  rows.add("Hồi chiêu gốc: "+preview(r,j->s.stats(j).cooldown())+" giây");
+  int recovery=shadowRecovery(p);
+  if(recovery>0)rows.add(String.format(Locale.ROOT,"Cây kỹ năng: −%.2f%% hồi chiêu",recovery/100.0));
   rows.add(s.range()==0?"Tác dụng lên bản thân":"Tầm "+s.range()+" ô"+(s.targets()>0?" • Tối đa "+s.targets()+" quái":" • Đồng đội trong tầm"));
   if(s.ultimate())rows.add("Tụ lực khoảng 1 giây • Phím chiêu cuối");
   else if(r>0){for(int j=0;j<4;j++)if(bound(p,j)==i+1)rows.add("Ô đang gán: "+(j+1));}
-  rows.add(r==3?"Đã đạt bậc tối đa.":"Bậc "+(r+1)+": Cấp "+s.level(r)+" • "+s.cost(r)+" SP (còn "+spare(p)+")");
+  rows.add(r==s.maxRank()?"Đã đạt bậc tối đa.":"Bậc "+(r+1)+": Cấp "+s.level(r)+" • "+s.cost(r)+" SP (còn "+spare(p)+")");
   PactEvolution.detail(p,i,rows);
   return PactSkillInfo.encode(s.name(),rows);
  }
@@ -215,7 +281,7 @@ final class PactJobCombat {
  }
  private static String preview(int rank,java.util.function.IntFunction<Number> value){
   Number current=value.apply(Math.max(1,rank));
-  if(rank<=0||rank>=3)return current.toString();
+  if(rank<=0||rank>=PactShadowCatalog.MAX)return current.toString();
   Number next=value.apply(rank+1);
   return current+(current.equals(next)?"":" → "+next);
  }
@@ -261,7 +327,7 @@ final class PactJobCombat {
     Pact.inc(p,"mana",-stats.mana());shadowCooldownStart(p,1,stats.cooldown()*20);Pact.combat(p);
     Pact.strike(p,target,piercing(stats.power(),target.m_21230_(),
       (float)target.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22285_),PactShadowCatalog.penetration(tier)));
-    PactShadowDash.particle(p,target.m_20182_(),target.m_21230_()>0,8);
+    PactShadowFxServer.play(p,PactShadowFxPlan.STAB,p.m_20182_(),target.m_20182_(),target.m_19879_(),12,0);
     PactEvolution.paid(p,1);
     Isekai.bar(p,"Ảnh sát đâm lén");
    }
@@ -293,11 +359,12 @@ final class PactJobCombat {
   if(k!=null&&k.id()==PactShadowCatalog.KIT){if(i>=0&&i<=4)castShadow(p,i,release,key);return;}
   if(k==null||!active(p,i)){PactWire.skillFailure(p,key,"Chưa học kỹ năng hoặc chưa thể thi triển ở đây.");return;}
   var s=k.skills().get(i);var e=s.effect();int r=rank(p,i),branch=branch(p);var stats=s.stats(r);int duration=stats.seconds();
+  if(s.ultimate()&&release&&!PactCareerRuntime.acceptRelease(p))return;
   var mobs=targets(p,s);
   int expiry=expiry(p,i);
   boolean treeTarget=branch>=0&&PactTreeCooldown.exactTargets(p,slot,branch,s.ultimate(),mobs);
   if(expiry>now()&&e==CLEANSE&&PactTreeRemaining.earlyAllyCleanse(p,slot,stats.mana())){Isekai.bar(p,"Đã thanh tẩy độc cho đồng đội");return;}
-  if(expiry>now()&&!(treeTarget&&PactTreeCooldown.candidate(p,slot,expiry))){PactWire.skillFailure(p,key,"Hồi chiêu còn "+(expiry-now())+" giây");return;}
+  if(expiry>now()){PactWire.skillFailure(p,key,"Hồi chiêu còn "+(expiry-now())+" giây");return;}
   if(e.needsMob()&&mobs.isEmpty()){PactWire.skillFailure(p,key,"Không có quái trong tầm.");return;}
   if(e==SACRIFICE&&p.m_21223_()<=2){PactWire.skillFailure(p,key,"Cần trên 2 máu để dùng chiêu.");return;}
   var technique=treeTarget?PactTreeTechnique.prepare(p,branch,s.ultimate(),mobs):null;
@@ -305,44 +372,77 @@ final class PactJobCombat {
   int mana=payment==null?stats.mana():payment.paid();
   if(Pact.n(p,"mana")<mana){PactWire.skillFailure(p,key,"Thiếu mana");return;}
   if(s.ultimate()&&!release){
+   PactCareerRuntime.armCharge(p);
    if(k.id()>=6&&k.id()<24){PactFlow.charge(p);PactTreeCharge.begin(p,branch,mobs);}
    else{charging.put(p,new Charge(k.id(),Star.tick,p.m_284548_(),p.m_20182_()));Isekai.bar(p,"Đang tụ lực • "+s.name());}
    return;
   }
   boolean accelerated=s.ultimate()&&PactTreeCharge.matchingRelease(p,branch,mobs);
-  int next=now()+stats.cooldown();
-  Pact.set(p,"career1.cd"+i,next);Pact.inc(p,"mana",-mana);if(technique!=null)technique.pay(payment);
+  if(s.ultimate()&&PactCareerRuntime.bursting(p))return;
+  int first=mobs.isEmpty()?-1:mobs.get(0).m_19879_();
+  var design=PactCareerSignature.design(k.id());
+  var reward=design.reward();boolean armed=PactCareerRuntime.ready(p,i,first);
+  int actualCooldown=careerCooldownStart(p,i,stats.cooldown()*20);
+  Pact.inc(p,"mana",-mana);if(technique!=null)technique.pay(payment);
   Pact.combat(p);
-  if(e==SACRIFICE)p.m_21153_(p.m_21223_()-2);
-  if(e==VEIL){fx(p,"invisibility",duration);Pact.set(p,"shade",1);}
-  if(e==DASH){var v=p.m_20154_();p.m_5997_(v.f_82479_*.85,.15,v.f_82481_*.85);p.f_19864_=true;}
-  if(e==FOCUS)fx(p,"strength",duration);
-  if(e==TAUNT||e==RESOLVE)fx(p,"resistance",duration);
+  boolean success=false,landed=false;
+  int flags=Pact.n(p,"pet")>now()?PactCareerSignature.PET:0,landedCount=0;
+  if(p.m_21223_()<=p.m_21233_()*.60f)flags|=PactCareerSignature.LOW;
+  boolean hidden=p.m_21124_(MobEffects.f_19609_)!=null;
+  if(hidden)flags|=PactCareerSignature.HIDDEN;
+  if(e==SACRIFICE){p.m_21153_(p.m_21223_()-2);flags|=PactCareerSignature.LOW;}
+  if(armed&&reward==PactCareerSignature.Reward.GUARD&&(e==WARD||e==RESOLVE||e==TAUNT)){
+   int safeLimit=s.ultimate()?20:Math.max(duration,(int)(stats.cooldown()*.85/2)-1);
+   duration=Math.min(safeLimit,duration+design.amount());
+  }
+  if(armed&&reward==PactCareerSignature.Reward.CONTROL&&(e==ROOT||e==FROST))duration=e==ROOT?Math.min(3,duration+design.amount()):Math.min(9,duration+design.amount());
+  if(e==VEIL){fx(p,"invisibility",duration);Pact.set(p,"shade",1);flags|=PactCareerSignature.HIDDEN;success=true;}
+  if(e==DASH){boolean moved=PactCareerRuntime.dash(p,k.id(),r);if(moved)flags|=PactCareerSignature.MOVE;success|=moved;}
+  if(e==FOCUS){Isekai.fx(p,"strength",duration,r>=8?1:0);flags|=PactCareerSignature.GUARD;success=true;}
+  if(e==TAUNT||e==RESOLVE){Isekai.fx(p,"resistance",duration,r>=7?1:0);flags|=PactCareerSignature.GUARD;success=true;}
   int art=branch;
-  if(e==PET){Pact.set(p,"pet",now()+duration+6);Pact.set(p,"petType",art==10?10:art==15?15:16);}
+  if(e==PET){
+   Pact.set(p,"pet",now()+duration+6);Pact.set(p,"petType",art==10?10:art==15?15:16);
+   flags|=PactCareerSignature.PET;success=true;
+  }
   float power=stats.power();
+  if(armed&&reward==PactCareerSignature.Reward.DAMAGE)power*=1+design.amount()/100f;
+  if(armed&&reward==PactCareerSignature.Reward.HEAL&&(e==HEAL||e==CLEANSE))power*=1+design.amount()/100f;
   var room=Pact.inSkillTower(p)?PactEncounter.room(p):null;
   boolean teamEffect=e==HEAL||e==CLEANSE||e==WARD||e==HASTE||e==INSPIRE;
-  var party=!teamEffect?List.<ServerPlayer>of():room==null?Pact.team(p,false).isEmpty()?List.of(p):Pact.mates(p):
+  boolean extraAid=armed&&(reward==PactCareerSignature.Reward.HEAL||reward==PactCareerSignature.Reward.HASTE);
+  var party=!(teamEffect||extraAid)?List.<ServerPlayer>of():room==null?Pact.team(p,false).isEmpty()?List.of(p):Pact.mates(p):
    room.party.stream().map(id->p.m_20194_().m_6846_().m_11259_(id)).filter(Objects::nonNull).toList();
-  var friends=party.stream().filter(q->p.m_20280_(q)<=s.range()*s.range()&&
-   (room==null?Pact.close(p,q):q.m_6084_()&&!PactRescue.fallen(q)&&q.m_284548_()==p.m_284548_())).toList();
+  int aidRange=teamEffect?s.range():Math.max(8,Math.min(13,s.range()));
+  var friends=party.stream().filter(q->p.m_20280_(q)<=aidRange*aidRange&&(p==q||p.m_142582_(q))&&
+   (room==null?Pact.close(p,q)&&PactEncounter.room(q)==null:q.m_6084_()&&!PactRescue.fallen(q)
+     &&q.m_284548_()==p.m_284548_()&&PactEncounter.room(q)==room)).limit(5).toList();
   for(var q:friends){
    if(e==HEAL||e==CLEANSE){
-    if(e==CLEANSE)PactTreeRemaining.careerCleanse(p,q,slot,stats.cooldown());
-    PactFlow.heal(p,q,PactTreeEffects.allyHeal(p,q,power));
+    boolean poison=q.m_21124_(MobEffects.f_19614_)!=null;float before=q.m_21223_();
+    if(e==CLEANSE)PactTreeRemaining.careerCleanse(p,q,slot,actualCooldown);
+    PactFlow.heal(p,q,Math.min(PactTreeEffects.allyHeal(p,q,power),q.m_21233_()*(s.ultimate()?.45f:.30f)));
+    if(q.m_21223_()>before||poison&&q.m_21124_(MobEffects.f_19614_)==null){success=true;flags|=PactCareerSignature.AID;}
    }else if(e==WARD||e==HASTE||e==INSPIRE){
-    fx(q,e==WARD?"resistance":e==HASTE?"speed":"strength",duration);
-    if(e==WARD&&q!=p){Pact.set(q,"ward",now()+duration);Pact.d(q).m_128359_("by",Pact.uuid(p));}
+    Isekai.fx(q,e==WARD?"resistance":e==HASTE?"speed":"strength",duration,r>=7?1:0);
+    success=true;flags|=PactCareerSignature.AID;
+    if(e==WARD){flags|=PactCareerSignature.GUARD;if(q!=p){Pact.set(q,"ward",now()+duration);Pact.d(q).m_128359_("by",Pact.uuid(p));}}
    }
   }
   if(e==WARD&&art==14)PactTreeAid.support(p,friends,14);
-  if(e==HEAL)for(var q:PactTreeRemaining.extendedHeal(p,friends,party))PactFlow.heal(p,q,power);
-  boolean hidden=p.m_21124_(MobEffects.f_19609_)!=null;
+  if(e==HEAL)for(var q:PactTreeRemaining.extendedHeal(p,friends,party)){
+   float before=q.m_21223_();PactFlow.heal(p,q,Math.min(power,q.m_21233_()*(s.ultimate()?.45f:.30f)));
+   if(q.m_21223_()>before){success=true;flags|=PactCareerSignature.AID;}
+  }
   int cycle=Math.floorMod(Pact.n(p,"career1.element"),3);
   if(e==ELEMENT)Pact.set(p,"career1.element",(cycle+1)%3);
-  boolean landed=false;
+  boolean multiBurst=s.ultimate()&&s.targets()>0&&power>0;
+  var delayed=new ArrayList<PactCareerRuntime.Damage>();
+  float firstSlice=multiBurst?PactCareerRuntime.firstFraction(k.id()):1f;
+  int impactIndex=0;
   for(var m:mobs){
+   if(!PactShadowDash.eligible(p,m)||!p.m_142582_(m))continue;
+   float hitPower=PactCareerCatalog.share(power,mobs.size(),impactIndex++);
    boolean bonus=switch(e){
     case DETONATE -> m.m_6060_();
     case SHATTER -> has(m,"slowness");
@@ -353,29 +453,55 @@ final class PactJobCombat {
     default -> false;
    };
    if(e==BURN||e==ELEMENT&&cycle==0)m.m_20254_(duration);
-   if(e==FROST||e==ROOT||e==ELEMENT&&cycle==1)PactTreeTechnique.debuff(technique,p,m,"slowness",duration,e==ROOT?5:1);
-   if(e==VENOM)PactTreeTechnique.debuff(technique,p,m,"poison",duration,Math.min(1,r-1));
+   if(e==FROST||e==ROOT||e==ELEMENT&&cycle==1)PactTreeTechnique.debuff(technique,p,m,"slowness",duration,e==ROOT?Math.min(5,2+r/3):r>=8?2:1);
+   if(e==VENOM)PactTreeTechnique.debuff(technique,p,m,"poison",duration,Math.min(2,(r-1)/4));
    if(e==MARK)Pact.debuff(m,"glowing",duration,0);
    if(e==WEAKEN||e==ELEMENT&&cycle==2)Pact.debuff(m,"weakness",duration,0);
-   if(e==TAUNT)m.m_6710_(p);
+   if(e==TAUNT){m.m_6710_(p);flags|=PactCareerSignature.GUARD;}
    if(e==PUSH||e==PULL){
     double dx=m.m_20185_()-p.m_20185_(),dz=m.m_20189_()-p.m_20189_(),len=Math.max(1,Math.hypot(dx,dz)),force=(e==PUSH?.60:-.48)/len;
-    m.m_5997_(dx*force,.13,dz*force);m.f_19864_=true;
+    // Do not displace scripted tower bosses or mobs across their room boundary.
+    if(!m.m_19880_().contains("ik_chief")&&!m.m_19880_().contains("ik_boss")){
+     m.m_5997_(dx*force,.13,dz*force);m.f_19864_=true;
+    }
    }
+   if(armed&&reward==PactCareerSignature.Reward.CONTROL&&e!=ROOT&&e!=FROST)Pact.debuff(m,"slowness",Math.min(2,design.amount()),1);
+   if(m.m_6060_())flags|=PactCareerSignature.STATUS|PactCareerSignature.BURN;
+   if(has(m,"slowness"))flags|=PactCareerSignature.STATUS|PactCareerSignature.CHILL;
+   if(has(m,"poison"))flags|=PactCareerSignature.STATUS|PactCareerSignature.POISON;
+   if(has(m,"glowing"))flags|=PactCareerSignature.STATUS|PactCareerSignature.MARK;
+   if(has(m,"weakness"))flags|=PactCareerSignature.STATUS;
    float before=m.m_21223_();
-   // Bounded armor penetration: reduce the damage lost to armor, not an unbounded bypass.
-   float armor=e==PIERCE?1f+Math.min(.22f,m.m_21230_()*.011f):1f;
-   Pact.strike(p,m,power*armor*(bonus?1.25f:1));
-   landed|=m.m_21223_()<before;
+   float total=hitPower*(bonus?1.25f:1);
+   int pierce=(e==PIERCE?10+(r-1)*35/9:0)+(armed&&reward==PactCareerSignature.Reward.PIERCE?design.amount():0);
+   if(pierce>0)total=piercing(total,m.m_21230_(),(float)m.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22285_),Math.min(60,pierce));
+   Pact.strike(p,m,total*firstSlice);
+   if(multiBurst&&m.m_6084_())delayed.add(new PactCareerRuntime.Damage(m,total));
+   if(m.m_21223_()<before){landed=true;landedCount++;flags|=PactCareerSignature.HIT;}
   }
+  if(landedCount>=2)flags|=PactCareerSignature.MULTI;
+  success|=landed||multiBurst&&!delayed.isEmpty();
+  if(multiBurst)PactCareerRuntime.burst(p,s.range(),delayed);
   if(e==AMBUSH&&hidden)p.m_21195_(MobEffects.f_19609_);
-  if(e==DRAIN&&landed)PactFlow.heal(p,p,Math.min(5,power*.23f));
+  if(e==DRAIN&&landed||armed&&reward==PactCareerSignature.Reward.DRAIN&&landed){
+   float fraction=armed&&reward==PactCareerSignature.Reward.DRAIN?.24f:.17f;
+   PactFlow.heal(p,p,Math.min(p.m_21233_()*fraction,Math.max(2,power*.18f)));
+  }
+  if(armed&&success){
+   if(reward==PactCareerSignature.Reward.MANA)Pact.set(p,"mana",Math.min(manaCap(p),Pact.n(p,"mana")+Math.min(mana-1,mana*design.amount()/100)));
+   if(reward==PactCareerSignature.Reward.RECOVERY){actualCooldown=careerCooldownStart(p,i,stats.cooldown()*20*(100-design.amount())/100);}
+   if(reward==PactCareerSignature.Reward.GUARD&&e!=WARD&&e!=RESOLVE&&e!=TAUNT)Isekai.fx(p,"resistance",design.amount(),0);
+   if(reward==PactCareerSignature.Reward.HASTE)for(var q:friends)Isekai.fx(q,"speed",design.amount(),0);
+   if(reward==PactCareerSignature.Reward.HEAL&&e!=HEAL&&e!=CLEANSE)for(var q:friends)
+    PactFlow.heal(p,q,Math.min(q.m_21233_()*.18f,Math.max(4,power*.08f)));
+  }
+  if(success&&duration>0)PactCareerRuntime.effect(p,i,duration+(e==PET?6:0));
   if(landed&&technique!=null)technique.landed(stats.mana());
   PactEvolution.paid(p,i);
-  PactTreeCooldown.castDone(p,slot,next,treeTarget&&landed);
   if(s.ultimate())PactTreeCharge.landed(p,accelerated,landed);
-  PactArt.play(p,art,Math.min(3,i),s.ultimate(),false,mobs.isEmpty()?p.m_20182_():mobs.get(0).m_20182_());
+  String combo=PactCareerRuntime.complete(p,i,success,flags,first,armed);
+  PactCareerVisualServer.play(p,k.id(),i,p.m_20154_(),s.range(),mobs,multiBurst?PactCareerBurstPlan.forKit(k.id()).duration():14);
   if(p.f_8906_!=null){Guild.hit(p,24);if(Pact.inSkillTower(p))Guild.hit(p,67);}
-  Isekai.bar(p,s.name());
+  Isekai.bar(p,s.name()+" • "+combo);
  }
 }

@@ -21,23 +21,42 @@ final class PactShadowStarFx {
   if(age<0||age>=140||age%2!=0)return List.of();
   var out=new ArrayList<Point>(BUDGET);
   if(age<40){
-   if(age%4!=0)return List.of();
-   double progress=Math.min(5,(age+4)/8.);
-   for(int i=0;i<5&&i<progress;i++)line(out,angle,i,Math.min(1,progress-i),8,.15);
+   double progress=Math.min(5,(age+2)/8.);
+   for(int i=0;i<5&&i<progress;i++)line(out,angle,i,Math.min(1,progress-i),6,.14);
+   double cx=-1.65*Math.cos(angle),cz=-1.65*Math.sin(angle);
+   double ring=1.7+.7*age/40.;
+   for(int j=0;j<12&&out.size()<BUDGET;j++){
+    double a=j*Math.PI/6+age*.025;
+    out.add(new Point(cx+Math.cos(a)*ring,.12+.08*Math.sin(a*5),cz+Math.sin(a)*ring,j%2==0));
+   }
+   int edge=Math.min(4,(int)progress);
+   double t=progress-edge,ax=vertex(angle,edge,true),az=vertex(angle,edge,false);
+   double ex=ax+(vertex(angle,edge+1,true)-ax)*t,ez=az+(vertex(angle,edge+1,false)-az)*t;
+   for(int j=0;j<5&&out.size()<BUDGET;j++)out.add(new Point(ex,.2+j*.20,ez,j%2==0));
   }else if(age<120){
    int edge=Math.min(4,(age-40)/14);
-   if(age%4==0)for(int i=0;i<5;i++)line(out,angle,i,1,5,.12);
+   if(age%4==0)for(int i=0;i<5;i++)line(out,angle,i,1,4,.12);
    double progress=Math.min(1,((age-40)%14+2)/14.);
-   line(out,angle,edge,progress,11,.65);
-   line(out,angle,edge,progress,6,1.05);
+   line(out,angle,edge,progress,12,.65);
+   line(out,angle,edge,progress,7,1.05);
+   double ax=vertex(angle,edge,true),az=vertex(angle,edge,false);
+   double ex=ax+(vertex(angle,edge+1,true)-ax)*progress,ez=az+(vertex(angle,edge+1,false)-az)*progress;
+   for(int j=0;j<8&&out.size()<BUDGET;j++){
+    double a=j*Math.PI/4+age*.28,r=.26+.14*(j%2);
+    out.add(new Point(ex+r*Math.cos(a),.72+.3*Math.sin(a*2),ez+r*Math.sin(a),j%2==0));
+   }
   }else{
    int t=age-120;double cx=-1.65*Math.cos(angle),cz=-1.65*Math.sin(angle);
    if(t%4==0){
-    for(int i=0;i<5;i++)line(out,angle,i,1,5,.18);
-    double radius=1.2+2.2*t/20.;
-    for(int i=0;i<22&&out.size()<BUDGET;i++){
-     double a=Math.PI*2*i/22;
+    for(int i=0;i<5;i++)line(out,angle,i,1,4,.18);
+    double radius=1.4+2.1*t/20.;
+    for(int i=0;i<18&&out.size()<BUDGET;i++){
+     double a=Math.PI*2*i/18;
      out.add(new Point(cx+Math.cos(a)*radius,.28+Math.sin(Math.PI*t/20)*.25,cz+Math.sin(a)*radius,i%2==0));
+    }
+    for(int i=0;i<10&&out.size()<BUDGET;i++){
+     double a=Math.PI*2*i/10-t*.08,r=radius*.62;
+     out.add(new Point(cx+Math.cos(a)*r,.42+.45*Math.sin(Math.PI*t/20),cz+Math.sin(a)*r,true));
     }
    }else{
     for(int i=0;i<5;i++){

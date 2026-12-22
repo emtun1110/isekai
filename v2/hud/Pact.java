@@ -836,7 +836,7 @@ public class Pact extends SavedData {
    boolean bound=PactJobCombat.bind(p,i,j,num(a[3]));
    PactWire.feedback(p,bound?"Đã gán chiêu.":"Chỉ gán chiêu đã học khi không giao tranh.");PactWire.send(p);return bound?1:0;
   case "bo":if(i>=1&&i<=3&&idle(p))set(p,"page",i-1);panel(p,1);break;
-  case "tay":if(PactJobCombat.shadow(p))menuCapture(p,"Đặt lại SP của Ảnh Bộ trong M → Kỹ năng.");else if(PactJobCombat.kit(p)!=null&&idle(p)&&x.m_41720_()==ForgeRegistries.ITEMS.getValue(new ResourceLocation("minecraft:amethyst_shard"))){x.m_41774_(1);PactJobCombat.reset(p);menuCapture(p,"Đã tẩy điểm chiêu nghề • dùng 1 mảnh thạch anh tím.");}else menuCapture(p,"Cần đã chọn nghề, cầm thạch anh tím và không trong trận.");break;
+  case "tay":menuCapture(p,"Đặt lại SP nghề trong M → Kỹ năng.");break;
   case "ngat":if(PactJobCombat.cancelCharge(p)|PactFlow.charging.remove(id(p))!=null)menuSay(p,"Đã ngắt tụ lực.");else menuCapture(p,"Không có chiêu đang tụ lực.");break;
   case "dung":if(i>=1&&i<=5)cast(p,i==5?15:i-1);break;
   case "phim":if(i>0&&i<=5){int h=PactJobCombat.bound(p,i-1);cast(p,i==5?15:h-1,false,i);}break;
@@ -989,7 +989,7 @@ public class Pact extends SavedData {
   if(PactJobCombat.kit(p)!=null){
    int oldMana=n(p,"mana");
    int cap=PactJobCombat.manaCap(p);
-   if(oldMana!=cap)set(p,"mana",Math.min(cap,oldMana+(PactJobCombat.shadow(p)?PactShadowCatalog.regen(PactJobCombat.shadowLevel(p)):5)));
+   if(oldMana!=cap)set(p,"mana",Math.min(cap,oldMana+PactShadowCatalog.regen(PactJobCombat.skillLevel(p))));
    PactTreeTechnique.pulse(p,n(p,"mana")-oldMana,n(p,"mana")==cap);
    if(n(p,"pet")>now()&&(open(p)||runs.containsKey(u)))companion(p,false);else remove(pets6.remove(u));
   }

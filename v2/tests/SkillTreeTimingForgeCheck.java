@@ -31,7 +31,7 @@ public final class SkillTreeTimingForgeCheck {
   var nbt=new CompoundTag();nbt.m_128405_("highest",510);nbt.m_128405_("revision",revision);
   nbt.m_128359_("ranks",PactTreeTxn.encode(new PactTreeBalance.State(510,ranks,revision)));
   Isekai.data(p).m_128365_("skill_tree_400_v1",nbt);
-  p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).orElseThrow(IllegalStateException::new).setLevel(100);
+  p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).orElseThrow(IllegalStateException::new).setLevel(150);
   Pact.set(p,"hud",1);
  }
  @SubscribeEvent public static void run(ServerStartedEvent e){
@@ -59,27 +59,27 @@ public final class SkillTreeTimingForgeCheck {
    mob.m_19880_().clear();
    tree(p,2);test(!PactTreeCooldown.candidate(p,0,normal,window),"reset revision invalidates earlier window");
    Pact.set(p,"career1.cd0",0);
-   // Start a real cast, then wait for the earned early window without making the server depend on external time.
-   float before=mob.m_21223_();Pact.cast(p,0);
-   int first=Pact.n(p,"career1.cd0"), mana=Pact.n(p,"mana");
-   test(first>Star.now()&&mana==92&&mob.m_21223_()<before,"ordinary cast granted exact original debit and hit");
-   long target=first*1000L-30;
-   while(System.currentTimeMillis()<target) Thread.sleep(Math.min(10,Math.max(1,target-System.currentTimeMillis())));
-   mob.m_21153_(mob.m_21233_());mob.f_19802_=0;
-   test(Star.now()<first&&PactTreeCooldown.candidate(p,0,first),"first cooldown actually still present");
-   test(PactWire.snapshot(p).split("\n")[4].equals("0"),"real HUD frame serializes early readiness");
-   Pact.cast(p,0);
-   test(Pact.n(p,"mana")==84&&mob.m_21223_()<mob.m_21233_(),"actual early cast consumed mana and caused real damage");
+   // New career recovery replaces the old early window with one exact 15% deadline.
+   var stat=PactJobCombat.kit(p).skills().get(0).stats(1);
+   float before=mob.m_21223_();long begin=System.currentTimeMillis();Pact.cast(p,0);
+   int mana=Pact.n(p,"mana");long remaining=PactJobCombat.careerDeadline(p,0)-begin;
+   long expected=PactTreeBalance.careerCooldownTicks(stat.cooldown()*20,1500)*50L;
+   test(Math.abs(remaining-expected)<750&&mana==100-stat.mana()&&mob.m_21223_()<before,"ordinary cast actual 15% deadline, debit and hit");
+   test(PactWire.snapshot(p).split("\n")[4].equals(""+PactJobCombat.cooldown(p,0)),"real HUD reports same precise deadline");
+   Pact.cast(p,0);test(Pact.n(p,"mana")==mana,"no early extra cast from legacy recovery");
+   Pact.set(p,"career1.cd0",0);mob.m_21153_(mob.m_21233_());mob.f_19802_=0;
+   Pact.cast(p,0);test(Pact.n(p,"mana")<=mana-stat.mana()+1&&mob.m_21223_()<mob.m_21233_(),"rearmed actual cast and real damage");
    System.out.println("SKILL TREE RECOVERY HUD FORGE PASS");
 
    tree(p,3);Pact.set(p,"base",2);Pact.set(p,"job",4);PactJobCombat.buy(p,9,5,0);Pact.set(p,"mana",100);
+   int ultimatePaid=PactJobCombat.kit(p).skills().get(4).stats(1).mana();
    mob.m_21051_(Attributes.f_22276_).m_22100_(200);mob.m_21153_(200);
    for(int i=0;i<8;i++){
-    PactFlow.charge(p);PactTreeCharge.begin(p,3,PactJobCombat.targets(p,PactJobCombat.kit(p).skills().get(4)));
+    PactCareerRuntime.armCharge(p);PactFlow.charge(p);PactTreeCharge.begin(p,3,PactJobCombat.targets(p,PactJobCombat.kit(p).skills().get(4)));
     PactTreeCharge.landed(p,true,true);
    }
    // Insert another target by replacing the originally selected target's eligibility after charge.
-   PactFlow.charge(p);PactTreeCharge.begin(p,3,PactJobCombat.targets(p,PactJobCombat.kit(p).skills().get(4)));
+   PactCareerRuntime.armCharge(p);PactFlow.charge(p);PactTreeCharge.begin(p,3,PactJobCombat.targets(p,PactJobCombat.kit(p).skills().get(4)));
    Star.tick+=19;
    mob.m_19880_().add("tower");
    PactTreeCharge.pulse();
@@ -87,17 +87,17 @@ public final class SkillTreeTimingForgeCheck {
    mob.m_19880_().clear();
    // New eligible charge: age 18 still blocked, age 19 triggers exactly one original ultimate.
    mob.m_21153_(mob.m_21233_());mob.f_19802_=0;
-   PactFlow.charge(p);PactTreeCharge.begin(p,3,PactJobCombat.targets(p,PactJobCombat.kit(p).skills().get(4)));
+   PactCareerRuntime.armCharge(p);PactFlow.charge(p);PactTreeCharge.begin(p,3,PactJobCombat.targets(p,PactJobCombat.kit(p).skills().get(4)));
    Star.tick+=18;
    PactTreeCharge.pulse();
    test(PactFlow.charging.containsKey(Star.id(p))&&Pact.n(p,"mana")==100,"fully earned tempo never releases before tick 19");
    Star.tick++;PactTreeCharge.pulse();
-   test(!PactFlow.charging.containsKey(Star.id(p))&&Pact.n(p,"mana")==58&&mob.m_21223_()<mob.m_21233_(),"exact normal ultimate path released one tick early, charged once and landed");
-   PactTreeCharge.pulse();test(Pact.n(p,"mana")==58,"replayed tick does not double debit");
+   test(!PactFlow.charging.containsKey(Star.id(p))&&Pact.n(p,"mana")==100-ultimatePaid&&mob.m_21223_()<mob.m_21233_(),"exact normal ultimate path released one tick early, charged once and landed");
+   PactTreeCharge.pulse();test(Pact.n(p,"mana")==100-ultimatePaid,"replayed tick does not double debit");
 
    // A subsequent default cast, without a full token, still releases at stock tick 20.
-   Pact.set(p,"mana",100);Pact.set(p,"career1.cd4",0);mob.m_21153_(200);mob.f_19802_=0;
-   PactFlow.charge(p);PactTreeCharge.begin(p,3,PactJobCombat.targets(p,PactJobCombat.kit(p).skills().get(4)));
+   PactCareerRuntime.clear(p);Pact.set(p,"mana",100);Pact.set(p,"career1.cd4",0);mob.m_21153_(200);mob.f_19802_=0;
+   PactCareerRuntime.armCharge(p);PactFlow.charge(p);PactTreeCharge.begin(p,3,PactJobCombat.targets(p,PactJobCombat.kit(p).skills().get(4)));
 
    // The old update resolves connected players by UUID. Register only in its lookup map
    // for this simulated player, never in the broadcast/socket or login lists.
@@ -112,7 +112,7 @@ public final class SkillTreeTimingForgeCheck {
     Star.tick+=19;PactTreeCharge.pulse();PactFlow.update();
     test(PactFlow.charging.containsKey(Star.id(p))&&Pact.n(p,"mana")==100,"no speed without full earned quantum");
     Star.tick++;PactTreeCharge.pulse();PactFlow.update();
-    test(!PactFlow.charging.containsKey(Star.id(p))&&Pact.n(p,"mana")==58,"stock tick 20 still releases");
+    test(!PactFlow.charging.containsKey(Star.id(p))&&Pact.n(p,"mana")==100-ultimatePaid,"stock tick 20 still releases");
    }finally{byId.remove(Star.id(p),p);}
 
    System.out.println("SKILL TREE CAST SPEED FORGE PASS");

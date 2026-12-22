@@ -24,7 +24,7 @@ final class ShadowCatalogCheck {
   check(PactShadowCatalog.spent(5)==61&&PactShadowCatalog.spent(10)==1261,"legacy prices and total");
   check(PactShadowCatalog.points(0)==1&&PactShadowCatalog.points(1)==1&&PactShadowCatalog.points(1261)==1261,"1 SP / level");
   check(PactShadowCatalog.maxMana(49)==100&&PactShadowCatalog.maxMana(50)==105&&PactShadowCatalog.maxMana(1000)==200&&PactShadowCatalog.maxMana(100000)==200,"mana cap");
-  check(PactJobSkills.journey(1).skills().get(0).maxRank()==3&&PactJobSkills.journey(1).skills().get(0).cost(1)==1,"other kit unchanged");
+  check(PactJobSkills.journey(1).skills().get(0).maxRank()==10&&PactJobSkills.journey(1).skills().get(0).cost(1)==5,"all careers now share progression");
   System.out.println("SHADOW CATALOG PASS");
  }
 }

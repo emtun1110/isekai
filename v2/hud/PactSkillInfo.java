@@ -7,7 +7,7 @@ final class PactSkillInfo {
  record Detail(String name,List<String> lines){}
  static Detail decode(String value){
   String[] cells=value.split("\t",-1);
-  if(cells.length<2||cells.length>15||value.length()>1800||cells[0].isBlank())return null;
+  if(cells.length<2||cells.length>20||value.length()>2400||cells[0].isBlank())return null;
   var lines=new ArrayList<String>();
   for(int i=1;i<cells.length;i++)if(!cells[i].isBlank())lines.add(cells[i]);
   return new Detail(cells[0],List.copyOf(lines));

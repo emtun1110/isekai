@@ -15,7 +15,8 @@ cd "$server"
 test ! -e mods/Isekai-3.4.0.jar
 test ! -e mods/Isekai-0.3.1.jar
 test ! -e mods/Isekai-0.3.2.jar
-probe=mods/Isekai-0.3.2-probe.jar
+test ! -e mods/Isekai-0.3.3.jar
+probe=mods/Isekai-0.3.3-probe.jar
 cp "$archive" "$probe"
 tmp="$(mktemp -d)"
 mkfifo "$tmp/input"

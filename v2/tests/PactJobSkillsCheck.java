@@ -14,13 +14,13 @@ public final class PactJobSkillsCheck {
     check(skills.add(s.name()),"each skill has an original name");
     check(s.level(0)>previous && s.level(1)>s.level(0) && s.level(2)>s.level(1),"ascending level for each skill and rank");previous=s.level(0);
     check(s.mana()>0&&s.cooldown()>0&&s.targets()>=0&&s.targets()<=6,"bounded stats");
-    for(int r=0;r<3;r++){
+    for(int r=0;r<10;r++){
      check(PactJobSkills.check(s,r,r,s.level(r)-1,30)==PactJobSkills.Result.LEVEL,"under-level locked");
      check(PactJobSkills.check(s,r,r,s.level(r),s.cost(r)-1)==PactJobSkills.Result.SP,"insufficient SP locked");
      check(PactJobSkills.check(s,r,r,s.level(r),s.cost(r))==PactJobSkills.Result.OK,"exact level and SP permitted");
     }
     check(PactJobSkills.check(s,1,0,900,30)==PactJobSkills.Result.STALE,"duplicate cannot buy the next rank");
-    check(PactJobSkills.check(s,3,3,900,30)==PactJobSkills.Result.MAX,"rank capped");
+    check(PactJobSkills.check(s,10,10,9999,9999)==PactJobSkills.Result.MAX,"rank capped");
    }
   }
   for(int job=1;job<=8;job++){

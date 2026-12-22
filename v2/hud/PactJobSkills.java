@@ -16,47 +16,14 @@ final class PactJobSkills {
  }
  /** Actual rank-specific combat values, also used to advertise the next rank. */
  record Stats(int mana,int cooldown,float power,int seconds){}
- private record Change(int powerPercent,int mana,int cooldown,int duration){}
- private static Change progression(Effect e,boolean ultimate,boolean third){
-  if(ultimate)return switch(e){
-   case WARD,HASTE,INSPIRE,RESOLVE -> new Change(0,third?4:2,0,third?2:1);
-   case HEAL,CLEANSE -> new Change(third?22:12,third?6:3,0,0);
-   default -> new Change(third?24:12,third?4:2,0,third?1:0);
-  };
-  return switch(e){
-   case VEIL -> new Change(0,third?-1:0,third?-1:0,1);
-   case DASH -> new Change(0,third?-2:0,-1,0);
-   case AMBUSH -> new Change(third?30:15,third?2:1,0,0);
-   case HIT,SWEEP,PIERCE -> new Change(third?20:10,third?2:0,0,0);
-   case EXECUTE -> new Change(third?22:12,third?2:0,third?-1:0,0);
-   case HEAL -> new Change(third?24:12,third?2:0,0,0);
-   case CLEANSE -> new Change(0,-1,third?-1:0,0);
-   case WARD -> new Change(0,third?2:1,0,third?2:1);
-   case ROOT -> new Change(third?15:8,third?2:1,0,0);
-   case HASTE,INSPIRE,FOCUS,RESOLVE -> new Change(0,third?1:0,third?-1:0,1);
-   case BURN,FROST -> new Change(third?10:0,third?2:0,0,1);
-   case VENOM -> new Change(third?10:0,third?2:1,0,1);
-   case PET -> new Change(0,1,third?-1:0,third?2:1);
-   case PUSH,PULL -> new Change(third?12:6,third?1:0,-1,0);
-   case DETONATE,SHATTER,CORRODE,HUNT -> new Change(third?22:12,third?2:1,0,0);
-   case DRAIN -> new Change(third?18:12,1,third?-1:0,0);
-   case MARK,WEAKEN,TAUNT -> new Change(third?12:6,third?1:0,0,1);
-   case SACRIFICE -> new Change(third?26:14,third?2:1,third?1:0,0);
-   case ELEMENT -> new Change(third?16:8,third?2:0,0,third?1:0);
-  };
- }
- record Skill(String name,Effect effect,int first,int mana,int cooldown,int range,int targets,float base,int duration,boolean ultimate,int shadowSlot) {
-  Skill(String name,Effect effect,int first,int mana,int cooldown,int range,int targets,float base,int duration,boolean ultimate){
-   this(name,effect,first,mana,cooldown,range,targets,base,duration,ultimate,-1);
-  }
-  int maxRank(){return shadowSlot>=0?PactShadowCatalog.MAX:3;}
-  int level(int rank){return shadowSlot>=0?PactShadowCatalog.level(shadowSlot,rank):first+Math.max(0,rank)*(ultimate?15:6);}
-  int cost(int rank){return shadowSlot>=0?PactShadowCatalog.cost(rank):ultimate||rank==2?2:1;}
+ record Skill(String name,Effect effect,int first,int mana,int cooldown,int range,int targets,float base,int duration,boolean ultimate,int owner,int slot) {
+  int shadowSlot(){return owner==PactShadowCatalog.KIT?slot:-1;}
+  int maxRank(){return PactShadowCatalog.MAX;}
+  int level(int rank){return PactShadowCatalog.level(slot,rank);}
+  int cost(int rank){return PactShadowCatalog.cost(rank);}
   Stats stats(int rank){
-   if(shadowSlot>=0)return PactShadowCatalog.stats(shadowSlot,rank);
-   if(rank<=1)return new Stats(mana,cooldown,base,duration);
-   var c=progression(effect,ultimate,rank>=3);
-   return new Stats(mana+c.mana,cooldown+c.cooldown,Math.round(base*(100+c.powerPercent)/10f)/10f,duration==0?0:duration+c.duration);
+   if(shadowSlot()>=0)return PactShadowCatalog.stats(slot,rank);
+   return PactCareerCatalog.stats(owner,slot,rank,new Stats(mana,cooldown,base,duration));
   }
  }
  record Kit(int id,String name,List<Skill> skills) {}
@@ -111,15 +78,16 @@ final class PactJobSkills {
   return Math.max(base+breadth+strongHeal,floor);
  }
  static Kit k(int id,String name,Move... moves){
-  int[] lv=id>=24?new int[]{5,15,25,38,55}:id<6?new int[]{1,8,18,30,40}:new int[]{50,58,70,82,100};
-  int[] mana={8,12,16,20,42};
   var skills=new java.util.ArrayList<Skill>(5);
   for(int i=0;i<5;i++){
    Move x=moves[i];
    if(id==PactShadowCatalog.KIT){
     Stats start=PactShadowCatalog.stats(i,1);
-    skills.add(new Skill(x.name,x.effect,PactShadowCatalog.level(i,0),start.mana(),start.cooldown(),x.range,x.targets,start.power(),start.seconds(),i==4,i));
-   }else skills.add(new Skill(x.name,x.effect,lv[i],mana[i],cooldown(x,i==4),x.range,x.targets,x.power,x.duration,i==4));
+    skills.add(new Skill(x.name,x.effect,PactShadowCatalog.level(i,0),start.mana(),start.cooldown(),x.range,x.targets,start.power(),start.seconds(),i==4,id,i));
+   }else{
+    var start=PactCareerCatalog.opening(id,i,x.effect,x.power,x.duration,cooldown(x,i==4));
+    skills.add(new Skill(x.name,x.effect,PactShadowCatalog.level(i,0),start.mana(),start.cooldown(),x.range,PactCareerCatalog.target(id,i)==PactCareerCatalog.Target.DIRECT?Math.min(1,x.targets):x.targets,start.power(),start.seconds(),i==4,id,i));
+   }
   }
   return new Kit(id,name,List.copyOf(skills));
  }

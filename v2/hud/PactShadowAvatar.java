@@ -25,9 +25,9 @@ public final class PactShadowAvatar {
  private record After(Scene scene,long born){}
  private static final Map<Integer,After> endings=new HashMap<>();
  private static final Map<Integer,Scene> scenes=new HashMap<>();
- private static ClientLevel level;
+ private static ClientLevel level;private static long lastFxTick=-1;
  private record Scene(ClientLevel world,Player caster,RemotePlayer visual,long born,int duration,double x,double y,double z,double angle) {}
- private static void sync(ClientLevel current){if(level!=current){scenes.clear();endings.clear();level=current;}}
+ private static void sync(ClientLevel current){if(level!=current){scenes.clear();endings.clear();level=current;lastFxTick=-1;}}
  public static void accept(String body){
   var game=Minecraft.m_91087_();
   sync(game.f_91073_);
@@ -66,7 +66,7 @@ public final class PactShadowAvatar {
   if(event.phase!=TickEvent.Phase.END)return;
   var game=Minecraft.m_91087_();sync(game.f_91073_);
   if(level==null)return;
-  long now=gameTime(level);int budget=240;
+  long now=gameTime(level);if(now==lastFxTick)return;lastFxTick=now;int budget=240;
   for(var s:scenes.values()){
    long age=now-s.born;
    if(age>=0&&age<s.duration&&s.caster.m_6084_()&&!PactShadowVeilClient.hidden(s.caster))
@@ -86,6 +86,7 @@ public final class PactShadowAvatar {
    if(budget<=0)break;
    double x=s.x+pt.x(),y=s.y+pt.y(),z=s.z+pt.z();
    if(w.m_8055_(net.minecraft.core.BlockPos.m_274561_(x,y,z)).m_60795_()){
+    if(!PactClientFxBudget.claim(level,gameTime(level),true))return 0;
     w.m_7106_(pt.silver()?SILVER:VIOLET,x,y,z,0,0,0);budget--;
    }
   }

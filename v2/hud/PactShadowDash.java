@@ -71,6 +71,7 @@ final class PactShadowDash {
   var forward=new Vec3(v.f_82479_/len,0,v.f_82481_/len);
   runs.put(p,new Run(p,rank,veiled,second,forward,PactEvolution.floor(p)));
   PactEvolution.dashStart(p,second);
+  if(!veiled)PactShadowFxServer.play(p,PactShadowFxPlan.DASH,p.m_20182_(),p.m_20182_(),p.m_19879_(),30,0);
   return true;
  }
  private static boolean valid(ServerPlayer p,Run r){
@@ -97,7 +98,7 @@ final class PactShadowDash {
    p.m_5997_(0,0,0);
    go(p,end);r.last=end;
   }
-  if(!r.veiled&&!PactShadowVeil.active(p)&&++r.animation%3==0)particle(p,end,false,3);
+  // The client follows the caster only for a visible dash; no trail packets during stealth.
   if(result.end()!=PactShadowDashPlan.End.RUNNING)finish(p,r);
  }
  private static void finish(ServerPlayer p,Run r){
@@ -108,6 +109,7 @@ final class PactShadowDash {
   // A repeat still costs its own mana, and cannot reduce a currently running deadline.
   PactJobCombat.shadowCooldownStartAtLeast(p,2,ticks);
   boolean concealed=r.veiled||PactShadowVeil.active(p);
+  if(!r.veiled)PactShadowFxServer.stop(p,PactShadowFxPlan.DASH);
   if(result.end()==PactShadowDashPlan.End.HIT&&!concealed&&r.target!=null&&eligible(p,r.target)){
    var target=r.target;var center=target.m_20182_();
    var extra=r.level.m_6443_(Mob.class,target.m_20191_().m_82400_(2),
@@ -116,7 +118,7 @@ final class PactShadowDash {
    float damage=stats.power()*(r.floor>=800?1.15f:1f);
    Pact.combat(p);Pact.strike(p,target,damage);
    for(var m:extra.stream().limit(3).toList()){damage*=.65f;Pact.strike(p,m,damage);}
-   particle(p,center,true,8);
+   PactShadowFxServer.play(p,PactShadowFxPlan.IMPACT,center,center,target.m_19879_(),12,0);
   }
   if(result.end()!=PactShadowDashPlan.End.INTERRUPTED&&PactJobCombat.shadow(p)&&PactJobCombat.canCast(p)){
    PactEvolution.dashFinish(p,r.second);

@@ -1,0 +1,71 @@
+package vn.isekai;
+
+import java.util.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import static vn.isekai.PactShadowFxPlan.*;
+
+@Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
+public final class PactShadowFxClient {
+ private record Scene(int caster,int kind,int target,int span,Vec3 origin,Vec3 offset,double dx,double dz,int variant,long born){}
+ private static final ArrayDeque<Scene> scenes=new ArrayDeque<>();
+ private static ClientLevel world;private static long lastTick=-1;
+ private static void sync(ClientLevel w){if(w!=world){world=w;scenes.clear();lastTick=-1;}}
+ private static long time(){return ((net.minecraft.world.level.Level)(Object)world).m_46467_();}
+ static void accept(String data){
+  var mc=Minecraft.m_91087_();sync(mc.f_91073_);
+  if(world==null||mc.f_91074_==null||data.length()>230)return;
+  try{
+   var a=data.split("\\|",-1);if(a.length!=2&&a.length!=13)return;
+   int caster=Integer.parseInt(a[0]),kind=Integer.parseInt(a[1]);
+   if(a.length==2){if(kind==-DASH||kind==-MARK||kind==-CHARGE)scenes.removeIf(s->s.caster==caster&&s.kind==-kind);return;}
+   int target=Integer.parseInt(a[2]),span=Integer.parseInt(a[3]),variant=Integer.parseInt(a[12]);
+   if(kind<0||kind>8||span<=0||span>300||variant<0||variant>9)return;
+   Vec3 origin=new Vec3(Double.parseDouble(a[4]),Double.parseDouble(a[5]),Double.parseDouble(a[6])),
+    offset=new Vec3(Double.parseDouble(a[7]),Double.parseDouble(a[8]),Double.parseDouble(a[9]));
+   double dx=Double.parseDouble(a[10]),dz=Double.parseDouble(a[11]);
+   if(!Double.isFinite(origin.f_82479_)||!Double.isFinite(origin.f_82480_)||!Double.isFinite(origin.f_82481_)||
+      !Double.isFinite(offset.m_82556_())||offset.m_82556_()>289||!Double.isFinite(dx)||!Double.isFinite(dz)||Math.abs(dx)>1.01||Math.abs(dz)>1.01||
+      ((Entity)(Object)mc.f_91074_).m_20182_().m_82554_(origin)>4096)return;
+   if(kind==DASH||kind==MARK||kind==CHARGE)scenes.removeIf(s->s.caster==caster&&s.kind==kind);
+   if(scenes.size()>=32)scenes.removeFirst();
+   scenes.addLast(new Scene(caster,kind,target,span,origin,offset,dx,dz,variant,time()));
+  }catch(NumberFormatException ignored){}
+ }
+ @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event){
+  if(event.phase!=TickEvent.Phase.END)return;
+  sync(Minecraft.m_91087_().f_91073_);if(world==null)return;
+  long tick=time();if(tick==lastTick)return;lastTick=tick;
+  var l=(net.minecraft.world.level.Level)(Object)world;
+  var it=scenes.iterator();
+  while(it.hasNext()){
+   var s=it.next();int age=(int)(tick-s.born);
+   if(age<0||age>=s.span){it.remove();continue;}
+   Vec3 origin=s.origin;double dx=s.dx,dz=s.dz;
+   if(s.kind==MARK){Entity caster=world.m_6815_(s.caster);if(caster==null||!caster.m_6084_()||PactShadowVeilClient.hidden(caster)){it.remove();continue;}}
+   if(s.kind==DASH||s.kind==CHARGE||s.kind==MARK){
+    Entity actor=world.m_6815_(s.kind==MARK?s.target:s.caster);
+    if(actor==null||!actor.m_6084_()||(s.kind!=MARK&&PactShadowVeilClient.hidden(actor))){it.remove();continue;}
+    origin=actor.m_20182_();if(s.kind!=MARK){var look=actor.m_20154_();dx=look.f_82479_;dz=look.f_82481_;}
+   }
+   var points=PactShadowFxPlan.frame(s.kind,age,s.span,dx,dz,s.offset.f_82479_,s.offset.f_82480_,s.offset.f_82481_,s.variant);
+   for(var pt:points){
+    double x=origin.f_82479_+pt.x(),y=origin.f_82480_+pt.y(),z=origin.f_82481_+pt.z();
+    if(!l.m_8055_(BlockPos.m_274561_(x,y,z)).m_60795_())continue;
+    if(!PactClientFxBudget.claim(world,tick,true))break;
+    var c=pt.silver()?new Vector3f(.92f,.88f,1f):new Vector3f(.47f,.12f,.88f);
+    l.m_7106_(new DustParticleOptions(c,pt.size()),x,y,z,0,.005,0);
+   }
+  }
+ }
+ private PactShadowFxClient(){}
+}

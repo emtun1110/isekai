@@ -24,7 +24,7 @@ final class PactShadowMark {
  static boolean pending(ServerPlayer p){return active.containsKey(p);}
  static boolean cancel(ServerPlayer p){var c=active.get(p);if(c==null)return false;finish(p,c,0);return true;}
  private static void finish(ServerPlayer p,Chain c,int reduction){
-  if(active.remove(p,c))PactJobCombat.shadowCooldownStart(p,3,PactShadowCatalog.stats(3,c.rank).cooldown()*20*(100-reduction)/100);
+  if(active.remove(p,c)){PactShadowFxServer.stop(p,PactShadowFxPlan.MARK);PactJobCombat.shadowCooldownStart(p,3,PactShadowCatalog.stats(3,c.rank).cooldown()*20*(100-reduction)/100);}
  }
  static int cooldownPercent(boolean markOnly,int landed,boolean killed){
   return markOnly?50:landed>=3?30:killed?20:0;
@@ -78,7 +78,7 @@ final class PactShadowMark {
    if(PactJobCombat.shadowCooldownTicks(p,3)>0||Pact.n(p,"mana")<PactShadowCatalog.stats(3,rank).mana())return false;
    var m=target(p,10);if(m==null)return false;
    Pact.inc(p,"mana",-PactShadowCatalog.stats(3,rank).mana());active.put(p,new Chain(p,m,rank,now));
-   PactShadowDash.particle(p,m.m_20182_(),false,9);
+   PactShadowFxServer.play(p,PactShadowFxPlan.MARK,m.m_20182_(),m.m_20182_(),m.m_19879_(),300,0);
    Isekai.bar(p,"Đã đánh dấu • bấm lại sau 1 giây");return true;
   }
   tick(p);if(active.get(p)!=c)return false;
@@ -87,7 +87,7 @@ final class PactShadowMark {
    if(now-c.marked<20)return false;
    var aimed=target(p,10);if(aimed!=null&&aimed!=c.target){cancel(p);return false;}
    Vec3 spot=behind(p,c.target);if(spot==null){cancel(p);return false;}
-   PactShadowDash.particle(p,p.m_20182_(),false,6);PactShadowDash.go(p,spot);PactShadowDash.particle(p,spot,true,7);
+   PactShadowFxServer.play(p,PactShadowFxPlan.BLINK,p.m_20182_(),spot,-1,12,0);PactShadowDash.go(p,spot);
    c.blink=now;Isekai.bar(p,"Đã áp sát • bấm lại sau 0,5 giây");return true;
   }
   if(now-c.blink<10)return false;
@@ -111,7 +111,7 @@ final class PactShadowMark {
    c.attempts++;
    if(dealt>0){c.landed++;c.bonus+=damage;}
   }
-  PactShadowDash.particle(p,c.target.m_20182_(),bonus||c.attempts%2==0,bonus?8:4);
+  PactShadowFxServer.play(p,bonus?PactShadowFxPlan.IMPACT:PactShadowFxPlan.COMBO,c.target.m_20182_(),c.target.m_20182_(),c.target.m_19879_(),12,c.attempts);
   boolean killed=!c.target.m_6084_()&&dealt>0;
   if(killed||bonus||c.attempts==5&&c.landed<3){finish(p,c,cooldownPercent(false,c.landed,killed));return;}
   c.next=now+HIT_INTERVAL;
