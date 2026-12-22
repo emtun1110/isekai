@@ -33,7 +33,10 @@ for side,n in enumerate(assets(OLD)[:2]):
                 changes+=1
             elif name==('' if side else 'overrides/')+BATS[side]:
                 data=Path(BATS[side]).read_bytes()
+            elif name in ('Server/HUONG-DAN.txt','overrides/00-MRPACK.txt'):
+                data=data.replace(b'ISEKAI 0.0.5',b'ISEKAI '+NEW.encode())
             elif side and name=='CHAY-SERVER.bat':
+                data=data.replace(b'Kiem tra 43 mod',b'Kiem tra mod')
                 data=re.sub(rb'Isekai-[0-9.]+[.]jar',new_name.encode(),data)
                 data=re.sub(rb'title ISEKAI [0-9.]+',b'title ISEKAI '+NEW.encode(),data)
                 assert new_name.encode() in data
@@ -49,6 +52,8 @@ for side,n in enumerate(assets(OLD)[:2]):
             elif side and name=='Server/backup/Backup.class':
                 data=helper
             elif side and name=='Server/SHA256.txt':
+                guide=src.read('Server/HUONG-DAN.txt')
+                data=data.replace(sha(guide).encode(),sha(guide.replace(b'ISEKAI 0.0.5',b'ISEKAI '+NEW.encode())).encode())
                 prior=sha(src.read('Server/backup/Backup.class')).encode()
                 assert data.count(prior)==1
                 data=data.replace(prior,sha(helper).encode())
@@ -61,6 +66,7 @@ for side,n in enumerate(assets(OLD)[:2]):
         assert z.testzip() is None and len(set(z.namelist()))==len(z.namelist())
         assert not any('/world/' in p or '/playerdata/' in p for p in z.namelist())
         if side:
+            assert re.search(rb'(?m)^\s*maxLevel\s*=\s*500\s*$',z.read('Server/config/rpgleveling/player.toml'))
             assert {b'online-mode=true',b'max-players=5'}<=set(z.read('Server/server.properties').splitlines())
             for line in z.read('Server/SHA256.txt').decode().splitlines():
                 h,p=line.split('  ',1)

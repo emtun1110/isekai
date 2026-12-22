@@ -97,6 +97,7 @@ public final class PactEvolution {
    case 3 -> "Giảm 20% sát thương quái 3s";
    default -> "HP ≤50% hoặc có dấu: +6% lực 8s, thủ 5s";
   };
+  if(i==0&&Pact.n(p,"variant020."+k.id())==1)effect=effect.replace("6s","8s");
   rows.add("Gốc → T"+GATE[i]+" • "+effect+(f<GATE[i]?" • Thiếu "+(GATE[i]-f)+" tầng":" • Đã mở"));
   if(k.id()==26&&i==2){
    rows.add("T500 +1 ô • T600 tàn ảnh • T700 lướt lại 1 lần trong 3s, tốn 30 MP");
@@ -144,7 +145,7 @@ public final class PactEvolution {
   }
   if(f<GATE[i])return;
   switch(i){
-   case 0 -> {s.combo=now+120;s.boost=Math.max(s.boost,now+60);}
+   case 0 -> {s.combo=now+(Pact.n(p,"variant020."+k.id())==1?160:120);s.boost=Math.max(s.boost,now+60);}
    case 1 -> {if(s.combo>now){s.combo=0;heal(p);heal(p);}}
    case 2 -> {
     if(!PactShadowVeil.active(p))p.m_284548_().m_6443_(Mob.class,p.m_20191_().m_82400_(5),

@@ -358,7 +358,7 @@ public class HudCheck extends GuiGraphics {
   System.out.println("SKILL DETAILS WIDE/NARROW PASS");
  }
  public static void main(String[] args)throws Exception{
-  for(int sw:new int[]{240,320,480,640})for(int tab=0;tab<9;tab++){
+  for(int sw:new int[]{240,320,480,640})for(int tab=0;tab<=16;tab++){
    var h=new PactHarborScreen();var g=new HudCheck(sw,sw==240?160:240);
    var font=new Font(){public int m_92895_(String t){return g.ctx.getFontMetrics().stringWidth(t);}};
    StringBuilder packet=new StringBuilder("17\n"+tab+"\nXuân • 35 ngọc\nKhông đủ nguyên liệu");

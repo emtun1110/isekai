@@ -3,9 +3,9 @@ import java.util.*;
 import java.util.zip.ZipFile;
 class UpdateTest {
  public static void main(String[] args)throws Exception{
-  if(Update.gameVersion("0.0.1").compareTo(Update.gameVersion("3.8.4"))<=0||Update.gameVersion("0.0.2").compareTo(Update.gameVersion("0.0.1"))<=0)throw new AssertionError("version reset");
   Path home=Files.createTempDirectory("updater-test");
   System.setProperty("user.home",home.toString());
+  if(Update.gameVersion("0.0.1").compareTo(Update.gameVersion("3.8.4"))<=0||Update.gameVersion("0.0.2").compareTo(Update.gameVersion("0.0.1"))<=0)throw new AssertionError("version reset");
   for(String file:args){
    Path archive=Path.of(file),root=Files.createTempDirectory("isekai test ").toRealPath();
    boolean server=file.endsWith(".zip");

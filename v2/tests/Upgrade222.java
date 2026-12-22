@@ -604,6 +604,7 @@ public class Upgrade222 {
     PactFrontier.migrate(y);
     if(!"1075".equals(Pact.d(y).m_128461_("endless/paid"))||!"1000".equals(Pact.d(y).m_128461_("skySoloBest")))throw new AssertionError("ledger split");
     System.out.println("SKY MIGRATION PASS");
+    Upgrade222Nebula.run(server);
    }
    var testItem=new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft:diamond_sword")));
    for(int i=0;i<20;i++)if(!PactAwake.upgrade(testItem,true,0))throw new AssertionError("upgrade");

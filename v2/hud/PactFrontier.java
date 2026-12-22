@@ -66,7 +66,7 @@ final class PactFrontier {
  }
  static int shards(Stage s){
   if(s.n<=500)return 1;
-  if(s.n>1000)return 3;
+  if(s.n>1000)return 3+Math.min(5,(s.n-1001)/100)+(s.risk?2:s.red?1:0);
   return s.n==1000?100:new int[]{3,4,5,6,8}[(s.n-501)/100];
  }
  static boolean endless(Stage s){return s.n>1000||PactHeritage.active(s);}
@@ -196,7 +196,8 @@ final class PactFrontier {
   String best=d(p).m_128461_(reward);
   if(!best.isEmpty()&&new BigInteger(best).compareTo(depth)>=0)return false;
   d(p).m_128359_(reward,depth.toString());
-  int shards=shards(stage)+(kind==1?2:kind==2?4:0);
+  int base=shards(stage),extra=kind==1?2:kind==2?4:0;
+  int shards=base+extra;
   inc(p,"shards010",shards);
   if(stage.n>500&&stage.n<=1000&&stage.boss){
    int j=job(p);
@@ -211,7 +212,7 @@ final class PactFrontier {
    if(stage.n==1000)set(p,"skyOrigin",1);
   }
   if(kind==3)inc(p,"trader010",1);
-  Isekai.say(p,"§b+"+shards+" mảnh Tinh Vân"+(kind==3?" • +1 phiếu thương nhân":"")+" • M → Tháp Vọng Tinh");
+  Isekai.say(p,"§b+"+base+" mảnh Tinh Vân kỷ lục"+(extra>0?" • +"+extra+" mảnh phòng đặc biệt":"")+(kind==3?" • +1 phiếu thương nhân":"")+" • M → Tháp Vọng Tinh");
   if(depth.equals(BigInteger.valueOf(500)))Isekai.say(p,"§dCổng Thiên Giới đã mở • T501");
   if(depth.equals(BigInteger.valueOf(1000)))Isekai.say(p,"§dMở Vô tận • T1001 trở đi, dị biến đổi mỗi 10 tầng.");
   PactSaga.progress(p,stage.boss?3:1);

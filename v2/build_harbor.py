@@ -27,6 +27,7 @@ keep={"PactCheckpoint",'PactSafe','PactStatus','PactFrontier','PactSaga','PactAs
 keep.update(("PactGift",'PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent','PactStore','PactAtlasIcons','PactJobSkills','PactJobCombat'))
 keep.add("PactHeritage")
 keep.add("PactEvolution")
+keep.add("PactNebula")
 keep.update(("PactRegions","PactSky","PactPantheon"))
 keep.update(('PactSkillActiveHud','PactTravel','PactTravelServer'))
 keep.update(p.stem for p in Path('v2/hud').glob('PactShadow*.java'))

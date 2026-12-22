@@ -477,6 +477,14 @@ public final class Update {
    if(fresh!=null&&!old.contains(fresh))return;
    old.sort(Comparator.comparingLong((Path p)->p.resolve(".absent").toFile().lastModified()).reversed());
    Path keep=fresh!=null?fresh:old.isEmpty()?null:old.get(0);
+   // A repair can leave the newest backup incomplete. Never prune the
+   // previous installation on the strength of filenames alone.
+   if(keep!=null&&(index==null||!healthy(keep,server,index))){
+    keep=null;
+    if(index!=null)for(Path candidate:old){
+     if(healthy(candidate,server,index)){keep=candidate;break;}
+    }
+   }
    long bytes=0;int count=0;
    if(keep!=null){
     System.out.println("Backup gan nhat: "+keep);

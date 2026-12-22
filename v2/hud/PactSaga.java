@@ -283,6 +283,8 @@ public final class PactSaga {
  }
  static void hit(LivingHurtEvent e){
   if(e.getEntity() instanceof ServerPlayer q&&e.getSource().m_7639_() instanceof Mob mob){
+   int protection=PactNebula.armor(q)+PactNebula.guard(q);
+   if(protection>0)e.setAmount(e.getAmount()*(100-protection)/100f);
    if(setCount(q)>=4)e.setAmount(e.getAmount()*.96f);
    if(mob.m_19880_().contains("ik_elite")&&n(q,"elite010")<=Star.now()){
     set(q,"elite010",Star.now()+5);

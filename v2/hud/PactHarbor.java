@@ -73,7 +73,7 @@ final class PactHarbor {
   lines.clear();actions.clear();day=Cycle.day();s=season(day);clock=now();
   passive(b,clock);
   switch(tab){
-   case 0->map();case 1->farm();case 2->fish();case 3->pets();case 4->house();case 5->people();case 6->trade();case 7->festival();case 8->album();case 9->kitchen();case 10->forge();case 11->town();case 12->spirit();case 13->history();case 14->recycle();case 15->confirmRecycle();
+   case 0->map();case 1->farm();case 2->fish();case 3->pets();case 4->house();case 5->people();case 6->trade();case 7->festival();case 8->album();case 9->kitchen();case 10->forge();case 11->town();case 12->spirit();case 13->history();case 14->recycle();case 15->confirmRecycle();case 16->PactNebula.estate(this);
   }
   serial=sequence=sequence==Integer.MAX_VALUE?1:sequence+1;expires=clock+180;
   String head=SEASONS[s]+" "+(1+Math.floorMod(day,7))+"/7 • Đảo "+b.level()+" • "+g("jade")+" ngọc";
@@ -141,6 +141,7 @@ final class PactHarbor {
   });
  }
  void farm(){
+  row("Bếp Tinh Vân","5 món theo chương",()->{tab=16;return "Nấu món cho linh thú";});
   row("Bếp Mây Đào","Chế biến • bí quyết",()->{tab=9;return "Bếp Mây Đào";});
   int crop=g("choice8")%32;
   row(CROPS[crop],"Đổi giống • "+SEASONS[crop/8],()->{put("choice8",(crop+1)%32);return "Đã chọn giống";});
@@ -206,6 +207,7 @@ final class PactHarbor {
   return Math.max(0,100-Math.max(0,t-b.g("fed8"+pet))/180);
  }
  void pets(){
+  row("Trang viên Tinh Vân","Nhiệm vụ • món ăn • Hộ chủ",()->{tab=16;return "Chọn thú ở mục Linh thú";});
   int pet=g("pickPet")%14,t=clock;
   row("Linh thú 2.0","Tiến hóa • phả hệ",()->{tab=12;return "Thú đã chọn";});
   int mood=Math.min(100,hunger(b,pet,t)/2+g("pet"+pet)*4);
@@ -540,9 +542,10 @@ final class PactHarbor {
   return x.m_41783_()==null?0:Math.max(0,Math.min(5,x.m_41783_().m_128451_("forge11"+k)));
  }
  static int power(net.minecraft.world.item.ItemStack x){
-  return stat(x,"rank")+stat(x,"roll")+stat(x,"gem");
+  return stat(x,"rank")+stat(x,"roll")+stat(x,"gem")+PactNebula.BONUS[PactNebula.tier(x)];
  }
  void forge(){
+  PactNebula.forge(this);
   row("Phân rã","Chọn món trước khi xóa",()->{tab=14;return "Vũ khí đã khóa được bỏ qua";});
   var x=p.m_21205_();
   if(x.m_41619_()||PactSaga.style(x.m_41720_())==4){info("Kiếm, rìu hoặc cung","Cầm vũ khí rồi mở lại");return;}
@@ -563,6 +566,6 @@ final class PactHarbor {
     x.m_41784_().m_128405_("forge11"+k,n);return "Chỉ số mới +"+n+"%";
    });
   }
-  info("Tẩy có thể giảm chỉ số","Tối đa +15% lên quái");
+  info("Tẩy có thể giảm chỉ số","Rèn +15% • Thần Khí +9%");
  }
 }
