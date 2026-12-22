@@ -13,8 +13,8 @@ if [[ "${3:-}" == "--skill-tree" ]]; then
 fi
 cd "$server"
 test ! -e mods/Isekai-3.4.0.jar
-test ! -e mods/Isekai-0.2.1.jar
-probe=mods/Isekai-0.2.1-probe.jar
+test ! -e mods/Isekai-0.2.2.jar
+probe=mods/Isekai-0.2.2-probe.jar
 cp "$archive" "$probe"
 tmp="$(mktemp -d)"
 mkfifo "$tmp/input"
