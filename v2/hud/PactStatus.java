@@ -55,6 +55,7 @@ final class PactStatus {
   return (time<=15?"⚠ ":"")+time+"s • "+title+"\n"+pct;
  }
  static String mana(ServerPlayer p){
+  if(PactJobCombat.shadow(p))return n(p,"mana")+"/"+PactJobCombat.manaCap(p);
   if(!net.minecraftforge.fml.ModList.get().isLoaded("irons_spellbooks"))return n(p,"mana")+"";
   var data=MagicData.getPlayerMagicData(p);
   if(data==null)return "—";

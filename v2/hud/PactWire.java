@@ -42,7 +42,7 @@ public class PactWire {
    recipients=p.m_284548_().m_6907_().stream().filter(q->p.m_20280_(q)<=4096).toList();
    shadowAudience.put(p,recipients);
   }else{
-   avatar+="|0";
+   avatar+=ticks<0?"|-1":"|0";
    recipients=shadowAudience.remove(p);
   }
   if(recipients!=null)for(var q:recipients)if(q.f_8906_!=null)
@@ -68,6 +68,7 @@ public class PactWire {
    int slot=PactJobCombat.bound(p,physical)-1;
    long ticks=switch(slot){
     case 0->PactShadowVeil.effectTicks(p);
+    case 2->PactShadowDash.effectTicks(p);
     case 3->PactShadowMark.effectTicks(p);
     case 4->PactShadowUltimate.effectTicks(p);
     default->0;
@@ -246,15 +247,15 @@ public class PactWire {
  static String snapshot(ServerPlayer p){
   if(n(p,"hud")!=1)return "";
   var s=new StringJoiner("\n");
-  s.add(Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())).add(""+n(p,"mana")).add(PactFlow.status(p));
+  s.add(Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())).add(PactJobCombat.shadow(p)?n(p,"mana")+"/"+PactJobCombat.manaCap(p):""+n(p,"mana")).add(PactFlow.status(p));
   var kit=PactJobCombat.kit(p);
   for(int i=0;i<5;i++){
    int slot=PactJobCombat.bound(p,i)-1;
    boolean learned=PactJobCombat.active(p,slot);
    boolean echo=learned&&slot==2&&PactEvolution.repeat(p);
-   s.add(echo?"Lướt lại • 30 MP":learned?kit.skills().get(slot).name():"—");
+   s.add(echo?"Lướt lại • "+PactShadowCatalog.stats(2,PactJobCombat.rank(p,2)).mana()+" MP":learned?kit.skills().get(slot).name():"—");
    int cd=PactJobCombat.cooldown(p,slot);
-   s.add(""+(echo?0:learned?PactTreeCooldown.hudCooldown(p,i==4?15:slot,PactJobCombat.expiry(p,slot),cd):-1));
+   s.add(""+(echo?0:learned?(PactJobCombat.shadow(p)?cd:PactTreeCooldown.hudCooldown(p,i==4?15:slot,PactJobCombat.expiry(p,slot),cd)):-1));
   }
   var r=runs.get(id(p));int m=n(p,"mission")-1;
   String rhythm=PactSaga.rhythm(p);s.add(!rhythm.isEmpty()?rhythm:n(p,"pin33")>0?PactAwake.goal(p):m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"");

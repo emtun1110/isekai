@@ -442,7 +442,10 @@ final class PactTreeScreen extends Screen {
     case KNOCKBACK_RESIST -> d.add("Chỉ cú đánh cận chiến của quái thường.");
     case AID_RANGE -> d.add("Chỉ chiêu hồi máu hệ Sáng cho đồng đội trong tầm nhìn.");
     case CLEANSE_COOLDOWN -> d.add("Thanh tẩy độc sớm cho đồng đội, tốn mana và không hồi máu.");
-    case RECOVERY -> d.add("Chỉ hồi sớm cho chiêu Pact phù hợp sau khi đánh trúng quái thường một mình.");
+    case RECOVERY -> {
+     d.add("Ảnh Bộ: giảm hồi mọi chiêu, tối đa 15%; nghề khác giữ hiệu ứng PvE cũ.");
+     if(reply!=null)d.add(String.format(Locale.ROOT,"Tổng giảm Ảnh Bộ: %.2f%%",reply.state().careerRecovery()/100.0));
+    }
     case CAST_SPEED -> d.add("Chiêu cuối Hỏa, Băng và Độc có thể thi triển sớm 1 tick khi đã tích đủ nhịp trong PvE đơn.");
     default -> {}
    }

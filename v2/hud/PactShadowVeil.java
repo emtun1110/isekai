@@ -4,6 +4,9 @@ import java.util.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.PlayLevelSoundEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -16,24 +19,28 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid="isekai")
 public final class PactShadowVeil {
- private record Veil(ServerLevel level,PactShadowVeilClock clock){}
+ private static final UUID SPEED=UUID.fromString("266c94f6-c9e8-4c5e-ba3b-5d27bb7bf3b8");
+ private record Veil(ServerLevel level,PactShadowVeilClock clock,int page){}
  private static final Map<ServerPlayer,Veil> states=new IdentityHashMap<>();
  static void start(ServerPlayer p,int seconds){start(p,seconds,null);}
  static void start(ServerPlayer p,int seconds,Runnable after){
   if(!p.m_6084_()||states.containsKey(p))return;
   var level=p.m_284548_();
-  states.put(p,new Veil(level,new PactShadowVeilClock(level,level.m_46467_(),seconds,after)));
+  states.put(p,new Veil(level,new PactShadowVeilClock(level,level.m_46467_(),seconds,after),Pact.n(p,"page")));
+  var speed=p.m_21051_(Attributes.f_22279_);
+  if(speed!=null){speed.m_22120_(SPEED);speed.m_22118_(new AttributeModifier(SPEED,"ISEKAI Ẩn Thân",.15,AttributeModifier.Operation.MULTIPLY_TOTAL));}
   announce(p,true);
   for(var mob:level.m_6443_(Mob.class,p.m_20191_().m_82400_(96),m->m.m_5448_()==p))clear(mob);
  }
  public static boolean active(ServerPlayer p){
   var v=states.get(p);
-  return v!=null&&v.clock.valid(p.m_284548_(),v.level.m_46467_(),p.m_6084_());
+  return v!=null&&Pact.n(p,"page")==v.page&&v.clock.valid(p.m_284548_(),v.level.m_46467_(),p.m_6084_());
  }
  static boolean effectPending(ServerPlayer p){return states.containsKey(p);}
  static long effectTicks(ServerPlayer p){var v=states.get(p);return v==null?0:v.clock.remaining(p.m_284548_(),v.level.m_46467_(),p.m_6084_());}
  static boolean cancel(ServerPlayer p){
   var v=states.remove(p);if(v==null)return false;
+  var speed=p.m_21051_(Attributes.f_22279_);if(speed!=null)speed.m_22120_(SPEED);
   try{announce(p,false);}
   finally{v.clock.finish();}
   return true;
@@ -79,6 +86,7 @@ public final class PactShadowVeil {
  @SubscribeEvent(priority=EventPriority.HIGHEST)
  public static void outgoing(LivingAttackEvent e){
   if(e.getSource().m_7639_() instanceof ServerPlayer p&&e.getEntity()!=p&&active(p))e.setCanceled(true);
+  if(e.getEntity() instanceof ServerPlayer p&&active(p)&&!e.getSource().m_276093_(DamageTypes.f_286979_)&&!e.getSource().m_276093_(DamageTypes.f_268724_))e.setCanceled(true);
  }
  @SubscribeEvent(priority=EventPriority.HIGHEST)
  public static void sound(PlayLevelSoundEvent.AtEntity e){

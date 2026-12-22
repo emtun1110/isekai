@@ -5,6 +5,20 @@ import java.util.Arrays;
 /** Pure point ledger and bounded effect catalogue shared by server and tree UI. */
 final class PactTreeBalance {
  static final int COUNT=401, MASTERY_RANKS=5;
+ static final int CAREER_RECOVERY_CAP=1500, RECOVERY_ROUTE=117;
+ private static final class RecoveryMax {
+  static final double BASIS=maximum();
+  private static double maximum(){
+   int[] ranks=new int[COUNT];
+   Arrays.fill(ranks,MASTERY_RANKS);
+   return new State(1,ranks,0).basis(Stat.RECOVERY,r->r==RECOVERY_ROUTE);
+  }
+ }
+ static int careerCooldownTicks(int ticks,int basis){
+  if(ticks<=0)return 0;
+  int reduction=Math.max(0,Math.min(CAREER_RECOVERY_CAP,basis));
+  return (int)((ticks*(10_000L-reduction)+9_999)/10_000);
+ }
  enum Stat { ROOT, MAP_PRESET, DAMAGE, GUARD, RECOVERY, SUPPORT_HEAL, SUPPORT_WARD, MANA_CAP, MANA_COST, CRIT_CHANCE, CRIT_DAMAGE, ATTACK_SPEED,
   RANGED_DAMAGE, BOSS_DAMAGE, RIPOSTE_DAMAGE, PROJECTILE_GUARD, BOSS_GUARD, MAX_HEALTH, KNOCKBACK_RESIST, FALL_GUARD, HAZARD_GUARD,
   SPELL_RANGE, REGEN_MANA, EFFECT_DURATION, CAST_SPEED, AID_RANGE, WARD_DURATION, ALLY_MANA, RESCUE_SPEED, CLEANSE_COOLDOWN }
@@ -139,6 +153,10 @@ final class PactTreeBalance {
    int[] next=ranks();next[id]++;return new State(highest,next,revision+1);
   }
   double basis(Stat stat){return basis(stat,id->false);}
+  int careerRecovery(){
+   double earned=basis(Stat.RECOVERY,r->r==RECOVERY_ROUTE);
+   return (int)Math.round(CAREER_RECOVERY_CAP*Math.max(0,Math.min(1,earned/RecoveryMax.BASIS)));
+  }
   double damageBasis(java.util.function.IntPredicate active){
    double base=basis(Stat.DAMAGE);
    return base+Math.max(basis(Stat.DAMAGE,active)-base,

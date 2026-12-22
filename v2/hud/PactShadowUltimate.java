@@ -35,16 +35,16 @@ public final class PactShadowUltimate {
  private static final DustParticleOptions SILVER=new DustParticleOptions(new Vector3f(.85f,.87f,.99f),.95f);
  private static final Map<ServerPlayer,Cast> CASTS=new WeakHashMap<>();
  private static final class Cast {
-  final int tier,start;
+  final int tier,start,page,phase;
   final ServerLevel world;
   final Isekai.Room room;
   final ItemStack blade;
   Vec3[] path;
   List<Mob> targets=List.of();
   int release,held,nextEdge;
-  boolean paid;
+  boolean paid,completed;
   Cast(ServerPlayer p,int tier){
-   this.tier=tier;start=Star.tick;world=p.m_284548_();room=PactEncounter.room(p);blade=p.m_21205_();
+   this.tier=tier;start=Star.tick;world=p.m_284548_();room=PactEncounter.room(p);phase=room==null?0:room.phase;page=Pact.n(p,"page");blade=p.m_21205_();
   }
  }
  static boolean active(ServerPlayer p){return CASTS.containsKey(p);}
@@ -71,12 +71,12 @@ public final class PactShadowUltimate {
     &&p.m_21124_(MobEffects.f_19609_)==null&&!p.m_20159_();
  }
  private static boolean context(ServerPlayer p,Cast c){
-  return p.m_284548_()==c.world&&PactEncounter.room(p)==c.room;
+  return p.m_284548_()==c.world&&PactEncounter.room(p)==c.room&&(c.room==null||c.room.phase==c.phase)&&Pact.n(p,"page")==c.page;
  }
  private static boolean valid(ServerPlayer p,Cast c){return usable(p)&&context(p,c)&&p.m_21205_()==c.blade;}
  static boolean press(ServerPlayer p,int tier){
   if(active(p))return true;
-  if(tier<1||tier>5||!usable(p)||PactJobCombat.shadowCooldownTicks(p,SLOT)>0)return false;
+  if(tier<1||tier>PactShadowCatalog.MAX||!usable(p)||PactJobCombat.shadowCooldownTicks(p,SLOT)>0)return false;
   CASTS.put(p,new Cast(p,tier));
   Isekai.bar(p,"§dNgũ Tinh • Giữ 1–3 giây rồi thả");
   return true;
@@ -86,9 +86,10 @@ public final class PactShadowUltimate {
   if(c.paid){
    var speed=p.m_21051_(Attributes.f_22279_);
    if(speed!=null)speed.m_22120_(ANCHOR);
-   if(p.f_8906_!=null)PactWire.shadowScene(p,false,0);
+   if(p.f_8906_!=null)PactWire.shadowScene(p,false,c.completed?-1:0);
   }
-  PactJobCombat.shadowCooldownStart(p,SLOT,c.paid?PactShadowUltimateMath.cooldown(c.tier,c.targets.size()):60);
+  if(c.paid)PactJobCombat.shadowCooldownStart(p,SLOT,PactShadowUltimateMath.cooldown(c.tier,c.targets.size()));
+  else PactJobCombat.shadowCooldownRaw(p,SLOT,60);
  }
  static boolean cancel(ServerPlayer p){
   var c=CASTS.get(p);
@@ -103,14 +104,14 @@ public final class PactShadowUltimate {
   if(c==null)return false;
   if(c.paid)return true;
   c.held=Star.tick-c.start;
-  if(c.held<PactShadowUltimateMath.MIN||!valid(p,c)||Pact.n(p,"mana")<80||!p.m_20096_()){cancel(p);return true;}
+  if(c.held<PactShadowUltimateMath.MIN||!valid(p,c)||Pact.n(p,"mana")<PactShadowCatalog.stats(4,c.tier).mana()||!p.m_20096_()){cancel(p);return true;}
   c.path=star(p);
   if(!anchorLoaded(c)){cancel(p);return true;}
   Vec3 eye=p.m_146892_(), aim=p.m_20154_();
   var inCone=c.world.m_6443_(Mob.class,p.m_20191_().m_82400_(7),
     m->eligible(p,c,m)&&cone(eye,aim,m.m_146892_()));
   c.targets=inCone.stream().sorted(Comparator.comparingDouble(m->p.m_20280_(m))).limit(4).toList();
-  Pact.inc(p,"mana",-80);
+  Pact.inc(p,"mana",-PactShadowCatalog.stats(4,c.tier).mana());
   PactEvolution.paid(p,4);
   Pact.combat(p);
   c.paid=true;c.release=Star.tick;
@@ -120,7 +121,7 @@ public final class PactShadowUltimate {
    speed.m_22118_(new AttributeModifier(ANCHOR,"ISEKAI shadow anchor",-1,AttributeModifier.Operation.MULTIPLY_TOTAL));
   }
   if(p.f_8906_!=null)PactWire.shadowScene(p,true,PactShadowUltimateMath.END);
-  for(var m:inCone)if(!scripted(m))Pact.debuff(m,"slowness",2,6);
+  for(var m:c.targets)if(!scripted(m))Pact.debuff(m,"slowness",2,6);
   return true;
  }
  private static boolean scripted(Mob m){
@@ -150,7 +151,8 @@ public final class PactShadowUltimate {
   var anchor=c.path[0];
   var q=BlockPos.m_274561_(anchor.f_82479_,anchor.f_82480_,anchor.f_82481_);
   return c.world.m_46805_(q)&&c.world.m_6857_().m_61937_(q)
-    &&(c.room==null||Math.abs(anchor.f_82479_-c.room.x-.5)<=14&&Math.abs(anchor.f_82481_-.5)<=14
+    &&(c.room==null||anchor.f_82479_>=c.room.x+PactTerrain.lo(c.room)&&anchor.f_82479_<=c.room.x+PactTerrain.hi(c.room)+1
+      &&anchor.f_82481_>=PactTerrain.lo(c.room)&&anchor.f_82481_<=PactTerrain.hi(c.room)+1
       &&anchor.f_82480_>=79.75&&anchor.f_82480_<89);
  }
  private static void standIn(ServerLevel l,Vec3 v){
@@ -199,18 +201,40 @@ public final class PactShadowUltimate {
   if(!anchorLoaded(c)||p.m_20182_().m_82554_(c.path[0])>.16){finish(p,c);return;}
   if(age%6==0)standIn(c.world,c.path[0]);
   if(age<PactShadowUltimateMath.DRAW){
-   if(age%8==0)for(int i=0;i<5;i++)trace(c.world,c.path[i],c.path[i+1],false);
+   if(age==0)for(int i=0;i<5;i++)trace(c.world,c.path[i],c.path[i+1],false);
    return;
   }
-  int draw=Math.max(0,Math.min(4,(age-PactShadowUltimateMath.DRAW)/16));
-  if(age%2==0)standIn(c.world,mix(c.path[draw],c.path[draw+1],((age-PactShadowUltimateMath.DRAW)%16)/16d));
+  if(age>=PactShadowUltimateMath.END){
+   if(c.nextEdge==5){
+    float finale=PactShadowUltimateMath.finisher(c.tier,c.targets.size(),c.held);
+    for(var m:c.targets)if(eligible(p,c,m))Pact.strike(p,m,finale);
+    finisher(c.world,c.path);c.completed=true;
+   }
+   finish(p,c);return;
+  }
+  if(age>110)return;
+  int draw=Math.max(0,Math.min(4,(age-PactShadowUltimateMath.DRAW)/14));
+  if(age%2==0)standIn(c.world,mix(c.path[draw],c.path[draw+1],((age-PactShadowUltimateMath.DRAW)%14)/14d));
   int edge=PactShadowUltimateMath.edge(age);
   if(edge<0||edge!=c.nextEdge)return;
   trace(c.world,c.path[edge],c.path[edge+1],true);
   float power=PactShadowUltimateMath.pulse(c.tier,c.targets.size(),c.held);
   for(var m:c.targets)if(eligible(p,c,m))Pact.strike(p,m,power);
   c.nextEdge++;
-  if(c.nextEdge==5){standIn(c.world,c.path[5]);finish(p,c);}
+
+ }
+ private static void finisher(ServerLevel l,Vec3[] path){
+  double x=0,z=0;
+  for(int i=0;i<5;i++){x+=path[i].f_82479_;z+=path[i].f_82481_;trace(l,path[i],path[i+1],true);}
+  x/=5;z/=5;double y=path[0].f_82480_+.15;
+  for(int j=0;j<24;j++){
+   double a=j*Math.PI/12;
+   double xx=x+Math.cos(a)*3,zz=z+Math.sin(a)*3;
+   var b=BlockPos.m_274561_(xx,y,zz);
+   if(l.m_46805_(b)&&l.m_6857_().m_61937_(b)&&l.m_8055_(b).m_60795_())
+     l.m_8767_(j%3==0?SILVER:VIOLET,xx,y,zz,1,0,0,0,0);
+  }
+  l.m_8767_(VIOLET,x,y+.6,z,15,.35,.5,.35,.04);
  }
  private PactShadowUltimate(){}
 }

@@ -100,7 +100,7 @@ public final class PactEvolution {
   if(i==0&&Pact.n(p,"variant020."+k.id())==1)effect=effect.replace("6s","8s");
   rows.add("Gốc → T"+GATE[i]+" • "+effect+(f<GATE[i]?" • Thiếu "+(GATE[i]-f)+" tầng":" • Đã mở"));
   if(k.id()==26&&i==2){
-   rows.add("T500 +1 ô • T600 tàn ảnh • T700 lướt lại 1 lần trong 3s, tốn 30 MP");
+   rows.add("T500 +1 ô (tối đa 10) • T600 tàn ảnh • T700 lướt lại 1 lần trong 3s, tốn mana theo bậc");
    rows.add("T800 +15% lực lướt • T900 né quái 0,4s • T1000 Thần Ảnh");
   }
  }
@@ -134,11 +134,16 @@ public final class PactEvolution {
   var s=sessions.get(p);long now=clock(p);
   return s!=null&&s.kit==26&&PactJobCombat.shadow(p)&&floor(p)>=700&&now>=s.echoFrom&&now<s.echo;
  }
- static void dash(ServerPlayer p,boolean second){
+ static void dashStart(ServerPlayer p,boolean second){
   int f=floor(p);if(f<500)return;
   var s=state(p,26);long now=clock(p);
-  s.echoFrom=now+5;s.echo=!second&&f>=700?now+60:0;
+  s.echoFrom=0;s.echo=0;
   if(f>=900&&!second)s.evade=now+8;
+ }
+ static void dashFinish(ServerPlayer p,boolean second){
+  if(!PactJobCombat.shadow(p)||floor(p)<700)return;
+  var s=state(p,26);long now=clock(p);
+  s.echoFrom=now+5;s.echo=!second?now+60:0;
  }
  // Called only after payment, never on a charge, failure or repeat press.
  static void paid(ServerPlayer p,int i){

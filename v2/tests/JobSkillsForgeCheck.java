@@ -30,17 +30,22 @@ public final class JobSkillsForgeCheck {
    Isekai.set(p,"floor",60);
    check(PactJobCombat.kit(p).id()==26&&PactJobCombat.rank(p,0)==1,"profession title advance did not clear rank");
    Isekai.set(p,"floor",15);
+   var movement=p.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22279_);double baseSpeed=movement.m_22135_();
    Pact.cast(p,0);
    check(Pact.n(p,"mana")==80&&PactShadowVeil.active(p)&&PactJobCombat.cooldown(p,0)==0,"veil debits only once and does not recharge while hidden");
-   check(PactJobCombat.detail(p,0).contains("Thời gian ẩn: 4 → 5 giây")&&PactJobCombat.detail(p,0).contains("Hồi chiêu: 16 → 15 giây"),"next rank preview");
+   check(Math.abs(movement.m_22135_()/baseSpeed-1.15)<1e-6,"veil temporary speed boost");
+   var attack=new net.minecraftforge.event.entity.living.LivingAttackEvent(p,p.m_269291_().m_269075_(p),5);
+   PactShadowVeil.outgoing(attack);check(attack.isCanceled(),"veil incoming damage immunity");
+   check(PactJobCombat.detail(p,0).contains("Thời gian ẩn: 4 → 5 giây")&&PactJobCombat.detail(p,0).contains("Hồi chiêu gốc: 20 → 19 giây"),"next rank preview");
    Pact.cast(p,0);
-   check(!PactShadowVeil.active(p)&&Pact.n(p,"mana")==80&&PactJobCombat.cooldown(p,0)==16,"manual reveal charges no mana and starts cooldown");
+   check(!PactShadowVeil.active(p)&&Pact.n(p,"mana")==80&&PactJobCombat.cooldown(p,0)==20,"manual reveal charges no mana and starts cooldown");
+   check(Math.abs(movement.m_22135_()-baseSpeed)<1e-6,"veil removes temporary modifier");
    Pact.cast(p,0);check(Pact.n(p,"mana")==80,"cooldown does not debit mana");
    Pact.set(p,"hud",1);check(Integer.parseInt(PactWire.snapshot(p).split("\n")[10])>=15,"bound hotbar reports the same deadline");
    check(!PactJobCombat.buy(p,26,1,2).startsWith("Đã nâng"),"stale quote rejected");
    level.setLevel(60);
-   check(PactJobCombat.buy(p,26,1,1).startsWith("Đã nâng")&&PactJobCombat.buy(p,26,1,2).startsWith("Đã nâng"),"five-rank pilot opens actual SP tiers");
-   check(PactJobCombat.detail(p,0).contains("Hồi chiêu: 14 → 13 giây"),"rank three previews rank four");
+   check(PactJobCombat.buy(p,26,1,1).startsWith("Đã nâng")&&PactJobCombat.buy(p,26,1,2).startsWith("Đã nâng"),"ten-rank pilot opens actual SP tiers");
+   check(PactJobCombat.detail(p,0).contains("Hồi chiêu gốc: 18 → 17 giây"),"rank three previews rank four");
    check(PactJobCombat.manaCap(p)==105,"max mana grows with character level");
    check(Pact.n(p,Pact.preset(p)+5)==2,"legacy rank untouched");
    Pact.set(p,"fight",Star.now()+5);check(!PactJobCombat.bind(p,26,1,2),"no rebinding in combat");
@@ -54,6 +59,7 @@ public final class JobSkillsForgeCheck {
    check(p.m_21124_(net.minecraftforge.registries.ForgeRegistries.MOB_EFFECTS.getValue(new net.minecraft.resources.ResourceLocation("minecraft","resistance")))!=null,"knight has a different defensive effect");
    Isekai.set(p,"job",3);check(PactJobCombat.rank(p,0)==3,"previous occupation allocation retained independently");
    Upgrade222Evolution.run(server);
+   ShadowMarkForgeCheck.run(server);
    System.out.println("JOB SKILLS FORGE PASS");
   }catch(Throwable t){t.printStackTrace();System.out.println("JOB SKILLS FORGE FAIL");}finally{Star.srv=previous;}
  }

@@ -8,14 +8,13 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 final class PactShadowMark {
- private static final int[] COOLDOWN={30,28,25,22,20}, POWER={20,25,30,35,45};
  private static final Map<ServerPlayer,Chain> active=new WeakHashMap<>();
  private static final int HIT_INTERVAL=11;
  private static final class Chain {
-  final Mob target;final int rank,marked;final ServerLevel level;final Isekai.Room room;final int phase;
+  final Mob target;final int rank,marked,page;final ServerLevel level;final Isekai.Room room;final int phase;
   int blink=-1,next=-1,attempts,landed;float bonus;
   Chain(ServerPlayer p,Mob target,int rank,int now){
-   this.target=target;this.rank=rank;marked=now;level=p.m_284548_();room=PactEncounter.room(p);phase=room==null?0:room.phase;
+   this.target=target;this.rank=rank;marked=now;page=Pact.n(p,"page");level=p.m_284548_();room=PactEncounter.room(p);phase=room==null?0:room.phase;
   }
  }
  static int effectTicks(ServerPlayer p){
@@ -25,7 +24,7 @@ final class PactShadowMark {
  static boolean pending(ServerPlayer p){return active.containsKey(p);}
  static boolean cancel(ServerPlayer p){var c=active.get(p);if(c==null)return false;finish(p,c,0);return true;}
  private static void finish(ServerPlayer p,Chain c,int reduction){
-  if(active.remove(p,c))PactJobCombat.shadowCooldownStart(p,3,COOLDOWN[c.rank-1]*20*(100-reduction)/100);
+  if(active.remove(p,c))PactJobCombat.shadowCooldownStart(p,3,PactShadowCatalog.stats(3,c.rank).cooldown()*20*(100-reduction)/100);
  }
  static int cooldownPercent(boolean markOnly,int landed,boolean killed){
   return markOnly?50:landed>=3?30:killed?20:0;
@@ -50,7 +49,7 @@ final class PactShadowMark {
   return best;
  }
  private static boolean valid(ServerPlayer p,Chain c){
-  return p.m_284548_()==c.level&&PactEncounter.room(p)==c.room&&(c.room==null||c.room.phase==c.phase)&&
+  return Pact.n(p,"page")==c.page&&p.m_284548_()==c.level&&PactEncounter.room(p)==c.room&&(c.room==null||c.room.phase==c.phase)&&
    PactShadowDash.eligible(p,c.target)&&p.m_20280_(c.target)<=225&&p.m_142582_(c.target);
  }
  private static Vec3 behind(ServerPlayer p,Mob m){
@@ -74,11 +73,11 @@ final class PactShadowMark {
  }
  static boolean press(ServerPlayer p,int rank,boolean veiled){
   var c=active.get(p);int now=Star.tick;
-  if(veiled||rank<1||rank>POWER.length){if(c!=null)cancel(p);return false;}
+  if(veiled||rank<1||rank>PactShadowCatalog.MAX){if(c!=null)cancel(p);return false;}
   if(c==null){
-   if(PactJobCombat.shadowCooldownTicks(p,3)>0||Pact.n(p,"mana")<50)return false;
+   if(PactJobCombat.shadowCooldownTicks(p,3)>0||Pact.n(p,"mana")<PactShadowCatalog.stats(3,rank).mana())return false;
    var m=target(p,10);if(m==null)return false;
-   Pact.inc(p,"mana",-50);active.put(p,new Chain(p,m,rank,now));
+   Pact.inc(p,"mana",-PactShadowCatalog.stats(3,rank).mana());active.put(p,new Chain(p,m,rank,now));
    PactShadowDash.particle(p,m.m_20182_(),false,9);
    Isekai.bar(p,"Đã đánh dấu • bấm lại sau 1 giây");return true;
   }
@@ -104,7 +103,7 @@ final class PactShadowMark {
   }
   if(now<c.next)return;
   boolean bonus=c.attempts==5;
-  float damage=bonus?c.bonus*.25f:POWER[c.rank-1]/5f;
+  float damage=bonus?c.bonus*.25f:PactShadowCatalog.stats(3,c.rank).power()/5f;
   float before=c.target.m_21223_();
   Pact.strike(p,c.target,damage);
   float dealt=Math.max(0,before-c.target.m_21223_());

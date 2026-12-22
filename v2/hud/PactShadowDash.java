@@ -3,15 +3,33 @@ package vn.isekai;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 final class PactShadowDash {
- private static final double[] RANGE={3,3.5,4,4.5,6};
- private static final int[] POWER={10,15,20,25,30};
- static final double STEP=.10;
+ static final double STEP=PactShadowDashPlan.STEP;
+ private static final Map<ServerPlayer,Run> runs=new WeakHashMap<>();
+ private static final class Run{
+  final int rank,page,phase,floor;
+  final boolean veiled,second;
+  final ServerLevel level;
+  final Isekai.Room room;
+  final Vec3 start,forward;
+  final PactShadowDashPlan plan;
+  Vec3 last;Mob target;
+  int animation;
+  Run(ServerPlayer p,int rank,boolean veiled,boolean second,Vec3 forward,int floor){
+   this.rank=rank;this.veiled=veiled;this.second=second;this.forward=forward;this.floor=floor;
+   level=p.m_284548_();room=PactEncounter.room(p);phase=room==null?0:room.phase;page=Pact.n(p,"page");
+   last=start=p.m_20182_();plan=new PactShadowDashPlan(PactShadowCatalog.dash(rank)+(floor>=500?1:0));
+  }
+ }
+ static boolean pending(ServerPlayer p){return runs.containsKey(p);}
+ static int effectTicks(ServerPlayer p){var r=runs.get(p);return r==null?0:r.plan.remaining();}
+ static void cancel(ServerPlayer p){var r=runs.get(p);if(r!=null){r.plan.interrupt();finish(p,r);}}
+
 
  static boolean eligible(ServerPlayer p,Mob m){
   if(!(m instanceof net.minecraft.world.entity.monster.Enemy)||!m.m_6084_()||m.m_9236_()!=p.m_284548_()||m.m_19880_().contains("ally6"))return false;
@@ -46,31 +64,63 @@ final class PactShadowDash {
   Isekai.cmd(p,String.format(Locale.ROOT,"particle minecraft:dust %s 0.85 %.3f %.3f %.3f 0.26 0.31 0.26 0 %d normal",
    silver?"0.83 0.88 0.97":"0.53 0.20 0.81",x.f_82479_,x.f_82480_+.8,x.f_82481_,count));
  }
- static int cast(ServerPlayer p,int rank,boolean veiled){
-  if(rank<1||rank>RANGE.length)return -1;
-  int floor=PactEvolution.floor(p);
-  double range=RANGE[rank-1]+(floor>=500?1:0);
-  var start=p.m_20182_();var v=p.m_20154_();double len=Math.hypot(v.f_82479_,v.f_82481_);
-  if(len<.001)return -1;
+ static boolean start(ServerPlayer p,int rank,boolean veiled,boolean second){
+  if(rank<1||rank>PactShadowCatalog.MAX||pending(p))return false;
+  var v=p.m_20154_();double len=Math.hypot(v.f_82479_,v.f_82481_);
+  if(len<.001||!safe(p,p.m_20191_()))return false;
   var forward=new Vec3(v.f_82479_/len,0,v.f_82481_/len);
-  var mobs=p.m_284548_().m_6443_(Mob.class,p.m_20191_().m_82400_(range+1),m->eligible(p,m));
-  mobs.sort(Comparator.comparingDouble(p::m_20280_));
-  var hits=new LinkedHashSet<Mob>();Vec3 end=start;
-  int steps=(int)Math.ceil(range/STEP);
-  for(int i=1;i<=steps;i++){
-   var candidate=point(start,forward,range*i/steps);var box=box(p,candidate);
-   if(!safe(p,box))break;
-   end=candidate;
-   for(var m:mobs)if(hits.size()<4&&intersects(box,m.m_20191_()))hits.add(m);
+  runs.put(p,new Run(p,rank,veiled,second,forward,PactEvolution.floor(p)));
+  PactEvolution.dashStart(p,second);
+  return true;
+ }
+ private static boolean valid(ServerPlayer p,Run r){
+  return PactJobCombat.shadow(p)&&PactJobCombat.canCast(p)&&PactJobCombat.shadowWeapon(p)
+   &&PactJobCombat.active(p,2)&&PactJobCombat.rank(p,2)==r.rank&&Pact.n(p,"page")==r.page
+   &&p.m_284548_()==r.level&&PactEncounter.room(p)==r.room&&(r.room==null||r.room.phase==r.phase)
+   &&p.m_20182_().m_82554_(r.last)<.5625;
+ }
+ static void tick(ServerPlayer p){
+  var r=runs.get(p);if(r==null)return;
+  if(!valid(p,r)){cancel(p);return;}
+  var nearby=r.level.m_6443_(Mob.class,p.m_20191_().m_82400_(2),m->eligible(p,m));
+  nearby.sort(Comparator.comparingDouble(p::m_20280_));
+  var result=r.plan.advance(distance->{
+   var b=box(p,point(r.start,r.forward,distance));
+   if(!safe(p,b))return PactShadowDashPlan.Contact.BLOCKED;
+   for(var m:nearby)if(intersects(b,m.m_20191_())){r.target=m;return PactShadowDashPlan.Contact.HOSTILE;}
+   return PactShadowDashPlan.Contact.CLEAR;
+  });
+  var end=point(r.start,r.forward,result.distance());
+  if(!safe(p,box(p,end))){r.target=null;r.plan.interrupt();finish(p,r);return;}
+  if(p.m_20182_().m_82554_(end)>.000001){
+   // Small server-authoritative corrections, never a teleport over an unchecked segment.
+   p.m_5997_(0,0,0);
+   go(p,end);r.last=end;
   }
-  if(end==start)return -1;
-  go(p,end);
-  if(!veiled){
-   if(floor>=600)for(int i=0;i<4;i++)particle(p,point(start,forward,Math.sqrt(start.m_82554_(end))*i/4),false,12);
-   float damage=POWER[rank-1]*(floor>=800?1.15f:1f);
-   for(var m:hits){Pact.strike(p,m,damage);damage*=.65f;}
-   particle(p,start,false,4);particle(p,end,true,5);
+  if(!r.veiled&&!PactShadowVeil.active(p)&&++r.animation%3==0)particle(p,end,false,3);
+  if(result.end()!=PactShadowDashPlan.End.RUNNING)finish(p,r);
+ }
+ private static void finish(ServerPlayer p,Run r){
+  if(!runs.remove(p,r))return;
+  var result=r.plan.result();
+  var stats=PactShadowCatalog.stats(2,r.rank);
+  int ticks=PactShadowDashPlan.cooldown(stats.cooldown()*20,result.end());
+  // A repeat still costs its own mana, and cannot reduce a currently running deadline.
+  PactJobCombat.shadowCooldownStartAtLeast(p,2,ticks);
+  boolean concealed=r.veiled||PactShadowVeil.active(p);
+  if(result.end()==PactShadowDashPlan.End.HIT&&!concealed&&r.target!=null&&eligible(p,r.target)){
+   var target=r.target;var center=target.m_20182_();
+   var extra=r.level.m_6443_(Mob.class,target.m_20191_().m_82400_(2),
+    m->m!=target&&eligible(p,m)&&m.m_20182_().m_82554_(center)<=4&&target.m_142582_(m));
+   extra.sort(Comparator.comparingDouble(m->m.m_20182_().m_82554_(center)));
+   float damage=stats.power()*(r.floor>=800?1.15f:1f);
+   Pact.combat(p);Pact.strike(p,target,damage);
+   for(var m:extra.stream().limit(3).toList()){damage*=.65f;Pact.strike(p,m,damage);}
+   particle(p,center,true,8);
   }
-  return hits.isEmpty()?0:1;
+  if(result.end()!=PactShadowDashPlan.End.INTERRUPTED&&PactJobCombat.shadow(p)&&PactJobCombat.canCast(p)){
+   PactEvolution.dashFinish(p,r.second);
+   if(!r.second&&!concealed)PactEvolution.paid(p,2);
+  }else PactEvolution.dashFinish(p,true);
  }
 }

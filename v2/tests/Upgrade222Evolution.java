@@ -100,11 +100,20 @@ final class Upgrade222Evolution {
    Pact.set(p,"mana",29);PactJobCombat.cast(p,2,false,2);
    check(p.m_20189_()==z&&Pact.n(p,"mana")==29&&!repeat(p),"mana");
    Pact.set(p,"mana",100);PactJobCombat.cast(p,2,false,2);
-   check(p.m_20189_()>z&&p.m_20189_()<z+1.5&&Pact.n(p,"mana")==70,"wall");
-   int cd=PactJobCombat.shadowCooldownTicks(p,2);
-   check(cd>0&&scale(p,true,100)==0,"evade");
+   check(PactShadowDash.pending(p)&&Pact.n(p,"mana")==70&&p.m_20189_()==z,"async start and one payment");
+   check(scale(p,true,100)==0,"evade");
    PactJobCombat.cast(p,2,false,2);check(Pact.n(p,"mana")==70,"spam");
+   for(int i=0;i<30&&PactShadowDash.pending(p);i++)PactShadowDash.tick(p);
+   check(p.m_20189_()>z&&p.m_20189_()<z+1.5&&Pact.n(p,"mana")==70,"wall");
+   check(PactJobCombat.shadowCooldownTicks(p,2)==400&&!repeat(p),"wall full cooldown");
    w.m_7731_(wall,old,3);
+   Pact.d(p).m_128473_("career1.shadow.cd2");
+   double from=p.m_20189_();
+   PactJobCombat.cast(p,2,false,2);
+   for(int i=0;i<29;i++){PactShadowDash.tick(p);check(PactShadowDash.pending(p),"ongoing tick "+i);}
+   PactShadowDash.tick(p);
+   check(Math.abs(p.m_20189_()-from-4)<.01&&Pact.n(p,"mana")==40,"first full range");
+   check(PactJobCombat.shadowCooldownTicks(p,2)==280,"miss 30 percent refund");
    state(p,26).echoFrom=clock(p);
    Pact.set(p,"hud",1);
    check(PactWire.snapshot(p).contains("Lướt lại • 30 MP\n0"),"recast HUD");
@@ -112,11 +121,13 @@ final class Upgrade222Evolution {
    PactJobCombat.cast(p,2,false,2);
    check(repeat(p)&&Pact.n(p,"mana")==0,"empty echo");
    Pact.set(p,"mana",70);
-   double from=p.m_20189_();
+   from=p.m_20189_();
    PactJobCombat.cast(p,2,false,2);
+   for(int i=0;i<30;i++)PactShadowDash.tick(p);
    check(Math.abs(p.m_20189_()-from-4)<.01&&Pact.n(p,"mana")==40,"second range");
    PactJobCombat.cast(p,2,false,2);
-   check(Pact.n(p,"mana")==40&&PactJobCombat.shadowCooldownTicks(p,2)==cd,"third dash");
+   check(Pact.n(p,"mana")==40&&PactJobCombat.shadowCooldownTicks(p,2)==280,"third dash");
+   ShadowDashForgeCheck.run(server);
   }finally{w.m_7731_(wall,old,3);}
   System.out.println("EVOLUTION PATH RELOG HEAL DASH WALL MANA COOLDOWN PASS");
  }

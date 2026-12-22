@@ -48,33 +48,41 @@ public final class ShadowUltimateForgeCheck {
    check(e.getServer().m_129783_().m_46805_(empty.m_20183_()),"anchor chunk loaded");
    var chicken=mob(e,"chicken",.5);float bird=chicken.m_21223_();
    check(PactShadowUltimate.press(empty,1),"empty press");Star.tick=now+20;
-   check(PactShadowUltimate.release(empty)&&PactShadowUltimate.scene(empty)&&Pact.n(empty,"mana")==20,"empty valid release costs 80 • scene="+PactShadowUltimate.scene(empty)+" mana="+Pact.n(empty,"mana"));
+   check(PactShadowUltimate.release(empty)&&PactShadowUltimate.scene(empty)&&Pact.n(empty,"mana")==10,"empty valid release costs 90 • scene="+PactShadowUltimate.scene(empty)+" mana="+Pact.n(empty,"mana"));
    var ordinary=new LivingAttackEvent(empty,empty.m_269291_().m_269333_(chicken),5);
    PactShadowUltimate.protect(ordinary);check(!ordinary.isCanceled(),"empty scene gets no PvE immunity");
-   end(empty,now+20,1200);
+   end(empty,now+20,1500,null);
    check(chicken.m_21223_()==bird,"neutral chicken unaffected");
 
    Star.tick=now;
    var loaded=player(e,"ShadowLoaded",.5);
-   var enemy=mob(e,"zombie",.5);float hp=enemy.m_21223_();
+   var enemy=mob(e,"zombie",.5);enemy.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22276_).m_22100_(200);enemy.m_21153_(200);float hp=enemy.m_21223_();
    check(PactShadowUltimate.press(loaded,1),"hostile press");Star.tick=now+20;
-   check(PactShadowUltimate.release(loaded)&&PactShadowUltimate.scene(loaded)&&Pact.n(loaded,"mana")==20,"hostile release costs 80");
+   check(PactShadowUltimate.release(loaded)&&PactShadowUltimate.scene(loaded)&&Pact.n(loaded,"mana")==10,"hostile release costs 90");
    var pve=new LivingAttackEvent(loaded,loaded.m_269291_().m_269333_(enemy),5);
    PactShadowUltimate.protect(pve);check(pve.isCanceled(),"valid target scene protects PvE");
    var pvp=new LivingAttackEvent(loaded,loaded.m_269291_().m_269075_(early),5);
    PactShadowUltimate.protect(pvp);check(!pvp.isCanceled(),"PvP not made invulnerable");
-   end(loaded,now+20,2400);
+   end(loaded,now+20,3000,enemy);
    check(enemy.m_21223_()<hp&&chicken.m_21223_()==bird,"pulses reach only hostile");
    enemy.m_146870_();chicken.m_146870_();
    System.out.println("SHADOW ULTIMATE 120T FORGE PASS");
   }catch(Throwable t){t.printStackTrace();System.out.println("SHADOW ULTIMATE 120T FORGE FAIL");}
   finally{Star.tick=now;}
  }
- private static void end(ServerPlayer p,int start,int cooldown){
+ private static void end(ServerPlayer p,int start,int cooldown,Mob target){
+  int landed=0;float last=target==null?0:target.m_21223_();
   for(int age=0;age<=120;age++){
-   Star.tick=start+age;PactShadowUltimate.tick(p);
+   Star.tick=start+age;
+   if(target!=null&&target.f_19802_>0)target.f_19802_--;
+   PactShadowUltimate.tick(p);
+   if(target!=null&&target.m_21223_()<last){
+    check(age==54||age==68||age==82||age==96||age==110||age==120,"only the six agreed strike times, age "+age);
+    last=target.m_21223_();landed++;
+   }
    if(age<120)check(PactShadowUltimate.scene(p)&&PactJobCombat.shadowCooldownTicks(p,4)==0,"scene must last full duration: "+age);
   }
+  if(target!=null)check(landed==6,"five slashes and one final seal, actual damage pulses: "+landed);
   check(!PactShadowUltimate.active(p)&&PactJobCombat.shadowCooldownTicks(p,4)==cooldown,"correct deadline at age 120");
  }
 }

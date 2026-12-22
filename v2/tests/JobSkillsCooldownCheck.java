@@ -25,9 +25,9 @@ final class JobSkillsCooldownCheck {
    }
   }
   var shadow=PactJobSkills.journey(3).skills();
-  check(shadow.get(0).cooldown()==16&&shadow.get(1).cooldown()==12&&shadow.get(2).cooldown()==13,"Ảnh Bộ opening cooldowns follow approved table");
+  check(shadow.get(0).cooldown()==20&&shadow.get(1).cooldown()==14&&shadow.get(2).cooldown()==20,"Ảnh Bộ opening cooldowns follow approved table");
   check(PactJobSkills.kit(1,-1).skills().get(0).cooldown()==3,"basic melee stays responsive");
-  check(shadow.get(4).stats(5).cooldown()==100,"pilot ultimate remains a high-commitment move");
+  check(shadow.get(4).stats(10).cooldown()==120,"pilot ultimate remains a high-commitment move");
   System.out.println("JOB SKILLS COOLDOWN PASS "+kits.stream().mapToInt(k->k.skills().size()).sum()+" skills");
  }
 }

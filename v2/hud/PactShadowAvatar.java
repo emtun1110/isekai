@@ -11,16 +11,23 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraft.core.particles.DustParticleOptions;
+import org.joml.Vector3f;
 import net.minecraftforge.fml.common.Mod;
 
 /** Local cosmetic avatar; not added to ClientLevel and never ticked as a real entity. */
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class PactShadowAvatar {
- private static final int DRAW=40, EDGE=16, END=DRAW+5*EDGE;
+ private static final int DRAW=40, EDGE=14, END=120;
+ private static final DustParticleOptions SILVER=new DustParticleOptions(new Vector3f(.90f,.85f,1f),.85f);
+ private static final DustParticleOptions VIOLET=new DustParticleOptions(new Vector3f(.56f,.16f,.94f),1.25f);
+ private record After(Scene scene,long born){}
+ private static final Map<Integer,After> endings=new HashMap<>();
  private static final Map<Integer,Scene> scenes=new HashMap<>();
  private static ClientLevel level;
  private record Scene(ClientLevel world,Player caster,RemotePlayer visual,long born,int duration,double x,double y,double z,double angle) {}
- private static void sync(ClientLevel current){if(level!=current){scenes.clear();level=current;}}
+ private static void sync(ClientLevel current){if(level!=current){scenes.clear();endings.clear();level=current;}}
  public static void accept(String body){
   var game=Minecraft.m_91087_();
   sync(game.f_91073_);
@@ -29,13 +36,19 @@ public final class PactShadowAvatar {
    String[] f=body.split("[|]",-1);
    if(f.length!=2&&f.length!=6)return;
    int id=Integer.parseInt(f[0]), duration=Integer.parseInt(f[1]);
-   if(duration==0&&f.length==2){scenes.remove(id);return;}
+   if(f.length==2&&(duration==0||duration==-1)){
+    var old=scenes.remove(id);
+    if(duration==-1&&old!=null&&endings.size()<32)endings.put(id,new After(old,gameTime(level)));
+    else endings.remove(id);
+    return;
+   }
    if(duration!=END||f.length!=6||scenes.size()>=32||scenes.containsKey(id))return;
    double x=Double.parseDouble(f[2]),y=Double.parseDouble(f[3]),z=Double.parseDouble(f[4]),angle=Double.parseDouble(f[5]);
    if(!Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z)||!Double.isFinite(angle)||Math.abs(angle)>7)return;
    if(!(level.m_6815_(id) instanceof Player caster)||caster.m_20182_().m_82554_(new net.minecraft.world.phys.Vec3(x,y,z))>64)return;
    var visual=new RemotePlayer(level,caster.m_36316_());
    ((Player)(Object)visual).m_8061_(EquipmentSlot.MAINHAND,caster.m_21205_().m_41777_());
+   endings.remove(id);
    scenes.put(id,new Scene(level,caster,visual,gameTime(level),duration,x,y,z,angle));
   }catch(NumberFormatException ignored){}
  }
@@ -48,9 +61,35 @@ public final class PactShadowAvatar {
   return elapsed>=0&&elapsed<s.duration;
  }
  private static long gameTime(ClientLevel level){return ((net.minecraft.world.level.Level)(Object)level).m_46467_();}
- private static double p(double base,double angle,int index,boolean x){
-  double a=angle+index*Math.PI*.8;
-  return base+1.65*(x?Math.cos(a)-Math.cos(angle):Math.sin(a)-Math.sin(angle));
+ private static double p(double base,double angle,int index,boolean x){return base+PactShadowStarFx.vertex(angle,index,x);}
+ @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event){
+  if(event.phase!=TickEvent.Phase.END)return;
+  var game=Minecraft.m_91087_();sync(game.f_91073_);
+  if(level==null)return;
+  long now=gameTime(level);int budget=240;
+  for(var s:scenes.values()){
+   long age=now-s.born;
+   if(age>=0&&age<s.duration&&s.caster.m_6084_()&&!PactShadowVeilClient.hidden(s.caster))
+    budget=emit(s,(int)age,budget);
+  }
+  var it=endings.values().iterator();
+  while(it.hasNext()){
+   var end=it.next();long age=now-end.born;
+   if(age<0||age>=20){it.remove();continue;}
+   budget=emit(end.scene,120+(int)age,budget);
+  }
+ }
+ private static int emit(Scene s,int age,int budget){
+  if(budget<=0)return 0;
+  var w=(net.minecraft.world.level.Level)(Object)level;
+  for(var pt:PactShadowStarFx.frame(age,s.angle)){
+   if(budget<=0)break;
+   double x=s.x+pt.x(),y=s.y+pt.y(),z=s.z+pt.z();
+   if(w.m_8055_(net.minecraft.core.BlockPos.m_274561_(x,y,z)).m_60795_()){
+    w.m_7106_(pt.silver()?SILVER:VIOLET,x,y,z,0,0,0);budget--;
+   }
+  }
+  return budget;
  }
  @SubscribeEvent public static void render(RenderLevelStageEvent event){
   if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES)return;
@@ -63,10 +102,10 @@ public final class PactShadowAvatar {
   var it=scenes.entrySet().iterator();
   while(it.hasNext()){
    var entry=it.next();var s=entry.getValue();long age=now-s.born;
-   if(age<0||age>=s.duration||s.world!=level||level.m_6815_(entry.getKey())!=s.caster||!s.caster.m_6084_()){
+   if(age<0||age>=s.duration+20||s.world!=level||level.m_6815_(entry.getKey())!=s.caster||!s.caster.m_6084_()){
     it.remove();continue;
    }
-   if(age<DRAW||s.caster.m_20145_()||PactShadowVeilClient.hidden(s.caster))continue;
+   if(age<DRAW||age>=110||s.caster.m_20145_()||PactShadowVeilClient.hidden(s.caster))continue;
    float partial=event.getPartialTick();
    double edge=Math.min(4.999,(age+partial-DRAW)/EDGE);int i=(int)edge;double t=edge-i;
    double x0=p(s.x,s.angle,i,true),x1=p(s.x,s.angle,i+1,true),z0=p(s.z,s.angle,i,false),z1=p(s.z,s.angle,i+1,false);

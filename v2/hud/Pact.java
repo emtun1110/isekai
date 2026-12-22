@@ -644,7 +644,7 @@ public class Pact extends SavedData {
   String title="Khế Ước • "+role(p);
   switch(page){
   case 1:
-   title="Cấp "+lv(p)+" • "+PactJobCombat.spare(p)+" SP • Bộ "+(1+n(p,"page"));
+   title="Cấp "+PactJobCombat.skillLevel(p)+" • "+PactJobCombat.spare(p)+" SP • Bộ "+(1+n(p,"page"));
    var kit=PactJobCombat.kit(p);
    if(kit==null){for(int i=0;i<6;i++)l.put(10+i,new Link(base[i],"nghe "+(i+1),"book"));break;}
    if(kit!=null)for(int i=0;i<5;i++){
@@ -695,7 +695,7 @@ public class Pact extends SavedData {
    l.put(13,new Link("Hồ sơ • "+role(p),"hoso","experience_bottle"));l.put(15,new Link("HUD bật/tắt","hud","clock"));
   }
   if(atlas){
-   var out=new StringBuilder().append(request).append(":").append(page).append("\n").append(PactJobCombat.skillRole(p)).append("  Lv").append(lv(p)).append("   ★ ").append(get(p,"star")).append("   SP ").append(PactJobCombat.spare(p));
+   var out=new StringBuilder().append(request).append(":").append(page).append("\n").append(PactJobCombat.skillRole(p)).append("  Lv").append(page==1?PactJobCombat.skillLevel(p):lv(p)).append("   ★ ").append(get(p,"star")).append("   SP ").append(PactJobCombat.spare(p));
    for(var entry:new TreeMap<>(l).entrySet()){
     if(entry.getKey()<8)continue;
     var v=entry.getValue();
@@ -989,7 +989,7 @@ public class Pact extends SavedData {
   if(PactJobCombat.kit(p)!=null){
    int oldMana=n(p,"mana");
    int cap=PactJobCombat.manaCap(p);
-   if(oldMana!=cap)set(p,"mana",Math.min(cap,oldMana+5));
+   if(oldMana!=cap)set(p,"mana",Math.min(cap,oldMana+(PactJobCombat.shadow(p)?PactShadowCatalog.regen(PactJobCombat.shadowLevel(p)):5)));
    PactTreeTechnique.pulse(p,n(p,"mana")-oldMana,n(p,"mana")==cap);
    if(n(p,"pet")>now()&&(open(p)||runs.containsKey(u)))companion(p,false);else remove(pets6.remove(u));
   }
