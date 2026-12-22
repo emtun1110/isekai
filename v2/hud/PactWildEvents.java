@@ -55,10 +55,11 @@ public final class PactWildEvents {
  static void start(ServerLevel l,Notice n,long now){
   start(l,n,now,l.m_6907_());
  }
- static void start(ServerLevel l,Notice n,long now,List<ServerPlayer> audience){
+ static List<Mob> start(ServerLevel l,Notice n,long now,List<ServerPlayer> audience){
+  var added=new ArrayList<Mob>(3);
   var pos=n.pos;
-  if(!allowed(l,pos)||!biome(l,pos).equals(n.biome)||audience.stream().noneMatch(p->eligible(p)&&close(pos,p.m_20183_(),48)))return;
-  if(monsters(l,pos,256).stream().anyMatch(m->m.m_19880_().contains(BOSS)))return;
+  if(!allowed(l,pos)||!biome(l,pos).equals(n.biome)||audience.stream().noneMatch(p->eligible(p)&&close(pos,p.m_20183_(),48)))return added;
+  if(monsters(l,pos,256).stream().anyMatch(m->m.m_19880_().contains(BOSS)))return added;
   boolean sand=n.biome.equals("minecraft:desert");
   for(int i=0;i<3;i++){
    var at=pos.m_7918_(i*2,0,0);
@@ -66,16 +67,18 @@ public final class PactWildEvents {
    String kind=sand?(i==0?"husk":"spider"):(i==0?"witch":"pillager");
    var type=ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation("minecraft",kind));
    Mob mob=(Mob)type.m_20615_(l);
-   if(mob==null)return;
+   if(mob==null)return added;
    mob.m_7678_(at.m_123341_()+.5,at.m_123342_(),at.m_123343_()+.5,0,0);
-   if(!l.m_45786_(mob)){if(i==0)return;continue;}
+   if(!l.m_45786_(mob)){if(i==0)return added;continue;}
    PactWild.prepare(l,mob);
-   if(!PactWild.managed(mob))return;
+   if(!PactWild.managed(mob))return added;
    if(i==0)mob.m_19880_().add(BOSS);
    mob.getPersistentData().m_128356_(PactWild.EXTRA,now+4800);
    mob.m_6593_(Component.m_237113_(i==0?(sand?"Phân thân Dravon":"Phân thân Aelia"):sand?"Long thú sa mạc":"Lính canh thảo nguyên"));
    if(!l.m_7967_(mob))break;
+   added.add(mob);
   }
+  return added;
  }
  static boolean eligible(ServerPlayer p){
   return !p.m_5833_()&&p.m_6084_()&&!p.m_7500_()&&Isekai.val(p,"inside")==0&&!Retreat.here(p);

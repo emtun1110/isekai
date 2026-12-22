@@ -25,7 +25,6 @@ jobs:
           echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
           python v2/windows375.py
   forge:
-    needs: windows
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:

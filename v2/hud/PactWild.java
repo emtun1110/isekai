@@ -30,6 +30,7 @@ public final class PactWild {
   farms.put(key,new Farm(now,count));
   return count;
  }
+ static double penalty(int count){return count<=10?1:count<=25?.7:.4;}
  static int reward(double base,double perLevel,int level,int stars,double species,double penalty){
   return xp((base+perLevel*level)*species,perLevel>0?0:level,stars,0,penalty);
  }
@@ -179,7 +180,7 @@ public final class PactWild {
   int count=repeat(new Source(lead,m.m_6095_().toString(),pos.m_123341_()>>6,pos.m_123343_()>>6),now);
   int pool=reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),
       com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),d.m_128451_("rpgleveling_level"),stars,
-      m instanceof Witch||m instanceof Vindicator?2:1,count<=10?1:count<=25?.7:.4);
+      m instanceof Witch||m instanceof Vindicator?2:1,penalty(count));
   split(pool,map).forEach((id,amount)->{
    var p=players.get(id);
    if(amount>0)p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).ifPresent(data->{

@@ -99,6 +99,62 @@ public class Upgrade222 {
   }
 
  }
+ // Logical kill schedule only. Wall-clock tick performance is measured separately.
+ static void routes(){
+  for(int size=1;size<=5;size++)for(boolean spread:new boolean[]{false,true}){
+   PactWild.farms.clear();
+   long earned=0,baseline=0;
+   for(int tick=0;tick<36000;tick+=100)for(int group=0;group<(spread?size:1);group++){
+    var weights=new java.util.TreeMap<UUID,Double>();
+    for(int i=0;i<size;i++)if(!spread||i==group)weights.put(new UUID(11,i),1d/(i+1));
+    var key=new PactWild.Source(weights.firstKey(),tick%200==0?"zombie":"skeleton",group*10,0);
+    int kills=PactWild.repeat(key,tick);
+    int pool=PactWild.reward(6,2.5,10,0,1,PactWild.penalty(kills));
+    var shares=PactWild.split(pool,weights);
+    if(shares.values().stream().anyMatch(n->n<=0)||shares.values().stream().mapToInt(n->n).sum()!=pool)
+     throw new AssertionError("route split");
+    earned+=pool;
+    baseline+=31;
+   }
+   if(earned>baseline*1.1||earned<=0)throw new AssertionError("route payout");
+   System.out.println("PHASE3 XP MODEL size="+size+" spread="+spread+" ticks=36000 poolPerHour="+2*earned+" reference="+2*baseline);
+  }
+  PactWild.farms.clear();
+ }
+ static void eventSite(net.minecraft.server.level.ServerLevel level,ServerPlayer actor){
+   var spawn=level.m_220360_();
+   int x=((spawn.m_123341_()+400)&~15)+4,z=(spawn.m_123343_()&~15)+4;
+   var pos=new net.minecraft.core.BlockPos(x,176,z);
+   level.m_6325_(x>>4,z>>4);
+   actor.m_7678_(x-18,173,z,0,0);
+   if(!PactWildEvents.eligible(actor))throw new AssertionError("event audience ineligible");
+   Isekai.cmd(actor,"fillbiome "+x+" 168 "+z+" "+(x+8)+" 184 "+(z+4)+" minecraft:plains");
+   for(int i=0;i<=4;i+=2){
+    var p=pos.m_7918_(i,0,0);
+    level.m_7731_(p.m_7495_(),Island.block("grass_block"),3);
+    for(int y=0;y<=3;y++)level.m_7731_(p.m_7918_(0,y,0),Island.block("air"),3);
+   }
+   var site=PactWildEvents.site(level,actor.m_20183_());
+   if(!pos.equals(site))throw new AssertionError("event slope "+pos+" found "+site+" allowed="+PactWildEvents.allowed(level,pos)+" biome="+PactWildEvents.biome(level,pos));
+   var notice=new PactWildEvents.Notice(pos,level.m_46467_(),"minecraft:plains");
+   var plots=Realm.of(level.m_7654_()).plots();
+   var key=Realm.tile(pos.m_7918_(-16,0,16));
+   if(plots.m_128441_(key))throw new AssertionError("occupied QA plot");
+   var party=java.util.List.of(actor);
+   try{
+    plots.m_128359_(key,"QA");
+    if(PactWildEvents.allowed(level,pos)||!PactWildEvents.start(level,notice,notice.due(),party).isEmpty())
+      throw new AssertionError("spawn near new claim");
+   }finally{plots.m_128473_(key);}
+   if(!PactWildEvents.start(level,notice,notice.due(),java.util.List.of()).isEmpty())throw new AssertionError("empty audience");
+   var added=PactWildEvents.start(level,notice,notice.due(),party);
+   try{
+    if(added.size()!=3||!added.get(0).m_19880_().contains(PactWildEvents.BOSS)||
+        added.stream().anyMatch(m->!PactWild.managed(m)||m.getPersistentData().m_128454_(PactWild.EXTRA)!=notice.due()+4800))
+      throw new AssertionError("event additions "+added);
+    System.out.println("PHASE3 SLOPE CLAIM RECHECK AND THREE EVENT MOBS PASS");
+   }finally{for(var m:added)m.m_146870_();}
+ }
  // Resolve the optional mod only in the dedicated integration test.
  static void champions(net.minecraft.server.level.ServerLevel level) throws Exception {
    String root="top.theillusivec4.champions.";
@@ -182,6 +238,8 @@ public class Upgrade222 {
    if(data.getXp()-initial!=PactWild.reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),1,0,1,1))
       throw new AssertionError("Wild XP credited incorrectly "+data.getXp());
    System.out.println("PHASE3 WILD XP ONCE 1155 SPLITS AND 100000 RANKS PASS");
+   routes();
+   eventSite(level,actor);
    System.out.println("PHASE3 CHAMPIONS PASS");
  }
 
