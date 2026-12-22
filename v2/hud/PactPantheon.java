@@ -142,7 +142,7 @@ public final class PactPantheon {
     Isekai.say(p,"§6"+name(f)+" • "+RANK[rank(f)]+" • P"+ph+" "+(f==1000?ORIGIN[ph-1]:PactAscent.PHASE[ph]));
     Isekai.say(p,"§bHệ "+ELEMENT[e]+" • Kháng "+new String[]{"bóng tối","bay lên","suy yếu","mù","mệt mỏi","làm chậm"}[e]+" • +12% khi "+WEAK[weakness(f,ph)]);
    }
-   Isekai.at(l,r,"playsound minecraft:"+SOUND[e]+" hostile @a[distance=..24] ~ ~ ~ 0.65 "+(0.8+.15*form));
+   Isekai.at(l,r,"playsound minecraft:"+SOUND[e]+" hostile @a[distance=..38] ~ ~ ~ 0.65 "+(0.8+.15*form));
   }
   if(life.lock>0||life.stun>0){if(m.due>0)m.due++;return;}
   if(m.due==0){

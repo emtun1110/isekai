@@ -73,6 +73,10 @@ final class PactReturn {
   s.age();
   game.retreat.remove(id);
   if(s.down!=null)PactRescue.down.put(id,s.down);
+  // A pillar can rise at the disconnected player's old position.
+  if(s.down==null&&PactTerrain.plans.containsKey(s.room)&&
+     p.m_284548_().m_186434_(p,p.m_20191_()).iterator().hasNext())
+   p.m_8999_(p.m_284548_(),s.room.x+.5,80,.5,p.m_146908_(),0);
   p.m_21153_(Math.min(s.hp,p.m_21233_()));
   p.m_143403_(s.down==null?net.minecraft.world.level.GameType.ADVENTURE:net.minecraft.world.level.GameType.SPECTATOR);
   return true;

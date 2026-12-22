@@ -72,6 +72,9 @@ final class PactTowerVariety {
  static List<ServerPlayer> participants(ServerLevel l,Isekai.Room r,List<ServerPlayer> players){
    return players.stream().filter(p->participant(l,r,p)).limit(5).toList();
  }
+ private static double aim(Isekai.Room r,double n){
+   return Math.min(PactTerrain.hi(r)-1,Math.max(PactTerrain.lo(r)+1,n));
+ }
  private static double x(Isekai.Room r,Entity p){return p.m_20185_()-r.x-.5;}
  private static double z(Entity p){return p.m_20189_()-.5;}
  private static boolean marked(Isekai.Room room, LivingEntity e){
@@ -109,7 +112,7 @@ final class PactTowerVariety {
    }
    if(state.resolve==0&&room.seconds>=state.next){
      var target=live.get(state.round%live.size());
-     state.a=TowerProfiles.clamp(x(room,target));state.b=TowerProfiles.clamp(z(target));
+     state.a=aim(room,x(room,target));state.b=aim(room,z(target));
      state.round++;
      state.resolve=room.seconds+(elite?3:2);
      for(var p:live)sound(p,.9);
@@ -210,7 +213,8 @@ final class PactTowerVariety {
    }
    // At most 81 markers and 5 recipients. Sample the same geometry used for the actual hit.
    for(int ix=-4;ix<=4;ix++)for(int iz=-4;iz<=4;iz++){
-     double x=ix*3.42,z=iz*3.42;
+     double stride=(PactTerrain.hi(room)-.32)/4;
+     double x=ix*stride,z=iz*stride;
      boolean red=TowerProfiles.danger(profile,x,z,a,b,round,phase);
      if(!red&&(hit||TowerProfiles.danger(profile,x+.85,z,a,b,round,phase)==red
        &&TowerProfiles.danger(profile,x-.85,z,a,b,round,phase)==red

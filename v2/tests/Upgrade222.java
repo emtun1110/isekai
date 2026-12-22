@@ -115,14 +115,14 @@ public class Upgrade222 {
      PactCheckpoint.restore(test,room,run,room.phase-1);
      PactEncounter.restoreTimer(room,t,18);
      if(!run.contributed(id)||PactEncounter.saved(test,room)!=18||t.m_128451_("elapsed")!=183||
-        PactFrontier.map(room).due!=123||PactEncounter.stats(room,test).rescues!=2)
+        PactFrontier.map(room).due!=123||PactEncounter.stats(room,test).rescues!=2||PactEncounter.stats(room,test).given!=37.5)
       throw new AssertionError("disk checkpoint");
      System.out.println("RESTART021 DISK PASS");
      return;
     }
     run.hits.add(id);
     var m=PactFrontier.map(room);m.bossPhase=18;m.due=123;
-    PactEncounter.stats(room,test).rescues=2;
+    PactEncounter.stats(room,test).rescues=2;PactEncounter.stats(room,test).given=37.5;
     PactCheckpoint.save(test,id,room,room.phase-1,18);
     room.seconds=213;PactCheckpoint.clock(test,room,true);
     PactAscent.runs.remove(room);

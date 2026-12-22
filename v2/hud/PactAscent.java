@@ -99,6 +99,7 @@ public final class PactAscent {
   Run a=runs.computeIfAbsent(r,k->new Run());
   if(!players.isEmpty()&&r.seconds%5==0)PactCheckpoint.clock(players.get(0),r,false);
   PactFrontier.step(l,r,players);
+  PactTerrain.recover(l,r,players);
   PactPantheon.pulse(l,r,players);
   if(r.chief!=null&&r.plan.bossWave(r.phase)){
    var life=Titan.alive.get(r.chief);

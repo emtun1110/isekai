@@ -62,7 +62,9 @@ jobs:
           cp work/run/Server/libraries/net/minecraft/server/1.20.1/server-1.20.1.jar work/run/parser-1.20.1.jar
           python3 v2/verify.py
           bash v2/tests/run.sh | tee staging-ui.log
-          bash v2/test341.sh work/run/Server output/probe.jar
+          ISEKAI_TEST_RESTART=write bash v2/test341.sh work/run/Server output/probe.jar
+          cp output/forge341.log output/first-run.log
+          ISEKAI_TEST_RESTART=read bash v2/test341.sh work/run/Server output/probe.jar
       - name: Verify upgrade and package
         env:
           GH_TOKEN: ${{ github.token }}

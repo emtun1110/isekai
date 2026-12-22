@@ -11,23 +11,34 @@ final class TowerLayout {
   Random rng=new Random(seed);
   int min=Math.max(mobs<=3?15:21,boss?25:15);
   if(event||sky)min=Math.max(min,29);
+  if(sky&&boss)min=37;
   int cap=Math.min(50,14+3*mobs+2*(party-1)+Math.min(4,floor/100)+(boss?4:0));
-  size=min+rng.nextInt(1+Math.max(0,cap-min));
+  int rolled=min+rng.nextInt(1+Math.max(0,cap-min));
+  size=sky&&rolled<37?29:rolled;
   lo=-size/2;hi=lo+size-1;
   style=rng.nextInt(NAMES.length);
-  int k=sky?16:size<21?4:Math.min(12,size/4);
+  int k=sky?16:4;
   for(int d:new int[]{-1,1})for(int e:new int[]{-1,1}){
    int x=d*k,z=e*k;
-   if(sky&&k+3>hi)continue;
+   if(sky){
+    // Blueprints must not overwrite objective pads or the exploration shrine.
+    if(k+2<=hi)add(d*k,e*3,d*k,e*(style==1?6:3),style==3?1:3);
+    else if(e>0)add(3*d,5,3*d,5,style==3?1:2);
+    continue;
+   }
    switch(style){
     case 0 -> add(x,z,x,z,4);
     case 1 -> add(x,z,x,z-2*e,3);
     case 2 -> {add(x,z,x,z,4);add(x,z-e,x,z-e,1);}
-    case 3 -> {add(x,z,x+d,z+e,1);add(x+d,z+e,x+d,z+e,2);}
+    case 3 -> {add(x-d,z-e,x,z,1);add(x,z,x,z,2);}
     case 4 -> {add(x,z,x-2*d,z,3);add(x,z,x,z-2*e,3);}
-    default -> add(x,z,x+2*d,z,2);
+    default -> add(x,z,x+Math.min(2,hi-6)*d,z,2);
    }
-   if(!sky&&hi>=16)add(d*(hi-4),e*4,d*(hi-4),e*6,3);
+   if(hi>=12){
+    int flank=Math.max(9,hi-4);
+    add(d*flank,e*5,d*flank,e*7,3);
+    if(hi>=18)add(d*5,e*flank,d*7,e*flank,2);
+   }
   }
  }
  void add(int x,int z,int u,int w,int h){
@@ -35,7 +46,7 @@ final class TowerLayout {
   if(a<lo+2||b<lo+2||c>hi-2||d>hi-2)return;
   for(int i=a;i<=c;i++)for(int j=b;j<=d;j++){
    int m=Math.abs(i),n=Math.abs(j);
-   if(m<2||n<2||m>=9&&n>=9||m<=5&&j>=6||
+   if(m<2||n<2||m>=8&&m<=14&&n>=8&&n<=14||m<=5&&j>=6||
      Math.abs(m-6)<=1&&Math.abs(j+5)<=1||Math.abs(m-8)<=1&&Math.abs(j-2)<=1)return;
   }
   pieces.add(new Piece(a,b,c,d,h));
