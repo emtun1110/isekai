@@ -67,6 +67,7 @@ final class PactSummit {
     fill(l,r,3*e,82,b,10*e,82,b,lights[i]);
    }
   }
+  if(PactSky.active(r))PactSky.build(l,r);
   if(!r.training){PactFrontier.build(l,r);PactFrontier.map(r).built=true;}
  }
  static boolean danger(int i,double x,double z){

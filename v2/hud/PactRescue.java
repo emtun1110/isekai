@@ -140,6 +140,22 @@ public final class PactRescue {
   if(r.phase>0&&r.plan.bossWave(r.phase))PactEncounter.track(r,team);
   if(r.phase>0&&r.plan.bossWave(r.phase)&&r.expected>0&&r.dead>=r.expected&&r.seconds<=Titan.limit(r)&&team.stream().anyMatch(p->!fallen(p)))PactEncounter.finish(r,team,true);
   if(r.training)PactChallenge.pulse(r,team);
+  // The original win path also grants XP and coins before the ledger commit.
+  // Apply the same participation gate to ordinary final waves and solo bosses.
+  if(!enabled(r)&&PactSky.active(r)&&r.phase==r.plan.waves&&r.expected>0&&r.dead>=r.expected){
+   var state=PactAscent.runs.get(r);
+   for(var p:new ArrayList<>(team))if(state==null||!state.contributed(Isekai.id(p))){
+    Isekai.say(p,"§7Chưa tham chiến hoặc thực hiện mục tiêu • Không nhận thưởng.");
+    game.leave(p);
+    team.remove(p);
+   }
+   if(team.isEmpty()){
+    PactAscent.runs.remove(r);
+    Isekai.clean(l,r);
+    game.rooms.remove(r.id);
+    return true;
+   }
+  }
   if(!enabled(r))return PactAscent.camp(l,r,team);
   boolean wipe=team.stream().allMatch(PactRescue::fallen);
   boolean won=r.expected>0&&r.dead>=r.expected;
@@ -149,7 +165,7 @@ public final class PactRescue {
    var state=PactAscent.runs.get(r);
    for(var p:new ArrayList<>(team)){
     if(wipe||state==null||!state.contributed(Isekai.id(p))){
-     Isekai.say(p,wipe?"§cCả đội đã gục • Vào lại từ mốc đã lưu.":"§7Chưa gây sát thương, hồi hỗ trợ hoặc cứu người trong đợt boss • Không nhận thưởng.");
+     Isekai.say(p,wipe?"§cCả đội đã gục • Vào lại từ mốc đã lưu.":"§7Chưa tham chiến hoặc hỗ trợ trong tầng • Không nhận thưởng.");
      game.leave(p);
      team.remove(p);
     }else release(p);

@@ -1,0 +1,352 @@
+package vn.isekai;
+
+import java.util.*;
+import net.minecraft.server.level.*;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import vn.isekai.Isekai.Room;
+import vn.isekai.PactRegions.Kind;
+import static vn.isekai.PactRegions.*;
+import static vn.isekai.PactSummit.fill;
+
+/** State owned by a single ascent. Never holds the room, world or players alive. */
+final class PactSky {
+ static final String[] COLORS={"Đỏ","Vàng","Lam"};
+ static final String[] TILES={"red_concrete","yellow_concrete","light_blue_concrete"};
+ static final String[] ELEMENT={"Hỏa","Lôi","Băng"};
+ static final String[] LIGHT={"sea_lantern","shroomlight","pearlescent_froglight","glowstone","ochre_froglight"};
+ static final int TOKEN=1,POWER=2,WARD=4;
+ final Map<UUID,Integer> perks=new HashMap<>();
+ final Set<UUID> chosen=new HashSet<>();
+ final Set<UUID> held=new HashSet<>();
+ int start,progress,seal,armor,phase,deadline;
+ boolean done;
+ Kind kind=Kind.BATTLE;
+ static boolean active(Room r){
+  return r!=null&&!r.training&&r.plan.n>=501&&r.plan.n<=1000&&!PactHeritage.active(r.plan);
+ }
+ static int chapter(Room r){return index(r.plan.n)/10;}
+ static boolean has(Room r,int c){return chapter(r)==c||chapter(r)==4;}
+ static boolean elite(Room r){
+  if(!active(r))return false;
+  Kind k=round(r.plan.n,r.phase,r.plan.waves);
+  return k==Kind.HUNT||k==Kind.MINI;
+ }
+ static boolean quiet(Room r){
+  return active(r)&&peace(round(r.plan.n,r.phase,r.plan.waves));
+ }
+ static boolean peace(Kind k){return k==Kind.REST||k==Kind.TRADE||k==Kind.TREASURE||k==Kind.PUZZLE;}
+ static void build(ServerLevel l,Room r){
+  int i=index(r.plan.n),c=chapter(r),h=84+i%5;
+  String stone=zone(r.plan.n).stone(),light=LIGHT[c];
+  // Keep the four corners free for the existing exploration rooms.
+  fill(l,r,-8,80,-8,8,84,8,"air");
+  fill(l,r,-8,79,-8,8,79,8,stone);
+  for(int d:new int[]{-1,1}){
+   fill(l,r,14*d,80,-8,14*d,h,8,stone);
+   for(int z=-8;z<=8;z+=4){
+    fill(l,r,13*d,80,z,13*d,h+(z==0?2:0),z,i%2==0?"quartz_pillar":"polished_basalt");
+    fill(l,r,13*d,h+1,z,13*d,h+1,z,light);
+   }
+   fill(l,r,-8,h,d*13,8,h,d*13,stone);
+   if(has(r,0)){
+    // Narrow void with a catch floor, outside all spawn points.
+    fill(l,r,-8,76,9*d,8,76,10*d,"light_blue_stained_glass");
+    fill(l,r,-8,77,9*d,8,81,10*d,"air");
+    fill(l,r,-1,79,8*d,1,79,13*d,"bamboo_planks");
+    fill(l,r,-4,79,11*d,4,79,14*d,"calcite");
+    fill(l,r,0,79,12*d,0,79,12*d,light);
+   }
+   if(has(r,1)){
+    fill(l,r,9*d,83,-4,9*d,87,4,"polished_blackstone_bricks");
+    for(int z:new int[]{-3,0,3})fill(l,r,9*d,82,z,9*d,82,z,"dragon_head[rotation="+(d>0?4:12)+"]");
+   }
+   if(has(r,2)){
+    for(int j=0;j<2;j++){
+     int sign=((i+j)%2==0?1:-1)*d;
+     fill(l,r,d*(9+2*j),80,-6*sign,d*(9+2*j),83,2*sign,"purple_stained_glass");
+    }
+    fill(l,r,7*d,79,-3,7*d,79,-3,"crying_obsidian");
+   }
+   if(has(r,3)){
+    fill(l,r,4*d,80,-4,4*d,85,-4,"quartz_pillar");
+    fill(l,r,4*d,86,-4,4*d,86,-4,light);
+    fill(l,r,4*d,83,-4,4*d,83,3,"yellow_stained_glass");
+   }
+  }
+  // A distinct skyline for each of the ten districts in a chapter.
+  for(int d:new int[]{-1,1}){
+   switch(i%10){
+    case 0 -> { // landing docks
+     for(int x:new int[]{-6,6})fill(l,r,x,84,7*d,x,84,12*d,stone);
+     fill(l,r,-6,85,7*d,6,85,7*d,light);
+    }
+    case 1 -> { // four vanes
+     fill(l,r,-5,86,7*d,5,86,7*d,stone);
+     fill(l,r,0,82,7*d,0,90,7*d,stone);
+     fill(l,r,0,86,7*d,0,86,7*d,light);
+    }
+    case 2 -> {for(int j=0;j<6;j++)fill(l,r,d*j,85+j%3,-7,d*j,85+j%3,7,stone);}
+    case 3 -> {for(int j=0;j<4;j++)fill(l,r,5*d,85+j,3*j-5,5*d,90,3*j-5,light);}
+    case 4 -> {
+     fill(l,r,-6,85,8*d,6,85,8*d,stone);
+     for(int x=-6;x<=6;x+=3)fill(l,r,x,86,8*d,x,87,8*d,light);
+    }
+    case 5 -> {for(int j=0;j<5;j++)fill(l,r,d*(j+1),90-j,-6,d*(j+2),90-j,-6,light);}
+    case 6 -> {for(int j=0;j<4;j++)fill(l,r,-6+j,89-j,6*d,6-j,89-j,6*d,stone);}
+    case 7 -> {for(int j=0;j<4;j++)fill(l,r,6*d,84+j,-6+j,6*d,84+j,6-j,stone);}
+    case 8 -> {
+     fill(l,r,6*d,85,-6,6*d,89,-6,stone);
+     fill(l,r,6*d-1,88,-7,6*d+1,88,-5,light);
+    }
+    case 9 -> {for(int j=0;j<4;j++)fill(l,r,d*(6-j),84+j,-7,d*(5-j),84+j,-7,stone);}
+   }
+  }
+  if(r.plan.n==1000){
+   for(int k=0;k<=4;k++)fill(l,r,-7+k,86+k,-7+k,7-k,86+k,7-k,"gold_block outline");
+   fill(l,r,0,86,0,0,90,0,"sea_lantern");
+  }
+  for(int j=0;j<3;j++)fill(l,r,6*j-7,79,2,6*j-5,79,4,TILES[j]);
+ }
+ static boolean nativeMob(Room r,int slot){
+  return active(r)&&!quiet(r)&&!r.plan.bossWave(r.phase)&&(slot==0||slot==1&&has(r,2));
+ }
+ static int spawn(ServerLevel l,Room r,String cmd,int slot){
+  var z=zone(r.plan.n);
+  String name=(slot==1?"Ảo ảnh • ":elite(r)?(round(r.plan.n,r.phase,r.plan.waves)==Kind.MINI?"Tiểu vương • ":"Tinh anh • "):"")+z.enemy();
+  // Retain the scaled attributes, room tags and kill accounting of Zones.spawn.
+  int pos=cmd.indexOf(" ~"),nbt=cmd.indexOf('{');
+  if(pos<0||nbt<0||!cmd.endsWith("}"))return Expedition.summon(l,r,cmd,false,slot);
+  String body=cmd.substring(nbt,cmd.length()-1);
+  body=body.replace("Tags:[","Tags:[\""+(slot==0?"ik_sky":"ik_echo")+"\",");
+  int hand=body.indexOf(",HandItems:");
+  if(hand>=0)body=body.substring(0,hand);
+  int label=body.indexOf(",CustomNameVisible:");
+  if(label>=0)body=body.substring(0,label);
+  String gear=switch(z.mob()){case "skeleton","stray"->"bow";case "pillager"->"crossbow";default->"iron_sword";};
+  String actor="summon minecraft:"+z.mob()+cmd.substring(pos,nbt)+body+
+   ",CustomNameVisible:1b,CustomName:'{\"text\":\""+name+"\"}',DeathLootTable:\"minecraft:empty\",HandItems:[{id:\"minecraft:"+gear+"\",Count:1b},{}],HandDropChances:[0f,0f]"+
+   (has(r,1)?",ArmorItems:[{},{},{},{id:\"minecraft:dragon_head\",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]":"")+
+   (elite(r)?",Glowing:1b":"")+"}";
+  int ok=Isekai.at(l,r,actor);
+  if(ok<=0)return Expedition.summon(l,r,cmd,false,slot);
+  return ok;
+ }
+ static boolean wave(ServerLevel l,Room r){
+  if(!active(r))return Isekai.wave(l,r);
+  var sky=PactAscent.runs.computeIfAbsent(r,k->new PactAscent.Run()).sky;
+  sky.phase=r.phase+1;
+  sky.kind=round(r.plan.n,sky.phase,r.plan.waves);
+  sky.start=r.seconds;
+  sky.progress=sky.seal=0;
+  sky.armor=3;
+  sky.done=false;
+  sky.deadline=sky.kind==Kind.RACE?35:18;
+  sky.chosen.clear();sky.held.clear();
+  if(!peace(sky.kind))return Isekai.wave(l,r);
+  r.clock=0;r.eclipse.stop();r.chief=null;
+  r.phase++;r.spire.begin(r);r.spire.elite=0;
+  r.dead=0;r.expected=1;
+  if(sky.kind==Kind.TRADE)
+   Isekai.at(l,r,"summon wandering_trader ~ ~ ~-2 {Tags:[\"ik_room_"+r.id+"\",\"ik_sky_shop\",\"ik_guard\"],Offers:{Recipes:[]},NoAI:1b,Invulnerable:1b,Silent:1b,DespawnDelay:400,CustomName:'{\"text\":\"Lữ khách • Đổi ấn trên ô màu\"}',CustomNameVisible:1b}");
+  return true;
+ }
+ static int pad(Room r,ServerPlayer p){
+  if(Math.abs(p.m_20189_()-3.5)>1.5||Math.abs(p.m_20186_()-80)>.6)return -1;
+  double x=p.m_20185_()-r.x-.5;
+  for(int j=0;j<3;j++)if(Math.abs(x-6*(j-1))<1.5)return j;
+  return -1;
+ }
+ void restore(UUID id,int bits){if(bits>0&&bits<=7)perks.put(id,bits);}
+ boolean choose(UUID id,int j){
+  if(j<0||j>2||chosen.contains(id))return false;
+  int bits=perks.getOrDefault(id,0);
+  if(kind==Kind.TREASURE)bits|=TOKEN;
+  else if(kind==Kind.TRADE){
+   if((bits&TOKEN)==0||j==1)return false;
+   bits=(bits&~TOKEN)|(j==0?POWER:WARD);
+  }else if(kind!=Kind.REST)return false;
+  chosen.add(id);perks.put(id,bits);
+  return true;
+ }
+ static final int[] PLACE={27,9,3,1};
+ static int puzzle(int floor,int step){
+  // A permutation of the 81 four-rune combinations. Adjacent zones differ.
+  return ((index(floor)*31+15)%81)/PLACE[step]%3;
+ }
+ int target(Room r){return (r.plan.n+phase)%3;}
+ String hint(Room r,int t){
+  return switch(kind){
+   case REST->"Nghỉ • Đỏ hồi máu, Vàng tăng tốc, Lam kháng đòn";
+   case TREASURE->"Kho báu • Nhặt ấn tại ô "+COLORS[target(r)];
+   case TRADE->"Thương nhân • 1 ấn đổi Đỏ +8% công hoặc Lam −8% sát thương nhận tới hết tầng";
+   case PUZZLE->zone(r.plan.n).task()+" • "+progress+"/4 • "+cipher(r);
+   case DEFEND->"Phòng thủ • Giữ tâm bán kính 4 ô "+progress+"/10 giây và diệt địch";
+   case SURVIVE->"Sinh tồn • Sống thêm "+Math.max(0,16-t)+" giây và dọn quái";
+   case CLAIM->"Chiếm "+COLORS[target(r)]+" • Giữ Shift "+progress+"/6 giây và dọn quái";
+   case HUNT->"Săn tinh anh • Hạ "+zone(r.plan.n).enemy()+" để giải nguy";
+   case RACE->"Đua giờ • "+(t<=deadline?"Dọn quái trong "+(deadline-t)+" giây để nhận hộ thuẫn":"Hết giờ thưởng • Dọn quái");
+   case MINI->"Tiểu vương • Né vòng tâm 5 ô khi có cảnh báo";
+   default->"";
+  };
+ }
+ String cipher(Room r){
+  StringBuilder code=new StringBuilder();
+  int c=chapter(r);
+  for(int j=0;j<4;j++){
+   int k=c==2?3-j:j;
+   int rune=puzzle(r.plan.n,k);
+   code.append(k<progress?"✓":switch(c){
+    case 1->ELEMENT[rune];
+    case 3->new String[]{"☀","✦","☾"}[rune];
+    case 4->Integer.toString(3-rune);
+    default->Integer.toString(1+rune);
+   }).append(" ");
+  }
+  return code+switch(c){
+   case 1->"• Hỏa Đỏ, Lôi Vàng, Băng Lam";
+   case 2->"• Đọc ngược • 1 Đỏ  2 Vàng  3 Lam";
+   case 3->"• ☀ Đỏ  ✦ Vàng  ☾ Lam";
+   case 4->"• 3 Đỏ  2 Vàng  1 Lam";
+   default->"• 1 Đỏ  2 Vàng  3 Lam";
+  };
+ }
+ static void damage(LivingHurtEvent e){
+  var src=e.getSource().m_7639_();
+  if(src instanceof ServerPlayer p){
+   Room r=PactEncounter.room(p);
+   if(!active(r)||!PactAscent.inRoom(p,r)||!PactAscent.roomFoe(e.getEntity(),r))return;
+   var s=PactAscent.runs.get(r).sky;
+   float dmg=e.getAmount();
+   if((s.perks.getOrDefault(Isekai.id(p),0)&POWER)!=0)dmg*=1.08f;
+   if(e.getEntity().m_19880_().contains("ik_sky")){
+    if(has(r,1)){
+     if(pad(r,p)==s.target(r))s.armor=0;
+     if(s.armor>0){s.armor--;dmg*=.72f;}
+     else dmg*=1.20f;
+    }
+    if(has(r,3)&&s.seal<2)dmg*=.65f;
+    if(s.kind==Kind.MINI)dmg*=.6f;
+   }
+   e.setAmount(dmg);
+  }else if(e.getEntity() instanceof ServerPlayer p){
+   Room r=PactEncounter.room(p);
+   if(!active(r)||!PactAscent.inRoom(p,r)||!PactAscent.roomFoe(src,r))return;
+   var s=PactAscent.runs.get(r).sky;
+   if((s.perks.getOrDefault(Isekai.id(p),0)&WARD)!=0)e.setAmount(e.getAmount()*.92f);
+   if(src.m_19880_().contains("ik_echo"))e.setAmount(e.getAmount()*.5f);
+  }
+ }
+ static boolean tick(ServerLevel l,Room r,PactAscent.Run a,List<ServerPlayer> players){
+  var s=a.sky;
+  if(r.phase==0){
+   if(r.seconds==30){
+    var z=zone(r.plan.n);
+    for(var p:players){
+     Isekai.say(p,"§d"+z.story()+" §e"+z.task()+" • "+z.enemy());
+     Isekai.say(p,"§bÔ màu ở phía Nam • Đỏ phía Tây, Vàng giữa, Lam phía Đông.");
+     if(has(r,0))Isekai.say(p,"§fGió đổi chiều • Qua cầu giữa, rơi sẽ được đưa về tâm.");
+     if(has(r,1))Isekai.say(p,"§6Long giáp • Đánh 3 lần hoặc đứng trên ô điểm yếu để phá giáp.");
+     if(has(r,2))Isekai.say(p,"§dPhân thân đánh yếu hơn • Giữ Shift trên đá tím phía Bắc để dịch chuyển.");
+     if(has(r,3))Isekai.say(p,"§eKết giới • Giữ Shift cạnh hai trụ phía Bắc để phá khiên và nhận thần lực.");
+    }
+   }
+   return false;
+  }
+  if(s.phase!=r.phase||s.done||a.rest>0||r.plan.bossWave(r.phase))return false;
+  int t=r.seconds-s.start;
+  boolean defense=false,claim=false,pressed=false;
+  for(var p:players){
+   if(!PactAscent.inRoom(p,r)||p.m_5833_())continue;
+   UUID id=Isekai.id(p);
+   double x=p.m_20185_()-r.x-.5,z=p.m_20189_()-.5;
+   int j=pad(r,p);
+   if(t==1&&s.kind!=Kind.BATTLE)Isekai.say(p,"§6Đợt "+r.phase+" • "+s.hint(r,t)+(peace(s.kind)?" • Giữ Shift trên ô màu":""));
+   if(!p.m_6144_())s.held.remove(id);
+   boolean tap=j>=0&&p.m_6144_()&&s.held.add(id);
+   if(s.kind==Kind.PUZZLE&&tap&&!pressed){
+    pressed=true;
+    if(j==puzzle(r.plan.n,s.progress)){
+     s.progress++;a.hits.add(id);
+     Isekai.at(l,r,"particle minecraft:end_rod ~"+(6*(j-1))+" 80 ~3 0.5 0.4 0.5 0.03 16");
+     Isekai.say(p,"§aĐúng • "+s.progress+"/4");
+    }else{ s.progress=0;Isekai.say(p,"§cSai ấn • Thử lại từ đầu"); }
+   }else if(tap&&peace(s.kind)&&s.kind!=Kind.PUZZLE){
+    if(s.kind==Kind.TREASURE&&j!=s.target(r))Isekai.say(p,"§eTìm ô "+COLORS[s.target(r)]);
+    else if(!a.contributed(id))Isekai.say(p,"§7Cần tham chiến trước khi nhận phúc lợi");
+    else if(s.choose(id,j)){
+     if(s.kind==Kind.REST){
+      if(j==0)p.m_5634_(10);
+      else Isekai.fx(p,j==1?"speed":"resistance",35,0);
+     }
+     Isekai.say(p,s.kind==Kind.TREASURE?"§aĐã nhặt ấn thương nhân":s.kind==Kind.REST?"§aĐã chọn phúc lợi":j==0?"§aCông +8%":"§aGiảm sát thương 8%");
+    }else if(s.kind==Kind.TRADE)Isekai.say(p,"§7Cần ấn kho báu • Chọn Đỏ hoặc Lam");
+   }
+   if(x*x+z*z<=16)defense=true;
+   if(s.kind==Kind.CLAIM&&j==s.target(r)&&p.m_6144_()){claim=true;if(tap)a.hits.add(id);}
+   if(!peace(s.kind)&&r.dead<r.expected)s.mechanics(l,r,p,x,z,t,a);
+   if(s.kind==Kind.PUZZLE&&s.progress<4)
+    Isekai.bar(p,"§e"+s.hint(r,t)+" • Nhả Shift giữa các lần");
+   else if(s.kind!=Kind.BATTLE&&s.kind!=Kind.PUZZLE)
+    Isekai.bar(p,"§e"+s.hint(r,t)+(peace(s.kind)?" • "+Math.max(0,s.deadline-t)+"s":""));
+  }
+  if(s.kind==Kind.DEFEND&&s.progress<10)s.progress=defense?Math.min(10,s.progress+1):Math.max(0,s.progress-1);
+  if(s.kind==Kind.CLAIM&&claim)s.progress++;
+  if(peace(s.kind)){
+   if(s.kind==Kind.PUZZLE){
+    if(s.progress<4)return true;
+    for(var p:players)Isekai.say(p,"§aHoàn thành • "+zone(r.plan.n).task());
+   }else if(t<s.deadline&&(t<3||!s.chosen.containsAll(r.party)))return true;
+   if(s.kind==Kind.TRADE)for(var m:actors(l,r,"ik_sky_shop"))m.m_146870_();
+   r.dead=r.expected;
+  }else{
+   if(r.dead<r.expected)return false;
+   if(s.kind==Kind.DEFEND&&s.progress<10||s.kind==Kind.CLAIM&&s.progress<6||s.kind==Kind.SURVIVE&&t<16)return true;
+   if(s.kind==Kind.RACE&&t<=s.deadline)for(var p:players)
+    if(a.hits.contains(Isekai.id(p)))Isekai.fx(p,"absorption",40,0);
+  }
+  s.done=true;
+  return false;
+ }
+ static List<LivingEntity> actors(ServerLevel l,Room r,String tag){
+  return l.m_6443_(LivingEntity.class,new AABB(r.x-15,74,-15,r.x+16,92,16),
+   e->e.m_6084_()&&e.m_19880_().contains("ik_room_"+r.id)&&e.m_19880_().contains(tag));
+ }
+ void mechanics(ServerLevel l,Room r,ServerPlayer p,double x,double z,int t,PactAscent.Run a){
+  if(has(r,0)&&t%12==9)Isekai.bar(p,"§bGió sau 3 giây • Giữ Shift để trụ");
+  if(has(r,0)&&t%12==0&&!p.m_6144_()){
+   Isekai.fx(p,"slow_falling",4,0);
+   p.m_5997_((t/12%2==0?.45:-.45),.32,0);
+   p.f_19864_=true;
+  }
+  if(has(r,1)){
+   int element=target(r);
+   if(t==1)Isekai.say(p,"§6"+ELEMENT[element]+" • Điểm yếu ở ô "+COLORS[element]);
+   if(t%14==11)Isekai.bar(p,"§6Long tức sau 3 giây • Ô "+COLORS[element]+" an toàn");
+   if(t%14==0&&armor>0&&pad(r,p)!=element)Isekai.fx(p,new String[]{"weakness","darkness","slowness"}[element],3,0);
+  }
+  if(has(r,2)&&Math.abs(Math.abs(x)-7)<.8&&Math.abs(z+3)<.8&&p.m_6144_())
+   p.m_8999_(l,r.x+.5+(x>0?-6:6),80,-.5,0,0);
+  if(has(r,3)&&seal<2&&Math.abs(z+4)<2.6&&Math.abs(x-(seal==0?-4:4))<2.6&&p.m_6144_()){
+   seal++;a.hits.add(Isekai.id(p));
+   Isekai.at(l,r,"particle minecraft:enchant ~"+(seal==1?-4:4)+" 82 ~-4 1 1 1 0.1 40");
+   Isekai.say(p,seal==1?"§eTrụ Tây đã mở • Tiếp tục trụ Đông":"§aKết giới tan • Thần lực");
+   if(seal==2)Isekai.fx(p,"strength",18,0);
+  }
+  if(kind==Kind.MINI){
+   if(t%8==5)Isekai.say(p,"§cTiểu vương chấn địa sau 3 giây • Ra ngoài tâm 5 ô");
+   if(t%8==0&&x*x+z*z<=25){Isekai.fx(p,"slowness",4,1);Isekai.fx(p,"weakness",4,0);}
+  }
+ }
+ static void rescue(ServerLevel l,Room r,List<ServerPlayer> team){
+  if(!active(r)||!has(r,0))return;
+  for(var p:team)if(p.m_20186_()<79&&p.m_6084_()&&!PactRescue.fallen(p)){
+   p.f_19789_=0;
+   p.m_8999_(l,r.x+.5,80,.5,0,0);
+   Isekai.bar(p,"§bGió nâng bạn về tâm");
+  }
+  if(r.phase>0&&r.dead<r.expected&&!quiet(r))
+   for(var e:actors(l,r,"ik_foe"))if(e.m_20186_()<79)e.m_6021_(r.x+.5,80,-2.5);
+ }
+}

@@ -60,6 +60,7 @@ public final class PatchTowerVariety implements Opcodes {
    var root=Path.of(args[0]);
    patch(root,"Zones",c->site(method(c,"spawn","("+LEVEL+ROOM+"ZI)Z"),"Expedition","summon","("+LEVEL+ROOM+STR+"ZI)I",m->m.owner=HOOK));
    patch(root,"Isekai",c->site(method(c,"tick","(Lnet/minecraftforge/event/TickEvent$ServerTickEvent;)V"),"Combat","tick",TICK,m->m.owner=HOOK));
+   patch(root,"Isekai",c->site(method(c,"tick","(Lnet/minecraftforge/event/TickEvent$ServerTickEvent;)V"),"Isekai","wave","("+LEVEL+ROOM+")Z",m->m.owner=PKG+"PactSky"));
    patch(root,"Combat",c->{
      var tick=method(c,"tick",TICK);
      site(tick,"Boss13","next","("+ROOM+CAST+")I",m->m.owner=HOOK);

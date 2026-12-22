@@ -41,6 +41,7 @@ final class PactCheckpoint {
    a.blessing.dealt.add(id);
    if(gift!=PactRest.HEAL)a.blessing.active.put(id,gift);
   }
+  a.sky.restore(id,t.m_128451_("skyPerk"));
   if(t.m_128451_("visited")==1)map.visited.add(id);
   if(t.m_128451_("fought")==1)a.earlier.add(id);
   var stats=PactEncounter.stats(r,p);
@@ -83,6 +84,7 @@ final class PactCheckpoint {
    t.m_128405_("visited",m.visited.contains(id)?1:0);
    if(a!=null){
     t.m_128405_("gift",a.blessing.current(id));
+    t.m_128405_("skyPerk",a.sky.perks.getOrDefault(id,0));
     t.m_128405_("fought",a.contributed(id)?1:0);
     t.m_128359_("fighters",String.join(",",r.party.stream().filter(a::contributed).map(UUID::toString).toList()));
     var s=a.stats.get(id);

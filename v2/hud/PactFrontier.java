@@ -62,7 +62,7 @@ final class PactFrontier {
   if(s.n>1000)return "Vô tận • "+CURSES[cycle(s)];
   if(s.n==1000)return "Thần Điện Khởi Nguyên";
   int i=(s.n-501)/10;
-  return new String[]{"Thiên Không","Long Giới","Hư Không","Thần Giới","Tận Thế"}[i/10]+" • Khu "+(i%10+1);
+  return new String[]{"Thiên Không","Long Giới","Hư Không","Thần Giới","Tận Thế"}[i/10]+" • "+PactRegions.zone(s.n).name();
  }
  static int shards(Stage s){
   if(s.n<=500)return 1;

@@ -36,6 +36,7 @@ final class PactTowerVariety {
      &&e.m_19880_().contains("ik_foe"));
  }
  static int summon(ServerLevel level,Isekai.Room room,String command,boolean boss,int slot){
+   if(PactSky.nativeMob(room,slot))return PactSky.spawn(level,room,command,slot);
    boolean elite=!boss&&slot==0&&room.spire.elite>0;
    Profile p=tower(level)&&(!room.plan.bossWave(room.phase)||boss)?profile(room,boss,elite,slot):null;
    if(p==null)return Expedition.summon(level,room,command,boss,slot);
@@ -79,6 +80,7 @@ final class PactTowerVariety {
 
  // This hook wraps only Isekai's existing once-per-second tower call, not Forge global combat.
  static void tick(ServerLevel level,Isekai.Room room,List<ServerPlayer> players){
+   if(PactSky.quiet(room)){casts.remove(room);return;}
    if(!tower(level)){Combat.tick(level,room,players);return;}
    if(boss(room)!=null){Combat.tick(level,room,participants(level,room,players));casts.remove(room);return;}
    Combat.tick(level,room,players);

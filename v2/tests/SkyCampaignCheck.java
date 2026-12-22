@@ -1,4 +1,16 @@
 package vn.isekai; class SkyCampaignCheck {public static void main(String[] args){
+var codes=new java.util.HashSet<Integer>();var areas=new java.util.HashSet<String>();
+for(int f=501;f<=1000;f++){
+ var s=new Stage(java.math.BigInteger.valueOf(f),false,false);
+ var seen=java.util.EnumSet.noneOf(PactRegions.Kind.class);
+ for(int w=1;w<=s.waves;w++){
+  var k=PactRegions.round(f,w,s.waves);
+  if(k!=PactRegions.Kind.BATTLE&&(!seen.add(k)||w==1||w==s.waves))throw new AssertionError("slot "+f);
+ }
+ if(seen.size()!=10)throw new AssertionError("missing "+f);
+ if(f%10==1){int code=0;for(int j=0;j<4;j++)code=3*code+PactSky.puzzle(f,j);codes.add(code);areas.add(PactRegions.zone(f).name());}
+}
+if(codes.size()!=50||areas.size()!=50||PactRegions.ALL.size()!=50)throw new AssertionError("regions");
 int bosses=0;var labels=new java.util.HashSet<String>();
    for(int f=1;f<=1001;f++){
     Stage s=new Stage(java.math.BigInteger.valueOf(f),false,false);

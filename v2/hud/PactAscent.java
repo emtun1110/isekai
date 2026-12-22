@@ -39,11 +39,13 @@ public final class PactAscent {
   final String ticket=UUID.randomUUID().toString(); final Map<UUID,PactEncounter.Stats> stats=new HashMap<>();
   final Set<UUID> hits=new HashSet<>(),earlier=new HashSet<>();
   boolean contributed(UUID id){return hits.contains(id)||earlier.contains(id);}
+  final PactSky sky=new PactSky();
   final PactRest.Wave blessing=new PactRest.Wave();
  }
  static final Map<Room,Run> runs=new WeakHashMap<>();
  static int count(Room r){return Math.min(Math.max(1,r.party.size()),runs.computeIfAbsent(r,k->new Run()).count);}
  static void roll(Room r){
+  if(PactSky.elite(r)){r.spire.elite=1+r.plan.n%4;return;}
   if(!r.plan.bossWave(r.phase)&&(r.spire.elite!=0||r.phase%3==2))
    r.spire.elite=ThreadLocalRandom.current().nextInt(1,5);
  }
@@ -79,6 +81,8 @@ public final class PactAscent {
  static boolean camp(ServerLevel l,Room r,List<ServerPlayer> players){
   Run a=runs.computeIfAbsent(r,k->new Run());
   PactFrontier.step(l,r,players);
+  PactSky.rescue(l,r,players);
+  if(PactSky.active(r)&&PactSky.tick(l,r,a,players))return true;
   if(r.phase==0){
    if(!a.preview||a.members!=players.size()){
     a.members=players.size();
@@ -156,6 +160,7 @@ public final class PactAscent {
  @SubscribeEvent(priority=EventPriority.LOW)
  public static void restCombat(LivingHurtEvent e){
   if(e.getAmount()<=0)return;
+  PactSky.damage(e);
   if(e.getSource().m_7639_() instanceof ServerPlayer p&&e.getSource().m_7640_()==p){
    Room r=PactEncounter.room(p);
    if(roomFoe(e.getEntity(),r))e.setAmount(PactRest.outgoing(restBonus(p,r),e.getAmount()));
