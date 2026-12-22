@@ -1,0 +1,22 @@
+name: Attach offline updater to RC2
+on:
+  push:
+    branches: [publish-rc2-bat-cf7ee06]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - working-directory: rc2-bat
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/emtun1110/isekai/releases/492296938 | jq -e '.prerelease and (.draft|not) and .tag_name=="v0.2.0-rc2"'
+          sha256sum -c SHA256-RC2-BAT.txt
+          gh release upload v0.2.0-rc2 CAP-NHAT-ISEKAI-RC2.bat ISEKAI-Update-RC2-Windows.zip SHA256-RC2-BAT.txt
