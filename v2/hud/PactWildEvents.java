@@ -1,0 +1,103 @@
+package vn.isekai;
+
+import net.minecraftforge.registries.ForgeRegistries;
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.monster.*;
+import net.minecraft.network.chat.Component;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid="isekai")
+public final class PactWildEvents {
+ record Notice(BlockPos pos,long due,String biome){}
+ static final List<Notice> queue=new ArrayList<>();
+ static final Map<BlockPos,Long> cooldown=new HashMap<>();
+ static long last;
+ static boolean busy;
+ static final String BOSS="ikWildEcho";
+ static String biome(ServerLevel l,BlockPos pos){
+  return l.m_204166_(pos).m_203543_().map(key->key.m_135782_().toString()).orElse("");
+ }
+ static boolean allowed(ServerLevel l,BlockPos pos){
+  if(!l.m_46805_(pos)||!l.m_6857_().m_61937_(pos)||pos.m_123342_()<40||pos.m_123342_()>180||
+     PactWild.distance(l,pos.m_123341_(),pos.m_123343_())<300)return false;
+  var ground=net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(l.m_8055_(pos.m_7495_()).m_60734_());
+  return ground!=null&&(ground.toString().equals("minecraft:grass_block")||
+          ground.toString().equals("minecraft:sand"))&&
+         l.m_46859_(pos)&&l.m_46859_(pos.m_7494_())&&l.m_45527_(pos);
+ }
+ static boolean close(BlockPos a,BlockPos b,int range){
+  return Math.hypot((double)a.m_123341_()-b.m_123341_(),(double)a.m_123343_()-b.m_123343_())<=range;
+ }
+ static List<Mob> monsters(ServerLevel l,BlockPos pos,int r){
+  return l.m_6443_(Mob.class,new net.minecraft.world.phys.AABB(pos).m_82400_(r),m->m instanceof Enemy&&m.m_6084_());
+ }
+ static void start(ServerLevel l,Notice n,long now){
+  var pos=n.pos;
+  if(!allowed(l,pos)||l.m_6907_().stream().noneMatch(p->eligible(p)&&close(pos,p.m_20183_(),48)))return;
+  if(monsters(l,pos,256).stream().anyMatch(m->m.m_19880_().contains(BOSS)))return;
+  boolean sand=n.biome.equals("minecraft:desert");
+  for(int i=0;i<3;i++){
+   var at=pos.m_7918_(i*2,0,0);
+   if(!allowed(l,at)||monsters(l,at,64).size()>=12)break;
+   String kind=sand?(i==0?"husk":"spider"):(i==0?"witch":"pillager");
+   var type=ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation("minecraft",kind));
+   Mob mob=(Mob)type.m_20615_(l);
+   if(mob==null)return;
+   mob.m_7678_(at.m_123341_()+.5,at.m_123342_(),at.m_123343_()+.5,0,0);
+   if(!l.m_45786_(mob))continue;
+   PactWild.prepare(l,mob);
+   if(!PactWild.managed(mob))return;
+   if(i==0)mob.m_19880_().add(BOSS);
+   mob.getPersistentData().m_128356_(PactWild.EXTRA,now+4800);
+   mob.m_6593_(Component.m_237113_(i==0?(sand?"Phân thân Dravon":"Phân thân Aelia"):sand?"Long thú sa mạc":"Lính canh thảo nguyên"));
+   if(!l.m_7967_(mob))break;
+  }
+ }
+ static boolean eligible(ServerPlayer p){
+  return !p.m_5833_()&&p.m_6084_()&&!p.m_7500_()&&Isekai.val(p,"inside")==0&&!Retreat.here(p);
+ }
+ @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e){
+  if(e.phase!=TickEvent.Phase.END||!PactWild.enabled())return;
+  long nano=System.nanoTime();
+  if(last!=0&&nano-last>65000000)busy=true;
+  last=nano;
+  var server=e.getServer();
+  if(server.m_129921_()%100!=0)return;
+  boolean skip=busy;busy=false;
+  var l=server.m_129783_();long now=l.m_46467_();
+  cooldown.values().removeIf(t->t<=now);
+  PactWild.farms.values().removeIf(f->now-f.tick()>1200);
+  queue.removeIf(n->{
+   if(now<n.due)return false;
+   if(!skip)start(l,n,now);
+   return true;
+  });
+  if(skip||server.m_129921_()%1200!=0)return;
+  for(var p:l.m_6907_()){
+   if(!eligible(p))continue;
+   var pos=p.m_20183_().m_7918_(18,0,0);
+   if(!allowed(l,pos)||cooldown.keySet().stream().anyMatch(q->close(q,pos,260)))continue;
+   String b=biome(l,pos);
+   if(!b.equals("minecraft:plains")&&!b.equals("minecraft:desert"))continue;
+   if(monsters(l,pos,64).size()>=12)continue;
+   queue.add(new Notice(pos,now+400,b));cooldown.put(pos,now+12000);
+   for(var q:l.m_6907_())if(close(q.m_20183_(),pos,64))
+    q.m_213846_(Component.m_237113_("Vết nứt mở sau 20 giây • X "+pos.m_123341_()+" • Z "+pos.m_123343_()));
+  }
+ }
+ @SubscribeEvent public static void expire(LivingEvent.LivingTickEvent e){
+  if(!(e.getEntity() instanceof Mob m)||m.f_19797_%40!=0||!(m.m_9236_() instanceof ServerLevel l))return;
+  var data=m.getPersistentData();
+  long end=data.m_128454_(PactWild.EXTRA);
+  if(end>0&&l.m_46467_()>=end&&m.m_5448_()==null)m.m_146870_();
+ }
+ @SubscribeEvent public static void stop(net.minecraftforge.event.server.ServerStoppedEvent e){
+  queue.clear();cooldown.clear();last=0;busy=false;
+ }
+}

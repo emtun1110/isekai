@@ -27,6 +27,7 @@ keep={"PactCheckpoint",'PactSafe','PactStatus','PactFrontier','PactSaga','PactAs
 keep.update(("PactGift",'PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent','PactStore','PactAtlasIcons','PactJobSkills','PactJobCombat'))
 keep.add("PactHeritage")
 keep.add("PactReturn")
+keep.update(("PactWild","PactWildEvents"))
 keep.update(("PactEvolution","PactChapters","PactSignals"))
 keep.add("PactNebula")
 keep.update(("PactRegions","PactSky","PactPantheon"))
@@ -51,10 +52,10 @@ for p in (classes/'vn/isekai').glob('*.class'):
         data[p.relative_to(classes).as_posix()]=p.read_bytes()
 mixins=json.loads(data['isekai.structures.mixins.json'])
 assert mixins['package']=='vn.isekai.mixin'
-mixins.setdefault('mixins',[]).extend(['ShadowVeilMotionMixin','ChampionsKubeMixin','ChampionsTowerMixin'])
+mixins.setdefault('mixins',[]).extend(['ShadowVeilMotionMixin','ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin'])
 mixins.setdefault('client',[]).extend(['ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'])
 data['isekai.structures.mixins.json']=json.dumps(mixins).encode()
-for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'):
+for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'):
     relative='vn/isekai/mixin/'+name+'.class'
     data[relative]=(classes/relative).read_bytes()
 # Redirect only the old proximity chatter/motion pulse; quest/visit entry points stay intact.

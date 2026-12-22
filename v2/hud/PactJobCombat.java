@@ -10,6 +10,11 @@ import static vn.isekai.Star.*;
 
 /** Server-owned profession spellbook. Legacy progression tags are never written here. */
 final class PactJobCombat {
+ static void wildHeal(ServerPlayer p,ServerPlayer q,float amount){
+  float hp=q.m_21223_();
+  PactFlow.heal(p,q,amount);
+  PactWild.support(p,q,q.m_21223_()-hp);
+ }
  static PactJobSkills.Kit kit(ServerPlayer p){
   var actual=PactJobSkills.journey(Isekai.val(p,"job"));
   return actual!=null?actual:PactJobSkills.kit(Pact.n(p,"base"),Pact.job(p));
@@ -421,7 +426,7 @@ final class PactJobCombat {
    if(e==HEAL||e==CLEANSE){
     boolean poison=q.m_21124_(MobEffects.f_19614_)!=null;float before=q.m_21223_();
     if(e==CLEANSE)PactTreeRemaining.careerCleanse(p,q,slot,actualCooldown);
-    PactFlow.heal(p,q,Math.min(PactTreeEffects.allyHeal(p,q,power),q.m_21233_()*(s.ultimate()?.45f:.30f)));
+    wildHeal(p,q,Math.min(PactTreeEffects.allyHeal(p,q,power),q.m_21233_()*(s.ultimate()?.45f:.30f)));
     if(q.m_21223_()>before||poison&&q.m_21124_(MobEffects.f_19614_)==null){success=true;flags|=PactCareerSignature.AID;}
    }else if(e==WARD||e==HASTE||e==INSPIRE){
     Isekai.fx(q,e==WARD?"resistance":e==HASTE?"speed":"strength",duration,r>=7?1:0);
@@ -431,7 +436,7 @@ final class PactJobCombat {
   }
   if(e==WARD&&art==14)PactTreeAid.support(p,friends,14);
   if(e==HEAL)for(var q:PactTreeRemaining.extendedHeal(p,friends,party)){
-   float before=q.m_21223_();PactFlow.heal(p,q,Math.min(power,q.m_21233_()*(s.ultimate()?.45f:.30f)));
+   float before=q.m_21223_();wildHeal(p,q,Math.min(power,q.m_21233_()*(s.ultimate()?.45f:.30f)));
    if(q.m_21223_()>before){success=true;flags|=PactCareerSignature.AID;}
   }
   int cycle=Math.floorMod(Pact.n(p,"career1.element"),3);
@@ -493,7 +498,7 @@ final class PactJobCombat {
    if(reward==PactCareerSignature.Reward.GUARD&&e!=WARD&&e!=RESOLVE&&e!=TAUNT)Isekai.fx(p,"resistance",design.amount(),0);
    if(reward==PactCareerSignature.Reward.HASTE)for(var q:friends)Isekai.fx(q,"speed",design.amount(),0);
    if(reward==PactCareerSignature.Reward.HEAL&&e!=HEAL&&e!=CLEANSE)for(var q:friends)
-    PactFlow.heal(p,q,Math.min(q.m_21233_()*.18f,Math.max(4,power*.08f)));
+    wildHeal(p,q,Math.min(q.m_21233_()*.18f,Math.max(4,power*.08f)));
   }
   if(success&&duration>0)PactCareerRuntime.effect(p,i,duration+(e==PET?6:0));
   if(landed&&technique!=null)technique.landed(stats.mana());

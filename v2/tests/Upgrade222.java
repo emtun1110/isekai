@@ -123,6 +123,7 @@ public class Upgrade222 {
    var join=handler.getClass().getMethod("onLivingJoinWorld",net.minecraftforge.event.entity.EntityJoinLevelEvent.class);
    for(String label:new String[]{"","ik_foe","ik_chief"}){
      var mob=new net.minecraft.world.entity.monster.Zombie(level);
+     mob.getPersistentData().m_128405_("ikWildStars",5);
      if(!label.isEmpty())mob.m_19880_().add(label);
      var preset=new net.minecraft.nbt.CompoundTag();
      preset.m_128405_("tier",5);
@@ -134,6 +135,42 @@ public class Upgrade222 {
      if(mob.m_21233_()!=(label.isEmpty()?finalHp:hp) || mob.m_21133_(attack)!=(label.isEmpty()?finalDamage:damage))
          throw new AssertionError("Champions join "+label+" hp="+mob.m_21233_()+" attack="+mob.m_21133_(attack));
    }
+   for(int tier=1;tier<=5;tier++){
+     var prize=PactWild.prize(tier);
+     if(prize.m_41619_())throw new AssertionError("Missing prize");
+     if(tier>=3&&prize.m_41784_().m_128469_("BlockEntityTag").m_128437_("Items",10).size()!=(tier==5?4:tier-2))
+       throw new AssertionError("Invalid reward container");
+   }
+   int[] distribution=new int[6];
+   for(int i=0;i<100000;i++)distribution[PactWild.rank(i)]++;
+   if(!java.util.Arrays.equals(distribution,new int[]{95000,3000,1250,500,200,50})||
+      PactWild.xp(100,100,3,1000,1)!=230||PactWild.median(new int[]{500,1,40},1,10,110)!=10)
+       throw new AssertionError("Wild balance");
+   for(int n=1;n<=5;n++){
+     var weights=new java.util.HashMap<UUID,Double>();
+     for(int i=1;i<=n;i++)weights.put(new UUID(0,i),(double)i);
+     for(int pool=0;pool<=230;pool++)
+       if(PactWild.split(pool,weights).values().stream().mapToInt(x->x).sum()!=pool)
+         throw new AssertionError("Duplicated XP");
+   }
+   var actor=Upgrade222Evolution.probe(level.m_7654_());
+   var victim=new net.minecraft.world.entity.monster.Zombie(level);
+   var spawn=level.m_220360_();
+   actor.m_7678_(spawn.m_123341_(),300,spawn.m_123343_(),0,0);
+   victim.m_7678_(spawn.m_123341_(),300,spawn.m_123343_(),0,0);
+   PactWild.prepare(level,victim);
+   if(!PactWild.managed(victim)||victim.getPersistentData().m_128451_(PactWild.STAR)!=0)
+      throw new AssertionError("Wild spawn safety");
+   var data=actor.getCapability(com.rpgleveling.player.PlayerLevelProvider.PLAYER_LEVEL).resolve().orElseThrow();
+   double initial=data.getXp();
+   var kill=new net.minecraftforge.event.entity.living.LivingDeathEvent(victim,actor.m_269291_().m_269075_(actor));
+   for(int pass=0;pass<2;pass++){
+    com.rpgleveling.event.CommonEvents.onLivingDeath(kill);
+    PactWild.death(kill);
+   }
+   if(data.getXp()-initial!=PactWild.xp(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),1,0,0,1))
+      throw new AssertionError("Wild XP credited incorrectly "+data.getXp());
+   System.out.println("PHASE3 WILD XP ONCE 1155 SPLITS AND 100000 RANKS PASS");
    System.out.println("PHASE3 CHAMPIONS PASS");
  }
 

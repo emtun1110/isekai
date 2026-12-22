@@ -1,0 +1,172 @@
+package vn.isekai;
+
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.server.level.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.monster.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.living.*;
+import net.minecraftforge.eventbus.api.*;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+import com.rpgleveling.player.*;
+import com.rpgleveling.network.NetworkHandler;
+
+@Mod.EventBusSubscriber(modid="isekai")
+public final class PactWild {
+ static final String STAR="ikWildStars", PAID="ikWildPaid", EXTRA="ikWildUntil";
+ static final Set<String> TYPES=Set.of("zombie","skeleton","spider","husk","stray","drowned","witch","pillager","vindicator");
+ static final double[] BONUS={1,1.15,1.35,1.6,2,2.5};
+ static final Map<LivingEntity,Map<UUID,Double>> hits=new WeakHashMap<>();
+ static final Map<UUID,Farm> farms=new HashMap<>();
+ record Farm(String source,long tick,int count){}
+ static boolean enabled(){return net.minecraftforge.fml.ModList.get().isLoaded("champions");}
+ static int rank(int n){
+  if(n<0||n>=100000)throw new IllegalArgumentException();
+  return n<95000?0:n<98000?1:n<99250?2:n<99750?3:n<99950?4:5;
+ }
+ static int xp(double base,int level,int stars,int floor,double repeat){
+  return (int)Math.round(base*(1+Math.min(0.5,level/500.0))*BONUS[stars]*(1+floor/5000.0)*repeat);
+ }
+ static int median(int[] levels,int low,int high,int percent){
+  if(levels.length==0)return low;
+  Arrays.sort(levels);
+  int n=levels.length;
+  double middle=(levels[n/2]+levels[(n-1)/2])/2.0;
+  return Math.min(high,Math.max(low,(int)Math.round(middle*percent/100)));
+ }
+ static int playerLevel(ServerPlayer p){
+  return p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).resolve().map(PlayerLevelData::getLevel).orElse(1);
+ }
+ static ItemStack prize(int tier){
+  if(tier<1||tier>5)throw new IllegalArgumentException("tier");
+  String[] names={"","Mảnh cường hóa","Nguyên liệu tinh anh","Túi tinh thạch","Rương hiếm","Rương tinh anh"};
+  var item=new ItemStack(Economy.item(tier==1?"minecraft:iron_nugget":tier==2?"minecraft:gold_ingot":tier==3?"minecraft:barrel":"minecraft:chest"),tier==2?3:1);
+  item.m_41714_(Component.m_237113_(names[tier]));
+  if(tier>=3){
+   var block=new CompoundTag();
+   var contents=new net.minecraft.nbt.ListTag();
+   String[] ids={"amethyst_shard","emerald","diamond","golden_helmet"};
+   for(int slot=0;slot<(tier==5?4:tier-2);slot++){
+    var gift=new ItemStack(Economy.item("minecraft:"+ids[slot]),slot==0?8:slot==1?3:1);
+    if(slot==3)gift.m_41714_(Component.m_237113_("§6Vương miện Ngũ Tinh"));
+    var tag=gift.m_41739_(new CompoundTag());tag.m_128344_("Slot",(byte)slot);contents.add(tag);
+   }
+   block.m_128365_("Items",contents);item.m_41784_().m_128365_("BlockEntityTag",block);
+  }
+  return item;
+ }
+ public static boolean skipRpg(Entity m){
+  return managed(m)||(enabled()&&m.m_19880_().contains("ik_summon"));
+ }
+ static boolean protectedMob(Entity m){
+  var t=m.m_19880_();
+  return t.contains("ik_chief")||t.contains("ik_foe")||t.contains("ik_boss")||t.contains("scripted")
+    ||t.contains("ally6")||t.contains("pact6")||t.contains("ik_pet")||t.contains("ik_npc")||t.contains("ik_summon");
+ }
+ public static boolean managed(Entity m){
+  return m.getPersistentData().m_128441_(STAR)&&!protectedMob(m);
+ }
+ static double distance(ServerLevel l,double x,double z){
+  var s=l.m_220360_();return Math.hypot(x-s.m_123341_(),z-s.m_123343_());
+ }
+ static List<Mob> nearby(Mob m,int radius){
+  return m.m_9236_().m_6443_(Mob.class,m.m_20191_().m_82400_(radius),x->x instanceof Enemy&&x.m_6084_()&&x.m_20280_(m)<=radius*radius);
+ }
+ @SubscribeEvent(priority=EventPriority.LOWEST)
+ public static void natural(MobSpawnEvent.FinalizeSpawn e){
+  if(e.getSpawnType()!=MobSpawnType.NATURAL||!enabled()||!(e.getEntity().m_9236_() instanceof ServerLevel l)
+     ||l!=l.m_7654_().m_129783_())return;
+  prepare(l,e.getEntity());
+ }
+ static void prepare(ServerLevel l,Mob m){
+  var id=ForgeRegistries.ENTITY_TYPES.getKey(m.m_6095_());
+  var d=m.getPersistentData();
+  if(id==null||!id.m_135827_().equals("minecraft")||!TYPES.contains(id.m_135815_())||protectedMob(m)
+     ||d.m_128441_("rpgleveling_level")||d.m_128441_("ChampionsData")||m.m_8077_())return;
+  var rng=ThreadLocalRandom.current();
+  double dist=distance(l,m.m_20185_(),m.m_20189_());
+  int[] levels=l.m_6907_().stream().filter(p->!p.m_5833_()&&p.m_6084_()&&p.m_20280_(m)<=4096).mapToInt(PactWild::playerLevel).toArray();
+  int level=median(levels,dist<256?1:dist<1024?5:20,dist<256?10:dist<1024?100:500,rng.nextInt(90,111));
+  int stars=dist<256?0:rank(rng.nextInt(100000));
+  if(stars>0&&nearby(m,64).stream().filter(x->x.getPersistentData().m_128451_(STAR)>0).count()>=2)stars=0;
+  d.m_128405_("rpgleveling_level",level);
+  d.m_128405_(STAR,stars);
+  if(stars>0){
+   var preset=new CompoundTag();preset.m_128405_("tier",stars);d.m_128365_("ChampionsData",preset);
+  }
+ }
+ @SubscribeEvent(priority=EventPriority.LOWEST)
+ public static void damage(LivingDamageEvent e){
+  var m=e.getEntity();
+  if(e.getSource().m_7639_() instanceof ServerPlayer p&&managed(m)&&e.getAmount()>0){
+   var weights=hits.computeIfAbsent(m,k->new HashMap<>());
+   if(!weights.containsKey(p.m_20148_())){
+    var data=m.getPersistentData();
+    int stars=Math.min(5,Math.max(0,data.m_128451_(STAR)));
+    p.m_5661_(Component.m_237113_(m.m_7755_().getString()+" • Cấp "+data.m_128451_("rpgleveling_level")+
+       (stars>0?" • "+"★".repeat(stars):"")),true);
+   }
+   weights.merge(p.m_20148_(),(double)Math.min(e.getAmount(),m.m_21223_()),Double::sum);
+  }
+ }
+ static void support(ServerPlayer healer,ServerPlayer target,float actual){
+  if(actual<=0||healer==target||hits.isEmpty())return;
+  for(var m:target.m_284548_().m_6443_(Mob.class,target.m_20191_().m_82400_(32),PactWild::managed)){
+   var map=hits.get(m);
+   if(map!=null&&map.containsKey(target.m_20148_()))map.merge(healer.m_20148_(),actual*.5,Double::sum);
+  }
+ }
+ static Map<UUID,Integer> split(int pool,Map<UUID,Double> weights){
+  var result=new TreeMap<UUID,Integer>();
+  double total=weights.values().stream().mapToDouble(x->x).sum(),sum=0;
+  int given=0;
+  if(total<=0)return result;
+  for(var entry:new TreeMap<>(weights).entrySet()){
+   sum+=entry.getValue();
+   int next=(int)Math.round(pool*sum/total);
+   result.put(entry.getKey(),next-given);given=next;
+  }
+  return result;
+ }
+ @SubscribeEvent(priority=EventPriority.LOWEST)
+ public static void death(LivingDeathEvent e){
+  var m=e.getEntity();var d=m.getPersistentData();
+  if(!(m.m_9236_() instanceof ServerLevel l)||!managed(m)||d.m_128471_(PAID))return;
+  var map=hits.remove(m);
+  if(map==null)map=new HashMap<>();
+  if(e.getSource().m_7639_() instanceof ServerPlayer killer)map.putIfAbsent(killer.m_20148_(),1d);
+  var players=new HashMap<UUID,ServerPlayer>();
+  for(var p:l.m_6907_())if(p.m_6084_()&&!p.m_5833_()&&p.m_20280_(m)<=4096)players.put(p.m_20148_(),p);
+  if(e.getSource().m_7639_() instanceof ServerPlayer killer&&killer.f_8906_!=null&&killer.m_6084_()&&!killer.m_5833_()&&killer.m_284548_()==l&&killer.m_20280_(m)<=4096)
+   players.put(killer.m_20148_(),killer);
+  map.keySet().retainAll(players.keySet());
+  if(map.isEmpty())return;
+  d.m_128379_(PAID,true);
+  int stars=Math.max(0,Math.min(5,d.m_128451_(STAR)));
+  var lead=Collections.max(map.entrySet(),Map.Entry.comparingByValue()).getKey();
+  long now=l.m_46467_();
+  String source=m.m_6095_()+":"+(((int)m.m_20185_())>>6)+":"+(((int)m.m_20189_())>>6);
+  var old=farms.get(lead);
+  int count=old!=null&&old.source.equals(source)&&now-old.tick<1200?old.count+1:1;
+  farms.put(lead,new Farm(source,now,count));
+  double base=com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get();
+  if(m instanceof Witch||m instanceof Vindicator)base*=2;
+  int pool=xp(base,d.m_128451_("rpgleveling_level"),stars,0,count<=10?1:count<=25?.7:.4);
+  split(pool,map).forEach((id,amount)->{
+   var p=players.get(id);
+   if(amount>0)p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).ifPresent(data->{
+    if(data.addXp(amount))StatModifiers.applyAll(p,data);
+    NetworkHandler.sendXpPopup(p,amount);NetworkHandler.sync(p);
+   });
+  });
+  if(stars>0){
+   m.m_19983_(prize(stars));
+   players.get(lead).m_213846_(Component.m_237113_("Tinh anh "+"★".repeat(stars)+" • Quỹ tổ đội "+pool+" XP"));
+  }
+ }
+ @SubscribeEvent public static void stop(net.minecraftforge.event.server.ServerStoppedEvent e){hits.clear();farms.clear();}
+}
