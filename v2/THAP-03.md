@@ -4,7 +4,7 @@ Dùng cùng bản thử nghiệm 0.2.0 trên cả client lẫn server và một 
 
 ## Các mốc săn
 
-Trong mỗi chương, tầng kết thúc bằng 5 có thủ lĩnh. Các mốc tròn chục từ 10 đến 80 trong chương có boss cấp cao. Tầng 90 của mỗi chương có đại boss. Tổng cộng có 50 thủ lĩnh, 40 boss cấp cao, 5 đại boss, 4 chúa tể và Origin. Tinh Đế ở tầng 500 được nâng cấp riêng.
+Trong mỗi chương, tầng kết thúc bằng 5 có thủ lĩnh. Các mốc tròn chục từ 10 đến 90, trừ 50, trong chương có boss cấp cao. Tầng 50 của mỗi chương có đại boss. Tổng cộng có 50 thủ lĩnh, 40 boss cấp cao, 5 đại boss, 4 chúa tể và Origin. Tinh Đế ở tầng 500 được nâng cấp riêng.
 
 | Tầng | Boss | Đòn riêng và cách né | Kiếm |
 |---|---|---|---|
@@ -15,7 +15,14 @@ Trong mỗi chương, tầng kết thúc bằng 5 có thủ lĩnh. Các mốc tr
 | 900 | Solenne | Cổng Trời · Đi về một góc, cách cả hai trục ít nhất 4 ô | Thần Lôi |
 | 1.000 | Origin | Nhật Thực · Đứng cách tâm 6–9 ô và cách cả hai trục hơn 1 ô | Khởi Nguyên |
 
-Từ pha 3, đòn riêng xuất hiện ở lần niệm nguyên tố thứ hai của pha và lặp lại sau ba lần niệm. Nếu đội gây sát thương đủ nhanh để chuyển pha, đòn đang chờ bị hủy. Origin có 20 pha, luân phiên sáu hệ theo thứ tự Nguyệt, Phong, Hỏa, Hư, Lôi và Băng. Trận đánh giữ tổng 40 đợt.
+Từ pha 3, đòn riêng xuất hiện ở lần niệm nguyên tố thứ hai của pha và lặp lại sau ba lần niệm. Riêng Origin, mỗi pha giữ lại ít nhất 1 HP trước ngưỡng chuyển pha cho đến khi ấn đầu tiên kết thúc. Khi tiếp tục từ checkpoint, cảnh báo giữ số giây còn lại. Origin có 20 pha, luân phiên sáu hệ theo thứ tự Nguyệt, Phong, Hỏa, Hư, Lôi và Băng. Trận đánh giữ tổng 40 đợt.
+
+### Origin • Phần 3.1
+
+- P1–5 luyện né ấn. P6–10 đổi hướng giữa tâm, vành ngoài và hai trục.
+- P11–15 ghép hai hệ. Đứng ngoài vùng an toàn sẽ chịu cả hai hiệu ứng.
+- P16–19 cần ít nhất một thành viên trong vùng an toàn khi ấn nổ để phá kết giới. Nếu trượt, chờ lượt ấn tiếp theo.
+- P20 mở Phán Quyết bằng vùng Nhật Thực. Đứng cách tâm 6–9 ô và cách cả hai trục hơn 1 ô.
 
 ## Chiến đấu
 

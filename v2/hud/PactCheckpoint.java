@@ -69,6 +69,14 @@ final class PactCheckpoint {
   if(wave)Pact.d(p).m_128473_("floor320");
   if(boss)Pact.d(p).m_128473_("boss330");
  }
+ static void timer(net.minecraft.nbt.CompoundTag t,Room r,int phase){
+  var m=PactFrontier.map(r);
+  boolean same=m.bossPhase==phase||!PactPantheon.applies(r.plan);
+  t.m_128405_("turn",same?m.turn:0);
+  t.m_128405_("mode",m.mode);
+  t.m_128405_("warning",same?Math.max(0,m.due-r.seconds):0);
+  t.m_128405_("resolved",same&&m.resolvedPhase==phase?phase:0);
+ }
  static void save(ServerPlayer ref,UUID id,Room r,int round,int phase){
   if(r.training)return;
   var old=read(ref,id,r);
@@ -94,10 +102,7 @@ final class PactCheckpoint {
      t.m_128405_("cooldown",Math.max(0,s.ready-ref.m_20194_().m_129921_()));
     }
     // track() observes the new phase before the old telegraph is cleared.
-    boolean samePhase=m.bossPhase==phase||!PactPantheon.applies(r.plan);
-    t.m_128405_("turn",samePhase?m.turn:0);
-    t.m_128405_("mode",m.mode);
-    t.m_128405_("warning",samePhase?Math.max(0,m.due-r.seconds):0);
+    timer(t,r,phase);
    }
   }
   t.m_128405_("round",Math.max(round,t.m_128451_("round")));

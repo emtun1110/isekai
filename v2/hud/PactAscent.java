@@ -216,7 +216,7 @@ public final class PactAscent {
     Isekai.cmd(p,"playsound minecraft:block.end_portal.spawn master @s ~ ~ ~ 0.45 1.2");
    }
   }
-  for(var p:party)Isekai.say(p,"§6✦ "+PHASE[a.form]+" • P"+a.form+"/"+life.phases);
+  for(var p:party)Isekai.say(p,"§6✦ "+(life.phases==20?PactPantheon.ORIGIN[a.form-1]:PHASE[a.form])+" • P"+a.form+"/"+life.phases);
  }
  record Heal(long tick,float amount){}
  static final Map<ServerPlayer,Deque<Heal>> history=new WeakHashMap<>();

@@ -17,7 +17,11 @@ for(int f=501;f<=1000;f++){
 }
 if(codes.size()!=50||areas.size()!=50||PactRegions.ALL.size()!=50)throw new AssertionError("regions");
 int[] ranks=new int[5];
-for(int floor=505;floor<=1000;floor+=5)ranks[PactPantheon.rank(floor)]++;
+for(int floor=505;floor<=1000;floor+=5){
+ int rank=PactPantheon.rank(floor);
+ if((rank==2)!=(floor%100==50))throw new AssertionError("great "+floor);
+ ranks[rank]++;
+}
 if(!java.util.Arrays.equals(ranks,new int[]{50,40,5,4,1}))throw new AssertionError("ranks");
 for(int mode=0;mode<PactPantheon.SAFE.length;mode++){
  int safe=0;for(int x=-10;x<=10;x++)for(int z=-10;z<=10;z++)if(PactPantheon.safe(mode,x,z))safe++;

@@ -48,19 +48,25 @@ public final class PactEncounter {
    phase=Math.min(phase,p==null?PactReturn.phase(r,id):saved(p,r));
   }
   apply(life,phase,r);
-  if(phase>1&&r.plan.n>500){
-   var map=PactFrontier.map(r);
+  if(r.plan.n>500){
    for(var id:r.party){
     var p=r.chief.m_20194_().m_6846_().m_11259_(id);
     if(p==null||saved(p,r)!=phase)continue;
     var t=PactCheckpoint.read(p,id,r);
-    map.turn=Math.max(0,t.m_128451_("turn"));
-    map.mode=Math.floorMod(t.m_128451_("mode"),PactPantheon.SAFE.length);
-    map.last=r.seconds;
-    if(t.m_128451_("warning")>0)map.due=r.seconds+5;
+    restoreTimer(r,t,phase);
     break;
    }
   }
+ }
+ static void restoreTimer(Room r,net.minecraft.nbt.CompoundTag t,int phase){
+    var map=PactFrontier.map(r);
+    map.turn=Math.max(0,t.m_128451_("turn"));
+    map.mode=Math.floorMod(t.m_128451_("mode"),PactPantheon.SAFE.length);
+    map.last=r.seconds;
+    int left=Math.min(5,Math.max(0,t.m_128451_("warning")));
+    map.due=left==0?0:r.seconds+left;
+    map.resolvedPhase=t.m_128451_("resolved")==phase?phase:0;
+    if(left==0&&r.plan.n==1000&&map.resolvedPhase==0)map.turn=0;
  }
  static void apply(Titan.Life life,int phase,Room r){
   if(phase>1&&phase<=life.phases&&life.phase==1){
@@ -74,6 +80,11 @@ public final class PactEncounter {
   if(life==null||r.training)return;
   if(a.bossStart==0)a.bossStart=r.seconds;
   int at=checkpoint(life.phase,life.phases);
+  if(r.plan.n>500&&at==life.phase)for(var p:players){
+   if(!a.contributed(Isekai.id(p)))continue;
+   var t=PactCheckpoint.read(p,Isekai.id(p),r);
+   if(t.m_128451_("phase")==at)PactCheckpoint.timer(t,r,at);
+  }
   if(at>1&&!players.isEmpty())for(var id:r.party)
    if(a.contributed(id)&&PactReturn.waiting(r,id))PactCheckpoint.save(players.get(0),id,r,r.plan.waves-1,at);
   for(var p:players)if(a.contributed(Isekai.id(p))&&at>saved(p,r)){
@@ -85,7 +96,7 @@ public final class PactEncounter {
  static String hud(Room r){
   var life=r.chief==null?null:Titan.alive.get(r.chief);
   if(life==null)return "";
-  return (life.cast>=0&&life.left<=3?"⚠ ":"")+"P"+life.phase+"/"+life.phases+" • "+(life.cast>=0?life.left+"s "+Titan.MOVE[life.cast]:PactAscent.PHASE[life.phase]+" • "+Math.max(0,Titan.limit(r)-r.seconds)+"s");
+  return (life.cast>=0&&life.left<=3?"⚠ ":"")+"P"+life.phase+"/"+life.phases+" • "+(life.cast>=0?life.left+"s "+Titan.MOVE[life.cast]:(life.phases==20?PactPantheon.ORIGIN[life.phase-1]:PactAscent.PHASE[life.phase])+" • "+Math.max(0,Titan.limit(r)-r.seconds)+"s");
  }
  static void finish(Room r,List<ServerPlayer> team,boolean won){
   var a=PactAscent.runs.get(r);

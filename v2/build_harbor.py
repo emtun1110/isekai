@@ -51,6 +51,12 @@ for name in ('ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraM
     data[relative]=(classes/relative).read_bytes()
 # Redirect only the old proximity chatter/motion pulse; quest/visit entry points stay intact.
 patch_cp=os.pathsep.join(map(str,[classes,*sorted(lib.rglob('asm-*.jar'))]))
+with TemporaryDirectory() as tmp:
+    life=Path(tmp)/'Titan$Life.class'
+    life.write_bytes(data['vn/isekai/Titan$Life.class'])
+    subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',tmp,'v2/PatchOrigin.java'],check=True)
+    subprocess.run(['java','-cp',tmp+os.pathsep+patch_cp,'PatchOrigin',str(life)],check=True)
+    data['vn/isekai/Titan$Life.class']=life.read_bytes()
 patched=classes/'vn/isekai/Neighbors.class'
 patched.write_bytes(data['vn/isekai/Neighbors.class'])
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchNpcRoutine.java'],check=True)

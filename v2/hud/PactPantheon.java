@@ -28,11 +28,11 @@ public final class PactPantheon {
   "Song Nguyệt • Hai tâm Đông/Tây 6 ô","Mắt Bão • Nấp góc Đông Bắc hoặc Tây Nam",
   "Long Mạch • Hai dải Bắc/Nam 5 ô","Kính Vỡ • Né cả hai đường chéo",
   "Cổng Trời • Bốn góc cách trục ≥4 ô","Nhật Thực • Vành 6–9 ô ngoài hai trục"};
- static final String[] ORIGIN={"Hạt sáng","Mạch gió","Vảy lửa","Gương vỡ","Thiên lôi","Đông kết","Trăng đôi","Bão nổi","Long tức","Nghịch chuyển","Phán quyết","Băng hà","Nhật thực","Cánh trời","Tái rèn","Hố đen","Thần phạt","Tận diệt","Hư vô","Bình minh mới"};
- static final int[] SCRIPT={0,2,1,5,3,4,6,7,5,0,4,2,7,1,3,6,4,5,1,0};
+ static final String[] ORIGIN={"Hạt sáng","Mạch gió","Vảy lửa","Gương vỡ","Thiên lôi","Đông kết","Trăng đôi","Bão nổi","Long tức","Nghịch chuyển","Song hệ","Băng hà","Nhật thực","Cánh trời","Tái rèn","Hố đen","Thần phạt","Tận diệt","Hư vô","Phán Quyết"};
+ static final int[] SCRIPT={0,2,1,5,3,0,1,2,3,1,4,2,7,1,3,6,4,5,1,13};
  static final String[] RELIC={"Nguyệt Ảnh","Thiên Phong","Long Hỏa","Hư Kính","Thần Lôi","Khởi Nguyên"};
  static boolean applies(Stage st){return st.boss&&st.n>=500&&st.n<=1000&&!PactHeritage.active(st);}
- static int rank(int f){return f==1000?4:f%100==0?3:f%100==90?2:f%10==0?1:0;}
+ static int rank(int f){return f==1000?4:f%100==0?3:f%100==50?2:f%10==0?1:0;}
  static int family(int f){return (f-401)/100;}
  static String name(int f){
   if(f%100==0)return LORD[family(f)];
@@ -46,6 +46,7 @@ public final class PactPantheon {
  }
  static int mode(int f,int phase,int turn){
   if(f%100==0&&phase>=3&&turn%3==1)return 8+family(f);
+  if(f==1000&&turn==0)return SCRIPT[phase-1];
   if(f==1000)return (SCRIPT[phase-1]+turn*3)%8;
   return Math.floorMod((f/5)*3+phase*(1+rank(f))+turn*5,8);
  }
@@ -76,6 +77,19 @@ public final class PactPantheon {
    default->life.stun>0;
   };
   return exploit?damage*1.12f:damage;
+ }
+ // Keep one HP above the next threshold until the current seal resolves.
+ // Applied inside Life.take, after counter and stun multipliers.
+ static int limitHit(Titan.Life life,int damage){
+  if(life.phases!=20||life.lock>0)return damage;
+  int floor=(int)((long)life.max*(life.phases-life.phase)/life.phases);
+  if(damage<life.hp-floor)return damage;
+  for(Room r:PactAscent.runs.keySet()){
+   if(r.training||r.chief==null||Titan.alive.get(r.chief)!=life)continue;
+   if(PactFrontier.map(r).resolvedPhase!=life.phase)return Math.max(0,life.hp-floor-1);
+   break;
+  }
+  return damage;
  }
  static int form(int phase,int phases){return Math.min(2,(phase-1)*3/phases);}
  static int model(int f,int form){return 720000+3*((f-500)/5)+form;}
@@ -127,12 +141,16 @@ public final class PactPantheon {
   if(life.lock>0||life.stun>0){if(m.due>0)m.due++;return;}
   if(m.due==0){
    int period=18-rank(f)*2-form;
-   if(now-m.last<period||life.cast>=0)return;
+   boolean opening=f==1000&&m.turn==0;
+   if(!opening&&(now-m.last<period||life.cast>=0))return;
    m.mode=mode(f,ph,m.turn++);m.due=now+5;
    pose(l,r,form,true);
   }
   int e=element(f,ph);
-  String warning=ELEMENT[e]+" • "+SAFE[m.mode]+" • Theo viền xanh";
+  boolean pair=f==1000&&ph>=11&&ph<=15;
+  boolean barrier=f==1000&&ph>=16&&ph<=19;
+  int second=(e+3)%6;
+  String warning=(barrier?"Phá kết giới • ":f==1000&&ph==20?"Phán Quyết • ":"")+ELEMENT[e]+(pair?" + "+ELEMENT[second]:"")+" • "+SAFE[m.mode]+" • Theo viền xanh";
   if(now<m.due){
    life.wait=Math.max(life.wait,m.due-now+1);
    for(var p:players)if(PactAscent.inRoom(p,r)){
@@ -143,18 +161,24 @@ public final class PactPantheon {
    return;
   }
   pose(l,r,form,false);
+  if(pair)Isekai.at(l,r,"particle minecraft:"+FX[second]+" ~ ~1 ~ 5 1 5 0.1 60");
+  boolean broken=false;
   Isekai.at(l,r,"particle minecraft:"+FX[e]+" ~ ~1 ~ 5 1 5 0.1 60");
   for(var p:players)if(PactAscent.inRoom(p,r)){
    UUID id=Isekai.id(p);
    if(safe(m.mode,p.m_20185_()-r.x-.5,p.m_20189_()-.5)){
+    broken=true;
     life.open.merge(id,l.m_46467_()+80L,Math::max);
     Isekai.fx(p,"resistance",3,0);
     Isekai.bar(p,"§aĐiểm yếu lộ ra • Phản công 4 giây để phá giáp");
    }else{
+    if(pair)Isekai.fx(p,DEBUFF[second],1,0);
     Isekai.fx(p,DEBUFF[e],e==1?1:3,0);
     Isekai.cmd(p,"damage @s "+(2+rank(f))+" minecraft:magic");
    }
   }
+  if(!barrier||broken)m.resolvedPhase=ph;
+  else for(var p:players)if(PactAscent.inRoom(p,r))Isekai.say(p,"§cKết giới còn nguyên • Một người cần vào vùng an toàn");
   m.last=now;m.due=0;
  }
  @SubscribeEvent public static void resist(MobEffectEvent.Applicable event){

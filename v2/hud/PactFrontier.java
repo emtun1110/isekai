@@ -82,7 +82,7 @@ final class PactFrontier {
  }
  static final class MapRoll {
   int due,last,mode,turn;
-  int bossPhase,visual;
+  int bossPhase,visual,resolvedPhase;
   final int biome,kind,x,z;
   int size;
   boolean built;

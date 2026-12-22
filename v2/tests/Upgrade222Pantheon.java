@@ -6,14 +6,19 @@ import static vn.isekai.PactPantheon.*;
 
 final class Upgrade222Pantheon {
  static void check(boolean ok,String what){if(!ok)throw new AssertionError("Pantheon "+what);}
- static void run(Isekai game,ServerLevel l,ServerPlayer p){
+ static void run(Isekai game,ServerLevel l,ServerPlayer p,java.util.function.IntFunction<ServerPlayer> ally){
   var id=Isekai.id(p);
-  var team=List.of(p);
+  var team=new ArrayList<ServerPlayer>();team.add(p);
   Isekai.set(p,"inside",1);
-  for(int f=500;f<=1000;f+=5){
+  for(int encounter=0;encounter<105;encounter++){
+   int f=Math.min(1000,500+5*encounter);
+   if(encounter>100)team.add(ally.apply(400+encounter));
    Stage stage=new Stage(java.math.BigInteger.valueOf(f),false,false);
    var r=new Isekai.Room(7,stage,false);
-   r.party.add(id);r.spire.runs.put(id,new Atlas.Run(0));
+   for(var member:team){
+    Isekai.set(member,"inside",1);
+    r.party.add(Isekai.id(member));r.spire.runs.put(Isekai.id(member),new Atlas.Run(0));
+   }
    game.rooms.put(r.id,r);
    var run=new PactAscent.Run();PactAscent.runs.put(r,run);
    try{
@@ -27,7 +32,53 @@ final class Upgrade222Pantheon {
     pulse(l,r,team);
     check(Isekai.at(l,r,"execute as "+selector(r)+" on vehicle if entity @s[tag=ik_chief]")>0,"mount "+f);
     check(Titan.name(r.chief).contains(name(f).split(" • ")[0]),"name "+f);
-    if(f%100==0){
+    if(f==1000){
+     check(ORIGIN[19].equals("Phán Quyết"),"judgment");
+     for(int phase=1;phase<=20;phase++){
+      check(life.phase==phase,"natural progression "+phase);
+      while(life.lock>0){life.lock--;r.seconds++;}
+      pulse(l,r,team);
+      check(m.due==r.seconds+5,"opening "+phase);
+      check(m.visual==1+form(phase,20),"Origin form "+phase);
+      check(Isekai.at(l,r,"execute if entity "+selector(r).replace("limit=1","limit=1,nbt={item:{tag:{CustomModelData:"+model(f,m.visual-1)+"}}}") )>0,"Origin model "+phase);
+      if(phase==16){
+       for(int tick=0;tick<5;tick++){r.seconds++;pulse(l,r,List.of());}
+       life.take(Integer.MAX_VALUE);
+       check(life.phase==phase&&m.resolvedPhase!=phase,"unbroken barrier");
+       for(int tick=0;tick<20&&m.due==0;tick++){r.seconds++;pulse(l,r,team);}
+       check(m.due==r.seconds+5,"barrier retry");
+      }
+      int deadline=m.due;
+      int x=m.mode==13?6:m.mode==1||m.mode==4||m.mode==6?8:0;
+      int z=m.mode==13?4:m.mode==7?8:0;
+      if(m.mode==13){x=6;z=4;}
+      for(var member:team)member.m_7678_(r.x+x+.5,80,z+.5,0,0);
+      for(;r.seconds<deadline;){
+       life.take(Integer.MAX_VALUE);
+       check(life.phase==phase&&life.hp>0,"burst skipped "+phase);
+       if(phase==3&&deadline-r.seconds==5){
+        run.hits.add(id);
+        PactEncounter.track(r,team);
+        check(PactCheckpoint.value(p,r,"warning")==5,"initial warning");
+       }
+       if(phase==3&&deadline-r.seconds==2){
+        PactEncounter.track(r,team);
+        var t=PactCheckpoint.read(p,id,r);
+        m.due=0;
+        PactEncounter.restoreTimer(r,t,phase);
+        check(m.due==deadline,"remaining time");
+        PactCheckpoint.save(p,id,r,stage.waves-1,phase+1);
+        check(PactCheckpoint.value(p,r,"warning")==0,"old phase warning");
+        PactCheckpoint.clear(p,id,r);
+       }
+       r.seconds++;pulse(l,r,team);
+      }
+      check(m.resolvedPhase==phase&&life.open.keySet().containsAll(r.party),"resolve "+phase);
+      life.take(Integer.MAX_VALUE);
+     }
+     check(life.hp==0,"Origin final hit");
+     System.out.println("ORIGIN 20 BURST CHECKPOINT PASS team="+team.size());
+    }else if(f%100==0){
      for(int phase=1;phase<=life.phases;phase++){
       life.phase=phase;life.lock=life.stun=0;life.hp=life.ceiling();life.cast=-1;
       r.seconds++;pulse(l,r,team);
@@ -36,13 +87,6 @@ final class Upgrade222Pantheon {
       check(DEBUFF[element(f,phase)].equals(wards.get(r.chief)),"ward");
       r.seconds+=25;pulse(l,r,team);
       check(m.due==r.seconds+5,"warning "+phase);
-      if(f==1000&&phase==3){
-       PactCheckpoint.save(p,id,r,stage.waves-1,phase);
-       check(PactCheckpoint.value(p,r,"warning")==5,"save warning");
-       PactCheckpoint.save(p,id,r,stage.waves-1,phase+1);
-       check(PactCheckpoint.value(p,r,"warning")==0,"old phase warning");
-       PactCheckpoint.clear(p,id,r);
-      }
       var deadline=m.due;
       int x=m.mode==1||m.mode==4||m.mode==6?8:0,z=m.mode==7?8:0;
       p.m_7678_(r.x+x+.5,80,z+.5,0,0);
