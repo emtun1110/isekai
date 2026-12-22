@@ -43,7 +43,13 @@ public final class PactAscent {
   final PactRest.Wave blessing=new PactRest.Wave();
  }
  static final Map<Room,Run> runs=new WeakHashMap<>();
- static int count(Room r){return Math.min(Math.max(1,r.party.size()),runs.computeIfAbsent(r,k->new Run()).count);}
+ static int count(Room r){
+  if(PactSky.active(r)){
+   int present=0;
+   for(UUID id:r.party)if(!PactReturn.waiting(r,id))present++;
+   return Math.max(1,Math.min(5,present));
+  }
+  return Math.min(Math.max(1,r.party.size()),runs.computeIfAbsent(r,k->new Run()).count);}
  static void roll(Room r){
   if(PactSky.elite(r)){r.spire.elite=1+r.plan.n%4;return;}
   if(!r.plan.bossWave(r.phase)&&(r.spire.elite!=0||r.phase%3==2))
@@ -173,7 +179,11 @@ public final class PactAscent {
  }
  static void forgetRest(ServerPlayer p){
   UUID id=Isekai.id(p);
-  for(Run a:runs.values())a.blessing.remove(id);
+  for(Run a:runs.values()){
+   a.blessing.remove(id);
+   a.sky.ready.remove(id);
+   a.sky.holding.remove(id);
+  }
  }
  @SubscribeEvent public static void leaveRest(PlayerEvent.PlayerChangedDimensionEvent e){
   if(e.getEntity() instanceof ServerPlayer p)forgetRest(p);

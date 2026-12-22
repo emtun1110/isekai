@@ -19,7 +19,10 @@ final class PactSky {
  static final int TOKEN=1,POWER=2,WARD=4;
  final Map<UUID,Integer> perks=new HashMap<>();
  final Set<UUID> chosen=new HashSet<>();
- final Set<UUID> held=new HashSet<>();
+ // Each new objective requires a release followed by a press in the correct place.
+ final Set<UUID> ready=new HashSet<>(),holding=new HashSet<>();
+ int charge,lit;
+ static final int TIMEOUT=60;
  int start,progress,seal,armor,phase,deadline;
  boolean done;
  Kind kind=Kind.BATTLE;
@@ -143,7 +146,8 @@ final class PactSky {
   sky.armor=3;
   sky.done=false;
   sky.deadline=sky.kind==Kind.RACE?35:18;
-  sky.chosen.clear();sky.held.clear();
+  sky.chosen.clear();sky.ready.clear();sky.holding.clear();
+  sky.charge=sky.lit=0;
   if(!peace(sky.kind))return Isekai.wave(l,r);
   r.clock=0;r.eclipse.stop();r.chief=null;
   r.phase++;r.spire.begin(r);r.spire.elite=0;
@@ -181,8 +185,8 @@ final class PactSky {
    case REST->"Nghỉ • Đỏ hồi máu, Vàng tăng tốc, Lam kháng đòn";
    case TREASURE->"Kho báu • Nhặt ấn tại ô "+COLORS[target(r)];
    case TRADE->"Thương nhân • 1 ấn đổi Đỏ +8% công hoặc Lam −8% sát thương nhận tới hết tầng";
-   case PUZZLE->zone(r.plan.n).task()+" • "+progress+"/4 • "+cipher(r);
-   case DEFEND->"Phòng thủ • Giữ tâm bán kính 4 ô "+progress+"/10 giây và diệt địch";
+   case PUZZLE->missionHint(r)+" • "+(TIMEOUT-t)+"s";
+   case DEFEND->"Phòng thủ • Giữ Shift trong tâm 4 ô "+progress+"/10 giây và diệt địch";
    case SURVIVE->"Sinh tồn • Sống thêm "+Math.max(0,16-t)+" giây và dọn quái";
    case CLAIM->"Chiếm "+COLORS[target(r)]+" • Giữ Shift "+progress+"/6 giây và dọn quái";
    case HUNT->"Săn tinh anh • Hạ "+zone(r.plan.n).enemy()+" để giải nguy";
@@ -190,6 +194,64 @@ final class PactSky {
    case MINI->"Tiểu vương • Né vòng tâm 5 ô khi có cảnh báo";
    default->"";
   };
+ }
+ enum Mission { CODE, RELAY, CHARGE, LIGHTS, PATROL }
+ static Mission mission(int floor){
+  return Mission.values()[(floor-501+index(floor))%5];
+ }
+ String missionHint(Room r){
+  if(progress>=4)return "Hoàn thành";
+  int j=puzzle(r.plan.n,progress);
+  String goal=switch(mission(r.plan.n)){
+   case CODE->cipher(r);
+   case RELAY->progress%2==0?"Lấy năng lượng ở ô "+COLORS[j]:"Truyền năng lượng tại tâm";
+   case CHARGE->"Giữ ô "+COLORS[j]+" • "+charge+"/3 giây";
+   case LIGHTS->"Thắp đủ 3 ô • Đã sáng "+((lit&1)>0?"Đỏ ":"")+((lit&2)>0?"Vàng ":"")+((lit&4)>0?"Lam":"");
+   case PATROL->"Tuần tra • "+direction(r,progress)+" cách tâm 6 ô";
+  };
+  return goal+" • "+(mission(r.plan.n)==Mission.LIGHTS?Integer.bitCount(lit)+"/3":progress+"/4");
+ }
+ static String direction(Room r,int step){
+  return new String[]{"Đông","Nam","Tây","Bắc"}[(r.plan.n+step)%4];
+ }
+ static boolean patrol(Room r,int step,double x,double z){
+  int i=(r.plan.n+step)%4;
+  return Math.abs(x-new int[]{6,0,-6,0}[i])<=1.5&&Math.abs(z-new int[]{0,6,0,-6}[i])<=1.5;
+ }
+ boolean press(UUID id,boolean down){
+  if(!down){ready.add(id);holding.remove(id);return false;}
+  return ready.remove(id);
+ }
+ boolean hold(UUID id,boolean inside,boolean tap){
+  if(!inside)holding.remove(id);
+  else if(tap)holding.add(id);
+  return holding.contains(id);
+ }
+ // At most one step per second, regardless of party size.
+ boolean objective(Room r,UUID id,int j,double x,double z,boolean tap){
+  if(progress>=4)return false;
+  int target=puzzle(r.plan.n,progress);
+  switch(mission(r.plan.n)){
+   case CODE -> {
+    if(!tap||j<0)return false;
+    if(j!=target){progress=0;return false;}
+   }
+   case RELAY -> {if(!tap||!(progress%2==0?j==target:x*x+z*z<=2.25))return false;}
+   case CHARGE -> {
+    if(!hold(id,j==target,tap))return false;
+    if(++charge<3)return true;
+    charge=0;holding.clear();
+   }
+   case LIGHTS -> {
+    if(!tap||j<0||(lit&(1<<j))!=0)return false;
+    lit|=1<<j;
+    progress=lit==7?4:Integer.bitCount(lit);
+    return true;
+   }
+   case PATROL -> {if(!tap||!patrol(r,progress,x,z))return false;}
+  }
+  progress++;
+  return true;
  }
  String cipher(Room r){
   StringBuilder code=new StringBuilder();
@@ -249,30 +311,38 @@ final class PactSky {
      if(has(r,0))Isekai.say(p,"§fGió đổi chiều • Qua cầu giữa, rơi sẽ được đưa về tâm.");
      if(has(r,1))Isekai.say(p,"§6Long giáp • Đánh 3 lần hoặc đứng trên ô điểm yếu để phá giáp.");
      if(has(r,2))Isekai.say(p,"§dPhân thân đánh yếu hơn • Giữ Shift trên đá tím phía Bắc để dịch chuyển.");
-     if(has(r,3))Isekai.say(p,"§eKết giới • Giữ Shift cạnh hai trụ phía Bắc để phá khiên và nhận thần lực.");
+     if(has(r,3))Isekai.say(p,"§eKết giới • Nhả rồi nhấn Shift cạnh từng trụ phía Bắc để phá khiên và nhận thần lực.");
     }
    }
    return false;
   }
   if(s.phase!=r.phase||s.done||a.rest>0||r.plan.bossWave(r.phase))return false;
   int t=r.seconds-s.start;
+  if(s.kind==Kind.PUZZLE&&t>=TIMEOUT){
+   for(var p:players)Isekai.say(p,"§7Hết giờ • Bỏ qua nhiệm vụ, không tính thêm đóng góp.");
+   r.dead=r.expected;s.done=true;
+   return false;
+  }
   boolean defense=false,claim=false,pressed=false;
   for(var p:players){
    if(!PactAscent.inRoom(p,r)||p.m_5833_())continue;
    UUID id=Isekai.id(p);
    double x=p.m_20185_()-r.x-.5,z=p.m_20189_()-.5;
    int j=pad(r,p);
-   if(t==1&&s.kind!=Kind.BATTLE)Isekai.say(p,"§6Đợt "+r.phase+" • "+s.hint(r,t)+(peace(s.kind)?" • Giữ Shift trên ô màu":""));
-   if(!p.m_6144_())s.held.remove(id);
-   boolean tap=j>=0&&p.m_6144_()&&s.held.add(id);
-   if(s.kind==Kind.PUZZLE&&tap&&!pressed){
-    pressed=true;
-    if(j==puzzle(r.plan.n,s.progress)){
-     s.progress++;a.hits.add(id);
-     Isekai.at(l,r,"particle minecraft:end_rod ~"+(6*(j-1))+" 80 ~3 0.5 0.4 0.5 0.03 16");
-     Isekai.say(p,"§aĐúng • "+s.progress+"/4");
-    }else{ s.progress=0;Isekai.say(p,"§cSai ấn • Thử lại từ đầu"); }
-   }else if(tap&&peace(s.kind)&&s.kind!=Kind.PUZZLE){
+   if(t==1&&s.kind!=Kind.BATTLE){
+    if(s.kind==Kind.PUZZLE)Isekai.say(p,"§b"+zone(r.plan.n).task()+" • Tự qua sau 60 giây nếu chưa giải được.");
+    Isekai.say(p,"§6Đợt "+r.phase+" • "+s.hint(r,t));
+    if(peace(s.kind)||s.kind==Kind.CLAIM||s.kind==Kind.DEFEND)
+     Isekai.say(p,"§eNhả Shift 1 giây rồi nhấn lại tại mục tiêu.");
+   }
+   boolean tap=s.press(id,p.m_6144_());
+   if(s.kind==Kind.PUZZLE&&!pressed){
+    if(s.objective(r,id,j,x,z,tap)){
+     pressed=true;
+     a.hits.add(id);
+     Isekai.at(l,r,"particle minecraft:end_rod ~"+(int)x+" 80 ~"+(int)z+" 0.5 0.4 0.5 0.03 16");
+    }else if(tap&&j>=0&&mission(r.plan.n)==Mission.CODE)Isekai.say(p,"§cSai ấn • Thử lại từ đầu");
+   }else if(j>=0&&tap&&peace(s.kind)&&s.kind!=Kind.PUZZLE){
     if(s.kind==Kind.TREASURE&&j!=s.target(r))Isekai.say(p,"§eTìm ô "+COLORS[s.target(r)]);
     else if(!a.contributed(id))Isekai.say(p,"§7Cần tham chiến trước khi nhận phúc lợi");
     else if(s.choose(id,j)){
@@ -283,11 +353,15 @@ final class PactSky {
      Isekai.say(p,s.kind==Kind.TREASURE?"§aĐã nhặt ấn thương nhân":s.kind==Kind.REST?"§aĐã chọn phúc lợi":j==0?"§aCông +8%":"§aGiảm sát thương 8%");
     }else if(s.kind==Kind.TRADE)Isekai.say(p,"§7Cần ấn kho báu • Chọn Đỏ hoặc Lam");
    }
-   if(x*x+z*z<=16)defense=true;
-   if(s.kind==Kind.CLAIM&&j==s.target(r)&&p.m_6144_()){claim=true;if(tap)a.hits.add(id);}
-   if(!peace(s.kind)&&r.dead<r.expected)s.mechanics(l,r,p,x,z,t,a);
+   if(s.kind==Kind.DEFEND&&s.progress<10&&s.hold(id,x*x+z*z<=16,tap)){
+    defense=true;a.hits.add(id);
+   }
+   if(s.kind==Kind.CLAIM&&s.progress<6&&s.hold(id,j==s.target(r),tap)){
+    claim=true;a.hits.add(id);
+   }
+   if(!peace(s.kind)&&r.dead<r.expected)s.mechanics(l,r,p,x,z,t,a,tap);
    if(s.kind==Kind.PUZZLE&&s.progress<4)
-    Isekai.bar(p,"§e"+s.hint(r,t)+" • Nhả Shift giữa các lần");
+    Isekai.bar(p,"§e"+s.hint(r,t));
    else if(s.kind!=Kind.BATTLE&&s.kind!=Kind.PUZZLE)
     Isekai.bar(p,"§e"+s.hint(r,t)+(peace(s.kind)?" • "+Math.max(0,s.deadline-t)+"s":""));
   }
@@ -295,6 +369,7 @@ final class PactSky {
   if(s.kind==Kind.CLAIM&&claim)s.progress++;
   if(peace(s.kind)){
    if(s.kind==Kind.PUZZLE){
+    if(!pressed)s.charge=0;
     if(s.progress<4)return true;
     for(var p:players)Isekai.say(p,"§aHoàn thành • "+zone(r.plan.n).task());
    }else if(t<s.deadline&&(t<3||!s.chosen.containsAll(r.party)))return true;
@@ -313,7 +388,7 @@ final class PactSky {
   return l.m_6443_(LivingEntity.class,new AABB(r.x-15,74,-15,r.x+16,92,16),
    e->e.m_6084_()&&e.m_19880_().contains("ik_room_"+r.id)&&e.m_19880_().contains(tag));
  }
- void mechanics(ServerLevel l,Room r,ServerPlayer p,double x,double z,int t,PactAscent.Run a){
+ void mechanics(ServerLevel l,Room r,ServerPlayer p,double x,double z,int t,PactAscent.Run a,boolean tap){
   if(has(r,0)&&t%12==9)Isekai.bar(p,"§bGió sau 3 giây • Giữ Shift để trụ");
   if(has(r,0)&&t%12==0&&!p.m_6144_()){
    Isekai.fx(p,"slow_falling",4,0);
@@ -328,7 +403,7 @@ final class PactSky {
   }
   if(has(r,2)&&Math.abs(Math.abs(x)-7)<.8&&Math.abs(z+3)<.8&&p.m_6144_())
    p.m_8999_(l,r.x+.5+(x>0?-6:6),80,-.5,0,0);
-  if(has(r,3)&&seal<2&&Math.abs(z+4)<2.6&&Math.abs(x-(seal==0?-4:4))<2.6&&p.m_6144_()){
+  if(has(r,3)&&seal<2&&Math.abs(z+4)<2.6&&Math.abs(x-(seal==0?-4:4))<2.6&&tap){
    seal++;a.hits.add(Isekai.id(p));
    Isekai.at(l,r,"particle minecraft:enchant ~"+(seal==1?-4:4)+" 82 ~-4 1 1 1 0.1 40");
    Isekai.say(p,seal==1?"§eTrụ Tây đã mở • Tiếp tục trụ Đông":"§aKết giới tan • Thần lực");

@@ -1,6 +1,11 @@
 package vn.isekai; class SkyCampaignCheck {public static void main(String[] args){
 var codes=new java.util.HashSet<Integer>();var areas=new java.util.HashSet<String>();
 for(int f=501;f<=1000;f++){
+ if(f%10==1){
+  var missions=java.util.EnumSet.noneOf(PactSky.Mission.class);
+  for(int offset=0;offset<10;offset++)missions.add(PactSky.mission(f+offset));
+  if(missions.size()!=5)throw new AssertionError("mission coverage "+f);
+ }
  var s=new Stage(java.math.BigInteger.valueOf(f),false,false);
  var seen=java.util.EnumSet.noneOf(PactRegions.Kind.class);
  for(int w=1;w<=s.waves;w++){

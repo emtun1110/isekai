@@ -356,7 +356,7 @@ public class Upgrade222 {
    {
     class Explorer extends Ally {boolean shift;Explorer(){super(297);}@Override public boolean m_6144_(){return shift;}}
     var explorer=new Explorer();
-    Upgrade222Sky.run(tower,explorer,new Ally(298),value->explorer.shift=value);
+    Upgrade222Sky.run(tower,explorer,new Ally(298),value->explorer.shift=value,Ally::new);
     var visitor=new Ally(299);
     if(!PactFeature.run(visitor,920).contains("vào phòng tháp"))throw new AssertionError("tower no room feedback");
     var room=new Isekai.Room(199,new Stage(java.math.BigInteger.valueOf(38),false,false),false);
