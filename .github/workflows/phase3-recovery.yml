@@ -1,0 +1,91 @@
+name: ISEKAI phase 3 Forge QA
+on:
+  push:
+    branches: [phase3-recovery]
+permissions:
+  contents: read
+concurrency:
+  group: isekai-qa-recovery
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/windows375.py
+  forge:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install verified baseline and test dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          mkdir -p baseline staging work/run
+          gh release download v0.1.1 --dir baseline
+          (cd baseline; sha256sum -c SHA256.txt)
+          gh release download v0.3.2 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          unzip -jo old/ISEKAI-0.3.2-Client.mrpack 'overrides/mods/xaero*.jar' -d work/xaero
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q baseline/Isekai-0.1.1-Server.zip 'Server/*' -d work/run
+          cd work/run/Server
+          "$JAVA_HOME_17_X64/bin/java" -jar forge-1.20.1-47.4.28-installer.jar --installServer
+          printf '%s\n' 'eula=true' > eula.txt
+          sed -i '/^server-ip=/d; /^server-port=/d; /^level-name=/d; /^level-seed=/d' server.properties
+          printf '\n%s\n' 'server-ip=127.0.0.1' 'server-port=29641' 'level-name=qa-341-only' 'level-seed=19305' >> server.properties
+          printf '%s\n' '-Xms768M' '-Xmx4G' > user_jvm_args.txt
+      - name: Build and test all three phases
+        run: |
+          set -euo pipefail
+          java -version
+          server=work/run/Server
+          name=champions-forge-1.20.1-2.1.10.2.jar
+          curl --retry 3 -fsSL "https://cdn.modrinth.com/data/VJZc5cJx/versions/lC2uBBu2/$name" -o "work/$name"
+          python3 v2/tests/champions_pack.py "work/$name" "$server"
+          cp "work/$name" "$server/mods/"
+          bash v2/tests/restart-exit.sh
+          export ISEKAI_CHAMPIONS_QA=1 ISEKAI_REQUIRE_CHAPTERS=1
+          python3 v2/build_harbor.py work/run/Server/mods/Isekai-0.1.1.jar work/run/Server
+          mv work/run/Server/mods/Isekai-0.1.1.jar work/run/baseline-mod.jar
+          cp work/run/Server/libraries/net/minecraft/server/1.20.1/server-1.20.1.jar work/run/parser-1.20.1.jar
+          python3 v2/verify.py
+          python3 v2/tests/boss-models.py output/V2/Isekai-0.3.3.jar
+          bash v2/tests/run.sh | tee staging-ui.log
+          grep -Fx 'SHADOW DASH 30 TICK SWEPT PLAN PASS' staging-ui.log
+          grep -Fx 'SHADOW TREE RECOVERY 15 PERCENT PASS' staging-ui.log
+          grep -Fx 'SHADOW STAR CLIENT FX BUDGET PASS' staging-ui.log
+          grep -Fx 'ALL CAREERS 32 KITS 160 SKILLS 1600 RANKS PASS' staging-ui.log
+          grep -Fx 'CAREER 31 CLIENT MOTIFS PARTICLE BUDGET PASS' staging-ui.log
+          grep -Fx 'SHADOW ALL FIVE VISUAL PLANS AND SHARED BUDGET PASS' staging-ui.log
+          bash v2/tests/skill-tree-release.sh | tee staging-skill-tree.log
+          ISEKAI_TEST_RESTART=write bash v2/test341.sh work/run/Server output/probe.jar --skill-tree
+          grep -F "CAREER 31 KITS 310 REAL CASTS PASS" output/forge341.log
+          grep -E "LOAD GEOMETRY|ARENA LOAD PASS" output/forge341.log
+          cp output/forge341.log output/first-run.log
+          ISEKAI_TEST_RESTART=read bash v2/test341.sh work/run/Server output/probe.jar --skill-tree
+      - if: always()
+        run: |
+          for log in output/first-run.log output/forge341.log; do
+            if test -f "$log"; then
+              grep -E 'PASS|PHASE3|FAIL|Exception|AssertionError|ERROR' "$log" | tail -100 || true
+            fi
+          done

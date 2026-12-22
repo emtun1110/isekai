@@ -21,8 +21,18 @@ public final class PactWild {
  static final Set<String> TYPES=Set.of("zombie","skeleton","spider","husk","stray","drowned","witch","pillager","vindicator");
  static final double[] BONUS={1,1.15,1.35,1.6,2,2.5};
  static final Map<LivingEntity,Map<UUID,Double>> hits=new WeakHashMap<>();
- static final Map<UUID,Farm> farms=new HashMap<>();
- record Farm(String source,long tick,int count){}
+ static final Map<Source,Farm> farms=new HashMap<>();
+ record Source(UUID player,String type,int x,int z){}
+ record Farm(long tick,int count){}
+ static int repeat(Source key,long now){
+  var old=farms.get(key);
+  int count=old!=null&&now>=old.tick&&now-old.tick<1200?old.count+1:1;
+  farms.put(key,new Farm(now,count));
+  return count;
+ }
+ static int reward(double base,double perLevel,int level,int stars,double species,double penalty){
+  return xp((base+perLevel*level)*species,perLevel>0?0:level,stars,0,penalty);
+ }
  static boolean enabled(){return net.minecraftforge.fml.ModList.get().isLoaded("champions");}
  static int rank(int n){
   if(n<0||n>=100000)throw new IllegalArgumentException();
@@ -122,13 +132,29 @@ public final class PactWild {
  }
  static Map<UUID,Integer> split(int pool,Map<UUID,Double> weights){
   var result=new TreeMap<UUID,Integer>();
-  double total=weights.values().stream().mapToDouble(x->x).sum(),sum=0;
-  int given=0;
-  if(total<=0)return result;
-  for(var entry:new TreeMap<>(weights).entrySet()){
-   sum+=entry.getValue();
-   int next=(int)Math.round(pool*sum/total);
-   result.put(entry.getKey(),next-given);given=next;
+  if(pool<=0)return result;
+  var order=new ArrayList<>(weights.keySet());
+  order.removeIf(id->!(weights.get(id)>0)||!Double.isFinite(weights.get(id)));
+  if(order.isEmpty())return result;
+  order.sort(Comparator.<UUID>comparingDouble(weights::get).reversed().thenComparing(Comparator.naturalOrder()));
+  double total=order.stream().mapToDouble(weights::get).sum();
+  var fractions=new HashMap<UUID,Double>();
+  int left=pool;
+  for(var id:order){
+   double share=pool*(weights.get(id)/total);
+   int whole=(int)share;
+   result.put(id,whole);
+   fractions.put(id,share-whole);
+   left-=whole;
+  }
+  var byFraction=new ArrayList<>(order);
+  byFraction.sort(Comparator.<UUID>comparingDouble(fractions::get).reversed());
+  for(int i=0;i<left;i++)result.merge(byFraction.get(i),1,Integer::sum);
+  // Transfer only when an eligible contributor would otherwise receive zero.
+  if(pool>=order.size())for(var id:order)if(result.get(id)==0){
+   var donor=Collections.max(order,Comparator.comparingInt(result::get));
+   result.merge(donor,-1,Integer::sum);
+   result.put(id,1);
   }
   return result;
  }
@@ -149,13 +175,11 @@ public final class PactWild {
   int stars=Math.max(0,Math.min(5,d.m_128451_(STAR)));
   var lead=Collections.max(map.entrySet(),Map.Entry.comparingByValue()).getKey();
   long now=l.m_46467_();
-  String source=m.m_6095_()+":"+(((int)m.m_20185_())>>6)+":"+(((int)m.m_20189_())>>6);
-  var old=farms.get(lead);
-  int count=old!=null&&old.source.equals(source)&&now-old.tick<1200?old.count+1:1;
-  farms.put(lead,new Farm(source,now,count));
-  double base=com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get();
-  if(m instanceof Witch||m instanceof Vindicator)base*=2;
-  int pool=xp(base,d.m_128451_("rpgleveling_level"),stars,0,count<=10?1:count<=25?.7:.4);
+  var pos=m.m_20183_();
+  int count=repeat(new Source(lead,m.m_6095_().toString(),pos.m_123341_()>>6,pos.m_123343_()>>6),now);
+  int pool=reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),
+      com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),d.m_128451_("rpgleveling_level"),stars,
+      m instanceof Witch||m instanceof Vindicator?2:1,count<=10?1:count<=25?.7:.4);
   split(pool,map).forEach((id,amount)->{
    var p=players.get(id);
    if(amount>0)p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).ifPresent(data->{

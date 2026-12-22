@@ -154,6 +154,17 @@ public class Upgrade222 {
          throw new AssertionError("Duplicated XP");
    }
    var actor=Upgrade222Evolution.probe(level.m_7654_());
+   var low=new UUID(0,1);
+   var high=new UUID(0,2);
+   if(PactWild.reward(6,2.5,10,0,1,1)!=31||PactWild.split(5,java.util.Map.of(low,.001,high,100d)).get(low)!=1)
+    throw new AssertionError("wild XP minimum or level");
+   var source=new PactWild.Source(low,"zombie",0,0);
+   for(int i=1;i<=26;i++){
+    PactWild.repeat(new PactWild.Source(low,"spider",0,0),i);
+    if(PactWild.repeat(source,i)!=i)throw new AssertionError("alternating farm");
+   }
+   if(PactWild.repeat(source,1226)!=1)throw new AssertionError("farm expiry");
+   PactWild.farms.clear();
    var victim=new net.minecraft.world.entity.monster.Zombie(level);
    var spawn=level.m_220360_();
    actor.m_7678_(spawn.m_123341_(),300,spawn.m_123343_(),0,0);
@@ -168,7 +179,7 @@ public class Upgrade222 {
     com.rpgleveling.event.CommonEvents.onLivingDeath(kill);
     PactWild.death(kill);
    }
-   if(data.getXp()-initial!=PactWild.xp(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),1,0,0,1))
+   if(data.getXp()-initial!=PactWild.reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),1,0,1,1))
       throw new AssertionError("Wild XP credited incorrectly "+data.getXp());
    System.out.println("PHASE3 WILD XP ONCE 1155 SPLITS AND 100000 RANKS PASS");
    System.out.println("PHASE3 CHAMPIONS PASS");

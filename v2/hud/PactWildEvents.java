@@ -26,10 +26,25 @@ public final class PactWildEvents {
  static boolean allowed(ServerLevel l,BlockPos pos){
   if(!l.m_46805_(pos)||!l.m_6857_().m_61937_(pos)||pos.m_123342_()<40||pos.m_123342_()>180||
      PactWild.distance(l,pos.m_123341_(),pos.m_123343_())<300)return false;
+  for(int dx=-16;dx<=16;dx+=16)for(int dz=-16;dz<=16;dz+=16)
+   if(Protection.block(l,null,pos.m_7918_(dx,0,dz)))return false;
   var ground=net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(l.m_8055_(pos.m_7495_()).m_60734_());
   return ground!=null&&(ground.toString().equals("minecraft:grass_block")||
           ground.toString().equals("minecraft:sand"))&&
          l.m_46859_(pos)&&l.m_46859_(pos.m_7494_())&&l.m_45527_(pos);
+ }
+ static BlockPos site(ServerLevel l,BlockPos center){
+  for(int[] delta:new int[][]{{18,0},{0,18},{-18,0},{0,-18},{13,13},{-13,13},{13,-13},{-13,-13}}){
+   var p=center.m_7918_(delta[0],0,delta[1]);
+   if(!l.m_46805_(p))continue;
+   for(int dy=8;dy>=-8;dy--){
+    var surface=p.m_7918_(0,dy,0);
+    if(!allowed(l,surface))continue;
+    String b=biome(l,surface);
+    if(b.equals("minecraft:plains")||b.equals("minecraft:desert"))return surface;
+   }
+  }
+  return null;
  }
  static boolean close(BlockPos a,BlockPos b,int range){
   return Math.hypot((double)a.m_123341_()-b.m_123341_(),(double)a.m_123343_()-b.m_123343_())<=range;
@@ -38,19 +53,22 @@ public final class PactWildEvents {
   return l.m_6443_(Mob.class,new net.minecraft.world.phys.AABB(pos).m_82400_(r),m->m instanceof Enemy&&m.m_6084_());
  }
  static void start(ServerLevel l,Notice n,long now){
+  start(l,n,now,l.m_6907_());
+ }
+ static void start(ServerLevel l,Notice n,long now,List<ServerPlayer> audience){
   var pos=n.pos;
-  if(!allowed(l,pos)||l.m_6907_().stream().noneMatch(p->eligible(p)&&close(pos,p.m_20183_(),48)))return;
+  if(!allowed(l,pos)||!biome(l,pos).equals(n.biome)||audience.stream().noneMatch(p->eligible(p)&&close(pos,p.m_20183_(),48)))return;
   if(monsters(l,pos,256).stream().anyMatch(m->m.m_19880_().contains(BOSS)))return;
   boolean sand=n.biome.equals("minecraft:desert");
   for(int i=0;i<3;i++){
    var at=pos.m_7918_(i*2,0,0);
-   if(!allowed(l,at)||monsters(l,at,64).size()>=12)break;
+   if(!allowed(l,at)||!biome(l,at).equals(n.biome)||monsters(l,at,64).size()>=12)break;
    String kind=sand?(i==0?"husk":"spider"):(i==0?"witch":"pillager");
    var type=ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation("minecraft",kind));
    Mob mob=(Mob)type.m_20615_(l);
    if(mob==null)return;
    mob.m_7678_(at.m_123341_()+.5,at.m_123342_(),at.m_123343_()+.5,0,0);
-   if(!l.m_45786_(mob))continue;
+   if(!l.m_45786_(mob)){if(i==0)return;continue;}
    PactWild.prepare(l,mob);
    if(!PactWild.managed(mob))return;
    if(i==0)mob.m_19880_().add(BOSS);
@@ -81,8 +99,8 @@ public final class PactWildEvents {
   if(skip||server.m_129921_()%1200!=0)return;
   for(var p:l.m_6907_()){
    if(!eligible(p))continue;
-   var pos=p.m_20183_().m_7918_(18,0,0);
-   if(!allowed(l,pos)||cooldown.keySet().stream().anyMatch(q->close(q,pos,260)))continue;
+   var pos=site(l,p.m_20183_());
+   if(pos==null||cooldown.keySet().stream().anyMatch(q->close(q,pos,260)))continue;
    String b=biome(l,pos);
    if(!b.equals("minecraft:plains")&&!b.equals("minecraft:desert"))continue;
    if(monsters(l,pos,64).size()>=12)continue;
