@@ -56,6 +56,61 @@ public final class TowerDiversityForgeCheck {
  static void cleanup(ServerLevel level,Isekai game,Isekai.Room room){
    Isekai.clean(level,room);game.rooms.remove(room.id);
  }
+ // Probe jar only. Run in the disposable QA world, never in a player's save.
+ private static int ticks=-1;
+ private static long start,build,begin;
+ private static final long[] costs=new long[200];
+ private static final List<Isekai.Room> arenas=new ArrayList<>();
+ private static final List<List<ServerPlayer>> parties=new ArrayList<>();
+ @SubscribeEvent public static void load(net.minecraftforge.event.TickEvent.ServerTickEvent event){
+  if(ticks<0)return;
+  if(event.phase==net.minecraftforge.event.TickEvent.Phase.START){begin=System.nanoTime();return;}
+  try{
+   var server=event.getServer();var level=Isekai.tower(server);
+   if(++ticks<40)return;
+   if(ticks==40){
+    long before=System.nanoTime();
+    for(int id=1;id<=4;id++){
+     var r=new Isekai.Room(id,new Stage(BigInteger.valueOf(460+id*5),false,false),false);
+     var team=new ArrayList<ServerPlayer>();
+     for(int j=0;j<5;j++){
+      var p=new Player(server,level,"Load"+id+"_"+j);pos(p,r,j-2,6);
+      team.add(p);r.party.add(Isekai.id(p));Isekai.set(p,"inside",1);
+     }
+     var a=new PactAscent.Run();a.count=5;PactAscent.runs.put(r,a);
+     Isekai.at(level,r,"forceload add ~-25 ~-25 ~25 ~25");
+     check(new ArenaCache().prepare(level,r),"load preparation");
+     PactTerrain.start(level,r,team);
+     r.seconds=30;check(Isekai.wave(level,r),"load wave");
+     arenas.add(r);parties.add(team);
+    }
+    build=System.nanoTime()-before;
+    start=System.nanoTime();
+    return;
+   }
+   int elapsed=ticks-40;
+   if(elapsed%20==0)for(int j=0;j<arenas.size();j++){
+    var r=arenas.get(j);r.seconds++;
+    var team=parties.get(j);
+    PactTerrain.recover(level,r,team);
+    if(elapsed%40==0)PactTerrain.shift(level,r,elapsed/40,team);
+   }
+   costs[elapsed-1]=System.nanoTime()-begin;
+   if(elapsed==costs.length){
+    long duration=System.nanoTime()-start;
+    java.util.Arrays.sort(costs);
+    int count=0;
+    for(var r:arenas){
+     count+=PactSky.actors(level,r,"ik_foe").size();
+     Isekai.clean(level,r);Isekai.at(level,r,"forceload remove ~-25 ~-25 ~25 ~25");
+    }
+    check(count>=4,"missing benchmark enemies "+count);
+    System.out.printf(java.util.Locale.ROOT,"ARENA LOAD PASS rooms=4 simulatedSeats=20 livingFoes=%d buildMs=%.1f ticks=200 TPS=%.2f p95Ms=%.2f maxMs=%.2f%n",
+       count,build/1e6,200e9/duration,costs[189]/1e6,costs[199]/1e6);
+    ticks=-1;
+   }
+  }catch(Throwable t){ticks=-1;System.out.println("TOWER DIVERSITY FORGE FAIL");t.printStackTrace();}
+ }
  @SubscribeEvent public static void run(ServerStartedEvent event){
    try{
      var server=event.getServer();
@@ -73,6 +128,7 @@ public final class TowerDiversityForgeCheck {
      var prior=foes(level,regular);
      for(var e:prior)e.m_146870_();
      check(Isekai.wave(level,regular),"ordinary second wave");
+     check(Isekai.at(level,regular,"execute if entity @e[tag=ik_mask_7,type=minecraft:item_display,limit=1]")>0,"mask mounted");
      check(foes(level,regular).stream().filter(e->e.m_19880_().contains(PactTowerVariety.MARK)).count()==1,"exactly one common profile");
      Isekai.set(other,"inside",1);
      pos(solo,regular,0,0);pos(other,regular,0,0);
@@ -148,6 +204,7 @@ public final class TowerDiversityForgeCheck {
        cleanup(level,game,boss);
      }
      check(profiles.size()==8,"all bosses reached");
+     if("write".equals(System.getenv("ISEKAI_TEST_RESTART")))ticks=0;
      System.out.println("TOWER DIVERSITY FORGE PASS: actual wave, 8 boss profiles, 1/5 scaling, dodge/Rift/death accounting, roster and cancellation");
    }catch(Throwable t){System.out.println("TOWER DIVERSITY FORGE FAIL");t.printStackTrace();}
  }

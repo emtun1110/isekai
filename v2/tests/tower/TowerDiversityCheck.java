@@ -22,6 +22,12 @@ final class TowerDiversityCheck {
      check(TowerProfiles.pick(d,2,false,true,0)==null,"no stacked elite on common wave");
    }
    check(common.size()==92&&elite.size()==8&&bosses.size()==8,"catalog reachability");
+   var pairs=new HashSet<String>();var models=new HashSet<Integer>();
+   for(var group:java.util.List.of(common,elite))for(var p:group){
+     check(pairs.add(p.move()+"/"+p.hit()),"duplicate "+p);
+     check(models.add(TowerProfiles.model(p)),"duplicate mask");
+   }
+   check(models.size()==100&&pairs.size()==100,"caster coverage");
    var bossShapes=new HashSet<String>();
    for(var p:bosses)for(int phase=1;phase<=3;phase++)for(int round=1;round<=8;round++){
      var flags=new StringBuilder();

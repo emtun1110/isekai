@@ -58,6 +58,15 @@ public final class PatchTowerVariety implements Opcodes {
  }
  public static void main(String[] args)throws Exception{
    var root=Path.of(args[0]);
+   patch(root,"Isekai",c->{
+     int changed=0;
+     for(var ins:method(c,"pulse","("+LEVEL+ROOM+")V").instructions)
+       if(ins instanceof LdcInsnNode ldc&&ldc.cst instanceof String cmd&&cmd.startsWith("effect give ")&&
+          (cmd.contains("distance=..25")||cmd.contains("distance=..30"))){
+         ldc.cst=cmd.replace("distance=..25","distance=..38").replace("distance=..30","distance=..38");changed++;
+       }
+     require(changed==4,"tower pulse radius");
+   });
    patch(root,"Zones",c->site(method(c,"spawn","("+LEVEL+ROOM+"ZI)Z"),"Expedition","summon","("+LEVEL+ROOM+STR+"ZI)I",m->m.owner=HOOK));
    patch(root,"Isekai",c->site(method(c,"tick","(Lnet/minecraftforge/event/TickEvent$ServerTickEvent;)V"),"Combat","tick",TICK,m->m.owner=HOOK));
    patch(root,"Isekai",c->site(method(c,"tick","(Lnet/minecraftforge/event/TickEvent$ServerTickEvent;)V"),"Isekai","wave","("+LEVEL+ROOM+")Z",m->m.owner=PKG+"PactSky"));

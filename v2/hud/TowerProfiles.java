@@ -8,7 +8,8 @@ final class TowerProfiles {
    RING("vào tâm hoặc lùi ra ngoài"), POOL("rời vòng tròn"), BEAM("né sang hai bên"),
    CROSS("đứng chéo góc"), SPLIT("đổi sang nửa sàn không sáng"), ISLANDS("chạy vào vòng xanh"),
    CHECKER("đổi sang ô tối"), CORRIDOR("vào làn giữa hai vạch xanh"),
-   TWIN("rời cả hai vòng"), QUADRANT("rời góc sáng"), PINWHEEL("chạy ra khỏi hai cánh sáng");
+   TWIN("rời cả hai vòng"), QUADRANT("rời góc sáng"), PINWHEEL("chạy ra khỏi hai cánh sáng"),
+   ORBITS("né hai vành sáng"), LANES("đổi làn giữa hai tia"), DIAGONALS("rời hai đường chéo");
    final String cue;
    Move(String cue){this.cue=cue;}
  }
@@ -27,24 +28,35 @@ final class TowerProfiles {
    p("Dơi Phấn Tinh Vân",Move.TWIN,Hit.GLOW,0xc186ff),p("Kiêu Binh Bàn Cờ",Move.CHECKER,Hit.HASTE,0xfb9e64)
  };
  // 74 regional variants. A species has a fixed attack geometry, role and aura.
- private static final Profile[] COMMON=roster();
+
  static Profile[] roster(){
    var all=java.util.Arrays.copyOf(ORIGINAL,92);
-   String[] forms={"Vòng Vệ","Độc Sư","Thương Kỵ","Chấp Kiếm","Song Nhận","Hộ Đảo","Kỳ Sĩ","Môn Vệ","Song Hồn","Du Kích","Phong Xa"};
+   String[] forms={"Vòng Vệ","Độc Sư","Thương Kỵ","Chấp Kiếm","Song Nhận","Hộ Đảo","Kỳ Sĩ","Môn Vệ","Song Hồn","Du Kích","Phong Xa","Song Luân","Tuần Lộ","Ảnh Chéo"};
    String[] clans={"Sương Bạc","Tàn Tro","Lôi Đình","Địa Chấn","Tinh Quang","Hắc Thiết","Cuồng Phong","Kim Cương"};
    int[] colors={0x91d5ff,0xca83eb,0xff6959,0xdca25e,0xfce981,0xbb99ff,0x55eee0,0x82e965};
-   for(int n=0;n<all.length-ORIGINAL.length;n++){
+   var used=new java.util.HashSet<String>();
+   for(var group:new Profile[][]{ORIGINAL,ELITE})for(var p:group)used.add(p.move()+"/"+p.hit());
+   int next=ORIGINAL.length;
+   for(int n=0;n<forms.length*clans.length&&next<all.length;n++){
      int shape=n%forms.length,role=(n/forms.length+shape*3)%clans.length;
-     all[n+ORIGINAL.length]=p(forms[shape]+" "+clans[role],Move.values()[shape],Hit.values()[role],colors[role]);
+     var move=Move.values()[shape];var hit=Hit.values()[role];
+     if(used.add(move+"/"+hit))all[next++]=p(forms[shape]+" "+clans[role],move,hit,colors[role]);
    }
+   if(next!=all.length)throw new IllegalStateException("Incomplete tower roster");
    return all;
  }
  private static final Profile[] ELITE={
    p("Chấp Pháp Hỏa Ấn",Move.TWIN,Hit.STRIKE,0xff724f),p("Đốc Chiến Tàn Tinh",Move.PINWHEEL,Hit.HASTE,0xeac16e),
    p("Thiết Tướng Áo Lam",Move.CROSS,Hit.FORTIFY,0x69c4ff),p("Mộc Vệ Cuồng Triều",Move.CORRIDOR,Hit.STAGGER,0xeb73ab),
-   p("Phán Quan Đồng Hồ",Move.CHECKER,Hit.BREAK,0xffb360),p("Ngự Ảnh Sư",Move.QUADRANT,Hit.WEAK,0xce8bff),
-   p("Nữ Tướng Đoạn Hải",Move.SPLIT,Hit.SLOW,0x75bcff),p("Tinh Kỵ Đuôi Sao",Move.BEAM,Hit.STRIKE,0xffab77)
+   p("Phán Quan Đồng Hồ",Move.CHECKER,Hit.BREAK,0xffb360),p("Ngự Ảnh Sư",Move.DIAGONALS,Hit.WEAK,0xce8bff),
+   p("Nữ Tướng Đoạn Hải",Move.SPLIT,Hit.SLOW,0x75bcff),p("Tinh Kỵ Đuôi Sao",Move.LANES,Hit.STRIKE,0xffab77)
  };
+ private static final Profile[] COMMON=roster();
+ static int model(Profile p){
+   for(int i=0;i<COMMON.length;i++)if(COMMON[i]==p)return 731000+i;
+   for(int i=0;i<ELITE.length;i++)if(ELITE[i]==p)return 731092+i;
+   throw new IllegalArgumentException("Not a tower caster");
+ }
  private static final Profile[] BOSS={
    p("Quỹ Đạo Vương",Move.RING,Hit.STAGGER,0xff8d54),p("Lõi Sấm Tứ Hướng",Move.CROSS,Hit.STRIKE,0xfbb95d),
    p("Hải Chủ Phân Triều",Move.SPLIT,Hit.SLOW,0x64b8ff),p("Gác Gương Tinh Đồ",Move.ISLANDS,Hit.WEAK,0xbba3ff),
@@ -77,6 +89,9 @@ final class TowerProfiles {
    double radius=Math.hypot(x,z), impact=Math.hypot(x-a,z-b);
    boolean flip=(round&1)==0;
    return switch(p.move()){
+     case ORBITS -> Math.abs(radius-(flip?4:3))<1||Math.abs(radius-(flip?9:8))<1;
+     case LANES -> Math.abs(Math.abs(flip?x:z)-4)<1.5;
+     case DIAGONALS -> Math.abs(Math.abs(x)-Math.abs(z))<1.5;
      case RING -> {double middle=round%3==1?4.8:round%3==2?7.2:6.0; yield Math.abs(radius-middle)<1.25+phase*.17;}
      case POOL -> impact<3.0;
      case BEAM -> {

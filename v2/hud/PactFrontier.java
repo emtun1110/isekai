@@ -83,7 +83,8 @@ final class PactFrontier {
  static final class MapRoll {
   int due,last,mode,turn;
   int bossPhase,visual,resolvedPhase;
-  final int biome,kind,x,z;
+  final int biome,kind;
+  int x,z;
   int size;
   boolean built;
   final Set<String> credited=new HashSet<>();

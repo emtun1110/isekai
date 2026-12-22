@@ -18,6 +18,7 @@ import vn.isekai.TowerProfiles.Profile;
 final class PactTowerVariety {
  static final String MARK="ik_b2_profile";
  private static final DustParticleOptions SAFE=dust(0x7cf1c5,0.95f);
+ private static final Map<Isekai.Room,java.lang.ref.WeakReference<LivingEntity>> masks=new WeakHashMap<>();
  private static final Map<Isekai.Room,MobCast> casts=new WeakHashMap<>();
  static final class MobCast {
    int wave, next, resolve, round;
@@ -58,6 +59,15 @@ final class PactTowerVariety {
    if(boss||elite)name+=" • "+actor.m_7755_().getString();
    actor.m_6593_(Component.m_237113_(name));
    actor.m_19880_().add(MARK);
+   if(!boss){
+     masks.put(room,new java.lang.ref.WeakReference<>(actor));
+     String tag="ik_mask_"+room.id;
+     String item="{id:\"minecraft:knowledge_book\",Count:1b,tag:{CustomModelData:"+TowerProfiles.model(p)+"}}";
+     String mask="@e[type=minecraft:item_display,tag="+tag+",limit=1]";
+     Isekai.at(level,room,"kill "+mask);
+     if(Isekai.at(level,room,"summon item_display ~ ~2 ~ {Tags:[\"ik_guard\",\""+tag+"\"],item:"+item+",billboard:\"vertical\",brightness:{sky:15,block:14},transformation:{translation:[0f,.38f,0f],scale:[1.15f,1.15f,1.15f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}}")>0
+        &&Isekai.at(level,room,"ride "+mask+" mount "+Isekai.id(actor))<=0)Isekai.at(level,room,"kill "+mask);
+   }
    if(!boss&&room.plan.n>=200){
      String[] crests={"packed_ice","purple_stained_glass","magma_block","dripstone_block","glowstone","polished_blackstone","oxidized_copper","amethyst_block"};
      Isekai.at(level,room,"particle minecraft:block "+crests[p.hit().ordinal()]+" "+actor.m_20185_()+" "+(actor.m_20186_()+1)+" "+actor.m_20189_()+" .35 .5 .35 .04 16");
@@ -87,6 +97,11 @@ final class PactTowerVariety {
 
  // This hook wraps only Isekai's existing once-per-second tower call, not Forge global combat.
  static void tick(ServerLevel level,Isekai.Room room,List<ServerPlayer> players){
+   var owner=masks.get(room);
+   if(owner!=null&&!marked(room,owner.get())){
+     masks.remove(room);
+     Isekai.at(level,room,"kill @e[type=minecraft:item_display,tag=ik_mask_"+room.id+"]");
+   }
    if(PactSky.quiet(room)){casts.remove(room);return;}
    if(!tower(level)){Combat.tick(level,room,players);return;}
    if(PactPantheon.applies(room.plan)&&room.plan.bossWave(room.phase)&&!room.training)

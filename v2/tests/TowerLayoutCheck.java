@@ -10,7 +10,10 @@ public final class TowerLayoutCheck {
    if(t.pieces.isEmpty()||s<15||s>50||t.hi-t.lo+1!=s||s>32&&n<=3)throw new AssertionError(s);
    sizes.add(s);styles.add(t.style);
    boolean[] wall=new boolean[s*s];
-   for(var v:t.pieces)for(int x=v.x();x<=v.u();x++)for(int z=v.z();z<=v.w();z++)wall[(x-t.lo)*s+z-t.lo]=true;
+   for(var v:t.pieces)for(int x=v.x();x<=v.u();x++)for(int z=v.z();z<=v.w();z++){
+    if(t.gate(x,z))throw new AssertionError("phase overlap");
+    wall[(x-t.lo)*s+z-t.lo]=true;
+   }
    for(int[] pos:new int[][]{{0,-7},{-6,-5},{6,-5},{-8,2},{8,2},{0,5},{-4,0},{4,0}}){
     int x=pos[0],z=pos[1];
     if(Math.abs(x)==8&&n<=3)continue;
@@ -23,6 +26,12 @@ public final class TowerLayoutCheck {
       Math.abs(q%s-k%s)+Math.abs(q/s-k/s)==1){wall[q]=true;queue[end++]=q;}
    }
    for(boolean seen:wall)if(!seen)throw new AssertionError("isolated pocket "+i);
+  }
+  for(int seed=0;seed<10000;seed++){
+   var t=new TowerLayout(seed,1000,5,8,true,false,true);
+   for(var v:t.pieces)for(int x=v.x();x<=v.u();x++)for(int z=v.z();z<=v.w();z++)
+    if(t.gate(x,z))throw new AssertionError("Origin gate "+seed);
+   if(new TowerLayout(seed,1,1,2,false,true,false).size>21)throw new AssertionError("oversized shrine");
   }
   if(sizes.size()!=36||styles.size()!=6)throw new AssertionError(sizes);
   System.out.println("LAYOUT PASS 12000 / 36 sizes / 6 styles");
