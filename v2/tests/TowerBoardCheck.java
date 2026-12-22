@@ -11,6 +11,7 @@ final class TowerBoardCheck {
    var p=new PactOverlay(g,font);
    a.paint(p,0,0);
    require(a.shownRows.stream().anyMatch(e->e.cmd().equals("khue tinh33 33")),"Keep merchant action");
+   require(a.shownRows.stream().anyMatch(e->e.cmd().equals("khue tinh33 45")),"Missing legacy replay");
    require(a.shownRows.stream().anyMatch(e->e.cmd().equals("@41")),"Keep gateway to Mây Đào");
    if(!a.towerGroups())continue;
    require(a.hit(a.left+9,a.top+58)<0,"Filter row must not overlap a card");

@@ -48,6 +48,19 @@ public final class PactEncounter {
    phase=Math.min(phase,p==null?PactReturn.phase(r,id):saved(p,r));
   }
   apply(life,phase,r);
+  if(phase>1&&r.plan.n>500){
+   var map=PactFrontier.map(r);
+   for(var id:r.party){
+    var p=r.chief.m_20194_().m_6846_().m_11259_(id);
+    if(p==null||saved(p,r)!=phase)continue;
+    var t=PactCheckpoint.read(p,id,r);
+    map.turn=Math.max(0,t.m_128451_("turn"));
+    map.mode=Math.floorMod(t.m_128451_("mode"),4);
+    map.last=r.seconds;
+    if(t.m_128451_("warning")>0)map.due=r.seconds+5;
+    break;
+   }
+  }
  }
  static void apply(Titan.Life life,int phase,Room r){
   if(phase>1&&phase<=life.phases&&life.phase==1){

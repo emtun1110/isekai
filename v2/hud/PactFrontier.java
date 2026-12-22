@@ -16,7 +16,7 @@ final class PactFrontier {
  // Preserve legacy records and never move a returning player twice.
  static void migrate(ServerPlayer p){
   var data=Pact.d(p);
-  if(data.m_128451_("skyEpoch")>=1)return;
+  if(data.m_128451_("skyEpoch")>=1){split(p);return;}
   var book=Isekai.book(p);
   var cap=BigInteger.valueOf(500);
   var prior=book.best();
@@ -34,9 +34,30 @@ final class PactFrontier {
    Isekai.say(p,"§bKỷ lục Vô Tận cũ • "+prior+" • Đã lưu riêng");
   }
   data.m_128405_("skyEpoch",1);
+  split(p);
+ }
+ // Earlier candidates used one ledger for both sides of floor 1000.
+ static void split(ServerPlayer p){
+  var t=d(p);
+  if(t.m_128451_("skyEpoch")!=1)return;
+  var cap=BigInteger.valueOf(1000);
+  for(String k:new String[]{"frontierBest","skyPartyBest","skySoloBest"}){
+   var raw=t.m_128461_(k);
+   if(!raw.matches("[0-9]+"))continue;
+   var depth=new BigInteger(raw);
+   boolean common=k.equals("frontierBest");
+   if(depth.compareTo(cap)>0){
+    t.m_128359_(common?"endless/paid":"endless/"+k,raw);
+    t.m_128359_(k,"1000");
+    if(!common)record(Realm.child(world(p),"endless/"+board(k.equals("skyPartyBest"))),new Score(uuid(p),name(p),depth));
+   }
+   if(!common&&depth.signum()>0)record(Realm.child(world(p),"story/"+board(k.equals("skyPartyBest"))),new Score(uuid(p),name(p),depth.min(cap)));
+  }
+  t.m_128405_("skyEpoch",2);
  }
  static int danger(Stage s){return (s.red?1:0)+(s.risk?1:0)+(s.late?1:0);}
  static String region(Stage s){
+  if(PactHeritage.active(s))return "Di sản • "+CURSES[cycle(s)];
   if(s.n<=500)return "Vọng Tinh";
   if(s.n>1000)return "Vô tận • "+CURSES[cycle(s)];
   if(s.n==1000)return "Thần Điện Khởi Nguyên";
@@ -48,7 +69,8 @@ final class PactFrontier {
   if(s.n>1000)return 3;
   return s.n==1000?100:new int[]{3,4,5,6,8}[(s.n-501)/100];
  }
- static int cycle(Stage s){return s.n>1000?s.depth.subtract(BigInteger.valueOf(1001)).divide(BigInteger.TEN).mod(BigInteger.valueOf(3)).intValue():-1;}
+ static boolean endless(Stage s){return s.n>1000||PactHeritage.active(s);}
+ static int cycle(Stage s){return endless(s)?s.depth.subtract(BigInteger.valueOf(PactHeritage.active(s)?501:1001)).divide(BigInteger.TEN).mod(BigInteger.valueOf(3)).intValue():-1;}
  // Alternating telegraphs, one resolution per cycle even after lag.
  static boolean safe(int mode,double x,double z){
   return switch(mode){
@@ -88,9 +110,11 @@ final class PactFrontier {
   boolean built;
   final Set<String> credited=new HashSet<>();
   final Set<UUID> visited=new HashSet<>();
+  final long seed;
   MapRoll(Room r){
    // A fresh Room for the same depth must not reroll its reward.
-   var rng=new Random(r.plan.depth.hashCode()*0x9E3779B97F4A7C15L+0x510ADE);
+   seed=r.plan.depth.hashCode()*0x9E3779B97F4A7C15L+0x510ADE;
+   var rng=new Random(seed);
    int roll=rng.nextInt(6);
    biome=r.plan.n>500&&r.plan.n<=1000?PactSummit.theme(r.plan):roll;
    kind=r.training?0:event(rng.nextInt(100));
@@ -120,7 +144,7 @@ final class PactFrontier {
   }
  }
  static void step(ServerLevel level,Room r,List<ServerPlayer> players){
-  if(r.training||!"isekai:tower".equals(Isekai.dim(level)))return;
+  if((r.training&&!PactHeritage.active(r.plan))||!"isekai:tower".equals(Isekai.dim(level)))return;
   var m=map(r);
   if(!m.built&&!players.isEmpty()){
    PactSummit.expand(level,r);
@@ -132,7 +156,7 @@ final class PactFrontier {
    Isekai.say(p,"§b"+title+" • T"+r.plan.depth);
    if(m.kind!=0)Isekai.say(p,"§e"+EVENTS[m.kind]+" • "+(m.kind==1?"Tìm ô thạch anh tím":(m.x>0?"Đông":"Tây")+" "+(m.z>0?"Nam":"Bắc"))+" • Giữ Shift trên ô màu rồi thắng tầng.");
   }
-  if(r.plan.n>500&&r.plan.n<=1000&&r.plan.boss)ritual(r,m,players);
+  if(!endless(r.plan)&&r.plan.n>500&&r.plan.boss)ritual(r,m,players);
   if(r.phase<=0||r.dead>=r.expected)return;
   for(var p:players){
    if(!p.m_6084_()||PactRescue.fallen(p)||!PactAscent.inRoom(p,r))continue;
@@ -141,8 +165,8 @@ final class PactFrontier {
     Isekai.fx(p,"regeneration",4,0);
     Isekai.say(p,"§a"+EVENTS[m.kind]+" • Đã khám phá. Tham chiến và thắng để nhận thưởng.");
    }
-   if(r.plan.n>1000&&r.dead<r.expected&&r.seconds%24==20)Isekai.bar(p,"§eVô tận • Về tâm 5 ô trong 4 giây");
-   if(r.plan.n>1000&&r.dead<r.expected&&r.seconds%24==0&&x*x+z*z>25)
+   if(endless(r.plan)&&r.dead<r.expected&&r.seconds%24==20)Isekai.bar(p,"§eVô tận • Về tâm 5 ô trong 4 giây");
+   if(endless(r.plan)&&r.dead<r.expected&&r.seconds%24==0&&x*x+z*z>25)
     Isekai.fx(p,new String[]{"slowness","darkness","weakness"}[cycle(r.plan)],3,0);
   }
  }
@@ -183,14 +207,17 @@ final class PactFrontier {
  static boolean award(ServerPlayer p,Stage stage,boolean party,int kind){
   var depth=stage.depth;
   if(!Isekai.book(p).best().equals(depth))return false;
-  String personal=board(party)+"Best";
+  if(PactHeritage.active(stage))return false;
+  String ladder=stage.n>1000?"endless/"+board(party):board(party);
+  String personal=ladder+"Best";
   String prior=d(p).m_128461_(personal);
   if(!prior.isEmpty()&&new BigInteger(prior).compareTo(depth)>=0)return false;
   d(p).m_128359_(personal,depth.toString());
-  record(Realm.child(world(p),board(party)),new Score(uuid(p),name(p),depth));
-  String best=d(p).m_128461_("frontierBest");
+  record(Realm.child(world(p),stage.n>1000?ladder:"story/"+ladder),new Score(uuid(p),name(p),depth));
+  String reward=stage.n>1000?"endless/paid":"frontierBest";
+  String best=d(p).m_128461_(reward);
   if(!best.isEmpty()&&new BigInteger(best).compareTo(depth)>=0)return false;
-  d(p).m_128359_("frontierBest",depth.toString());
+  d(p).m_128359_(reward,depth.toString());
   int shards=shards(stage)+(kind==1?2:kind==2?4:0);
   inc(p,"shards010",shards);
   if(stage.n>500&&stage.n<=1000&&stage.boss){

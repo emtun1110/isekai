@@ -11,7 +11,7 @@ final class PactChallenge {
  static final String[] effects={"slowness","darkness","weakness"};
  static int week(){return (Star.now()/86400+3)/7;}
  static void start(Room r,List<ServerPlayer> team,PactAscent.Run run){
-  if(!r.training||!r.plan.boss||team.isEmpty()||!team.stream().allMatch(p->n(p,"weekly34")==1))return;
+  if(PactHeritage.active(r.plan)||!r.training||!r.plan.boss||team.isEmpty()||!team.stream().allMatch(p->n(p,"weekly34")==1))return;
   run.week=week();run.size=team.size();
   for(var p:team)Isekai.say(p,"§6Thử thách tuần • "+names[run.week%3]+" • Hãy về vòng giữa khi cảnh báo.");
  }

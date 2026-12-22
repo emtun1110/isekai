@@ -317,12 +317,21 @@ public final class PactSaga {
  }
  static void towerInfo(ServerPlayer p,int op,java.util.function.Consumer<String> reply){
   if(op==30||op==31){
-   var rows=PactFrontier.top(db(p).root.m_128469_(PactFrontier.board(op==31)));
+   var rows=PactFrontier.top(db(p).root.m_128469_("story/"+PactFrontier.board(op==31)));
    reply.accept("§6Top 10 • "+(op==30?"Solo":"Tổ đội")+" • Kỷ lục Tháp 1.000 tầng");
    String legacy=d(p).m_128461_(op==30?"legacy/frontierSoloBest":"legacy/frontierPartyBest");
    if(!legacy.isEmpty())reply.accept("§7Kỷ lục cá nhân bản cũ • T"+legacy);
+   if(PactHeritage.old(p).compareTo(java.math.BigInteger.valueOf(500))>0)
+    reply.accept("Di sản • T"+PactHeritage.old(p)+" • Quà đã nhận "+n(p,"legacy/paid")+" mảnh");
    if(rows.isEmpty())reply.accept("Chưa có thành tích.");
    int i=0;for(var row:rows)reply.accept("§e"+(++i)+". "+row.name()+" §bT"+row.depth());
+   for(String key:new String[]{"endless/"+PactFrontier.board(op==31),op==31?"frontierParty":"frontierSolo"}){
+    reply.accept(key.startsWith("endless/")?"§6Vô Tận mới":"§6Di sản • Kỷ lục cũ");
+    i=0;
+    for(var row:PactFrontier.top(db(p).root.m_128469_(key)))
+     if(row.depth().compareTo(java.math.BigInteger.valueOf(500))>0)reply.accept((++i)+". "+row.name()+" • T"+row.depth());
+    if(i==0)reply.accept("Chưa có thành tích.");
+   }
    return;
   }
   if(op==32){

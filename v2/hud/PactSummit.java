@@ -20,7 +20,7 @@ final class PactSummit {
  static final String[] houses={"Sương Lam","Trăng Tàn","Mộc Tinh","Mây Bạc","Tro Hồng","Hắc Nhật","Băng Vực","Thủy Kính","Long Mạch","Thiên Hà"};
  static int scale(int hp,Stage s,int count){return (int)Math.round(hp*(s.n<=400?1.2:1.0)*(1+0.04*Math.max(0,Math.min(5,count)-2)));}
  static String title(String base,Stage s){
-  if(s.n==1000)return "Origin • Đấng Sáng Thế";
+  if(!PactHeritage.active(s)&&s.n==1000)return "Origin • Đấng Sáng Thế";
   int i=(s.n-1)/5;
   return names[i%20]+" "+houses[i/20%10]+(i>=200?" "+(1+i/200):"")+" • "+base+(s.local%10==5?" • "+aspects[theme(s)]:"");
  }

@@ -72,7 +72,7 @@ final class PactReturn {
   return true;
  }
  static void login(Isekai game,PlayerEvent.PlayerLoggedInEvent e){
-  if(e.getEntity() instanceof ServerPlayer q){PactCheckpoint.claim(q);PactFrontier.migrate(q);PactAlbum.sync(q);}
+  if(e.getEntity() instanceof ServerPlayer q){PactCheckpoint.claim(q);PactFrontier.migrate(q);PactHeritage.games.put(q,game);PactHeritage.compensate(q);PactAlbum.sync(q);}
   if(e.getEntity() instanceof ServerPlayer p&&resume(game,p))Isekai.say(p,"§bĐã trở lại phòng • giữ trạng thái trước khi mất mạng.");
  }
 }

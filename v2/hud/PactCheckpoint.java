@@ -19,6 +19,35 @@ final class PactCheckpoint {
  static CompoundTag write(ServerPlayer p,UUID id,Room r){
   return Realm.child(Realm.child(Pact.world(p),owner(id)),key(r));
  }
+ static boolean anchor(int floor,int round,int waves,boolean boss){
+  if(floor<=500||floor>1000)return true;
+  int every=floor<=600?5:floor<=700?4:floor<=900?3:2;
+  return round%every==0||(boss&&round==waves-1);
+ }
+ static String expires(ServerPlayer p,Room r){
+  int stamp=read(p,Isekai.id(p),r).m_128451_("minute");
+  if(r.plan.n<=500||stamp<=0)return "";
+  int mins=Math.max(0,stamp+4320-minute());
+  return " • Còn "+mins/60+" giờ "+mins%60+" phút";
+ }
+ static void restore(ServerPlayer p,Room r,PactAscent.Run a,int round){
+  if(r.plan.n<=500||r.training)return;
+  UUID id=Isekai.id(p);
+  var t=read(p,id,r);
+  var map=PactFrontier.map(r);
+  if(t.m_128451_("round")!=round||!Long.toString(map.seed).equals(t.m_128461_("seed"))||map.kind!=t.m_128451_("kind"))return;
+  int gift=t.m_128451_("gift");
+  if(gift>=1&&gift<=3){
+   a.blessing.dealt.add(id);
+   if(gift!=PactRest.HEAL)a.blessing.active.put(id,gift);
+  }
+  if(t.m_128451_("visited")==1)map.visited.add(id);
+  if(t.m_128451_("fought")==1)a.earlier.add(id);
+  var stats=PactEncounter.stats(r,p);
+  stats.falls=Math.max(0,t.m_128451_("falls"));
+  stats.rescues=Math.max(0,t.m_128451_("rescues"));
+  stats.ready=p.m_20194_().m_129921_()+Math.min(400,Math.max(0,t.m_128451_("cooldown")));
+ }
  static int value(ServerPlayer p,Room r,String field){
   if(r.training)return 0;
   var t=read(p,Isekai.id(p),r);
@@ -45,7 +74,28 @@ final class PactCheckpoint {
   if(round<=old.m_128451_("round")&&phase<=Math.max(1,old.m_128451_("phase")))return;
   if(r.plan.n>500&&!old.m_128441_("round"))clear(ref,id,r);
   var t=write(ref,id,r);
-  if(r.plan.n>500)t.m_128405_("minute",minute());
+  if(r.plan.n>500){
+   t.m_128405_("minute",minute());
+   var a=PactAscent.runs.get(r);
+   var m=PactFrontier.map(r);
+   t.m_128359_("seed",Long.toString(m.seed));
+   t.m_128405_("kind",m.kind);
+   t.m_128405_("visited",m.visited.contains(id)?1:0);
+   if(a!=null){
+    t.m_128405_("gift",a.blessing.current(id));
+    t.m_128405_("fought",a.contributed(id)?1:0);
+    t.m_128359_("fighters",String.join(",",r.party.stream().filter(a::contributed).map(UUID::toString).toList()));
+    var s=a.stats.get(id);
+    if(s!=null){
+     t.m_128405_("falls",s.falls);
+     t.m_128405_("rescues",s.rescues);
+     t.m_128405_("cooldown",Math.max(0,s.ready-ref.m_20194_().m_129921_()));
+    }
+    t.m_128405_("turn",m.turn);
+    t.m_128405_("mode",m.mode);
+    t.m_128405_("warning",Math.max(0,m.due-r.seconds));
+   }
+  }
   t.m_128405_("round",Math.max(round,t.m_128451_("round")));
   t.m_128405_("phase",Math.max(phase,t.m_128451_("phase")));
   t.m_128405_("elapsed",Math.min(1000000,Math.max(0,PactAscent.elapsed(r)-31)));
@@ -90,7 +140,20 @@ final class PactCheckpoint {
    if(next){book.advance(st.depth);Isekai.set(p,"gate",0);}
    book.add("coin",coins);
    book.add("starlight",next?st.light()+(relic>=5?2:0):2);
-   boolean earned=PactFrontier.award(p,st,true,t.m_128451_("special012"));
+   // Outstanding 0.1.x victories belong to the archived ladder, even above T1000.
+   boolean legacy=st.n>500&&Pact.d(p).m_128451_("skyEpoch")==0;
+   boolean earned;
+   if(legacy){
+    earned=next;
+    if(next){
+     int kind=t.m_128451_("special012");
+     Pact.inc(p,"shards010",3+(kind==1?2:kind==2?4:0));
+     if(kind==3)Pact.inc(p,"trader010",1);
+     Pact.d(p).m_128359_("frontierPartyBest",st.depth.toString());
+     Pact.d(p).m_128359_("frontierBest",st.depth.toString());
+     PactFrontier.record(Realm.child(Pact.world(p),"frontierParty"),new PactFrontier.Score(Pact.uuid(p),Pact.name(p),st.depth));
+    }
+   }else earned=PactFrontier.award(p,st,true,t.m_128451_("special012"));
    String guild=t.m_128461_("guild113");
    if(earned&&next&&st.boss&&!guild.isEmpty()&&guild.equals(Pact.team(p,true))&&t.m_128451_("season113")==PactSaga.season()){
     PactSaga.guild(p);

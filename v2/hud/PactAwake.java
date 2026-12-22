@@ -276,7 +276,7 @@ public final class PactAwake {
   if(op==20){
    var room=PactEncounter.room(p);
    if(room==null){reply.accept("Hãy vào phòng tháp để xem mốc.");return false;}
-   reply.accept("T"+room.plan.depth+" • Đợt "+(PactAscent.saved(p,room)+1)+" • P"+PactEncounter.saved(p,room)+" • "+PactCheckpoint.value(p,room,"elapsed")+"s");
+   reply.accept("T"+room.plan.depth+" • Đợt "+(PactAscent.saved(p,room)+1)+" • P"+PactEncounter.saved(p,room)+" • "+PactCheckpoint.value(p,room,"elapsed")+"s"+PactCheckpoint.expires(p,room));
    return true;
   }
   if(op==17){
@@ -295,6 +295,7 @@ public final class PactAwake {
   return r==null?"Ngoài phòng tháp":"Tầng "+r.plan.depth+(r.phase==0?" • Đang chuẩn bị":" • Đợt "+r.phase+"/"+r.plan.waves);
  }
  static String towerMenu(ServerPlayer p,int op){
+  if(op==45)return PactHeritage.enter(p);
   var lines=new java.util.ArrayList<String>();
   if(op==17||op==20)towerCheck(p,op,lines::add);
   else if(op==18||op==19)PactChallenge.info(p,op==18,lines::add);

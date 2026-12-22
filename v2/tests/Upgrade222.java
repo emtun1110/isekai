@@ -568,6 +568,37 @@ public class Upgrade222 {
     var first=new Stage(java.math.BigInteger.valueOf(501),false,false);
     book342.advance(first.depth);PactFrontier.migrate(y);
     if(!book342.best().equals(first.depth)||!PactFrontier.award(y,first,true,0)||PactFrontier.award(y,first,false,0)||Pact.n(y,"shards010")!=4)throw new AssertionError("sky repeat");
+    PactHeritage.compensate(y);PactHeritage.compensate(y);
+    if(Pact.n(y,"shards010")!=29)throw new AssertionError("one-time compensation");
+    var legacy=PactHeritage.stage(prev,yid);
+    if(legacy.waves!=30||PactAscent.phases(legacy)!=10||!PactHeritage.admission(legacy,y).equals(java.math.BigInteger.valueOf(5))||!PactHeritage.admission(legacy,x).equals(prev))throw new AssertionError("heritage isolation");
+    var skyRoom=new Isekai.Room(71,first,false);
+    skyRoom.party.add(yid);
+    var skyRun=new PactAscent.Run();PactAscent.runs.put(skyRoom,skyRun);
+    skyRun.hits.add(yid);skyRun.blessing.begin(5);skyRun.blessing.active.put(yid,3);
+    PactCheckpoint.save(y,yid,skyRoom,5,1);
+    var recovered=new PactAscent.Run();PactAscent.runs.put(skyRoom,recovered);
+    recovered.blessing.begin(5);PactCheckpoint.restore(y,skyRoom,recovered,5);
+    if(!recovered.contributed(yid)||recovered.blessing.current(yid)!=3)throw new AssertionError("checkpoint restore");
+    skyRoom.solo=true;
+    if(PactAscent.saved(y,skyRoom)!=0)throw new AssertionError("solo isolation");
+    skyRoom.solo=false;
+    PactCheckpoint.write(y,yid,skyRoom).m_128405_("minute",PactCheckpoint.minute()-4320);
+    if(PactAscent.saved(y,skyRoom)!=0||Pact.n(y,"shards010")!=29)throw new AssertionError("checkpoint expiration");
+    PactAscent.runs.remove(skyRoom);
+    for(int floor:new int[]{499,500,501,768,1100}){
+     var val=java.math.BigInteger.valueOf(floor);
+     book342.save("floor",val);book342.save("best",val);
+     Pact.d(y).m_128473_("skyEpoch");Pact.d(y).m_128473_("legacy/paid");
+     Pact.d(y).m_128359_("frontierBest",val.toString());
+     PactFrontier.migrate(y);PactFrontier.migrate(y);
+     if(!PactHeritage.old(y).equals(val)||book342.next().intValue()!=Math.min(floor,500)+1)throw new AssertionError("boundary "+floor);
+    }
+    Pact.d(y).m_128405_("skyEpoch",1);
+    Pact.d(y).m_128359_("frontierBest","1075");
+    Pact.d(y).m_128359_("skySoloBest","1075");
+    PactFrontier.migrate(y);
+    if(!"1075".equals(Pact.d(y).m_128461_("endless/paid"))||!"1000".equals(Pact.d(y).m_128461_("skySoloBest")))throw new AssertionError("ledger split");
     System.out.println("SKY MIGRATION PASS");
    }
    var testItem=new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft:diamond_sword")));

@@ -14,6 +14,7 @@ import vn.isekai.Isekai.Room;
 public final class PactAscent {
  static final int[] ROUNDS={3,5,7,10,15,20,25,30,30,32,34,36,38,40,40,40,40,40};
  static int phases(Stage s){
+  if(PactHeritage.active(s))return 10;
   int n=s.n;
   if(n>1000)return 15;
   if(n==1000)return 20;
@@ -84,7 +85,7 @@ public final class PactAscent {
     a.preview=true;
     for(var p:players){
      PactCheckpoint.migrate(p,r);
-     if(saved(p,r)>0)Isekai.say(p,"§bMốc cá nhân • Đợt "+(saved(p,r)+1)+" • P"+PactEncounter.saved(p,r)+" • /khue tinh33 17 để chơi lại từ đầu");
+     if(saved(p,r)>0)Isekai.say(p,"§bMốc cá nhân • Đợt "+(saved(p,r)+1)+" • P"+PactEncounter.saved(p,r)+PactCheckpoint.expires(p,r)+" • Chọn chơi lại trong menu Tháp");
     }
    }
    if(r.seconds==30){
@@ -97,6 +98,7 @@ public final class PactAscent {
      a.count=players.size();
      a.prior=players.stream().mapToInt(p->Math.max(0,Math.min(1000000,PactCheckpoint.value(p,r,"elapsed")))).max().orElse(0);
      a.blessing.begin(skip);
+     for(var p:players)PactCheckpoint.restore(p,r,a,skip);
     a.rest=0;
     for(var p:players)Isekai.say(p,"§bTiếp tục từ đợt "+(skip+1)+"/"+r.plan.waves);
     }
@@ -109,11 +111,12 @@ public final class PactAscent {
    a.last=r.phase;
    a.blessing.begin(r.phase);
    a.rest=PactRest.TRANSITION_SECONDS+1;
-   if(!r.training&&!players.isEmpty())for(var id:r.party)
-    if(a.hits.contains(id)&&PactReturn.waiting(r,id))PactCheckpoint.save(players.get(0),id,r,r.phase,1);
+   boolean anchor=PactCheckpoint.anchor(r.plan.n,r.phase,r.plan.waves,r.plan.boss);
+   if(anchor&&!r.training&&!players.isEmpty())for(var id:r.party)
+    if((r.plan.n>500?a.contributed(id):a.hits.contains(id))&&PactReturn.waiting(r,id))PactCheckpoint.save(players.get(0),id,r,r.phase,1);
    for(var p:players){
-    if(a.hits.contains(Isekai.id(p)))save(p,r);
     grantRest(r,a,p,ThreadLocalRandom.current()::nextInt);
+    if(anchor&&(r.plan.n>500?a.contributed(Isekai.id(p)):a.hits.contains(Isekai.id(p))))save(p,r);
    }
   }
   if(--a.rest>0){
@@ -185,7 +188,7 @@ public final class PactAscent {
   a.form=life.phase;
   String fx=a.form*3<=life.phases?"soul_fire_flame":a.form*3<=life.phases*2?"end_rod":"flame";
   Isekai.at(l,r,"execute at @e[tag=ik_chief,tag=ik_room_"+r.id+",limit=1] run particle minecraft:"+fx+" ~ ~2 ~ 1.2 1.4 1.2 0.08 90");
-  if(r.plan.n==1000&&(a.form%5==1||a.form==20)){
+  if(!PactHeritage.active(r.plan)&&r.plan.n==1000&&(a.form%5==1||a.form==20)){
    String act=a.form==20?"Phán Quyết":new String[]{"Khai Thiên","Nghịch Lưu","Vỡ Giới","Tái Tạo"}[(a.form-1)/5];
    for(var p:party){
     Isekai.say(p,"§dOrigin • "+act+" • Theo dõi ấn trận trên thanh hành động");

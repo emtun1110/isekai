@@ -6,7 +6,7 @@ public final class TowerMenuCheck {
    check(PactTowerMenu.request("khue tinh33 "+op)==900+op);
    check(!PactTowerMenu.confirm(900+op));
   }
-  for(int op:new int[]{17,18,33})check(PactTowerMenu.confirm(PactTowerMenu.request("khue tinh33 "+op)));
+  for(int op:new int[]{17,18,33,45})check(PactTowerMenu.confirm(PactTowerMenu.request("khue tinh33 "+op)));
   for(String cmd:new String[]{"khue tinh33 20 1","trigger i2 set 20","khue tinh33 34","khue tinh33 2","khue tinh33 180","khue hoso"})
    check(PactTowerMenu.request(cmd)==0);
   check(!PactTowerMenu.valid(0)&&!PactTowerMenu.valid(934)&&PactTowerMenu.valid(920));

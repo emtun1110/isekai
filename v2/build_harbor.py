@@ -25,6 +25,7 @@ assert hashlib.sha256(ecj.read_bytes()).hexdigest()=='97c566b120009c203a2fc8b291
 stubs=sorted(Path('work/v65/stubs').glob('*.java'))
 keep={"PactCheckpoint",'PactSafe','PactStatus','PactFrontier','PactSaga','PactAscent','PactEncounter','PactSummit','PactHarbor','PactHarborScreen','PactIsles','PactEstate','PactBloom','PactWire','PactAtlas','PactAwake','PactFeature','PactChallenge','PactTowerMenu','PactInspect','PactMayDao','PactMayaViews','PactMenuHub','Pact','PactKeys','PactOverlay','PactSkillPulse','PactMenuFlow','PactNpcActors','PactNpcRoutine','PactTreeBalance','PactTreeMap','PactTreeReset','PactTreeReply','PactTreeServer','PactTreeScreen','PactTreeTxn','PactTreeImpact','PactTreeEffects','PactTreeOffense','PactTreeOffenseMath','PactTreeRange','PactTreeProtection','PactTreeAid','PactRescue','PactTreeCadence','PactTreeCadenceMath','PactTreeTechnique','PactTreeTechniqueMath','PactTreeCooldown','PactTreeCharge','PactTreeRemaining','PactTreeRemainingMath','PactHomeReturn','PactSkillSlots'}
 keep.update(("PactGift",'PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent','PactStore','PactAtlasIcons','PactJobSkills','PactJobCombat'))
+keep.add("PactHeritage")
 keep.update(('PactSkillActiveHud','PactTravel','PactTravelServer'))
 keep.update(p.stem for p in Path('v2/hud').glob('PactShadow*.java'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
@@ -65,6 +66,8 @@ legacy_skill=classes/'vn/isekai/Isekai.class'
 legacy_skill.write_bytes(data['vn/isekai/Isekai.class'])
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchJobShortcut.java'],check=True)
 subprocess.run(['java','-cp',patch_cp,'PatchJobShortcut',str(legacy_skill)],check=True)
+subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchLegacy.java'],check=True)
+subprocess.run(['java','-cp',patch_cp,'PatchLegacy',str(legacy_skill)],check=True)
 data['vn/isekai/Isekai.class']=legacy_skill.read_bytes()
 
 # Alt+G was a raw client key event, not a remappable Controls entry.

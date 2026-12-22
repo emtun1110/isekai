@@ -7,17 +7,18 @@ final class PactTowerMenu {
  private PactTowerMenu(){}
  static int request(String command){
   return switch(command){
-   case "khue tinh33 17"->917; case "khue tinh33 18"->918;
+   case "khue tinh33 45"->945; case "khue tinh33 17"->917; case "khue tinh33 18"->918;
    case "khue tinh33 19"->919; case "khue tinh33 20"->920;
    case "khue tinh33 30"->930; case "khue tinh33 31"->931;
    case "khue tinh33 32"->932; case "khue tinh33 33"->933;
    default->0;
   };
  }
- static boolean valid(int id){return (id>=917&&id<=920)||(id>=930&&id<=933);}
- static boolean confirm(int id){return id==917||id==918||id==933;}
+ static boolean valid(int id){return id==945||(id>=917&&id<=920)||(id>=930&&id<=933);}
+ static boolean confirm(int id){return id==945||id==917||id==918||id==933;}
  static String warning(int id){
   return switch(id){
+   case 945->"Luyện solo ở tầng kỷ lục cũ • không tăng tầng hay nhận mảnh kỷ lục.";
    case 917->"Đổi phiếu chơi lại • chỉ bắt đầu lại khi cả đội đồng ý.";
    case 918->"Thay đổi lựa chọn luyện boss • cả đội phải bật để áp dụng.";
    case 933->"Dùng 1 phiếu thương nhân để nhận 1 ngọc II.";
@@ -43,7 +44,7 @@ final class PactTowerMenu {
  static final String[] GROUPS={"Tất cả","Vào tháp","Tiến độ","Luyện & quà"};
  static int group(String cmd){
   return switch(cmd){
-   case "trigger i2 set 20","trigger i2 set 21","trigger i2 set 22","trigger i2 set 23","khue tinh33 17","@41"->1;
+   case "trigger i2 set 20","trigger i2 set 21","trigger i2 set 22","trigger i2 set 23","khue tinh33 17","khue tinh33 45","@41"->1;
    case "khue tinh33 19","khue tinh33 20","khue tinh33 30","khue tinh33 31","khue tinh33 32"->2;
    case "khue tinh33 18","khue tinh33 33"->3;
    default->0;
