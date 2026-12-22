@@ -23,15 +23,21 @@ mkfifo "$tmp/input"
 exec 3<>"$tmp/input"
 bash run.sh nogui <&3 > "$root/output/forge341.log" 2>&1 &
 pid=$!
+failed() {
+  grep -Eq 'VAN MAY TRAVEL FORGE FAIL|TOWER DIVERSITY FORGE FAIL|PARTY MAP PING TARGET FORGE FAIL|UPGRADE300 FAIL|HOME RETURN FORGE FAIL|JOB SKILLS FORGE FAIL|MENU RECEIPT FORGE FAIL|SHADOW ULTIMATE 120T FORGE FAIL|EQUIPMENT DETAIL FORGE FAIL|MAY DAO NPC FORGE FAIL|(SKILL )?TREE .*FORGE FAIL' "$root/output/forge341.log" || grep -Eq 'Encountered an unexpected exception|Failed to start the minecraft server|Failed to load datapacks' "$root/output/forge341.log"
+}
 cleanup() {
+  local result=$?
   if kill -0 "$pid" 2>/dev/null; then
     printf 'stop\n' >&3
     for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
     kill -TERM "$pid" 2>/dev/null || true
-    wait "$pid" || true
   fi
+  wait "$pid" || result=1
+  if failed; then result=1; fi
   rm -rf "$tmp"
   rm -f "$probe"
+  exit "$result"
 }
 trap cleanup EXIT
 tree_pass() {
@@ -42,6 +48,7 @@ tree_pass() {
   done < "$root/v2/tests/skill-tree-forge-markers.txt"
 }
 for _ in $(seq 1 180); do
+  if failed; then tail -60 "$root/output/forge341.log"; exit 1; fi
   if [[ "${ISEKAI_TEST_RESTART:-}" == read ]] && grep -q "RESTART021 DISK PASS" "$root/output/forge341.log"; then
     if [[ "${ISEKAI_REQUIRE_CHAPTERS:-0}" == 1 ]] && ! grep -q "FULL CHAPTER RESTART PASS 140" "$root/output/forge341.log"; then
       sleep 1
@@ -50,7 +57,6 @@ for _ in $(seq 1 180); do
     echo "RESTART021 DISK PASS"
     exit 0
   fi
-  if grep -Eq 'VAN MAY TRAVEL FORGE FAIL|TOWER DIVERSITY FORGE FAIL|PARTY MAP PING TARGET FORGE FAIL|UPGRADE300 FAIL|HOME RETURN FORGE FAIL|JOB SKILLS FORGE FAIL|MENU RECEIPT FORGE FAIL|SHADOW ULTIMATE 120T FORGE FAIL|EQUIPMENT DETAIL FORGE FAIL|MAY DAO NPC FORGE FAIL|(SKILL )?TREE .*FORGE FAIL' "$root/output/forge341.log"; then tail -60 "$root/output/forge341.log"; exit 1; fi
   if [[ "${ISEKAI_TEST_RESTART:-}" == write ]] && ! grep -q "ARENA LOAD PASS" "$root/output/forge341.log"; then sleep 2; continue; fi
   if grep -q 'NEBULA PASS'  "$root/output/forge341.log" && grep -q 'SKY PANTHEON FORGE PASS' "$root/output/forge341.log" && grep -q 'SKY REGIONS FORGE PASS' "$root/output/forge341.log" && grep -q 'SKY MIGRATION PASS' "$root/output/forge341.log" && grep -q 'VAN MAY TRAVEL FORGE PASS' "$root/output/forge341.log" && grep -q 'PARTY MAP PING TARGET FORGE PASS' "$root/output/forge341.log" && grep -q 'UPGRADE300 PASS' "$root/output/forge341.log" && grep -q 'MAY DAO NPC FORGE PASS' "$root/output/forge341.log" && grep -q 'HOME RETURN FORGE PASS' "$root/output/forge341.log" && grep -q 'JOB SKILLS FORGE PASS' "$root/output/forge341.log" && grep -q 'EQUIPMENT DETAIL FORGE PASS' "$root/output/forge341.log" && grep -q 'ATLAS SHOP 90 FORGE MAIL PASS' "$root/output/forge341.log" && grep -q 'TOWER DIVERSITY FORGE PASS' "$root/output/forge341.log" && grep -q 'MENU RECEIPT FORGE PASS' "$root/output/forge341.log" && grep -q 'SHADOW ULTIMATE 120T FORGE PASS' "$root/output/forge341.log" && grep -q 'SHADOW DASH FORGE PASS' "$root/output/forge341.log" && grep -q 'SHADOW MARK FORGE PASS' "$root/output/forge341.log" && tree_pass "$@"; then
     for marker in "WORKSHOP FUSION WINGS AURA PASS" "PHASE2 100x100 FIVE SEATS PASS" "PHASE2 FIVE CHAPTERS NBT PASS cases=140" "PHASE2 PANTHEON 401 BOSSES 125 CHAPTER PHASES EDGE CLEANUP PASS" "PHASE2 15x15 FIVE SEATS PASS"; do

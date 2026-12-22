@@ -39,6 +39,7 @@ keep.update(('Titan','PactBossScale','PactBossFocus'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
 subprocess.run([sys.executable,'v2/build.py','--features'],check=True)
 src.extend(sorted(Path('v2/hud').glob('Shadow*Mixin.java')))
+src.extend(sorted(Path('v2/hud').glob('Champions*Mixin.java')))
 src.append(classes/'PactIndex.java')
 keep.add('PactIndex')
 subprocess.run(['java' ,'-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),'v2/hud/InventoryScreen.java',*map(str,src+stubs)],check=True)
@@ -50,10 +51,10 @@ for p in (classes/'vn/isekai').glob('*.class'):
         data[p.relative_to(classes).as_posix()]=p.read_bytes()
 mixins=json.loads(data['isekai.structures.mixins.json'])
 assert mixins['package']=='vn.isekai.mixin'
-mixins.setdefault('mixins',[]).append('ShadowVeilMotionMixin')
+mixins.setdefault('mixins',[]).extend(['ShadowVeilMotionMixin','ChampionsKubeMixin','ChampionsTowerMixin'])
 mixins.setdefault('client',[]).extend(['ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'])
 data['isekai.structures.mixins.json']=json.dumps(mixins).encode()
-for name in ('ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'):
+for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'):
     relative='vn/isekai/mixin/'+name+'.class'
     data[relative]=(classes/relative).read_bytes()
 # Redirect only the old proximity chatter/motion pulse; quest/visit entry points stay intact.

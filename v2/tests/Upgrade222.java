@@ -99,11 +99,34 @@ public class Upgrade222 {
   }
 
  }
+ // Resolve the optional mod only in the dedicated integration test.
+ static void champions(net.minecraft.server.level.ServerLevel level) throws Exception {
+   String root="top.theillusivec4.champions.";
+   var capability=Class.forName(root+"common.capability.ChampionCapability")
+       .getMethod("getCapability",net.minecraft.world.entity.LivingEntity.class);
+   var builder=Class.forName(root+"common.util.ChampionBuilder")
+       .getMethod("applyGrowth",Class.forName(root+"api.IChampion"),float.class);
+   var rank=Class.forName(root+"common.rank.RankManager").getMethod("getRank",int.class).invoke(null,5);
+   int growth=(int)rank.getClass().getMethod("getGrowthFactor").invoke(rank);
+   var zombie=new net.minecraft.world.entity.monster.Zombie(level);
+   var attack=net.minecraft.world.entity.ai.attributes.Attributes.f_22281_;
+   var cap=(net.minecraftforge.common.util.LazyOptional<?>)capability.invoke(null,zombie);
+   var champion=cap.resolve().orElseThrow();
+   double hp=zombie.m_21233_(), damage=zombie.m_21133_(attack);
+   builder.invoke(null,champion,(float)growth);
+   double finalHp=zombie.m_21233_(), finalDamage=zombie.m_21133_(attack);
+   System.out.println("PHASE3 zombie tier=5 growth="+growth+" hp="+hp+"->"+finalHp+" dmg="+damage+"->"+finalDamage);
+   if(growth!=16 || hp!=20 || damage!=3 || finalHp!=40 || finalDamage!=4.5)
+       throw new AssertionError("Champions datapack values");
+   System.out.println("PHASE3 CHAMPIONS PASS");
+ }
+
 
  @SubscribeEvent public static void verify(ServerStartedEvent event){
   try{
    var server=event.getServer();
    String restartCheck=System.getenv("ISEKAI_TEST_RESTART");
+   if("1".equals(System.getenv("ISEKAI_CHAMPIONS_QA"))) champions(server.m_129783_());
    if(restartCheck!=null){
     var test=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.fromString("00000000-0000-4000-8000-000000000021"),"Restart021"));
     var id=Isekai.id(test);
