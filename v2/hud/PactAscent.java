@@ -88,6 +88,7 @@ public final class PactAscent {
   Run a=runs.computeIfAbsent(r,k->new Run());
   PactFrontier.step(l,r,players);
   PactPantheon.pulse(l,r,players);
+  if(r.plan.n>500&&r.phase>0&&r.plan.bossWave(r.phase))PactEncounter.syncTimer(r,players);
   PactSky.rescue(l,r,players);
   if(PactSky.active(r)&&PactSky.tick(l,r,a,players))return true;
   if(r.phase==0){

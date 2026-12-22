@@ -75,22 +75,36 @@ public final class PactEncounter {
   }
  }
  static void track(Room r,List<ServerPlayer> players){
+  trackPhase(r,players);
+  syncTimer(r,players);
+ }
+ static void trackPhase(Room r,List<ServerPlayer> players){
   var a=PactAscent.runs.computeIfAbsent(r,k->new PactAscent.Run());
   var life=r.chief==null?null:Titan.alive.get(r.chief);
   if(life==null||r.training)return;
   if(a.bossStart==0)a.bossStart=r.seconds;
   int at=checkpoint(life.phase,life.phases);
-  if(r.plan.n>500&&at==life.phase)for(var p:players){
-   if(!a.contributed(Isekai.id(p)))continue;
-   var t=PactCheckpoint.read(p,Isekai.id(p),r);
-   if(t.m_128451_("phase")==at)PactCheckpoint.timer(t,r,at);
-  }
   if(at>1&&!players.isEmpty())for(var id:r.party)
-   if(a.contributed(id)&&PactReturn.waiting(r,id))PactCheckpoint.save(players.get(0),id,r,r.plan.waves-1,at);
+   if(a.contributed(id)&&PactReturn.waiting(r,id)){
+    PactCheckpoint.save(players.get(0),id,r,r.plan.waves-1,at);
+    PactReturn.checkpoint(r,id,at);
+   }
   for(var p:players)if(a.contributed(Isekai.id(p))&&at>saved(p,r)){
    PactCheckpoint.migrate(p,r);
    PactCheckpoint.save(p,Isekai.id(p),r,r.plan.waves-1,at);
    Isekai.say(p,"§aĐã lưu pha "+at+" • Khi vào lại lấy mốc thấp nhất đội");
+  }
+ }
+ static void syncTimer(Room r,List<ServerPlayer> players){
+  if(r.training||r.plan.n<=500||players.isEmpty()||r.chief==null)return;
+  var life=Titan.alive.get(r.chief);
+  var a=PactAscent.runs.get(r);
+  if(life==null||a==null||life.phase!=checkpoint(life.phase,life.phases))return;
+  var ref=players.get(0);
+  // Checkpoints live in the world even while a member is reconnecting.
+  for(var id:r.party)if(a.contributed(id)){
+   var t=PactCheckpoint.read(ref,id,r);
+   if(t.m_128451_("phase")==life.phase&&PactCheckpoint.timer(t,r,life.phase))Pact.world(ref);
   }
  }
  static String hud(Room r){
@@ -138,7 +152,11 @@ public final class PactEncounter {
    record(board,q,"Sạch",Pact.n(q,"clean34"+group));
    Isekai.say(q,"§6"+group+" • "+duration+"s • Tốt nhất "+Pact.n(q,key)+"s • Không gục "+Pact.n(q,"clean34"+group)+" • Cứu "+Pact.n(q,"rescues34"));
   }
-  if(!a.mailed){
+  mailVictory(q,r);
+ }
+ static void mailVictory(ServerPlayer q,Room r){
+  var a=PactAscent.runs.get(r);
+  if(a!=null&&a.victory&&!r.training&&!a.mailed){
    a.mailed=true;
    for(var other:r.party)if(a.contributed(other)&&PactReturn.eligible(r,other)){
     PactCheckpoint.mail(q,other,r,a.ticket);

@@ -501,14 +501,39 @@ public final class Update {
    System.out.println("Giftcode: "+file.toAbsolutePath());
   }catch(IOException ex){System.err.println("Kiem tra quyen truy cap "+file+": "+ex);}
  }
+ // A backup must match one complete release, never a union of different packs.
+ static Map<String,String> entries(Path index,boolean server)throws IOException{
+  var result=new HashMap<String,String>();
+  for(String line:Files.readAllLines(index)){
+   String[] f=line.split("\t",3);
+   if(f.length==3&&f[0].equals(server?"SERVER":"CLIENT"))result.put(f[2],f[1]);
+  }
+  return result;
+ }
+ static Path backupIndex(Path dir,boolean server,Map<Path,Map<String,String>> catalogs)throws Exception{
+  Path mods=dir.resolve(server?"Server/mods":"mods");
+  for(var entry:catalogs.entrySet()){
+   var jars=entry.getValue();
+   if(jars.isEmpty()||jars.keySet().stream().noneMatch(n->n.startsWith("Isekai-")&&Files.isRegularFile(mods.resolve(n),LinkOption.NOFOLLOW_LINKS)))continue;
+   if(healthyMods(dir,server,entry.getKey()))return entry.getKey();
+  }
+  return null;
+ }
  static void tidy(Path root,boolean server,Path index,Path fresh){
   try{
    if(!Files.notExists(journal(server))||!Files.notExists(committed))return;
    Path real=root.toRealPath();
-   var expected=new HashMap<String,String>();
-   if(index!=null)for(String line:Files.readAllLines(index)){
-    String[] f=line.split("\t",3);
-    if(f.length==3&&f[0].equals(server?"SERVER":"CLIENT"))expected.put(f[2],f[1]);
+   if(index==null)return;
+   var catalogs=new LinkedHashMap<Path,Map<String,String>>();
+   catalogs.put(index,entries(index,server));
+   // The same cache serves both BATs. Retain verified release lists for future repairs.
+   try(var files=Files.newDirectoryStream(state,"mods-*.txt")){
+    for(Path f:files)if(!f.equals(index)&&Files.isRegularFile(f,LinkOption.NOFOLLOW_LINKS)
+      &&f.getFileName().toString().matches("mods-[a-fA-F0-9]{64}[.]txt")
+      &&f.getFileName().toString().equalsIgnoreCase("mods-"+hash(f)+".txt")){
+     var jars=entries(f,server);
+     if(!jars.isEmpty())catalogs.put(f,jars);
+    }
    }
    List<Path> old=new ArrayList<>();
    try(var dirs=Files.newDirectoryStream(real,"ISEKAI-backup-*")){
@@ -519,19 +544,20 @@ public final class Update {
    }
    if(fresh!=null&&!old.contains(fresh))return;
    old.sort(Comparator.comparingLong((Path p)->p.resolve(".absent").toFile().lastModified()).reversed());
-   Path keep=fresh!=null?fresh:old.isEmpty()?null:old.get(0);
-   // A repair can leave the newest backup incomplete. Never prune the
-   // previous installation on the strength of filenames alone.
-   if(keep!=null&&(index==null||!healthyMods(keep,server,index))){
-    keep=null;
-    if(index!=null)for(Path candidate:old){
-     if(healthyMods(candidate,server,index)){keep=candidate;break;}
-    }
+   if(fresh!=null){old.remove(fresh);old.add(0,fresh);}
+   Path keep=null;
+   var verified=new HashMap<Path,Path>();
+   for(Path candidate:old){
+    Path match=backupIndex(candidate,server,catalogs);
+    if(match==null)continue;
+    verified.put(candidate,match);
+    if(keep==null)keep=candidate;
    }
    long bytes=0;int count=0;
    if(keep!=null){
     System.out.println("Backup gan nhat: "+keep);
-    for(Path d:old)if(!d.equals(keep)){
+    for(Path d:old)if(!d.equals(keep)&&verified.containsKey(d)){
+     var expected=catalogs.get(verified.get(d));
      long size=backupSize(d,server);
      if(size<0||backupSize(keep,server)<0)break;
      boolean custom=false;
@@ -548,7 +574,7 @@ public final class Update {
     }
    }
    try(var files=Files.newDirectoryStream(state,"mods-*.txt")){
-    for(Path f:files)if(!f.equals(index)&&f.getFileName().toString().matches("mods-[a-fA-F0-9]{64}[.]txt")&&Files.isRegularFile(f,LinkOption.NOFOLLOW_LINKS)
+    for(Path f:files)if(!catalogs.containsKey(f)&&f.getFileName().toString().matches("mods-[a-fA-F0-9]{64}[.]txt")&&Files.isRegularFile(f,LinkOption.NOFOLLOW_LINKS)
        &&Files.getLastModifiedTime(f).toMillis()<System.currentTimeMillis()-604800000L
        &&f.getFileName().toString().equalsIgnoreCase("mods-"+hash(f)+".txt")){
      long n=Files.size(f);Files.delete(f);bytes+=n;

@@ -69,13 +69,18 @@ final class PactCheckpoint {
   if(wave)Pact.d(p).m_128473_("floor320");
   if(boss)Pact.d(p).m_128473_("boss330");
  }
- static void timer(net.minecraft.nbt.CompoundTag t,Room r,int phase){
+ static boolean timer(net.minecraft.nbt.CompoundTag t,Room r,int phase){
   var m=PactFrontier.map(r);
   boolean same=m.bossPhase==phase||!PactPantheon.applies(r.plan);
-  t.m_128405_("turn",same?m.turn:0);
+  int turn=same?m.turn:0,warning=same?Math.max(0,m.due-r.seconds):0;
+  int resolved=same&&m.resolvedPhase==phase?phase:0;
+  if(t.m_128451_("turn")==turn&&t.m_128451_("mode")==m.mode&&
+     t.m_128451_("warning")==warning&&t.m_128451_("resolved")==resolved)return false;
+  t.m_128405_("turn",turn);
   t.m_128405_("mode",m.mode);
-  t.m_128405_("warning",same?Math.max(0,m.due-r.seconds):0);
-  t.m_128405_("resolved",same&&m.resolvedPhase==phase?phase:0);
+  t.m_128405_("warning",warning);
+  t.m_128405_("resolved",resolved);
+  return true;
  }
  static void save(ServerPlayer ref,UUID id,Room r,int round,int phase){
   if(r.training)return;

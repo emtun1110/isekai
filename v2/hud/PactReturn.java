@@ -20,6 +20,11 @@ final class PactReturn {
   }
  }
  static int phase(Room r,UUID id){Seat s=away.get(id);return s!=null&&s.room==r?s.phase:1;}
+ static void checkpoint(Room r,UUID id,int phase){
+  var s=away.get(id);
+  if(s!=null&&s.room==r&&phase>s.phase)
+   away.put(id,new Seat(r,s.until,s.down,s.hp,s.name,phase));
+ }
  static boolean fighter(Room r,UUID id){
   var s=away.get(id);return s!=null&&s.room==r&&s.down==null&&now()<s.until;
  }

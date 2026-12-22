@@ -221,7 +221,7 @@ final class PactHarbor {
    add("m3",-1);add("pet"+pet,1);if(g("pet"+pet)>=5&&g("gene"+pet)==0)put("gene"+pet,1+PactBloom.rng.nextInt(2));return "Đã luyện tập";
   });
   row("Sân chơi","Đổi màu • 1 hạt quý",()->{
-   if(g("rare")==0)return LOW;add("rare",-1);put("color"+pet,(g("color"+pet)+1)%4);return "Đã đổi màu thú";
+   if(g("rare")==0)return LOW;add("rare",-1);put("color"+pet,g("color"+pet)==4?0:(g("color"+pet)+1)%4);return "Đã đổi màu thú";
   });
   for(int i=0;i<3;i++){
    int j=i,v=g("runPet"+i),left=g("runDue"+i)-clock;

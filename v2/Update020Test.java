@@ -26,7 +26,12 @@ class Update020Test {
     try(var in=Files.newInputStream(next)){Files.write(partial,in.readNBytes(4096));}
     try{Update.apply(root,server,partial,sum);throw new AssertionError("partial");}catch(IOException expected){}
     check("0.1.21".equals(Update.version(root,server)),"interrupted download");
-    Update.apply(root,server,next,sum);
+    Path previous=Update.apply(root,server,next,sum,x->{},false);
+    Path oldIndex=old.resolveSibling("MODS.txt");
+    Path cache=Update.state.resolve("mods-"+Update.hash(oldIndex)+".txt");
+    Files.copy(oldIndex,cache,StandardCopyOption.REPLACE_EXISTING);
+    Update.tidy(root,server,index,previous);
+    check(Update.healthyMods(previous,server,oldIndex),"previous version retained");
     check("0.2.0".equals(Update.version(root,server))&&Update.healthy(root,server,index),"new");
     if(server){
      Path cfg=root.resolve(Update.RPG),smart=next.resolveSibling("Smart-Server.zip");
@@ -56,9 +61,16 @@ class Update020Test {
      if(i==1)Files.writeString(jar,"corrupt");
      if(i==2)Files.copy(jar,mods.resolve("extra.jar"));
      check(!Update.healthy(root,server,index),"detect "+i);
-     Update.apply(root,server,next,sum);
+     Path broken=Update.apply(root,server,next,sum,x->{},false);
+     Update.tidy(root,server,index,broken);
+     check(Update.healthyMods(previous,server,oldIndex),"repair kept valid backup");
      check(Update.healthy(root,server,index),"repair "+i);
     }
+    // Force a metadata-only replacement. An identical install creates no backup.
+    Files.writeString(root.resolve(server?"ISEKAI-SERVER.txt":"ISEKAI-CLIENT.txt"),"old marker");
+    Path good=Update.apply(root,server,next,sum,x->{},false);
+    Update.tidy(root,server,index,good);
+    check(Files.notExists(previous)&&Update.healthyMods(good,server,index),"rotate versions");
     check(Files.readString(profile).equals("profile")&&Files.readString(config).equals("custom"),"private");
     System.out.println("UPGRADE 0.1.21 PASS "+root.getFileName());
    }
