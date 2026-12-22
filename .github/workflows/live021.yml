@@ -1,0 +1,26 @@
+name: ISEKAI 0.2.1 Windows Latest
+on:
+  push:
+    branches: [qa-live-021]
+permissions:
+  contents: read
+jobs:
+  live-upgrade:
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test public launcher through GitHub Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python v2/live_triple.py ${{ matrix.side }} 0.2.0 0.2.1
