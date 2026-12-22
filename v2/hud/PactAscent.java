@@ -13,10 +13,15 @@ import vn.isekai.Isekai.Room;
 @Mod.EventBusSubscriber(modid="isekai")
 public final class PactAscent {
  @SubscribeEvent public static void cleanOuter(net.minecraftforge.event.TickEvent.ServerTickEvent event){
-  if(event.phase==net.minecraftforge.event.TickEvent.Phase.END)PactTerrain.sweep();
+  if(event.phase!=net.minecraftforge.event.TickEvent.Phase.END)return;
+  PactTerrain.sweep();
+  PactTerrain.prepareTick();
+  var server=event.getServer();
+  int tick=server.m_129921_();
+  for(var p:server.m_6846_().m_11314_())if(Math.floorMod(tick+p.m_19879_(),5)==0)PactSignals.wear(p,tick);
  }
  @SubscribeEvent public static void stopOuter(net.minecraftforge.event.server.ServerStoppedEvent event){
-  PactTerrain.cleanup.clear();
+  PactTerrain.cleanup.clear();PactTerrain.queue.clear();
  }
  static final int[] ROUNDS={3,5,7,10,15,20,25,30,30,32,34,36,38,40,40,40,40,40};
  static int phases(Stage s){

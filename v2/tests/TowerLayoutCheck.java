@@ -7,7 +7,7 @@ public final class TowerLayoutCheck {
    int team=i%5+1,f=1+(i*37)%1500,n=Math.min(8,team+1+f/75);
    var t=new TowerLayout(i*0x9E3779B97F4A7C15L,f,team,n,i%7==0,i%11==0,f>500&&f<=2500);
    int s=t.size;
-   if(t.pieces.isEmpty()||s<15||s>100||t.hi-t.lo+1!=s||s>32&&n<=3)throw new AssertionError(s);
+   if(t.pieces.isEmpty()||s<15||s>100||t.hi-t.lo+1!=s||s>32&&f<15&&i%7!=0)throw new AssertionError(s);
    sizes.add(s);styles.add(t.style);
    boolean[] wall=new boolean[s*s];
    for(var v:t.pieces)for(int x=v.x();x<=v.u();x++)for(int z=v.z();z<=v.w();z++){

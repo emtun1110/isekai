@@ -296,6 +296,7 @@ public final class PactAwake {
  }
  static String towerMenu(ServerPlayer p,int op){
   if(op==45)return PactHeritage.enter(p);
+  if(op>=48&&op<=53)return op==48||idle(p)&&!Star.deals.containsKey(id(p))?PactChapters.workshop(p,op):"Chỉ đổi ngoài trận và giao dịch.";
   if(op==46)return PactPantheon.journal(p);
   if(op==47)return idle(p)&&!Star.deals.containsKey(id(p))?PactPantheon.claim(p):"Chỉ nhận ngoài trận và giao dịch.";
   var lines=new java.util.ArrayList<String>();

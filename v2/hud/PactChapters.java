@@ -53,8 +53,45 @@ final class PactChapters {
   return f>500&&f<=2500&&f%100==0&&n(p,"blade020_"+f)==1
     &&(tag.m_128451_("chapterSocket")&(1<<chapter))!=0;
  }
+ static String workshop(ServerPlayer p,int op){
+  if(op==48){
+   var lines=new StringJoiner("\n");
+   lines.add("Xưởng thần khí • Cầm kiếm boss T600 trở lên, chọn Rèn kiếm.");
+   for(int c=1;c<=4;c++)lines.add(ESSENCE[c]+" • "+n(p,"chapterEssence"+c)+" / 5");
+   lines.add("Mỗi kiếm rèn một lần. Né đúng hồi thêm 1 tim, hồi chiêu 15 giây.");
+   lines.add("Kiếm chương V hợp nhất ngọc, chiến hồn và thần lực từ kiếm T1000, T1500, T2000 đã nhận.");
+   lines.add("Đang đeo • "+switch(n(p,"chapterWear")){case 1000->GIFT[1];case 2000->GIFT[3];case 2500->GIFT[4];default->"Không";});
+   return lines.toString();
+  }
+  if(op==49){
+   var stack=p.m_21205_();
+   var tag=stack.m_41783_();
+   int f=tag==null?0:tag.m_128451_("skyBlade020");
+   if(f<600||f>2500||f%100!=0||n(p,"blade020_"+f)!=1||stack.m_41619_())return "Cầm kiếm boss đã nhận từ T600.";
+   if(tag.m_128451_("chapterForge")!=0)return "Kiếm đã rèn.";
+   int c=(f-1)/500;
+   if(c==4)for(int k=1000;k<=2000;k+=500)if(n(p,"blade020_"+k)!=1)return "Cần nhận kiếm T"+k+" trước khi hợp nhất.";
+   String key="chapterEssence"+c;
+   if(n(p,key)<5)return "Cần 5 "+ESSENCE[c];
+   socket(p,stack,f);
+   tag.m_128405_("chapterForge",1);
+   set(p,key,n(p,key)-5);
+   return "Đã rèn kiếm T"+f+" • "+ESSENCE[c];
+  }
+  int floor=switch(op){case 50->1000;case 51->2000;case 52->2500;default->0;};
+  if(floor!=0&&n(p,"chapterPaid"+floor)!=1)return "Chưa mở • Hạ boss T"+floor+" và nhận thưởng.";
+  set(p,"chapterWear",floor);
+  return floor==0?"Đã ẩn trang sức":"Đã đeo • "+GIFT[floor/500-1];
+ }
+ static final Map<ServerPlayer,Long> healed=new WeakHashMap<>();
  static int curse(ServerPlayer p){return equipped(p,2)?2:3;}
  static void counter(ServerPlayer p){
+  long now=p.m_20194_().m_129921_();
+  var tag=p.m_21205_().m_41783_();
+  if(tag!=null&&tag.m_128451_("chapterForge")==1&&healed.getOrDefault(p,0L)<=now){
+   int f=tag.m_128451_("skyBlade020");
+   if(f>=600&&f<=2500&&equipped(p,(f-1)/500)){p.m_5634_(2f);healed.put(p,now+300);}
+  }
   if(equipped(p,1))p.m_5634_(2f);
   if(equipped(p,3))Isekai.fx(p,"speed",3,0);
  }

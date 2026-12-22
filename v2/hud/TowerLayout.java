@@ -3,7 +3,7 @@ import java.util.*;
 
 /** Inclusive walkable coordinates. Keep the original wave slots and cross paths clear. */
 final class TowerLayout {
- static final int VERSION=2;
+ static final int VERSION=3;
  record Piece(int x,int z,int u,int w,int height){}
  static final String[] NAMES={"Trụ sao","Song hành lang","Cầu treo","Bậc nguyệt","Sân tứ phương","Lối vòng"};
  final int size,lo,hi,style,crossing;
@@ -18,12 +18,14 @@ final class TowerLayout {
  TowerLayout(long seed,int floor,int party,int mobs,boolean boss,boolean event,boolean sky){
   this.sky=sky;
   Random rng=new Random(seed ^ floor*0xD1B54A32D192ED03L ^ VERSION);
-  int min=Math.max(mobs<=3?15:21,boss?25:15);
+  // Use floor capacity, never the size of the returning party.
+  boolean small=floor<15&&!boss&&!sky;
+  int min=Math.max(small?15:21,boss?25:15);
   if(sky)min=37;
   else if(event)min=Math.max(min,21);
   if(sky&&boss)min=37;
-  int cap=mobs<=3?(event?21:32):100;
-  size=floor==2500?100:floor==2&&!event&&!boss?15:floor==1&&mobs<=3&&!event&&!boss?15:min+rng.nextInt(1+Math.max(0,cap-min));
+  int cap=small?(event?21:32):100;
+  size=floor==2500?100:floor==2&&!event&&!boss?15:floor==1&&small&&!event&&!boss?15:min+rng.nextInt(1+Math.max(0,cap-min));
   lo=-size/2;hi=lo+size-1;
   style=rng.nextInt(NAMES.length);
   crossing=Math.min(hi-1,4+rng.nextInt(3));

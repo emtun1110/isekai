@@ -23,6 +23,7 @@ final class PactTerrain {
  record Sweep(ServerLevel level,Room room,int row,int end){}
  static final Map<Integer,Sweep> cleanup=new LinkedHashMap<>();
  static void retire(ServerLevel l,Room r){
+  queue.remove(r.id);
   var t=plans.remove(r);
   var prep=prepared.remove(r);
   warmed.remove(r);
@@ -59,23 +60,37 @@ final class PactTerrain {
   fill(l,r,x,79,z,u,79,w,floors[i]);
   fill(l,r,x,91,z,u,91,w,"tinted_glass");
  }
+ record Task(ServerLevel level,Room room,TowerLayout plan,int biome){}
+ static final Map<Integer,Task> queue=new LinkedHashMap<>();
  static void warm(ServerLevel l,Room r,int count){
   if(r.training||count==0||!"isekai:tower".equals(Isekai.dim(l)))return;
   cleanup.remove(r.id);
+  if(prepared.containsKey(r)||queue.containsKey(r.id))return;
   var m=PactFrontier.map(r);
   var t=new TowerLayout(m.seed,r.plan.n,count,r.plan.groupSize(count,1),r.plan.boss,m.kind!=0,PactSky.active(r));
+  queue.put(r.id,new Task(l,r,t,m.biome));
+ }
+ // Rotate rooms. One chunk request or up to four 100 x 13 strips per server tick.
+ static void prepareTick(){
+  if(queue.isEmpty())return;
+  var job=queue.remove(queue.keySet().iterator().next());
+  var l=job.level();var r=job.room();var t=job.plan();
   int a=(r.x+t.lo-1)>>4,b=(r.x+t.hi+1)>>4,c=(t.lo-1)>>4,d=(t.hi+1)>>4;
   int i=warmed.getOrDefault(r,0),width=d-c+1;
-  for(int j=0;j<3&&i<(b-a+1)*width;j++,i++)l.m_6325_(a+i/width,c+i%width);
-  warmed.put(r,i);
-  if(t.size<45||i<(b-a+1)*width)return;
-  var prep=prepared.computeIfAbsent(r,k->new Prep(t.size,new BitSet()));
-  if(t.size!=prep.size())return;
-  int row=prep.rows().nextClearBit(0);
-  for(int stop=Math.min(t.size,row+15);row<stop;row++){
-   strip(l,r,t,m.biome,t.lo+row);
-   prep.rows().set(row);
+  if(i<(b-a+1)*width){
+   l.m_6325_(a+i/width,c+i%width);
+   warmed.put(r,i+1);
+  }else{
+   var prep=prepared.computeIfAbsent(r,k->new Prep(t.size,new BitSet()));
+   if(t.size<33)return;
+   int row=prep.rows().nextClearBit(0);
+   for(int stop=Math.min(t.size,row+4);row<stop;row++){
+    strip(l,r,t,job.biome(),t.lo+row);
+    prep.rows().set(row);
+   }
+   if(row>=t.size)return;
   }
+  queue.put(r.id,job);
  }
  static void start(ServerLevel l,Room r,List<ServerPlayer> team){
   if(team.isEmpty()||r.training||plans.containsKey(r)||!"isekai:tower".equals(Isekai.dim(l)))return;
@@ -96,8 +111,9 @@ final class PactTerrain {
    seat++;
   }
   // Sky puzzle pads and overhead clues occupy the original core.
+  queue.remove(r.id);
   var prep=prepared.remove(r);
-  if(prep!=null&&prep.size()==t.size){
+  if(t.size>=33&&prep!=null&&prep.size()==t.size){
    for(int row=0;row<t.size;row++)if(!prep.rows().get(row))strip(l,r,t,i,a+row);
    a=-15;b=15;
   }

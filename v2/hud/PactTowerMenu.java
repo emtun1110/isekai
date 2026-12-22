@@ -7,6 +7,12 @@ final class PactTowerMenu {
  private PactTowerMenu(){}
  static int request(String command){
   return switch(command){
+   case "khue tinh33 48"->948;
+   case "khue tinh33 49"->949;
+   case "khue tinh33 50"->950;
+   case "khue tinh33 51"->951;
+   case "khue tinh33 52"->952;
+   case "khue tinh33 53"->953;
    case "khue tinh33 46"->946; case "khue tinh33 47"->947;
    case "khue tinh33 45"->945; case "khue tinh33 17"->917; case "khue tinh33 18"->918;
    case "khue tinh33 19"->919; case "khue tinh33 20"->920;
@@ -15,10 +21,11 @@ final class PactTowerMenu {
    default->0;
   };
  }
- static boolean valid(int id){return id==945||id==947||id==946||(id>=917&&id<=920)||(id>=930&&id<=933);}
- static boolean confirm(int id){return id==945||id==947||id==917||id==918||id==933;}
+ static boolean valid(int id){return (id>=948&&id<=953)||id==945||id==947||id==946||(id>=917&&id<=920)||(id>=930&&id<=933);}
+ static boolean confirm(int id){return id==949||id==945||id==947||id==917||id==918||id==933;}
  static String warning(int id){
   return switch(id){
+   case 949->"Rèn kiếm boss đang cầm • Dùng 5 nguyên liệu chương tương ứng để nâng khảm hoặc hợp nhất." ;
    case 947->"Nhận một kiếm đã mở khóa theo thứ tự tầng. Cần một ô trống.";
    case 945->"Luyện solo ở tầng kỷ lục cũ • không tăng tầng hay nhận mảnh kỷ lục.";
    case 917->"Đổi phiếu chơi lại • chỉ bắt đầu lại khi cả đội đồng ý.";
@@ -47,8 +54,8 @@ final class PactTowerMenu {
  static int group(String cmd){
   return switch(cmd){
    case "trigger i2 set 20","trigger i2 set 21","trigger i2 set 22","trigger i2 set 23","khue tinh33 17","khue tinh33 45","@41"->1;
-   case "khue tinh33 19","khue tinh33 20","khue tinh33 30","khue tinh33 31","khue tinh33 32","khue tinh33 46"->2;
-   case "khue tinh33 18","khue tinh33 33","khue tinh33 47"->3;
+   case "khue tinh33 48","khue tinh33 19","khue tinh33 20","khue tinh33 30","khue tinh33 31","khue tinh33 32","khue tinh33 46"->2;
+   case "khue tinh33 49","khue tinh33 50","khue tinh33 51","khue tinh33 52","khue tinh33 53","khue tinh33 18","khue tinh33 33","khue tinh33 47"->3;
    default->0;
   };
  }

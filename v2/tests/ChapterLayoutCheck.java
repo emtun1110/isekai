@@ -49,7 +49,7 @@ final class ChapterLayoutCheck {
     String hash=geometry(t);
     if(seen.add(hash))chapters[(f-1)/500]++;
     if(s.boss)voices.add(PactSignals.voice(f));
-    var replay=new TowerLayout(m.seed,f,5,s.groupSize(5,1),s.boss,m.kind!=0,PactSky.active(r));
+    var replay=new TowerLayout(m.seed,f,1,s.groupSize(1,1),s.boss,m.kind!=0,PactSky.active(r));
     if(t.size!=replay.size||!t.pieces.equals(replay.pieces)||t.style!=replay.style||t.crossing!=replay.crossing)throw new AssertionError("replay "+f);
     if(s.boss){
      var life=new Titan.Life(s,5);

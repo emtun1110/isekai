@@ -42,11 +42,18 @@ tree_pass() {
   done < "$root/v2/tests/skill-tree-forge-markers.txt"
 }
 for _ in $(seq 1 180); do
-  if [[ "${ISEKAI_TEST_RESTART:-}" == read ]] && grep -q "RESTART021 DISK PASS" "$root/output/forge341.log"; then echo "RESTART021 DISK PASS"; exit 0; fi
+  if [[ "${ISEKAI_TEST_RESTART:-}" == read ]] && grep -q "RESTART021 DISK PASS" "$root/output/forge341.log"; then
+    if [[ "${ISEKAI_REQUIRE_CHAPTERS:-0}" == 1 ]] && ! grep -q "FULL CHAPTER RESTART PASS 140" "$root/output/forge341.log"; then
+      sleep 1
+      continue
+    fi
+    echo "RESTART021 DISK PASS"
+    exit 0
+  fi
   if grep -Eq 'VAN MAY TRAVEL FORGE FAIL|TOWER DIVERSITY FORGE FAIL|PARTY MAP PING TARGET FORGE FAIL|UPGRADE300 FAIL|HOME RETURN FORGE FAIL|JOB SKILLS FORGE FAIL|MENU RECEIPT FORGE FAIL|SHADOW ULTIMATE 120T FORGE FAIL|EQUIPMENT DETAIL FORGE FAIL|MAY DAO NPC FORGE FAIL|(SKILL )?TREE .*FORGE FAIL' "$root/output/forge341.log"; then tail -60 "$root/output/forge341.log"; exit 1; fi
   if [[ "${ISEKAI_TEST_RESTART:-}" == write ]] && ! grep -q "ARENA LOAD PASS" "$root/output/forge341.log"; then sleep 2; continue; fi
   if grep -q 'NEBULA PASS'  "$root/output/forge341.log" && grep -q 'SKY PANTHEON FORGE PASS' "$root/output/forge341.log" && grep -q 'SKY REGIONS FORGE PASS' "$root/output/forge341.log" && grep -q 'SKY MIGRATION PASS' "$root/output/forge341.log" && grep -q 'VAN MAY TRAVEL FORGE PASS' "$root/output/forge341.log" && grep -q 'PARTY MAP PING TARGET FORGE PASS' "$root/output/forge341.log" && grep -q 'UPGRADE300 PASS' "$root/output/forge341.log" && grep -q 'MAY DAO NPC FORGE PASS' "$root/output/forge341.log" && grep -q 'HOME RETURN FORGE PASS' "$root/output/forge341.log" && grep -q 'JOB SKILLS FORGE PASS' "$root/output/forge341.log" && grep -q 'EQUIPMENT DETAIL FORGE PASS' "$root/output/forge341.log" && grep -q 'ATLAS SHOP 90 FORGE MAIL PASS' "$root/output/forge341.log" && grep -q 'TOWER DIVERSITY FORGE PASS' "$root/output/forge341.log" && grep -q 'MENU RECEIPT FORGE PASS' "$root/output/forge341.log" && grep -q 'SHADOW ULTIMATE 120T FORGE PASS' "$root/output/forge341.log" && grep -q 'SHADOW DASH FORGE PASS' "$root/output/forge341.log" && grep -q 'SHADOW MARK FORGE PASS' "$root/output/forge341.log" && tree_pass "$@"; then
-    for marker in "PHASE2 FIVE CHAPTERS NBT PASS cases=140" "PHASE2 PANTHEON 401 BOSSES 125 CHAPTER PHASES EDGE CLEANUP PASS" "PHASE2 15x15 FIVE SEATS PASS"; do
+    for marker in "WORKSHOP FUSION WINGS AURA PASS" "PHASE2 100x100 FIVE SEATS PASS" "PHASE2 FIVE CHAPTERS NBT PASS cases=140" "PHASE2 PANTHEON 401 BOSSES 125 CHAPTER PHASES EDGE CLEANUP PASS" "PHASE2 15x15 FIVE SEATS PASS"; do
       grep -F "$marker" "$root/output/forge341.log"
     done
     for gate in TOWER\ DIVERSITY\ FORGE ATLAS\ SHOP\ 90\ FORGE\ MAIL MAY\ DAO\ NPC\ FORGE BALANCE012 LIFE011 FRONTIER010 HARBOR008 FEATURE007 TOWER\ MENU\ FORGE VALE004 BLOOM003 BOSS310 ASCENT320 RESCUE321 RETURN330 CHECKPOINT340 MAIL342 AWAKE330 LUCK300 FORGE300 STORE310 DAILY341 ATTEND350 ORBIT360 PRICE370 ALBUM372 RESUME372; do

@@ -93,8 +93,18 @@ final class Upgrade222Pantheon {
     if(f%100==0)check(new ArenaCache().prepare(l,r),"arena "+f);
     if(f==2500){
      p.m_7678_(r.x+.5,80,4.5,0,0);
-     for(int second=1;second<30;second++)PactTerrain.warm(l,r,1);
-     PactTerrain.start(l,r,team);
+     var seats=new ArrayList<ServerPlayer>(team);
+     for(int i=1;i<5;i++){
+      var seat=ally.apply(18000+i);
+      seat.m_7678_(r.x+.5+2*i-5,80,4.5,0,0);
+      seats.add(seat);
+     }
+     for(int second=1;second<30;second++)PactTerrain.warm(l,r,5);
+     for(int tick=0;tick<120;tick++)PactTerrain.prepareTick();
+     check(PactTerrain.prepared.get(r).rows().cardinality()==100,"all strips");
+     PactTerrain.start(l,r,seats);
+     for(var seat:seats)check(PactTerrain.inside(r,seat.m_20185_()-r.x-.5,seat.m_20186_(),seat.m_20189_()-.5),"big seats");
+     System.out.println("PHASE2 100x100 FIVE SEATS PASS");
      check(PactTerrain.hi(r)==49&&Isekai.at(l,r,"execute unless block ~49 79 ~ air")>0&&Isekai.at(l,r,"execute unless block ~-51 81 ~ air")>0,"100x100");
     }
     r.phase=stage.waves-1;
@@ -293,6 +303,21 @@ final class Upgrade222Pantheon {
   for(int i=0;i<36;i++)inv.m_6836_(i,net.minecraft.world.item.ItemStack.f_41583_);
   for(int i=0;i<21;i++)check(PactFeature.run(p,947).contains("Đã nhận kiếm"),"relic "+i);
   check(PactFeature.run(p,947).contains("Không có kiếm"),"duplicate");
+  check(PactFeature.run(p,948).contains("Xưởng"),"workshop");
+  var blade=inv.m_8020_(20);
+  var first=inv.m_8020_(0);
+  inv.m_6836_(0,blade);inv.m_6836_(20,first);
+  check(p.m_21205_()==blade,"held");
+  int before=Pact.n(p,"chapterEssence4");
+  check(PactFeature.run(p,949).contains("Đã rèn"),"forge");
+  check(PactFeature.run(p,949).contains("đã rèn")&&Pact.n(p,"chapterEssence4")==before-5,"one debit");
+  for(int c=1;c<=4;c++)check(PactChapters.equipped(p,c),"fusion "+c);
+  for(int op=950;op<=952;op++){
+   check(PactFeature.run(p,op).contains("Đã đeo"),"wear "+op);
+   PactSignals.wear(p,80);
+  }
+  check(PactFeature.run(p,953).contains("Đã ẩn")&&Pact.n(p,"chapterWear")==0,"hide");
+  System.out.println("WORKSHOP FUSION WINGS AURA PASS");
   System.out.println("SKY PANTHEON FORGE PASS");
  }
 }

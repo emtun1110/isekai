@@ -82,6 +82,7 @@ public final class TowerDiversityForgeCheck {
      check(new ArenaCache().prepare(level,r),"load preparation");
      long buildStart=System.nanoTime();
      for(int second=1;second<30;second++)PactTerrain.warm(level,r,5);
+     for(int tick=0;tick<120;tick++)PactTerrain.prepareTick();
      PactTerrain.start(level,r,team);
      terrain+=System.nanoTime()-buildStart;
      System.out.println("LOAD GEOMETRY room="+id+" width="+PactTerrain.plans.get(r).size);

@@ -12,7 +12,7 @@ final class TowerBoardCheck {
    a.paint(p,0,0);
    require(a.shownRows.stream().anyMatch(e->e.cmd().equals("khue tinh33 33")),"Keep merchant action");
    require(a.shownRows.stream().anyMatch(e->e.cmd().equals("khue tinh33 45")),"Missing legacy replay");
-   for(int op:new int[]{46,47})require(a.shownRows.stream().anyMatch(e->e.cmd().equals("khue tinh33 "+op)),"Missing boss menu");
+   for(int op:new int[]{46,47,48,49,50,51,52,53})require(a.shownRows.stream().anyMatch(e->e.cmd().equals("khue tinh33 "+op)),"Missing boss menu");
    require(a.shownRows.stream().anyMatch(e->e.cmd().equals("@41")),"Keep gateway to Mây Đào");
    if(!a.towerGroups())continue;
    require(a.hit(a.left+9,a.top+58)<0,"Filter row must not overlap a card");

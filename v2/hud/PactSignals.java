@@ -1,6 +1,8 @@
 package vn.isekai;
 
 import java.util.*;
+import net.minecraft.core.particles.DustParticleOptions;
+import org.joml.Vector3f;
 import net.minecraft.server.level.*;
 import vn.isekai.Isekai.Room;
 
@@ -46,6 +48,24 @@ final class PactSignals {
    if(p==null||!PactAscent.inRoom(p,r))continue;
    Isekai.cmd(p,"playsound minecraft:block."+v.sound()+" hostile @s ~ ~ ~ 0.55 "+((v.pitch()+step*13)/100.0));
    if(step==1)Isekai.bar(p,"§e⚠ "+Titan.MOVE[life.cast]+" • 1s");
+  }
+ }
+ static final DustParticleOptions GOLD=new DustParticleOptions(new Vector3f(1,.8f,.28f),.85f),
+  BLUE=new DustParticleOptions(new Vector3f(.15f,.85f,1),1.1f),
+  PURPLE=new DustParticleOptions(new Vector3f(.86f,.35f,1),1.1f);
+ static void wear(ServerPlayer p,int tick){
+  int f=Pact.n(p,"chapterWear");
+  if((f!=1000&&f!=2000&&f!=2500)||!p.m_6084_()||p.m_5833_()||p.m_20145_()||PactShadowVeil.active(p))return;
+  var fx=f==1000?GOLD:f==2000?BLUE:PURPLE;
+  double yaw=p.m_146908_()*Math.PI/180;
+  for(int i=0;i<8;i++){
+   double a=i*Math.PI/4+tick*.05;
+   double u=(i%4+1)*.26;
+   double side=f==1000?.44*Math.cos(a):Math.copySign(u,i<4?-1:1);
+   double back=f==1000?.44*Math.sin(a):.3+u*(.4+.25*Math.sin(tick*.22));
+   double y=f==1000?2.14:1+u*(.72+.23*Math.sin(tick*.22));
+   p.m_284548_().m_8767_(fx,p.m_20185_()+side*Math.cos(yaw)+back*Math.sin(yaw),p.m_20186_()+y,
+     p.m_20189_()+side*Math.sin(yaw)-back*Math.cos(yaw),1,0,0,0,0);
   }
  }
  static String echoes(Room r){return "@e[type=minecraft:item_display,tag=ik_echo_"+r.id+"]";}
