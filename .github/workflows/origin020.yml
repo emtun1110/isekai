@@ -1,0 +1,57 @@
+name: ISEKAI 0.2.0
+on:
+  push:
+    branches: [publish-origin-020]
+permissions:
+  contents: write
+concurrency:
+  group: isekai-release-020
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/windows375.py
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          gh api repos/emtun1110/isekai/releases/492418447 | jq -e '.draft and .tag_name=="v0.2.0" and .target_commitish=="543e76124cffed9801e2f4942980ddb2a7c1860f"'
+          gh release download v0.1.1 -D base
+          gh release download v0.1.21 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          sha256sum -c media020.sha256
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python3 v2/updater.py
+          python3 v2/combined.py CAP-NHAT-BOTH.bat
+          python3 v2/pack_maydao_overlay.py base Isekai-0.2.0.jar staging
+          python3 v2/repair_rpg.py staging
+          python3 v2/tests/offline-rpg.py staging
+          python3 v2/tests/gift-backup.py staging/Isekai-0.2.0-Server.zip
+          javac -encoding UTF-8 -d checks v2/Update*.java v2/Pair*.java v2/CleanTest.java
+          java -cp checks Pair020Test old staging
+          java -cp checks Update020Test old staging
+          (cd staging; sha256sum -c SHA256.txt; sha256sum *)
+          gh release upload v0.2.0 staging/*
+
