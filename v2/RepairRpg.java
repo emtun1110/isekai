@@ -8,7 +8,7 @@ public final class RepairRpg {
  public static void main(String[] args)throws Exception{
   Path root=Path.of(".").toRealPath(),server=root.resolve("Server");
   Update.require(server.toRealPath().equals(server)&&Files.isRegularFile(root.resolve("CHAY-SERVER.bat"))
-      &&Files.isRegularFile(server.resolve("mods/Isekai-0.2.0.jar")),"Chay trong thu muc chua CHAY-SERVER.bat cua 0.2.0");
+      &&Files.isRegularFile(server.resolve("mods/Isekai-0.2.1.jar")),"Chay trong thu muc chua CHAY-SERVER.bat cua 0.2.1");
   Update.idle(root,true);
   try(var channel=FileChannel.open(root.resolve(".isekai-update.lock"),StandardOpenOption.CREATE,
        StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);var held=channel.tryLock()){

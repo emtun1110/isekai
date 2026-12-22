@@ -460,7 +460,7 @@ public final class Update {
  // Only inspect the updater's own flat backup layout. Never follow links.
  static long backupSize(Path dir,boolean server)throws IOException{
   String mods=server?"Server/mods":"mods";
-  var names=server?Set.of("CHAY-SERVER.bat","Server/backup/Backup.class","Server/SHA256.txt","Server/HUONG-DAN.txt","CAP-NHAT-SERVER.bat","ISEKAI-SERVER.txt"):
+  var names=server?Set.of(RPG,"CHAY-SERVER.bat","Server/backup/Backup.class","Server/SHA256.txt","Server/HUONG-DAN.txt","CAP-NHAT-SERVER.bat","ISEKAI-SERVER.txt"):
    Set.of("DANH-SACH-MOD.tsv","00-MRPACK.txt","CAP-NHAT-CLIENT.bat","ISEKAI-CLIENT.txt");
   if(!Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS)||!dir.toRealPath().equals(dir))return -1;
   long bytes=0;
@@ -472,7 +472,7 @@ public final class Update {
      if(Files.isSymbolicLink(f)||!f.toRealPath().equals(f))return -1;
      String n=dir.relativize(f).toString().replace(File.separatorChar,'/');
      if(Files.isDirectory(f,LinkOption.NOFOLLOW_LINKS)){
-      if(!n.equals(mods)&&!(server&&(n.equals("Server")||n.equals("Server/backup"))))return -1;
+      if(!n.equals(mods)&&!(server&&(n.equals("Server")||n.equals("Server/backup")||n.equals("Server/config")||n.equals("Server/config/rpgleveling"))))return -1;
       dirs.add(f);
      }else if(!Files.isRegularFile(f,LinkOption.NOFOLLOW_LINKS))return -1;
      else{
@@ -570,6 +570,13 @@ public final class Update {
       }
      }
      if(custom){System.out.println("Giu backup co mod rieng: "+d);continue;}
+     // Preserve exact private settings before pruning an otherwise managed backup.
+     if(server&&Files.exists(d.resolve(RPG),LinkOption.NOFOLLOW_LINKS)){
+      Path cfg=d.resolve(RPG);
+      Path archive=real.resolve("ISEKAI-RPG-"+hash(cfg)+".toml");
+      if(Files.notExists(archive,LinkOption.NOFOLLOW_LINKS))Files.copy(cfg,archive);
+      if(!Files.isRegularFile(archive,LinkOption.NOFOLLOW_LINKS)||Files.mismatch(cfg,archive)!=-1)continue;
+     }
      clean(d);bytes+=size;count++;
     }
    }

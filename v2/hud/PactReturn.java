@@ -36,6 +36,7 @@ final class PactReturn {
    r.drop(id);return;
   }
   PactCheckpoint.migrate(p,r);
+  PactCheckpoint.clock(p,r,true);
   for(var other:PactRescue.down.values())if(id.equals(other.helper)){other.helper=null;other.held=0;}
   var d=PactRescue.down.remove(id);
   if(d!=null){d.helper=null;d.held=0;d.offline=0;}

@@ -77,6 +77,7 @@ public final class PactEncounter {
  static void track(Room r,List<ServerPlayer> players){
   trackPhase(r,players);
   syncTimer(r,players);
+  if(!players.isEmpty())PactCheckpoint.clock(players.get(0),r,false);
  }
  static void trackPhase(Room r,List<ServerPlayer> players){
   var a=PactAscent.runs.computeIfAbsent(r,k->new PactAscent.Run());
@@ -143,7 +144,7 @@ public final class PactEncounter {
    PactAwake.loot(q,r.plan);
    PactPantheon.defeat(q,r.plan);
    var s=stats(r,q);
-   String group=PactChallenge.group(r.finishers);
+   String group=PactChallenge.group(PactFrontier.startingSize(r));
    int duration=Math.max(1,PactAscent.elapsed(r)-30);
    String key="best34/"+group+"/"+PactAscent.key(r);
    int best=Pact.n(q,key);

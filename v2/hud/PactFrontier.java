@@ -167,9 +167,13 @@ final class PactFrontier {
   }
  }
  static String board(boolean team){return team?"skyParty":"skySolo";}
+ static int startingSize(Room r){
+  int n=map(r).size;
+  return Math.max(1,n>0?n:r.finishers);
+ }
  static void win(ServerPlayer p,Room r){
   var m=map(r);
-  boolean party=(m.size==0?r.finishers:m.size)>1;
+  boolean party=startingSize(r)>1;
   int kind=m.visited.contains(Isekai.id(p))?m.kind:0;
   if(award(p,r.plan,party,kind)&&r.plan.boss)creditGuild(p,r);
  }

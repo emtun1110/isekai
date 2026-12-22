@@ -86,6 +86,7 @@ public final class PactAscent {
  }
  static boolean camp(ServerLevel l,Room r,List<ServerPlayer> players){
   Run a=runs.computeIfAbsent(r,k->new Run());
+  if(!players.isEmpty()&&r.seconds%5==0)PactCheckpoint.clock(players.get(0),r,false);
   PactFrontier.step(l,r,players);
   PactPantheon.pulse(l,r,players);
   if(r.plan.n>500&&r.phase>0&&r.plan.bossWave(r.phase))PactEncounter.syncTimer(r,players);
@@ -125,10 +126,10 @@ public final class PactAscent {
    a.rest=PactRest.TRANSITION_SECONDS+1;
    boolean anchor=PactCheckpoint.anchor(r.plan.n,r.phase,r.plan.waves,r.plan.boss);
    if(anchor&&!r.training&&!players.isEmpty())for(var id:r.party)
-    if((r.plan.n>500?a.contributed(id):a.hits.contains(id))&&PactReturn.waiting(r,id))PactCheckpoint.save(players.get(0),id,r,r.phase,1);
+    if(a.contributed(id)&&PactReturn.waiting(r,id))PactCheckpoint.save(players.get(0),id,r,r.phase,1);
    for(var p:players){
     grantRest(r,a,p,ThreadLocalRandom.current()::nextInt);
-    if(anchor&&(r.plan.n>500?a.contributed(Isekai.id(p)):a.hits.contains(Isekai.id(p))))save(p,r);
+    if(anchor&&a.contributed(Isekai.id(p)))save(p,r);
    }
   }
   if(--a.rest>0){

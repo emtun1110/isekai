@@ -13,8 +13,8 @@ if [[ "${3:-}" == "--skill-tree" ]]; then
 fi
 cd "$server"
 test ! -e mods/Isekai-3.4.0.jar
-test ! -e mods/Isekai-0.2.0.jar
-probe=mods/Isekai-0.2.0-probe.jar
+test ! -e mods/Isekai-0.2.1.jar
+probe=mods/Isekai-0.2.1-probe.jar
 cp "$archive" "$probe"
 tmp="$(mktemp -d)"
 mkfifo "$tmp/input"
@@ -40,6 +40,7 @@ tree_pass() {
   done < "$root/v2/tests/skill-tree-forge-markers.txt"
 }
 for _ in $(seq 1 180); do
+  if [[ "${ISEKAI_TEST_RESTART:-}" == read ]] && grep -q "RESTART021 DISK PASS" "$root/output/forge341.log"; then echo "RESTART021 DISK PASS"; exit 0; fi
   if grep -Eq 'VAN MAY TRAVEL FORGE FAIL|TOWER DIVERSITY FORGE FAIL|PARTY MAP PING TARGET FORGE FAIL|UPGRADE300 FAIL|HOME RETURN FORGE FAIL|JOB SKILLS FORGE FAIL|MENU RECEIPT FORGE FAIL|SHADOW ULTIMATE 120T FORGE FAIL|EQUIPMENT DETAIL FORGE FAIL|MAY DAO NPC FORGE FAIL|(SKILL )?TREE .*FORGE FAIL' "$root/output/forge341.log"; then tail -60 "$root/output/forge341.log"; exit 1; fi
   if grep -q 'NEBULA PASS' "$root/output/forge341.log" && grep -q 'SKY PANTHEON FORGE PASS' "$root/output/forge341.log" && grep -q 'SKY REGIONS FORGE PASS' "$root/output/forge341.log" && grep -q 'SKY MIGRATION PASS' "$root/output/forge341.log" && grep -q 'VAN MAY TRAVEL FORGE PASS' "$root/output/forge341.log" && grep -q 'PARTY MAP PING TARGET FORGE PASS' "$root/output/forge341.log" && grep -q 'UPGRADE300 PASS' "$root/output/forge341.log" && grep -q 'MAY DAO NPC FORGE PASS' "$root/output/forge341.log" && grep -q 'HOME RETURN FORGE PASS' "$root/output/forge341.log" && grep -q 'JOB SKILLS FORGE PASS' "$root/output/forge341.log" && grep -q 'EQUIPMENT DETAIL FORGE PASS' "$root/output/forge341.log" && grep -q 'ATLAS SHOP 90 FORGE MAIL PASS' "$root/output/forge341.log" && grep -q 'TOWER DIVERSITY FORGE PASS' "$root/output/forge341.log" && grep -q 'MENU RECEIPT FORGE PASS' "$root/output/forge341.log" && grep -q 'SHADOW ULTIMATE 120T FORGE PASS' "$root/output/forge341.log" && tree_pass "$@"; then
     for gate in TOWER\ DIVERSITY\ FORGE ATLAS\ SHOP\ 90\ FORGE\ MAIL MAY\ DAO\ NPC\ FORGE BALANCE012 LIFE011 FRONTIER010 HARBOR008 FEATURE007 TOWER\ MENU\ FORGE VALE004 BLOOM003 BOSS310 ASCENT320 RESCUE321 RETURN330 CHECKPOINT340 MAIL342 AWAKE330 LUCK300 FORGE300 STORE310 DAILY341 ATTEND350 ORBIT360 PRICE370 ALBUM372 RESUME372; do

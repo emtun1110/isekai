@@ -31,11 +31,17 @@ final class PactCheckpoint {
   return " • Còn "+mins/60+" giờ "+mins%60+" phút";
  }
  static void restore(ServerPlayer p,Room r,PactAscent.Run a,int round){
-  if(r.plan.n<=500||r.training)return;
+  if(r.training)return;
   UUID id=Isekai.id(p);
   var t=read(p,id,r);
+  if(t.m_128451_("round")!=round)return;
+  if(r.plan.n<=500){
+   // Only an explicitly credited checkpoint can restore participation.
+   if(t.m_128451_("fought")==1)a.earlier.add(id);
+   return;
+  }
   var map=PactFrontier.map(r);
-  if(t.m_128451_("round")!=round||!Long.toString(map.seed).equals(t.m_128461_("seed"))||map.kind!=t.m_128451_("kind"))return;
+  if(!Long.toString(map.seed).equals(t.m_128461_("seed"))||map.kind!=t.m_128451_("kind"))return;
   int gift=t.m_128451_("gift");
   if(gift>=1&&gift<=3){
    a.blessing.dealt.add(id);
@@ -91,12 +97,27 @@ final class PactCheckpoint {
   t.m_128405_("cooldown",cooldown);
   return true;
  }
+ static void clock(ServerPlayer ref,Room r,boolean flush){
+  var a=PactAscent.runs.get(r);
+  if(a==null||r.training||r.phase<=0||a.rest>0||(!flush&&r.seconds%5!=0))return;
+  int elapsed=Math.min(1000000,Math.max(0,PactAscent.elapsed(r)-30));
+  boolean dirty=false;
+  for(var id:r.party)if(a.contributed(id)){
+   var t=read(ref,id,r);
+   int round=t.m_128451_("round");
+   if(round<=0||round>r.phase||t.m_128451_("elapsed")>=elapsed)continue;
+   t.m_128405_("elapsed",elapsed);dirty=true;
+  }
+  if(dirty)Pact.world(ref);
+ }
  static void save(ServerPlayer ref,UUID id,Room r,int round,int phase){
   if(r.training)return;
   var old=read(ref,id,r);
   if(round<=old.m_128451_("round")&&phase<=Math.max(1,old.m_128451_("phase")))return;
   if(r.plan.n>500&&!old.m_128441_("round"))clear(ref,id,r);
   var t=write(ref,id,r);
+  var run=PactAscent.runs.get(r);
+  if(r.plan.n<=500&&run!=null&&run.contributed(id))t.m_128405_("fought",1);
   if(r.plan.n>500){
    t.m_128405_("minute",minute());
    var a=PactAscent.runs.get(r);
@@ -117,7 +138,7 @@ final class PactCheckpoint {
   }
   t.m_128405_("round",Math.max(round,t.m_128451_("round")));
   t.m_128405_("phase",Math.max(phase,t.m_128451_("phase")));
-  t.m_128405_("elapsed",Math.min(1000000,Math.max(0,PactAscent.elapsed(r)-31)));
+  t.m_128405_("elapsed",Math.min(1000000,Math.max(0,PactAscent.elapsed(r)-30)));
  }
  static void clear(ServerPlayer ref,UUID id,Room r){
   Realm.child(Pact.world(ref),owner(id)).m_128473_(key(r));

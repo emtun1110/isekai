@@ -8,6 +8,25 @@ final class Upgrade222Pantheon {
  static void check(boolean ok,String what){if(!ok)throw new AssertionError("Pantheon "+what);}
  static void run(Isekai game,ServerLevel l,ServerPlayer p,java.util.function.IntFunction<ServerPlayer> ally){
   var id=Isekai.id(p);
+  for(int f:new int[]{499,501,1001}){
+   var stage0=new Stage(java.math.BigInteger.valueOf(f),false,false);
+   var q=ally.apply(7000+f);var x=Isekai.id(q);
+   var r0=new Isekai.Room(78,stage0,false);r0.party.add(x);
+   var a0=new PactAscent.Run();a0.hits.add(x);PactAscent.runs.put(r0,a0);
+   r0.phase=10;r0.seconds=119;
+   PactAscent.save(q,r0);
+   var r1=new Isekai.Room(79,stage0,false);r1.party.add(x);
+   var a1=new PactAscent.Run();PactAscent.runs.put(r1,a1);
+   int at=PactAscent.saved(q,r1);
+   PactCheckpoint.restore(q,r1,a1,at);
+   check(at==10&&a1.contributed(x),"restored credit "+f);
+   PactFrontier.map(r1).size=2;r1.finishers=1;
+   check(PactChallenge.group(PactFrontier.startingSize(r1)).equals("Đôi"),"group after disconnect");
+   r1.phase=10;r1.seconds=33;a1.prior=PactCheckpoint.value(q,r1,"elapsed");
+   PactCheckpoint.clock(q,r1,true);
+   check(PactCheckpoint.value(q,r1,"elapsed")==92,"logout clock "+f);
+   PactAscent.runs.remove(r0);PactAscent.runs.remove(r1);
+  }
   for(int floor:new int[]{499,501,999,1001}){
    var room=new Isekai.Room(89,new Stage(java.math.BigInteger.valueOf(floor),false,false),false);
    var state=new PactAscent.Run();
@@ -116,6 +135,13 @@ final class Upgrade222Pantheon {
          }finally{PactReturn.away.remove(away);}
         }
         var t=PactCheckpoint.read(p,id,r);
+        if(team.size()==1){
+         PactCheckpoint.clock(p,r,true);
+         int prev=t.m_128451_("elapsed");
+         r.seconds+=90; PactCheckpoint.clock(p,r,true);
+         check(t.m_128451_("elapsed")==prev+90,"same phase elapsed");
+         r.seconds-=90;PactEncounter.track(r,team);
+        }
         if(team.size()==1){
          var stats=PactEncounter.stats(r,p);
          stats.rescues=1;stats.falls=1;stats.ready=p.m_20194_().m_129921_()+300;

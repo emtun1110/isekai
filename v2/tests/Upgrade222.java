@@ -103,6 +103,30 @@ public class Upgrade222 {
  @SubscribeEvent public static void verify(ServerStartedEvent event){
   try{
    var server=event.getServer();
+   String restartCheck=System.getenv("ISEKAI_TEST_RESTART");
+   if(restartCheck!=null){
+    var test=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.fromString("00000000-0000-4000-8000-000000000021"),"Restart021"));
+    var id=Isekai.id(test);
+    var room=new Isekai.Room(87,new Stage(java.math.BigInteger.valueOf(1000),false,false),false);
+    var run=new PactAscent.Run();PactAscent.runs.put(room,run);room.party.add(id);
+    room.phase=room.plan.waves;room.seconds=120;
+    if(restartCheck.equals("read")){
+     var t=PactCheckpoint.read(test,id,room);
+     PactCheckpoint.restore(test,room,run,room.phase-1);
+     PactEncounter.restoreTimer(room,t,18);
+     if(!run.contributed(id)||PactEncounter.saved(test,room)!=18||t.m_128451_("elapsed")!=183||
+        PactFrontier.map(room).due!=123||PactEncounter.stats(room,test).rescues!=2)
+      throw new AssertionError("disk checkpoint");
+     System.out.println("RESTART021 DISK PASS");
+     return;
+    }
+    run.hits.add(id);
+    var m=PactFrontier.map(room);m.bossPhase=18;m.due=123;
+    PactEncounter.stats(room,test).rescues=2;
+    PactCheckpoint.save(test,id,room,room.phase-1,18);
+    room.seconds=213;PactCheckpoint.clock(test,room,true);
+    PactAscent.runs.remove(room);
+   }
    gift(server);
    var p=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"Check222")){
     @Override public void m_213846_(net.minecraft.network.chat.Component message){System.out.println("Test chat: "+message.getString());}
