@@ -57,6 +57,23 @@ def run(ok=True):
  print('CMD status',p.returncode)
  assert (p.returncode==0)==ok
 verify('0.1.21')
+# Never create a fresh world by mistake.
+level=w/'level.dat'
+level.rename(w/'level.hidden')
+run(False)
+(w/'level.hidden').rename(level)
+verify('0.1.21')
+assert not list(work.glob('ISEKAI-BEFORE*'))
+print('MISSING WORLD BLOCKED PASS')
+# Same folder names, identities and balances must survive failed preflight.
+mod=next((s/'Server/mods').glob('carryon-*.jar'))
+raw=mod.read_bytes()
+mod.write_bytes(b'broken')
+run(False)
+mod.write_bytes(raw)
+verify('0.1.21')
+assert not list(work.glob('ISEKAI-BEFORE*'))
+print('CORRUPT SECOND SIDE BLOCKED PASS')
 run()
 verify('0.2.0')
 for root,side in [(c,'Client'),(s,'Server')]:

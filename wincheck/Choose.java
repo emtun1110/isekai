@@ -20,6 +20,12 @@ public class Choose {
   }else if(c instanceof Container cont)for(Component child:cont.getComponents())visit(child,w);
  }
  public static void premain(String args){
-  new javax.swing.Timer(900,e->{for(Window w:Window.getWindows())if(w instanceof JDialog&&w.isShowing())visit(w,w);}).start();
+  Toolkit.getDefaultToolkit().addAWTEventListener(event->{
+   if(event.getID()==java.awt.event.WindowEvent.WINDOW_OPENED && event.getSource() instanceof JDialog w){
+    var once=new javax.swing.Timer(600,e->visit(w,w));
+    once.setRepeats(false);
+    once.start();
+   }
+  },AWTEvent.WINDOW_EVENT_MASK);
  }
 }
