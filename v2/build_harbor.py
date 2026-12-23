@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib, json, os, re, subprocess, sys
 from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.3.7'
+NEW='0.3.8'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
@@ -15,7 +15,7 @@ classes.mkdir(parents=True,exist_ok=True)
 lib=server/'libraries'
 forge=list(lib.glob('net/minecraftforge/forge/*/*-server.jar'))
 assert len(forge)==1
-cp=os.pathsep.join(map(str,[base,*forge,*sorted(lib.rglob('*.jar')),*sorted((server/'mods').glob('irons_spellbooks-*.jar')),*sorted((server/'mods').glob('rpgleveling-*.jar'))]))
+cp=os.pathsep.join(map(str,[base,*forge,*sorted(lib.rglob('*.jar')),*sorted((server/'mods').glob('irons_spellbooks-*.jar')),*sorted((server/'mods').glob('rpgleveling-*.jar')),*sorted((server/'mods').glob('curios-*.jar'))]))
 xaero=Path(os.environ.get('ISEKAI_XAERO_DEPS','work/xaero'))
 xaero_jars=[xaero/'xaerominimap-forge-1.20.1-26.6.0.jar',xaero/'xaeroworldmap-forge-1.20.1-1.47.0.jar']
 assert all(p.is_file() for p in xaero_jars), "Extract pinned Xaero jars from the official v0.1.18 client pack into work/xaero"
@@ -37,6 +37,7 @@ keep.update(p.stem for p in Path('v2/hud').glob('PactCareer*.java'))
 keep.add("PactClientFxBudget")
 keep.update(("PactTerrain","TowerLayout"))
 keep.update(('Titan','PactBossScale','PactBossFocus'))
+keep.update(('PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearLoot','PactGearClient','PactAppraisal','PactAppraisalMath','PactAppraisalScreen','PactOrbit'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
 subprocess.run([sys.executable,'v2/build.py','--features'],check=True)
 src.extend(sorted(Path('v2/hud').glob('Shadow*Mixin.java')))
@@ -99,7 +100,7 @@ data['vn/isekai/ClientHud.class']=legacy_key.read_bytes()
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.7"')
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.8"')
 subprocess.run([sys.executable,'v2/tests/champions_pack.py','work/champions.jar',str(out)],check=True)
 with ZipFile(out/'generated/champions-data.zip') as pack:
     for path in pack.namelist():
@@ -128,6 +129,12 @@ for path, body in fresh.items():
 count=sum(k.startswith(root+'menu/') for k in data)
 assert not any(b'i2reb' in v or b'i2:try/15' in v or b'trigger i2 set 15' in v or 'Chuyển sinh'.encode() in v for v in data.values())
 assert count>100 and not any(b'/trigger i2' in v for k,v in data.items() if k.endswith('.mcfunction'))
+# Remove one legacy weapon-only term; all other set/jewel benefits stay intact.
+weapon=classes/'vn/isekai/TowerKit.class'
+weapon.write_bytes(data['vn/isekai/TowerKit.class'])
+subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchGearWeapon.java'],check=True)
+subprocess.run(['java','-cp',patch_cp,'PatchGearWeapon',str(weapon)],check=True)
+data['vn/isekai/TowerKit.class']=weapon.read_bytes()
 # Candidate output is only replaced after the tower transform has passed its
 # exact call-site checks. A failed transform cannot publish a shop-only jar.
 import boss_models

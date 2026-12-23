@@ -664,7 +664,7 @@ final class PactAtlas extends Screen {
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
   else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.7":status):switch(tab){
+  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.8":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40,42->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -804,7 +804,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.3.7 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 0.3.8 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):"M • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){
@@ -851,6 +851,7 @@ final class PactAtlas extends Screen {
   p.label("<",r-95,b-16,14,gold);p.label((page+1)+" / "+(last()+1),r-77,b-16,50,paper);p.label(">",r-21,b-16,14,gold);
  }
  void pick(Entry e){
+  if(e.cmd().equals("@appraisal")){PactAppraisalScreen.open(this);return;}
   String cmd=e.cmd();
   if(cmd.startsWith("khue travel ")&&PactTravel.command(cmd.substring(5))){
    if(travelDisabled(cmd))return;
@@ -1306,7 +1307,10 @@ final class PactAtlas extends Screen {
  void closeGear(){gearSlot=-1;gearScroll=0;gearMaxScroll=0;}
  void scrollGear(int delta){gearScroll=Math.max(0,Math.min(gearMaxScroll,gearScroll+delta));}
  void paintGear(PactOverlay p,int x,int y,int w,int h,boolean expanded,int slot){
-  frame(p,x,y,w,h,ink);
+  int rarity=PactGearDetail.rarity(PactGearDetail.detail(PactWire.profile,slot));
+  var style=PactGearCatalog.palette(rarity);
+  frame(p,x,y,w,h,style==null?ink:style.background());
+  if(style!=null)p.rect(x+1,y+1,w-2,2,style.border());
   p.label("CHI TIẾT TRANG BỊ",x+9,y+8,w-18,gold);
   var source=PactWire.profile;
   p.label(PactGearDetail.SLOTS[slot]+" • Đang trang bị",x+9,y+23,w-18,ice);
@@ -1328,8 +1332,14 @@ final class PactAtlas extends Screen {
    gearMaxScroll=Math.max(0,rows.size()-visible);
    gearScroll=Math.max(0,Math.min(gearMaxScroll,gearScroll));offset=gearScroll;
   }
-  for(int i=0;i<visible&&i+offset<rows.size();i++)
-   p.label(rows.get(i+offset),x+9,y+37+12*i,w-18,i+offset<titleRows?gold:paper);
+  for(int i=0;i<visible&&i+offset<rows.size();i++){
+   String row=rows.get(i+offset);int yy=y+37+12*i;
+   if(i+offset<titleRows&&rarity==12){
+    int xx=x+9,index=0;for(int pos=0;pos<row.length();){int cp=row.codePointAt(pos);pos+=Character.charCount(cp);String letter=new String(Character.toChars(cp));int width=p.font.m_92895_(letter);
+     if(xx+width>x+w-9)break;p.label(letter,xx,yy,width+1,0xff000000|PactGearCatalog.nameColor(12,index++));xx+=width;
+    }
+   }else p.label(row,x+9,yy,w-18,i+offset<titleRows?(style==null?gold:0xff000000|style.name()):paper);
+  }
   if(expanded){
    p.label("‹ Quay lại",x+9,y+h-15,80,ice);
    if(gearMaxScroll>0)p.label("Cuộn để xem tiếp",x+w-110,y+h-15,102,ice);

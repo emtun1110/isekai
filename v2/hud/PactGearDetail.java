@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 
 /** Equipment read model shared by the profile packet and its UI. No marketplace guesses. */
 final class PactGearDetail {
- static final int FIELD=29, MAX_LINES=12, MAX_NAME=256, MAX_LINE=96;
+ static final int FIELD=29, MAX_LINES=18, MAX_NAME=256, MAX_LINE=96;
  static final char RECORD='\u001e', FIELD_SEPARATOR='\t';
  static final String[] SLOTS={"Tay chính","Tay phụ","Chân","Quần","Ngực","Đầu"};
  static final Pattern COLORS=Pattern.compile("(?i)§[0-9a-fk-or]");
@@ -23,6 +23,7 @@ final class PactGearDetail {
   if(Character.isHighSurrogate(plain.charAt(end-1)))end--;
   return plain.substring(0,end).stripTrailing()+"…";
  }
+ static int rarity(Detail d){if(d==null)return 0;var pat=Pattern.compile("(?:B|\\()(1[0-2]|[1-9])/(10|12)");for(String line:d.lines()){var m=pat.matcher(line);if(m.find())return Integer.parseInt(m.group(1));}return 0;}
  static int slot(String row){
   for(int i=0;i<SLOTS.length;i++)if(row.startsWith(SLOTS[i]+DIVIDER))return i;
   return -1;
@@ -40,7 +41,7 @@ final class PactGearDetail {
  }
  static Detail detail(String[] profile,int selected){
   if(selected<0||selected>=SLOTS.length)return null;
-  if(profile.length>FIELD&&profile[FIELD].length()<=8800){
+  if(profile.length>FIELD&&profile[FIELD].length()<=12000){
    var packed=profile[FIELD].split(String.valueOf(RECORD),SLOTS.length+1);
    for(String row:packed){
     var fields=row.split(String.valueOf(FIELD_SEPARATOR),MAX_LINES+3);

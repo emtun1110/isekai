@@ -25,6 +25,7 @@ final class PactIndex {
  }
  static {
   // RECIPES
+  add(30,"@appraisal;Thu mua & Giám định");
   for(int i=31;i<=35;i++)add(30,"@"+i+";"+tabs[i]);
   for(int i:new int[]{39,40,42})add(30,"@"+i+";"+tabs[i]);
   for(int i=0;i<PactStore.goods.length;i++){

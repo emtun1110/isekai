@@ -161,6 +161,7 @@ public class PactWire {
    channel.send(PacketDistributor.PLAYER.with(()->q),packet);
  }
  static void receive(String value){
+  if(value.startsWith("~Q")){PactAppraisalScreen.receive(value.substring(2));return;}
   if(value.startsWith("~h")){PactShadowFxClient.accept(value.substring(2));return;}
   if(value.startsWith("~j")){PactCareerVisualClient.accept(value.substring(2));return;}
   if(value.startsWith("~d")){activeSkillSeconds=PactSkillActiveHud.decode(value.substring(2));return;}
@@ -199,8 +200,13 @@ public class PactWire {
  static volatile String[] lines={};
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
+ record WeaponPress(){}
+ static void requestWeapon(){if(channel!=null)channel.sendToServer(new WeaponPress());}
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"200","200"::equals,"200"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"201","201"::equals,"201"::equals);
+  channel.registerMessage(8,WeaponPress.class,(f,b)->{},b->new WeaponPress(),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->{var p=ctx.getSender();if(p!=null&&PactGearCombat.cast(p))send(p);});ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_SERVER));
   channel.registerMessage(7,JobRequest.class,(f,b)->{
    b.m_130130_(f.op);b.m_130130_(f.kit);b.m_130130_(f.skill);b.m_130130_(f.value);
   },b->new JobRequest(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{
@@ -249,7 +255,7 @@ public class PactWire {
  static String snapshot(ServerPlayer p){
   if(n(p,"hud")!=1)return "";
   var s=new StringJoiner("\n");
-  s.add(Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())).add(PactJobCombat.kit(p)!=null?n(p,"mana")+"/"+PactJobCombat.manaCap(p):""+n(p,"mana")).add(PactFlow.status(p));
+  s.add(Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())).add((PactJobCombat.kit(p)!=null||PactGearAffixes.family(PactGearCombat.selected(p))>0)?n(p,"mana")+"/"+PactJobCombat.manaCap(p):""+n(p,"mana")).add(PactFlow.status(p));
   var kit=PactJobCombat.kit(p);
   for(int i=0;i<5;i++){
    int slot=PactJobCombat.bound(p,i)-1;
@@ -260,7 +266,10 @@ public class PactWire {
    s.add(""+(echo?0:learned?cd:-1));
   }
   var r=runs.get(id(p));int m=n(p,"mission")-1;
-  String rhythm=PactSaga.rhythm(p);s.add(!rhythm.isEmpty()?rhythm:n(p,"pin33")>0?PactAwake.goal(p):m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"");
+  String rhythm=PactSaga.rhythm(p);
+  String notice=!rhythm.isEmpty()?rhythm:n(p,"pin33")>0?PactAwake.goal(p):m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"";
+  if(PactGearAffixes.family(PactGearCombat.selected(p))>0){long cd=(PactGearCombat.ready(p)+999)/1000;notice="G "+(cd==0?"✓":cd+"s")+(notice.isBlank()?"":" • "+notice);}
+  s.add(notice);
   var tower=PactEncounter.room(p);
   if(tower!=null){
    var run=PactAscent.runs.get(tower);

@@ -786,6 +786,7 @@ public class Pact extends SavedData {
   }
   if(op.equals("vuondao"))return PactBloom.open(p,i,j);
   if(op.equals("mua"))return PactStore.buy(p,i,j);
+  if(op.equals("appraisal"))return PactAppraisal.action(p,raw);
   if(op.equals("quay"))return PactOrbit.start(p,i,j,num(a[3]),Star.now());
   if(op.equals("nhando36"))return PactOrbit.collect(p);
   if(op.equals("album372")){PactAlbum.menu(p,i==1?"zalbumadd":"zalbum");return 1;}
@@ -989,9 +990,13 @@ public class Pact extends SavedData {
   if(PactJobCombat.kit(p)!=null){
    int oldMana=n(p,"mana");
    int cap=PactJobCombat.manaCap(p);
-   if(oldMana!=cap)set(p,"mana",Math.min(cap,oldMana+PactShadowCatalog.regen(PactJobCombat.skillLevel(p))));
+   if(oldMana!=cap)set(p,"mana",Math.min(cap,oldMana+PactShadowCatalog.regen(PactJobCombat.skillLevel(p))+(sec%5==0?PactGearAffixes.total(p,PactGearCatalog.Stat.REGEN):0)));
    PactTreeTechnique.pulse(p,n(p,"mana")-oldMana,n(p,"mana")==cap);
    if(n(p,"pet")>now()&&(open(p)||runs.containsKey(u)))companion(p,false);else remove(pets6.remove(u));
+  }
+  if(PactJobCombat.kit(p)==null&&PactGearAffixes.family(PactGearCombat.selected(p))>0){
+   int cap=PactJobCombat.manaCap(p);int old=n(p,"mana");
+   set(p,"mana",Math.min(cap,old+5+(sec%5==0?PactGearAffixes.total(p,PactGearCatalog.Stat.REGEN):0)));
   }
   if(n(p,"due")>now()&&(open(p)||Retreat.here(p))){
    int k=(n(p,"mission")-1)%10;

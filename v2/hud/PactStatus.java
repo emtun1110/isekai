@@ -83,7 +83,8 @@ final class PactStatus {
   var out=new LinkedHashSet<String>();
   var tag=item.m_41783_();
   int tier=Relics.tier(item), tower=tag==null?0:tag.m_128451_("vtGrade");
-  if(tier>0)out.add("Độ hiếm: "+Rarity.NAME[tier-1]+" ("+tier+"/10)");
+  if(PactGearAffixes.family(item)>0){PactGearAffixes.ensure(item);out.addAll(PactGearAffixes.details(item));}
+  else if(tier>0)out.add("Độ hiếm: "+Rarity.NAME[tier-1]+" ("+tier+"/10)");
   else if(tower>=1&&tower<=10)out.add("Độ hiếm: "+Rarity.NAME[tower-1]+" ("+tower+"/10)");
   else out.add("Độ hiếm Minecraft: "+switch(item.m_41791_().name()){
    case "COMMON"->"Thường";case "UNCOMMON"->"Không phổ biến";case "RARE"->"Hiếm";case "EPIC"->"Sử thi";
@@ -103,7 +104,7 @@ final class PactStatus {
    stats.add(attributeName(entry.getKey().m_22087_())+": "+(amount>0?"+":"")+number+(percent?"%":""));
   }
   if(tier>0)out.add("Khi mặc trong tháp: "+Rarity.EFFECT[tier-1]+" • "+Rarity.desc(tier));
-  if(tower>=1&&tower<=10&&tag!=null&&TowerKit.valid(tag.m_128451_("vtGear"),tower))
+  if(tower>=1&&tower<=12&&tag!=null&&TowerKit.valid(tag.m_128451_("vtGear"),tower)&&TowerKit.ITEMS[tag.m_128451_("vtGear")].group()>3)
    out.add("Trong tháp: "+TowerKit.stat(TowerKit.ITEMS[tag.m_128451_("vtGear")].group(),tower));
   out.addAll(stats);
   if(!recipe.isBlank())out.add("Gốc: "+recipe);
@@ -127,6 +128,7 @@ final class PactStatus {
   String grade=profileRank(p);
   String who="Hạng "+grade+" • "+profileRole(p)+" Lv"+lv(p)+" • HP "+Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())+
      " • MP "+mana(p)+" • XP "+p.f_36078_+" • SP "+PactJobCombat.spare(p);
+  if(!PactJobCombat.shadow(p)&&PactGearAffixes.family(PactGearCombat.selected(p))>0)who+=" • G MP "+n(p,"mana")+"/"+PactJobCombat.manaCap(p);
   String money=personal(p,"coin")+" Tinh sa • "+Star.get(p,"star")+" ★ • "+Isekai.book(p).coin()+" xu • Thư "+(personal(p,"pending")+personal(p,"mail"));
   String market="Giá "+score(p,"#world","bid")+" • "+score(p,"#world","auction")+"s • Mảnh "+personal(p,"shard")+" • Tầng "+Journey.fmt(Isekai.book(p).depth());
   if(!PactAttendance.title(p).isEmpty())who+=" • "+PactAttendance.title(p);

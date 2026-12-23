@@ -7,14 +7,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class PactKeys {
- static final String[] actions={"menu 1","menu 3","menu 2","menu 4","hud","menu 7","phim 1","phim 2","phim 3","phim 4","phim 5","ping","atlas","nova 1","nova 2","nova 3","nova 4"};
+ static final String[] actions={"menu 1","menu 3","menu 2","weapon","hud","menu 7","phim 1","phim 2","phim 3","phim 4","phim 5","ping","atlas","nova 1","nova 2","nova 3","nova 4"};
  static final KeyMapping[] keys=new KeyMapping[actions.length];
  static String binding(int index){
   var key=keys[6+index];
   return key==null?String.valueOf("ZXCVR".charAt(index)):key.m_90863_().getString();
  }
  @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){
-  String[] labels={"Kỹ năng","Nhiệm vụ","Tổ đội","Bang hội","Bật/tắt HUD","Kho","Chiêu 1","Chiêu 2","Chiêu 3","Chiêu 4","Tuyệt kỹ","Đánh dấu","Tinh bàn","Lướt","Đỡ","Bùng nộ","Cứu trợ"};
+  String[] labels={"Kỹ năng","Nhiệm vụ","Tổ đội","Kỹ năng vũ khí","Bật/tắt HUD","Kho","Chiêu 1","Chiêu 2","Chiêu 3","Chiêu 4","Tuyệt kỹ","Đánh dấu","Tinh bàn","Lướt","Đỡ","Bùng nộ","Cứu trợ"};
   for(int i=0;i<keys.length;i++)e.register(keys[i]=new KeyMapping("Khế Ước • "+labels[i],"KJPGUBZXCVRHMNLOY".charAt(i),"Isekai 3.0"));
  }
  @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
@@ -58,6 +58,8 @@ public final class PactKeys {
      boolean clicked=false;
      while(key.m_90859_())clicked=true;
      if(PactWire.skillPulse.press(i-5,key.m_90857_(),inGame&&clicked,now))mc.m_91403_().m_246623_("khue "+actions[i]);
+    }else if(i==3){
+     boolean clicked=false;while(key.m_90859_())clicked=true;if(inGame&&clicked)PactWire.requestWeapon();
     }else if(i==11){
      boolean clicked=false;
      while(key.m_90859_())clicked=true;

@@ -21,7 +21,7 @@ final class PactOrbit {
   if(t<2)return regularRarity[index];
   return Math.min(5,(floor(t)+index-1)/2);
  }
- static final int[][] pools={{1,2,3,4,5,6,7,8,9},{10,11,12,13},{1,2,3,4,5,6},{7,8,9},{10,11,12,13},{1,2,3,4,5,6,7,8,9,10,11,12,13}};
+ static final int[][] pools={{1,2,3,4,5,6,7,8,9,16,17,18,19,20,21,22,23,24},{10,11,12,13},{1,2,3,4,5,6,16,17,18,19,20,21,22,23},{7,8,9,24},{10,11,12,13},{1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24}};
  static int slot(int now){return (now+25200)/21600;}
  static int offset(int s){return new Random(0x8fac1171L*s).nextInt(7)*900;}
  static int event(int now){
@@ -119,6 +119,7 @@ final class PactOrbit {
    Isekai.cmd(p,"particle minecraft:"+fx+" ~ ~1 ~ .55 .65 .55 .08 "+(6+g*g*3)+" normal @s");
    Isekai.cmd(p,"playsound minecraft:"+(g>=4?"ui.toast.challenge_complete":g>=2?"entity.player.levelup":"entity.experience_orb.pickup")+" player @s ~ ~ ~ 0.65 "+(1+g*.13));
   }
+  if(t>=4&&best>=0&&best+Math.max(1,get(b,"orbitBase"))>=5)PactGearCombat.reveal(p,best+Math.max(1,get(b,"orbitBase")));
   if(t>=4&&Star.free(p)&&p.f_36096_==p.f_36095_)collect(p);
   else PactStatus.send(p,true);
  }

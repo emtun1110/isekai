@@ -1,8 +1,8 @@
 set -eu
 cd "$(dirname "$0")/../.."
 lib=work/run/Server/libraries
-jar=output/V2/Isekai-0.3.7.jar
-cp="$(echo work/run/Server/mods/rpgleveling-*.jar):$(echo work/run/Server/mods/irons_spellbooks-*.jar):$jar:output/V2/classes341:$(echo "$lib"/net/minecraftforge/forge/*/*-server.jar):$(find -L "$lib" -name '*.jar'|paste -sd:)"
+jar=output/V2/Isekai-0.3.8.jar
+cp="$(echo work/run/Server/mods/curios-*.jar):$(echo work/run/Server/mods/rpgleveling-*.jar):$(echo work/run/Server/mods/irons_spellbooks-*.jar):$jar:output/V2/classes341:$(echo "$lib"/net/minecraftforge/forge/*/*-server.jar):$(find -L "$lib" -name '*.jar'|paste -sd:)"
 mkdir -p output/check222
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$cp" -d output/check222 v2/tests/*.java v2/tests/tower/TowerDiversityForgeCheck.java
 java -cp "output/check222:$cp" vn.isekai.TowerLayoutCheck
@@ -11,9 +11,9 @@ java -cp "output/check222:$cp" vn.isekai.ChapterRoutesCheck
 python3 - <<'PY'
 import pathlib,shutil,zipfile
 f='output/probe.jar'
-shutil.copy('output/V2/Isekai-0.3.7.jar',f)
+shutil.copy('output/V2/Isekai-0.3.8.jar',f)
 with zipfile.ZipFile(f,'a') as z:
- for c in [p for g in ('PhaseOneDiskCheck.class','Upgrade222*.class','MobLevelForgeCheck.class','RoundRetryForgeCheck*.class','DailyShop341Check.class','NpcForgeCheck.class','HomeReturnForgeCheck*.class','VanMayTravelForgeCheck*.class','JobSkillsForgeCheck*.class','CareerCombatForgeCheck*.class','MenuReceiptForgeCheck*.class','ShadowUltimateForgeCheck*.class','ShadowDashForgeCheck*.class','ShadowMarkForgeCheck*.class','EquipmentForgeCheck*.class','PingTargetForgeCheck*.class','TowerDiversityForgeCheck*.class') for p in pathlib.Path('output/check222/vn/isekai').glob(g)]:z.write(c,'vn/isekai/'+c.name)
+ for c in [p for g in ('PhaseOneDiskCheck.class','Upgrade222*.class','MobLevelForgeCheck.class','RoundRetryForgeCheck*.class','GearAffixForgeCheck*.class','AppraisalForgeCheck*.class','DailyShop341Check.class','NpcForgeCheck.class','HomeReturnForgeCheck*.class','VanMayTravelForgeCheck*.class','JobSkillsForgeCheck*.class','CareerCombatForgeCheck*.class','MenuReceiptForgeCheck*.class','ShadowUltimateForgeCheck*.class','ShadowDashForgeCheck*.class','ShadowMarkForgeCheck*.class','EquipmentForgeCheck*.class','PingTargetForgeCheck*.class','TowerDiversityForgeCheck*.class') for p in pathlib.Path('output/check222/vn/isekai').glob(g)]:z.write(c,'vn/isekai/'+c.name)
 PY
 java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.JobSkillsAtlasCheck
 java -cp "output/check222:$cp" vn.isekai.PactJobSkillsCheck
@@ -79,3 +79,6 @@ java -cp output/ping-check vn.isekai.PingCheck
 java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.PingMenuCheck
 java -cp "output/check222:$cp" vn.isekai.SkyCampaignCheck
 java -cp "output/check222:$cp" vn.isekai.PhaseOneCheck
+
+java -cp "output/check222:$cp" vn.isekai.GearCatalogCheck
+java -cp "output/check222:$cp" vn.isekai.AppraisalMathCheck

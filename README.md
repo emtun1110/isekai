@@ -1,3 +1,9 @@
+# ISEKAI 0.3.8 • Trang bị độc nhất
+
+[Bản tải chính thức](https://github.com/emtun1110/isekai/releases/latest) · [Chi tiết 0.3.8](v2/RELEASE-038.md)
+
+Trang bị 12 bậc hiếm, chỉ số ngẫu nhiên theo loại, nội tại và kỹ năng G riêng; cửa hàng Thu mua & Giám định. Giữ trang bị, ngọc và tiến độ cũ.
+
 # ISEKAI 0.3.7 • Tái đấu công bằng
 
 [Bản tải chính thức](https://github.com/emtun1110/isekai/releases/latest) · [Chi tiết 0.3.7](v2/RELEASE-037.md)

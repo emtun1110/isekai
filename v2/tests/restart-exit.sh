@@ -12,6 +12,8 @@ cat >server/run.sh <<'MOCK'
 echo 'RESTART021 DISK PASS'
 echo 'MOB LEVEL FORGE PASS'
 echo 'ROUND RETRY FORGE PASS'
+echo 'GEAR AFFIX FORGE PASS'
+echo 'APPRAISAL FORGE TRANSACTION PASS'
 read -r cmd
 [[ $cmd == stop ]] || exit 3
 case $MODE in

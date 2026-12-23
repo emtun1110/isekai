@@ -1,0 +1,12 @@
+package vn.isekai;
+final class PactAppraisalMath {
+ private static final int[] SALVAGE={0,35,55,90,145,240,390,620,1000,1600,2500,3950,6200};
+ static int rarityValue(int rank){return SALVAGE[Math.max(0,Math.min(12,rank))];}
+ static int price(String key,int base,int rarity,int quality,int enchant,int condition,int cap100,int count){
+  if(count<1||count>64)return 0;
+  long premium=base+rarityValue(rarity)+Math.min(180,Math.max(0,quality))+Math.min(60,Math.max(0,enchant)*3L);
+  int roll=95+Math.floorMod(key.hashCode(),11);
+  long cents=premium*roll*Math.max(15,Math.min(100,condition))/100;
+  return (int)(Math.min(Math.max(0,cap100),cents)*count/100);
+ }
+}

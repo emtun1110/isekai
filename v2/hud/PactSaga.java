@@ -256,7 +256,7 @@ public final class PactSaga {
    var w=p.m_21205_();
    if(style(w.m_41720_())!=3)w=p.m_21206_();
    if(style(w.m_41720_())==3){
-    var shot=new Shot(Isekai.id(p),w.m_41777_(),setCount(p));
+    PactGearAffixes.ensure(w);var shot=new Shot(Isekai.id(p),w.m_41777_(),setCount(p));
     shots.put(arrow,shot);
     var data=Realm.child(arrow.getPersistentData(),"isekaiShot113");
     data.m_128362_("owner",shot.owner);
@@ -266,7 +266,9 @@ public final class PactSaga {
   }
  }
  static ItemStack weapon(ServerPlayer p,LivingHurtEvent e){
-  var src=e.getSource();
+  return weapon(p,e.getSource());
+ }
+ static ItemStack weapon(ServerPlayer p,net.minecraft.world.damagesource.DamageSource src){
   if(src.m_7640_()==p&&src.m_276093_(net.minecraft.world.damagesource.DamageTypes.f_268464_)){
    var w=p.m_21205_();
    return style(w.m_41720_())==3?null:w;

@@ -27,7 +27,7 @@ final class PactJobCombat {
   if(highest!=Pact.n(p,"career1.shadow.high"))Pact.set(p,"career1.shadow.high",highest);
   return highest;
  }
- static int manaCap(ServerPlayer p){return kit(p)==null?100:PactShadowCatalog.maxMana(skillLevel(p));}
+ static int manaCap(ServerPlayer p){return (kit(p)==null?100:PactShadowCatalog.maxMana(skillLevel(p)))+PactGearAffixes.total(p,PactGearCatalog.Stat.MANA);}
  static int careerLevel(ServerPlayer p){
   var progress=Isekai.book(p);
   int level=PactTreeTxn.level(Pact.lv(p),progress.read("asc").signum()>0,progress.read("ascN"));
@@ -91,6 +91,7 @@ final class PactJobCombat {
   if(holding)PactWire.shadowHold(p,false);
   return holding|cancelCareerCharge(p);}
  static boolean cancelCareerCharge(ServerPlayer p){return charging.remove(p)!=null|PactCareerRuntime.cancelCharge(p);}
+ static boolean busyForWeapon(ServerPlayer p){return charging.containsKey(p)||PactFlow.charging.containsKey(id(p))||PactShadowUltimate.holding(p);}
  static boolean canCast(ServerPlayer p){
   return p.m_6084_()&&!p.m_5803_()&&!PactRescue.fallen(p)&&!Pact.games.containsKey(id(p))&&
    (Isekai.val(p,"inside")==0?free(p):Pact.inSkillTower(p));
