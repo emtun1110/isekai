@@ -27,16 +27,16 @@ final class PactGearCatalog{
  LE=Stat.LEECH,HA=Stat.HASTE,HP=Stat.HP,MP=Stat.MANA,RE=Stat.REGEN,AR=Stat.ARMOR,RS=Stat.RESIST,GU=Stat.GUARD,MV=Stat.MOVE,ST=Stat.STABILITY,BL=Stat.BLOCK,RF=Stat.REFLECT,HE=Stat.HEAL;
  static final Family[] F={null,
  f("Trường kiếm Bình Minh","Nhật Ấn","Ba đòn liên tiếp vào mục tiêu tạo Nhật Ấn.",AT,100,a("Bình Minh Phá","Quét kiếm khí trước mặt.",Shape.ARC,5,3,0,0,100),AT,CR,CP,PI,HA,LE),
- f("Kiếm Vũ Nguyệt","Nguyệt Liên","Liên kích tăng lực khi đánh cùng mục tiêu.",AT,85,a("Nguyệt Ảnh Liên Trảm","Ba nhát cách nhau, bậc 10 thêm một nhát.",Shape.FOCUS,5,1,0,-2,105),AT,CR,CP,PI,HA,LE),
+ f("Kiếm Vũ Nguyệt","Nguyệt Liên","Liên kích tăng sát thương khi đánh cùng mục tiêu.",AT,85,a("Nguyệt Ảnh Liên Trảm","Ba nhát cách nhau, bậc X thêm một nhát.",Shape.FOCUS,5,1,0,-2,105),AT,CR,CP,PI,HA,LE),
  f("Kiếm Lưu Quang","Lưu Quang","Đòn thường xuyên giáp.",AT,90,null,AT,CR,CP,PI,HA,MV),
  f("Búa Thiên Thạch","Thạch Chấn","Định kỳ làm chậm quái thường.",AT,120,null,AT,PI,CP,ST,GU,HP),
- f("Thương Vân Hải","Vân Hải","Đánh từ ít nhất ba ô tăng lực.",AT,105,a("Hải Long Xuyên","Đâm xuyên đường thẳng.",Shape.LINE,8,2,0,1,100),AT,CR,PI,CP,HA,MV),
+ f("Thương Vân Hải","Vân Hải","Đánh từ ít nhất ba ô tăng sát thương.",AT,105,a("Hải Long Xuyên","Đâm xuyên đường thẳng.",Shape.LINE,8,2,0,1,100),AT,CR,PI,CP,HA,MV),
  f("Lưỡi hái Dạ Khúc","Thu Hồn","Hút máu có giới hạn.",AT,80,null,AT,LE,CR,CP,HA,PI),
- f("Cung Sao Băng","Tinh Nhãn","Tăng lực mũi tên từ xa; 3 đòn tích Tinh Ấn.",RA,110,a("Tinh Tiễn","Tinh tiễn đơn mục tiêu; 3 Tinh Ấn đổi thành Mưa Sao Băng (tối đa 3 mục tiêu).",Shape.FOCUS,16,1,0,-1,105),RA,CR,CP,PI,HA,MV),
+ f("Cung Sao Băng","Tinh Nhãn","Tăng sát thương mũi tên từ xa; 3 đòn tích Tinh Ấn.",RA,110,a("Tinh Tiễn","Tinh tiễn đơn mục tiêu; 3 Tinh Ấn đổi thành Mưa Sao Băng (tối đa 3 mục tiêu).",Shape.FOCUS,16,1,0,-1,105),RA,CR,CP,PI,HA,MV),
  f("Trượng Sương Lam","Băng Liên","Đánh quái mang hàn khí có thưởng.",MA,90,a("Lam Băng Ấn","Vòng băng làm chậm quái thường.",Shape.RING,7,3,5,2,95),MA,SP,MP,RE,CR,GU),
  f("Trượng Hồng Nguyệt","Huyết Ấn","Hồi sức giới hạn khi đánh trúng.",MA,95,null,MA,SP,MP,RE,LE,HE),
  f("Kiếm","Kiếm ý","Đòn chính xác.",AT,75,null,AT,CR,CP,PI,HA,LE),
- f("Rìu và vũ khí nặng","Trọng kích","Tăng lực khi tung đòn.",AT,100,null,AT,PI,CP,ST,GU,HP),
+ f("Rìu và vũ khí nặng","Trọng kích","Tăng sát thương khi tung đòn.",AT,100,null,AT,PI,CP,ST,GU,HP),
  f("Khiên","Hộ thân","Giảm sát thương khi đỡ đòn.",BL,65,null,BL,GU,ST,RF,HP,RS),
  f("Mũ","Tỉnh thức","Kháng phép và điều hòa mana.",RS,30,null,RS,MP,RE,HP,AR,GU),
  f("Áo giáp","Kiên định","Tăng phòng thủ.",AR,25,null,AR,GU,ST,HP,RS,RF),
@@ -51,11 +51,11 @@ final class PactGearCatalog{
  f("Dây chuyền Tĩnh Tâm","Tĩnh tâm","Bảo vệ pháp lực.",RS,25,null,RS,MP,GU,HE,RE,HP),
  f("Dây chuyền Thiên Sơn","Sơn hộ","Tăng sinh lực và kháng đòn.",HP,35,null,HP,ST,GU,AR,RF,RS),
  f("Cánh Ngân Hà","Tinh vũ","Tăng linh hoạt và sinh lực.",MV,20,null,MV,HP,RS,ST,RA,GU),
- f("Đại kiếm Long Hỏa","Long lực","Tăng lực khi địch yếu máu; 3 đòn tích nhiệt.",AT,115,a("Long Hỏa Quét","Kiếm khí quét rộng; 3 Nhiệt Ấn bùng lửa.",Shape.ARC,6,3,5,4,110),AT,CP,PI,GU,HP,ST),
+ f("Đại kiếm Long Hỏa","Long lực","Tăng sát thương khi địch yếu máu; 3 đòn tích nhiệt.",AT,115,a("Long Hỏa Quét","Kiếm khí quét rộng; 3 Nhiệt Ấn bùng lửa.",Shape.ARC,6,3,5,4,110),AT,CP,PI,GU,HP,ST),
  f("Đao Bạch Phong","Phong trảm","Thưởng khi đổi mục tiêu.",AT,95,null,AT,CR,CP,HA,MV,PI),
  f("Đại phủ Phá Sơn","Sơn Phá","Lực xuyên giáp bổ sung.",AT,125,null,AT,PI,CP,GU,ST,HP),
- f("Kích Vân Long","Long tuyến","Tăng lực ở cự ly 3 ô trở lên.",AT,105,a("Long tuyến xuyên","Đâm theo tuyến dài.",Shape.LINE,9,3,5,3,100),AT,PI,CR,CP,HA,MV),
- f("Đao Liên Hoa","Hoa ấn","Liên kích tích lực.",AT,95,null,AT,CR,HA,LE,MV,CP),
+ f("Kích Vân Long","Long tuyến","Tăng sát thương ở cự ly 3 ô trở lên.",AT,105,a("Long tuyến xuyên","Đâm theo tuyến dài.",Shape.LINE,9,3,5,3,100),AT,PI,CR,CP,HA,MV),
+ f("Đao Liên Hoa","Hoa ấn","Liên kích tích sát thương.",AT,95,null,AT,CR,HA,LE,MV,CP),
  f("Song nguyệt đao","Nguyệt vòng","Đòn liên tục tăng chí mạng.",AT,90,null,AT,CR,CP,HA,MV,LE),
  f("Song đao Xích Ảnh","Xích liên","Đòn dồn liên tục.",AT,82,a("Xích Ảnh Liên Kích","Hai nhịp nhanh, bậc cao ba nhịp.",Shape.FOCUS,5,1,-5,-3,95),AT,HA,CR,CP,LE,MV),
  f("Song sai Băng Tâm","Băng khóa","Định kỳ làm chậm quái thường.",AT,85,null,AT,PI,CR,HA,GU,MV),
@@ -222,18 +222,18 @@ final class PactGearCatalog{
  }
  static String describe(Passive p,int g){
   int n=p.power();return p.name()+" • "+switch(p.trigger()){
-   case THIRD->"Mỗi đòn thứ 3 vào cùng mục tiêu: +"+n+"% lực.";
-   case CHAIN->"Liên kích cùng mục tiêu: +tối đa "+n+"% lực.";
+   case THIRD->"Mỗi đòn thứ 3 vào cùng mục tiêu: +"+n+"% sát thương.";
+   case CHAIN->"Liên kích cùng mục tiêu: +tối đa "+n+"% sát thương.";
    case PIERCE->"Đòn thường: +"+Math.min(24,n)+"% xuyên giáp (có trần).";
-   case SLOW->"Mỗi đòn thứ 3: +"+n+"% lực, làm chậm quái thường "+(24+g*3)/20f+"s.";
-   case LONG_MELEE->"Đánh từ 3 ô: +"+n+"% lực.";
+   case SLOW->"Mỗi đòn thứ 3: +"+n+"% sát thương, làm chậm quái thường "+(24+g*3)/20f+"s.";
+   case LONG_MELEE->"Đánh từ 3 ô: +"+n+"% sát thương.";
    case DRAIN->"Hút máu thêm "+Math.min(8,2+n/3)+"% (hồi 3s, có trần).";
-   case RANGED->"Mũi tên trúng từ 8 ô: +"+n+"% lực.";
-   case FROST->"Địch bị chậm: +"+n+"% lực; mỗi đòn thứ 3 làm chậm quái thường.";
-   case OPEN->"Đòn mở vào mục tiêu mới: +"+n+"% lực.";
-   case SECOND->"Mỗi đòn thứ 2 vào cùng mục tiêu: +"+n+"% lực.";
-   case EXECUTE->"Mục tiêu dưới 35% HP: +"+n+"% lực.";
-   case LOW_HP->"Khi bản thân dưới 50% HP: +"+n+"% lực.";
+   case RANGED->"Mũi tên trúng từ 8 ô: +"+n+"% sát thương.";
+   case FROST->"Địch bị chậm: +"+n+"% sát thương; mỗi đòn thứ 3 làm chậm quái thường.";
+   case OPEN->"Đòn mở vào mục tiêu mới: +"+n+"% sát thương.";
+   case SECOND->"Mỗi đòn thứ 2 vào cùng mục tiêu: +"+n+"% sát thương.";
+   case EXECUTE->"Mục tiêu dưới 35% HP: +"+n+"% sát thương.";
+   case LOW_HP->"Khi bản thân dưới 50% HP: +"+n+"% sát thương.";
   };
  }
  static int shieldGuard(int g){return g>=5&&g<=12?3+g-5:0;}

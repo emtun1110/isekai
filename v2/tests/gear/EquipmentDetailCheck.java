@@ -9,6 +9,22 @@ public final class EquipmentDetailCheck {
   var details=new String[30];Arrays.fill(details,"");
   String longName="Giày của Mầm xanh qua những tháng dài ở Vọng Tinh";
   details[10]="Tay chính • Gươm|Chân • "+longName+" • Bền 65/100|Gốc • Giáp +3|Đầu • Mũ";
+  String[] roman={"I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"};
+  for(int i=1;i<=12;i++){int max=i<=10?10:12;
+   check(PactGearDetail.roman(i).equals(roman[i-1]),"roman tier "+i);
+   String label=PactGearDetail.rarityText("Tên",i,max);
+   check(label.equals("Độ hiếm: Tên "+roman[i-1]+" ("+roman[i-1]+"/"+roman[max-1]+")"),"rarity label");
+   check(PactGearDetail.rarity(new PactGearDetail.Detail(0,"test",List.of(label)))==i,"roman profile decode");
+   check(PactGearDetail.rarity(new PactGearDetail.Detail(0,"test",List.of("Độ hiếm: Tên ("+i+"/"+max+")")))==i,"legacy profile decode");
+   check(PactGearDetail.legacyLore("✦ Tên  ·  Bậc "+i+"/"+max,"N").equals("✦ Tên · "+roman[i-1]+"/"+roman[max-1]),"legacy stored lore");
+   check(PactGearDetail.legacyGearText("Chính • Tên +7 • Bậc "+i).equals("Chính • Tên +7 • Bậc "+roman[i-1]),"exact old shop display");
+  }
+  check(PactGearDetail.legacyLore("Alt + V  /  Trang bị","N").equals("N → Trang bị"),"old tooltip shortcut");
+  check(PactGearDetail.legacyLore("N → Mây Đào  /  Trang bị","K").equals("K → Trang bị"),"actual remapped shortcut");
+  check(PactGearDetail.legacyLore("Độ bền: 12/100 (12%)","N").equals("Độ bền: 12/100 (12%)"),"durability unchanged");
+  check(PactGearDetail.legacyLore("Alt + V là tên người","N").equals("Alt + V là tên người"),"arbitrary text unchanged");
+  check(PactGearDetail.legacyGearText("Chính • Kiếm bậc 5 +7 • Bậc 10").equals("Chính • Kiếm bậc 5 +7 • Bậc X"),"preserve custom item name");
+  System.out.println("ROMAN GEAR TIER PRESENTATION PASS 12 WEAPON 10 ARMOR LEGACY LORE HOTKEY");
   details[29]=PactGearDetail.encode(2,longName,List.of("Độ hiếm: Tinh xảo (2/10)","Độ bền: 65/100","Giáp: +3","Trong tháp • Thủ +1%"));
   check(PactGearDetail.slot("Chân • "+longName)==2&&PactGearDetail.slot("Gốc • Giáp +3")==-1,"only equipped rows");
   var live=PactGearDetail.detail(details,2);

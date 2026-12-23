@@ -1,0 +1,320 @@
+name: ISEKAI 0.3.18
+on:
+  push:
+    branches: [qa-roman-tier-0318]
+permissions:
+  contents: read
+concurrency:
+  group: isekai-release-0318
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/windows375.py
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install verified baseline and test dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          mkdir -p baseline staging work/run
+          gh release download v0.1.1 --dir baseline
+          (cd baseline; sha256sum -c SHA256.txt)
+          gh release download v0.3.17 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          unzip -jo old/ISEKAI-0.3.17-Client.mrpack 'overrides/mods/xaero*.jar' -d work/xaero
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q baseline/Isekai-0.1.1-Server.zip 'Server/*' -d work/run
+          cd work/run/Server
+          "$JAVA_HOME_17_X64/bin/java" -jar forge-1.20.1-47.4.28-installer.jar --installServer
+          printf '%s\n' 'eula=true' > eula.txt
+          sed -i '/^server-ip=/d; /^server-port=/d; /^level-name=/d; /^level-seed=/d' server.properties
+          printf '\n%s\n' 'server-ip=127.0.0.1' 'server-port=29641' 'level-name=qa-341-only' 'level-seed=19305' >> server.properties
+          printf '%s\n' '-Xms768M' '-Xmx4G' > user_jvm_args.txt
+      - name: Build, test, and package
+        run: |
+          set -euo pipefail
+          java -version
+          name=champions-forge-1.20.1-2.1.10.2.jar
+          curl --retry 3 -fsSL "https://cdn.modrinth.com/data/VJZc5cJx/versions/lC2uBBu2/$name" -o work/champions.jar
+          cp work/champions.jar "work/run/Server/mods/$name"
+          export ISEKAI_CHAMPIONS_QA=1 ISEKAI_REQUIRE_CHAPTERS=1
+          python3 v2/build_harbor.py work/run/Server/mods/Isekai-0.1.1.jar work/run/Server
+          mv work/run/Server/mods/Isekai-0.1.1.jar work/run/baseline-mod.jar
+          cp work/run/Server/libraries/net/minecraft/server/1.20.1/server-1.20.1.jar work/run/parser-1.20.1.jar
+          python3 v2/verify.py
+          python3 v2/tests/boss-models.py output/V2/Isekai-0.3.18.jar
+          python3 v2/tests/gear-models.py output/V2/Isekai-0.3.18.jar
+          bash v2/tests/run.sh | tee staging-ui.log
+          grep -Fx 'WILD BALANCE MODEL PASS' staging-ui.log
+          grep -Fx 'PACK KEY PROFILE PASS 120' staging-ui.log
+          grep -Fx 'PACK DEFAULT OPTIONS AND MENU HINTS PASS' staging-ui.log
+          grep -Fx 'COMPACT WEAPON G HUD PASS' staging-ui.log
+          grep -F 'GEAR SIGNATURE PROFILE PASS' staging-ui.log
+          grep -Fx 'GEAR VISUAL PROFILE PASS 592 MODELS' staging-ui.log
+          grep -Fx 'EQUIPMENT DETAIL PASS' staging-ui.log
+          grep -Fx 'ROMAN GEAR TIER PRESENTATION PASS 12 WEAPON 10 ARMOR LEGACY LORE HOTKEY' staging-ui.log
+          grep -F 'APPRAISAL NATIVE GRID PASS' staging-ui.log
+          grep -Fx 'APPRAISAL TINH VAN HUB PASS WIDE COMPACT NATIVE FOCUS SERVER QUOTE ZERO LOCK MODAL ESC' staging-ui.log
+          grep -Fx 'APPRAISAL TINH VAN RESPONSIVE PASS 49 WIDE COMPACT DETAIL MODAL LAYOUTS' staging-ui.log
+          grep -F 'APPRAISAL NATIVE SCREEN PASS 5 WIDTHS EXACT STACK HOOKS MODAL ISOLATION' staging-ui.log
+          grep -F 'APPRAISAL RECOVERY SCREEN PASS OPEN CHUNK EXPIRY CONNECTION NO AUTO SALE' staging-ui.log
+          grep -Fx 'APPRAISAL MATH PASS' staging-ui.log
+          grep -F 'CONVERSION MATH PASS' staging-ui.log
+          grep -F 'TOWER VN CLOCK PASS 740 DAYS/24 HOURS' staging-ui.log
+          grep -F 'GUILD VN WEEK CLOCK PASS THURSDAY ANCHOR' staging-ui.log
+          grep -Fx 'SHADOW DASH 30 TICK SWEPT PLAN PASS' staging-ui.log
+          grep -Fx 'SHADOW TREE RECOVERY 15 PERCENT PASS' staging-ui.log
+          grep -Fx 'SHADOW STAR CLIENT FX BUDGET PASS' staging-ui.log
+          grep -Fx 'ALL CAREERS 32 KITS 160 SKILLS 1600 RANKS PASS' staging-ui.log
+          grep -Fx 'CAREER 31 CLIENT MOTIFS PARTICLE BUDGET PASS' staging-ui.log
+          grep -Fx 'CAREER FREE CAST CLASSIFICATION PASS 160 SKILLS 154 FREE 6 TARGET REQUIRED' staging-ui.log
+          grep -Fx 'SHADOW ALL FIVE VISUAL PLANS AND SHARED BUDGET PASS' staging-ui.log
+          grep -Fx 'PARTY JOB UNIQUENESS RULES PASS' staging-ui.log
+          grep -Fx 'BOSS MOTION PROFILES 10 PASS' staging-ui.log
+          grep -Fx 'BOSS 50 ATTACK SHAPES EXACT WARNING AND SHARED BUDGET PASS' staging-ui.log
+          bash v2/tests/skill-tree-release.sh | tee staging-skill-tree.log
+          ISEKAI_TEST_RESTART=write bash v2/test341.sh work/run/Server output/probe.jar --skill-tree
+          grep -F "CAREER 31 KITS 310 REAL CASTS PASS" output/forge341.log
+          grep -F "CAREER FREE CAST FORGE PASS" output/forge341.log
+          grep -F "ROMAN GEAR FORGE PASS 22 TIERS EXACT NBT OLD LORE" output/forge341.log
+          grep -F "GIFT RELOAD CONSOLE FORGE PASS" output/forge341.log
+          grep -F "AUCTION OFFLINE ESCROW FORGE PASS" output/forge341.log
+          grep -E "LOAD GEOMETRY|ARENA LOAD PASS" output/forge341.log
+          grep -F "DIRECT SUPPORT AND XP LIMITS PASS" output/forge341.log
+          grep -F "MOB LEVEL FORGE PASS" output/forge341.log
+          grep -F "PARTY JOB UNIQUENESS FORGE PASS" output/forge341.log
+          grep -F "BOSS VISUAL PREDICATE FORGE PASS" output/forge341.log
+          grep -F "ROUND RETRY FORGE PASS" output/forge341.log
+          grep -F "GEAR AFFIX FORGE PASS 384 RARITY ITEMS 40 ARMOR ITEMS 24 REAL CASTS 57 PASSIVE REJECTIONS BOW SHIELD" output/forge341.log
+          grep -F "GEAR COOLDOWN FORGE PASS" output/forge341.log
+          grep -F "GEAR FREE CAST FORGE PASS 104 CATALOG 96 ACTUAL HIT 80 FREE MISS 16 LOCK REJECT CHARGE WALL NO MANA NO PROJECTILE NO SPAM" output/forge341.log
+          grep -F "GEAR DURABILITY FORGE PASS" output/forge341.log
+          grep -F "TOWER MANA FORGE PASS 32 KITS 320 COST DEFICITS 5 ACTUAL CASTS PARTY 1-5" output/forge341.log
+          grep -F "LEGACY EQUIPMENT MANA INDEPENDENT OF G PASS" output/forge341.log
+          grep -F "APPRAISAL FORGE TRANSACTION PASS" output/forge341.log
+          grep -F "DAILY APPRAISAL GUARD PASS 5840 offers 543120 cases" output/forge341.log
+          test "$(grep -Fc "DAILY APPRAISAL TRANSACTION PASS" output/forge341.log)" -eq 2
+          grep -F "APPRAISAL SHOP FORGE PASS 5 SESSIONS FULL NBT 27+9 B5+ SECURE SALE" output/forge341.log
+          grep -F "APPRAISAL RECOVERY FORGE PASS EXPLICIT DENIAL EXPIRY STALE NO SALE" output/forge341.log
+          grep -F "WILD RANGED AND EVENT GUARDS FORGE PASS" output/forge341.log
+          grep -F "WILD EVENT PILLAGER PASS 2/2 equipped fired and no equipment farming" output/forge341.log
+          test "$(grep -Fc 'WILD RANGED COLLISION' output/forge341.log)" -eq 3
+          grep -F "WILD RANGED REAL DAMAGE witch instant harm" output/forge341.log
+          test "$(grep -Fc 'WILD SNAPSHOT STARTER' output/forge341.log)" -eq 3
+          grep -F "WILD EXTERNAL CRIT PASS" output/forge341.log
+          grep -F "GEAR PRESERVATION FORGE PASS smithing=51 blocked=119 legacy=170 repair=9 + salvage" output/forge341.log
+          grep -F "APPRAISAL CORRELATED PREACK CLOSE FORGE PASS" output/forge341.log
+          grep -F "WILD NATIVE CONVERSION FORGE PASS" output/forge341.log
+          grep -F "WILD FIXED SPELL DAMAGE FORGE PASS" output/forge341.log
+          grep -F "CONVERSION ECONOMY FORGE PASS" output/forge341.log
+          grep -F "TOWER315 PASS" output/forge341.log
+          grep -F "TOWER315 EDGE PASS" output/forge341.log
+          grep -F "TOWER315 MIXED SQUAD PASS" output/forge341.log
+          grep -F "GEAR STATIONS FORGE PASS" output/forge341.log
+          grep -F "GEAR CRAFT PRESERVATION FORGE PASS" output/forge341.log
+          grep -F "GEAR CUTTING PRESERVATION FORGE PASS" output/forge341.log
+          grep -F "GEAR FUSION PRESERVATION FORGE PASS" output/forge341.log
+          grep -F "WILD CONTRIBUTION RELOAD FORGE PASS 4 ELIGIBLE CONTRIBUTORS EXACT XP" output/forge341.log
+          grep -F "TOWER ROUTE BOUNDARY PASS" output/forge341.log
+          grep -F "TOWER ROUTE HISTORICAL PASS" output/forge341.log
+          grep -F "TOWER TRAINING BOUNDARY PASS" output/forge341.log
+          grep -F "CUTTING ECONOMY FORGE PASS" output/forge341.log
+          grep -F "CUTTING ORDINARY QUOTES PASS" output/forge341.log
+          grep -F "CUTTING PRIOR GRAPH PASS" output/forge341.log
+          grep -F "APPRAISAL ZERO VALUE LOCK FORGE PASS" output/forge341.log
+          cp output/forge341.log output/first-run.log
+          ISEKAI_TEST_RESTART=read bash v2/test341.sh work/run/Server output/probe.jar --skill-tree
+      - name: Verify upgrade and package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          grep -E 'PHASE3|FULL CHAPTER' output/forge341.log
+          grep -F "PARTY JOB UNIQUENESS FORGE PASS" output/forge341.log
+          grep -F "BOSS VISUAL PREDICATE FORGE PASS" output/forge341.log
+          grep -F "ROUND RETRY FORGE PASS" output/forge341.log
+          grep -F "GEAR AFFIX FORGE PASS 384 RARITY ITEMS 40 ARMOR ITEMS 24 REAL CASTS 57 PASSIVE REJECTIONS BOW SHIELD" output/forge341.log
+          grep -F "GEAR COOLDOWN FORGE PASS" output/forge341.log
+          grep -F "GEAR FREE CAST FORGE PASS 104 CATALOG 96 ACTUAL HIT 80 FREE MISS 16 LOCK REJECT CHARGE WALL NO MANA NO PROJECTILE NO SPAM" output/forge341.log
+          grep -F "GEAR DURABILITY FORGE PASS" output/forge341.log
+          grep -F "TOWER MANA FORGE PASS 32 KITS 320 COST DEFICITS 5 ACTUAL CASTS PARTY 1-5" output/forge341.log
+          grep -F "LEGACY EQUIPMENT MANA INDEPENDENT OF G PASS" output/forge341.log
+          grep -F "APPRAISAL FORGE TRANSACTION PASS" output/forge341.log
+          grep -F "APPRAISAL SHOP FORGE PASS 5 SESSIONS FULL NBT 27+9 B5+ SECURE SALE" output/forge341.log
+          grep -F "APPRAISAL RECOVERY FORGE PASS EXPLICIT DENIAL EXPIRY STALE NO SALE" output/forge341.log
+          grep -F "WILD RANGED AND EVENT GUARDS FORGE PASS" output/forge341.log
+          grep -F "WILD EVENT PILLAGER PASS 2/2 equipped fired and no equipment farming" output/forge341.log
+          test "$(grep -Fc 'WILD RANGED COLLISION' output/forge341.log)" -eq 3
+          grep -F "WILD RANGED REAL DAMAGE witch instant harm" output/forge341.log
+          test "$(grep -Fc 'WILD SNAPSHOT STARTER' output/forge341.log)" -eq 3
+          grep -F "WILD EXTERNAL CRIT PASS" output/forge341.log
+          grep -F "GEAR PRESERVATION FORGE PASS smithing=51 blocked=119 legacy=170 repair=9 + salvage" output/forge341.log
+          grep -F "APPRAISAL CORRELATED PREACK CLOSE FORGE PASS" output/forge341.log
+          grep -F "WILD NATIVE CONVERSION FORGE PASS" output/forge341.log
+          grep -F "WILD FIXED SPELL DAMAGE FORGE PASS" output/forge341.log
+          grep -F "CONVERSION ECONOMY FORGE PASS" output/forge341.log
+          grep -F "TOWER315 PASS" output/forge341.log
+          grep -F "TOWER315 EDGE PASS" output/forge341.log
+          grep -F "TOWER315 MIXED SQUAD PASS" output/forge341.log
+          grep -F "GEAR STATIONS FORGE PASS" output/forge341.log
+          grep -F "GEAR CRAFT PRESERVATION FORGE PASS" output/forge341.log
+          grep -F "GEAR CUTTING PRESERVATION FORGE PASS" output/forge341.log
+          grep -F "GEAR FUSION PRESERVATION FORGE PASS" output/forge341.log
+          grep -F "WILD CONTRIBUTION RELOAD FORGE PASS 4 ELIGIBLE CONTRIBUTORS EXACT XP" output/forge341.log
+          grep -F "TOWER ROUTE BOUNDARY PASS" output/forge341.log
+          grep -F "TOWER ROUTE HISTORICAL PASS" output/forge341.log
+          grep -F "TOWER TRAINING BOUNDARY PASS" output/forge341.log
+          grep -F "CUTTING ECONOMY FORGE PASS" output/forge341.log
+          grep -F "CUTTING ORDINARY QUOTES PASS" output/forge341.log
+          grep -F "CUTTING PRIOR GRAPH PASS" output/forge341.log
+          grep -F "APPRAISAL ZERO VALUE LOCK FORGE PASS" output/forge341.log
+          grep -F "RESTART021 DISK PASS" output/forge341.log
+          # The previous 0.3.3 fixture is no longer retained. Exercise the
+          # actual supported update from the verified 0.3.17 server package.
+          bash v2/tests/legacy/check.sh old
+          python3 v2/updater.py
+          python3 v2/combined.py CAP-NHAT-BOTH.bat
+          python3 v2/pack_maydao_overlay.py baseline output/V2/Isekai-0.3.18.jar staging
+          python3 v2/repair_rpg.py staging
+          python3 v2/tests/offline-rpg.py staging
+          python3 v2/tests/gift-backup.py staging/Isekai-0.3.18-Server.zip
+          javac -encoding UTF-8 -d checks v2/Update*.java v2/Pair*.java v2/CleanTest.java
+          java -cp checks Pair033Test old staging
+          java -cp checks Update033Test old staging
+          (cd staging; sha256sum -c SHA256.txt; sha256sum *)
+          python3 v2/tests/check033.py staging
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISEKAI-0.3.18
+          path: staging/*
+          compression-level: 0
+          if-no-files-found: error
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics
+          path: output/forge341.log
+
+  publish:
+    needs: [windows, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.18
+          path: staging
+      - name: Publish only the verified package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view -R emtun1110/isekai --json tagName --jq .tagName)" = v0.3.17
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = b6661789cac1d4ccaafd0d2b81a5eb67a0c19183
+          python3 v2/tests/check033.py staging
+          mapfile -t assets < <(python3 -c 'from pathlib import Path; from v2.release_assets import verify; print(*verify(Path("staging"),"0.3.18"),sep=chr(10))')
+          test "${#assets[@]}" = 10
+          gh release create v0.3.18 "${assets[@]}" --target "$GITHUB_SHA" --latest --title 'ISEKAI 0.3.18 • Hiển thị phẩm chất' --notes-file v2/RELEASE-0318.md
+          test "$(gh release view v0.3.18 --json assets --jq '.assets | length')" = 10
+  live-upgrade:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run old BAT against release and verify retained saves
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python v2/live_triple.py ${{ matrix.side }} 0.3.17 0.3.18
+  promote-main:
+    needs: live-upgrade
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.18
+          path: verified-staging
+      - name: Independently download official release and verify every public asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir public-release
+          gh release download v0.3.18 -R emtun1110/isekai --dir public-release
+          gh api repos/emtun1110/isekai/releases/tags/v0.3.18 > release-meta.json
+          python3 v2/tests/check033.py public-release
+          (cd public-release; sha256sum -c SHA256.txt)
+          python3 - <<'PYVERIFY'
+          import hashlib, json
+          from pathlib import Path
+          from v2.release_assets import verify
+          downloaded, checked = Path("public-release"), Path("verified-staging")
+          meta = json.loads(Path("release-meta.json").read_text())
+          paths = verify(downloaded, "0.3.18")
+          expected = verify(checked, "0.3.18")
+          assert meta["tag_name"] == "v0.3.18" and not meta["draft"] and not meta["prerelease"]
+          assets = {a["name"]: a for a in meta["assets"]}
+          assert len(paths) == len(expected) == len(assets) == len(meta["assets"]) == 10
+          assert {Path(p).name for p in paths} == {Path(p).name for p in expected} == set(assets)
+          for p in map(Path, paths):
+              original = checked / p.name
+              digest = hashlib.file_digest(p.open("rb"), "sha256").hexdigest()
+              reference = hashlib.file_digest(original.open("rb"), "sha256").hexdigest()
+              a = assets[p.name]
+              assert digest == reference and a["digest"] == "sha256:" + digest, p.name
+              assert a["size"] == p.stat().st_size and a["state"] == "uploaded", p.name
+              print(p.name, p.stat().st_size, digest)
+          print("PUBLIC RELEASE 10 ASSET DOWNLOAD SHA256 METADATA PASS")
+          PYVERIFY
+      - name: Advance main only after all three Windows checks and public download verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = b6661789cac1d4ccaafd0d2b81a5eb67a0c19183
+          test "$(gh release view -R emtun1110/isekai --json tagName --jq .tagName)" = v0.3.18
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.18 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api repos/emtun1110/isekai/git/refs/heads/main -X PATCH -f sha="$GITHUB_SHA" -F force=false
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"

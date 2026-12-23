@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
 import vn.isekai.PactGearCatalog.Shape;
 /** Server-owned casts, shared cooldown, no equipment swap exploit. */
 final class PactGearCombat{
@@ -36,6 +37,36 @@ final class PactGearCombat{
   }
   return valid.stream().limit(ac.targets()).map(Target::m).toList();
  }
+ // FOCUS is a target-selection shape, not inherently a lock-on. The
+ // two multi-hit chains really retain a target; the uncharged bow does not.
+ static boolean requiresTarget(int f,int g){return PactGearCatalog.hits(f,g)>1;}
+ static Vec3 emptyAim(ServerPlayer p,int f,int g){
+  Vec3 eye=p.m_146892_(),look=p.m_20154_().m_82541_();
+  Vec3 end=eye.m_82549_(look.m_82490_(PactGearCatalog.range(f,g)));
+  // Visual endpoint only; no projectile, block damage or synthetic target.
+  // Stop the directional cue at the first real solid collision.
+  return p.m_284548_().m_45547_(new ClipContext(eye,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).m_82450_();
+ }
+ static void missEffect(ServerPlayer p,int f,int g){
+  var a=PactGearCatalog.active(f,g);if(a==null)return;
+  if(a.shape()==Shape.ARC||a.shape()==Shape.RING){effect(p,f,g,p.m_20182_());return;}
+  Vec3 end=emptyAim(p,f,g);
+  // LINE and FOCUS use the historical feet-based effect coordinate (+1.1
+  // during rendering). Convert the eye ray's endpoint to the same space.
+  if(a.shape()==Shape.LINE||a.shape()==Shape.FOCUS){effect(p,f,g,end.m_82520_(0,-1.1,0));return;}
+  effect(p,f,g,end);
+  if(a.shape()==Shape.BURST){
+   // A short bounded travel cue for an aimed burst into open air. Its
+   // existing ring is still centered at the ray endpoint, not a fake mob.
+   Vec3 eye=p.m_146892_();var room=PactEncounter.room(p);
+   int color=f<FAMILY_COLOR.length?FAMILY_COLOR[f]:PactGearCatalog.palette(g).glow();
+   var dust=PactSignals.dust(color,.85f);
+   for(var q:p.m_284548_().m_6907_()){
+    if(q.f_8906_==null||q.m_20280_(p)>1024||PactEncounter.room(q)!=room)continue;
+    for(int i=1;i<=8;i++){double t=i/8.;var point=eye.m_165921_(end,t);PactSignals.particle(q,dust,point.f_82479_,point.f_82480_,point.f_82481_,1);}
+   }
+  }
+ }
  static boolean cast(ServerPlayer p){
   if(p==null)return false;
   // Observe even rejected attempts, including a transient passive/empty selection
@@ -48,7 +79,14 @@ final class PactGearCombat{
   if(remaining>0)return fail(p,"Kỹ năng G còn "+((remaining+999)/1000)+" giây.");
   int cd=PactGearCatalog.cd(f,g);
   var targets=targets(p,f,g);
-  if(targets.isEmpty())return fail(p,"Chưa có mục tiêu hợp lệ.");
+  if(targets.isEmpty()){
+   if(requiresTarget(f,g))return fail(p,"Chưa có mục tiêu hợp lệ cho liên kích.");
+   // A real directional/area cast can miss. Use the same shared timer and
+   // visible cue, but never synthesize a hit, chain, charge spend or target.
+   PactGearCooldown.start(p,item,cd);Pact.combat(p);
+   if(p.f_8906_!=null)Isekai.bar(p,"§dG • "+ac.name()+" • "+cd+"s");
+   missEffect(p,f,g);return true;
+  }
   PactGearAffixes.ensure(item);int power=PactGearCatalog.power(f,g,PactAwake.tier(item));
   var stats=PactGearAffixes.totals(p,item);power=Math.round(power*(1+Math.min(20,PactGearAffixes.val(stats,PactGearCatalog.family(f).base()))/100f));
   boolean charged=PactGearCatalog.charged(f,g,PactGearAffixes.charge(p,targets.get(0),item));

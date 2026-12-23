@@ -36,6 +36,55 @@ final class CareerCombatForgeCheck {
   // RPG entities can change their attributes at spawn; fix and measure the post-spawn baseline.
   mob.m_21051_(Attributes.f_22276_).m_22100_(1000);mob.m_21153_(1000);return mob;
  }
+ static void freeCast(MinecraftServer srv){
+  var w=srv.m_129783_();double x=w.m_220360_().m_123341_()+.5,z=w.m_220360_().m_123343_()+.5;
+  int now=Star.tick,free=0,required=0;
+  try{
+   for(int kit=0;kit<32;kit++)if(kit!=26)for(int slot=0;slot<5;slot++)for(int rank:new int[]{1,10}){
+    var p=probe(srv);p.m_7678_(x,309,z,0,0);Upgrade222Evolution.select(p,kit);
+    p.getCapability(com.rpgleveling.player.PlayerLevelProvider.PLAYER_LEVEL).orElseThrow(IllegalStateException::new).setLevel(500);
+    Isekai.book(p).save("asc",java.math.BigInteger.ONE);Isekai.book(p).save("ascN",java.math.BigInteger.valueOf(2500));
+    var k=PactJobCombat.kit(p);var s=k.skills().get(slot);var st=s.stats(rank);
+    p.m_21153_(10);Pact.set(p,"mana",200);Pact.set(p,PactJobCombat.prefix(p,k)+"r"+slot,rank);
+    // In-range protected entities + a genuinely out-of-range hostile cannot become a target.
+    var ally=enemy(p,x,z+1.2,true);var foreign=enemy(p,x+.6,z+2,false);foreign.m_19880_().add("ik_room_999");
+    var distant=enemy(p,x,z+30,false);float ah=ally.m_21223_(),fh=foreign.m_21223_(),dh=distant.m_21223_();
+    try{
+     ok(PactJobCombat.targets(p,s).isEmpty(),"no eligible targets "+kit+"/"+slot);
+     boolean lock=PactCareerCatalog.requiresTarget(kit,slot);
+     if(slot==4){
+      PactJobCombat.cast(p,15,true,5);ok(Pact.n(p,"mana")==200,"unarmed release unchanged");
+      PactJobCombat.cast(p,15,false,5);ok(Pact.n(p,"mana")==200,"charge does not debit");
+      Star.tick+=20;
+      if(kit>=6&&kit<24){PactFlow.charging.remove(Star.id(p));PactJobCombat.cast(p,15,true,5);}
+      else PactJobCombat.pulse();
+     }else PactJobCombat.cast(p,slot,false,slot+1);
+     if(lock){ok(Pact.n(p,"mana")==200&&PactJobCombat.cooldown(p,slot)==0,"target required no debit/cd "+kit+"/"+slot);required++;}
+     else{ok(Pact.n(p,"mana")==200-st.mana()&&PactJobCombat.cooldown(p,slot)>0,"free normal payment and cd "+kit+"/"+slot+" rank"+rank);free++;}
+     int paid=Pact.n(p,"mana");PactJobCombat.cast(p,slot==4?15:slot,false,slot+1);ok(Pact.n(p,"mana")==paid,"repeat no extra payment");
+     ok(ally.m_21223_()==ah&&foreign.m_21223_()==fh&&distant.m_21223_()==dh,"no damage to protected or distant targets");
+    }finally{PactCareerRuntime.clear(p);PactJobCombat.cancelCareerCharge(p);PactFlow.charging.remove(Star.id(p));ally.m_146870_();foreign.m_146870_();distant.m_146870_();Star.tick=now;}
+   }
+   ok(free==302&&required==8,"all 310 no target profession rank cases");
+   // Both true target requirements in Ảnh Bộ reject without cost at a genuine empty point.
+   var p=probe(srv);p.m_7678_(x,309,z,0,0);Upgrade222Evolution.select(p,26);
+   p.m_150109_().m_6836_(0,new net.minecraft.world.item.ItemStack(Economy.item("minecraft:iron_sword")));
+   var k=PactJobCombat.kit(p);Pact.set(p,"mana",200);
+   for(int slot:new int[]{1,3}){Pact.set(p,PactJobCombat.prefix(p,k)+"r"+slot,1);PactJobCombat.cast(p,slot,false,slot+1);ok(Pact.n(p,"mana")==200&&PactJobCombat.shadowCooldownTicks(p,slot)==0&&!PactShadowMark.pending(p),"Ảnh Bộ target required "+slot);}
+   var victim=enemy(p,x,z+3,false);
+   try{
+    float hp=victim.m_21223_();PactJobCombat.cast(p,1,false,2);
+    ok(Pact.n(p,"mana")==200-PactShadowCatalog.stats(1,1).mana()&&PactJobCombat.shadowCooldownTicks(p,1)>0&&victim.m_21223_()<hp,"Ảnh Bộ valid stab pays/hits");
+    int mana=Pact.n(p,"mana");PactJobCombat.cast(p,3,false,4);
+    ok(PactShadowMark.pending(p)&&Pact.n(p,"mana")==mana-PactShadowCatalog.stats(3,1).mana(),"Ảnh Bộ valid mark pays once");
+   }finally{PactShadowMark.cancel(p);victim.m_146870_();}
+   p.m_7678_(x,309,z,0,0);Pact.set(p,"mana",200);Pact.set(p,PactJobCombat.prefix(p,k)+"r2",1);
+   PactJobCombat.cast(p,2,false,3);ok(PactShadowDash.pending(p)&&Pact.n(p,"mana")==200-PactShadowCatalog.stats(2,1).mana(),"Ảnh Bộ empty dash pays");
+   for(int t=0;t<30&&PactShadowDash.pending(p);t++)PactJobCombat.tickShadow(p);
+   ok(!PactShadowDash.pending(p)&&p.m_20189_()>z&&PactJobCombat.shadowCooldownTicks(p,2)==280,"Ảnh Bộ empty dash travels, existing 30% miss recovery");
+   System.out.println("CAREER FREE CAST FORGE PASS 310 CASES 302 FREE 8 TARGET REQUIRED + SHADOW STAB MARK DASH");
+  }finally{Star.tick=now;}
+ }
  static void run(MinecraftServer srv){
   var w=srv.m_129783_();double x=w.m_220360_().m_123341_()+.5,z=w.m_220360_().m_123343_()+.5;
   int start=Star.tick,casts=0,ults=0;
@@ -90,6 +139,7 @@ final class CareerCombatForgeCheck {
    }
    ok(casts==310,"all 155 openings and 155 maximum rank casts");
    System.out.println("CAREER 31 KITS 310 REAL CASTS PASS damage-ults="+ults);
+   freeCast(srv);
   }finally{Star.tick=start;}
  }
 }

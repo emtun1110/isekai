@@ -105,7 +105,7 @@ final class PactOrbit {
     int[] pool=(get(b,"orbitVersion")>=372?pools:oldPools)[t-4];int id=pool[Luck.rng.nextInt(pool.length)];
     int tier=hit+Math.max(1,get(b,"orbitBase"));
     add(b,"stash",1);put(b,"drop36"+get(b,"stash"),1000+id*16+tier);
-    label=TowerKit.ITEMS[id].name()+" B"+tier;
+    label=TowerKit.ITEMS[id].name()+" "+PactGearDetail.roman(tier);
     add(b,"total",1);
     String bonus=switch(get(b,"total")%30){case 5->"wood";case 10->"gold";case 20->"silver";case 0->"star";default->"";};
     if(!bonus.isEmpty())add(b,bonus,1);

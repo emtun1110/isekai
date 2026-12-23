@@ -115,10 +115,18 @@ final class PactCareerFxPlan {
   pts.add(new Point(cx+dx*f-dz*s,clamp(cy+y,-5.5,9),cz+dz*f+dx*s,accent,size));
  }
  static List<Point> frame(int kit,int slot,int age,int duration,double dx,double dz,double tx,double ty,double tz,double range){
+  return frame(kit,slot,age,duration,dx,dz,tx,ty,tz,range,true);
+ }
+ static List<Point> frame(int kit,int slot,int age,int duration,double dx,double dz,double tx,double ty,double tz,double range,boolean actualTarget){
   if(slot<0||slot>=5||age<0||duration<1||age>=duration||age%2!=0)return List.of();
   var style=style(kit);var target=PactCareerCatalog.target(kit,slot);var effect=skill(kit,slot).effect();
   if(!Double.isFinite(dx)||!Double.isFinite(dz)||!Double.isFinite(tx)||!Double.isFinite(ty)||!Double.isFinite(tz)||!Double.isFinite(range))return List.of();
   double len=Math.hypot(dx,dz);if(len<.01){dx=1;dz=0;}else{dx/=len;dz/=len;}
+  // A missed free cast keeps its own motif and aims at the look direction;
+  // this point is cosmetic, not a target or a new damage recipient.
+  if(!actualTarget&&(target==DIRECT||target==CLUSTER||target==CHAIN)){
+   double aim=clamp(range,1.5,23);tx=dx*aim;tz=dz*aim;ty=0;
+  }
   double norm=Math.hypot(tx,tz);if(norm>23){tx*=23/norm;tz*=23/norm;}ty=clamp(ty,-5,5);
   double dist=Math.hypot(tx,tz);
   if((target==DIRECT||target==CHAIN||target==CLUSTER)&&dist>.1){dx=tx/dist;dz=tz/dist;}

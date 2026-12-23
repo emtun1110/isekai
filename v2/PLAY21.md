@@ -29,11 +29,11 @@ Trong trình chỉnh HUD đơn giản, bấm vào khung **Đói/Giáp** rồi k�
 - Vị trí tương đối được lưu trên từng máy chơi. Chừa khoảng trống phía dưới cho thanh vật phẩm. Nếu vùng giao diện nhỏ hơn 312 × 200 thì dùng thanh gốc.
 
 Thoát game, dừng máy chủ bằng `stop`, sao lưu world rồi chạy BAT cập nhật server và client. Mỗi người chỉnh HUD theo ý mình.
-## Sổ sưu tập B1–B12
+## Sổ sưu tập I–XII
 
-- Vào **N → Sổ tinh ấn → Sổ trang bị B1–B12**. Chọn **Ghi nhận tay chính** khi cầm trang bị. Mỗi bậc mới cho 2 mảnh và giữ nguyên món.
-- B11 mở thành tựu **Thiên Vương**, B12 mở **Thiên Đế** trong sổ. Khi đăng nhập, máy chủ đồng bộ các bậc đã ghi dở ở 3.7.1. Mảnh đã nhận được giữ nguyên. Nếu bậc chưa được lưu, hãy ghi nhận lại từ món đang có.
-- Giữ mốc thưởng riêng B1–B10 kể cả khi đã có B11 hoặc B12. Nếu đủ bộ gốc mà thiếu huy chương hoàn thành, máy chủ cấp huy chương và 2 vé sao một lần.
+- Vào **N → Sổ tinh ấn → Sổ trang bị I–XII**. Chọn **Ghi nhận tay chính** khi cầm trang bị. Mỗi bậc mới cho 2 mảnh và giữ nguyên món.
+- XI mở thành tựu **Thiên Vương**, XII mở **Thiên Đế** trong sổ. Khi đăng nhập, máy chủ đồng bộ các bậc đã ghi dở ở 3.7.1. Mảnh đã nhận được giữ nguyên. Nếu bậc chưa được lưu, hãy ghi nhận lại từ món đang có.
+- Giữ mốc thưởng riêng I–X kể cả khi đã có XI hoặc XII. Nếu đủ bộ gốc mà thiếu huy chương hoàn thành, máy chủ cấp huy chương và 2 vé sao một lần.
 - Giảm xử lý lặp trên HUD và bỏ dữ liệu đếm trượt khỏi bản tin vòng quay. Giá, tỷ lệ, số vé, đồ chờ nhận và lượt quay đang xử lý giữ nguyên theo 3.7.1.
 
 **Nâng cấp** — [Hướng dẫn tìm thư mục và khôi phục](RELEASE-382.md). Chạy BAT mới 0.0.1 ngay tại Downloads, chọn đúng bản cài và gõ Y. Chọn 0 để dán đường dẫn.
@@ -47,15 +47,15 @@ Mở **N → VQMM • Rương**. Chọn ×1, ×5 hoặc ×10 rồi xem tỷ lệ
 |---|---:|---|---|
 | Ngẫu nhiên | 300 | 1 thường | Quà hỗn hợp |
 | Cao cấp | 500 | 1 cao cấp | Quà cao cấp |
-| Vũ khí | 1.000 | 2 cao cấp | B1–B10 |
-| Phụ kiện | 1.000 | 2 cao cấp | B1–B10 |
-| Kiếm hội ★ | 1.500 | 3 cao cấp | B2–B9 |
-| Cung & Trượng ★ | 2.000 | 4 cao cấp | B3–B10 |
-| Tinh thạch ★ | 2.500 | 5 cao cấp | B4–B11 |
-| Thiên giới | 30.000 | 60 cao cấp | B6–B12 |
+| Vũ khí | 1.000 | 2 cao cấp | I–X |
+| Phụ kiện | 1.000 | 2 cao cấp | I–X |
+| Kiếm hội ★ | 1.500 | 3 cao cấp | II–IX |
+| Cung & Trượng ★ | 2.000 | 4 cao cấp | III–X |
+| Tinh thạch ★ | 2.500 | 5 cao cấp | IV–XI |
+| Thiên giới | 30.000 | 60 cao cấp | VI–XII |
 
-- Thiên giới có 13 mẫu. B6 chiếm 60%, B7 34,8%, B8 3%, B9 1,5%, B10 0,5%, B11 0,15% và B12 0,05%. B11 và B12 cộng lần lượt 1 và 2 điểm phần trăm chỉ số trong tháp so với B10.
-- Vũ khí có 9 mẫu, phụ kiện có 4 mẫu. Tỷ lệ B1 đến B10 lần lượt là 22%, 19%, 16%, 13%, 10%, 8%, 5,5%, 3,5%, 2% và 1%.
+- Thiên giới có 13 mẫu. VI chiếm 60%, VII 34,8%, VIII 3%, IX 1,5%, X 0,5%, XI 0,15% và XII 0,05%. XI và XII cộng lần lượt 1 và 2 điểm phần trăm chỉ số trong tháp so với X.
+- Vũ khí có 9 mẫu, phụ kiện có 4 mẫu. Tỷ lệ I đến X lần lượt là 22%, 19%, 16%, 13%, 10%, 8%, 5,5%, 3,5%, 2% và 1%.
 - Mỗi khung 6 giờ theo giờ Việt Nam chọn ngẫu nhiên một sự kiện ★, mở trong 90 phút đầu và kéo dài 4 giờ. Tỷ lệ từ bậc thấp đến cao là 20%, 24%, 20%, 15%, 11%, 6%, 3% và 1%. Máy chủ từ chối xác nhận cũ khi sự kiện đổi.
 - Giữ số vé, rương và đồ chờ nhận. Lượt trang bị đã thanh toán trước cập nhật dùng bảng tỷ lệ gốc cũ. Cập nhật cả client và server sau khi đóng game, dừng server và sao lưu world.
 - Server trừ phí khi bắt đầu và trao quà sau khoảng 4–5 giây. Hiệu ứng trong M, âm thanh và hạt sáng theo sáu độ hiếm. Quay nhiều lượt sẽ trình diễn món hiếm nhất và gửi toàn bộ kết quả vào chat. Xem 24 lượt gần nhất trong Lịch sử.

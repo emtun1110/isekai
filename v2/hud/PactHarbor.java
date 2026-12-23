@@ -386,7 +386,7 @@ final class PactHarbor {
  static final String[] TRAIT=list("Điềm đạm|Tò mò|Hào sảng|Kỹ tính|Mơ mộng|Bộc trực|Hóm hỉnh|Trầm tư|Gan dạ|Ân cần");
  void recycle(){
   int limit=g("limit11")%6;
-  row("Lọc • rèn mọi hệ ≤ "+limit,"0–5 • B5+ / ngọc được bảo vệ",()->{put("limit11",(limit+1)%6);return "";});
+  row("Lọc • rèn mọi hệ ≤ "+limit,"0–5 • V+ / ngọc được bảo vệ",()->{put("limit11",(limit+1)%6);return "";});
   var x=p.m_21205_();
   row(stat(x,"scrap")==1?"Bỏ đánh dấu":"Đánh dấu tay chính","Chỉ vũ khí đã chọn",()->{
    if(x!=p.m_21205_()||x.m_41619_()||Pact.locked(x)||PactSaga.style(x.m_41720_())==4||Star.deals.containsKey(Star.id(p)))return "Cầm vũ khí chưa khóa";

@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib, json, os, re, shutil, subprocess, sys
 from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.3.17'
+NEW='0.3.18'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
@@ -41,6 +41,7 @@ keep.add("PactClientFxBudget")
 keep.update(("PactPartyJobs","PactPartyJobRules"))
 keep.update(("PactTerrain","TowerLayout"))
 keep.update(('Titan','PactBossScale','PactBossFocus','PactBossMotionPlan','PactBossFxPlan','PactBossFxClient'))
+keep.add('PactAlbum')
 keep.update(('PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearLoot','PactGearClient','PactAppraisal','PactAppraisalMath','PactAppraisalScreen','PactOrbit'))
 keep.update(('PactGearCooldown','PactGearDurability','PactGearDurabilityClient','PactGearIdentity'))
 keep.update(('PactAppraisalShop','PactAppraisalLayout'))
@@ -129,7 +130,7 @@ data['vn/isekai/ClientHud.class']=legacy_key.read_bytes()
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.17"').replace("M mở Mây Đào".encode(),"N mở Sổ Dị Giới".encode())
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.18"').replace("M mở Mây Đào".encode(),"N mở Sổ Dị Giới".encode())
 subprocess.run([sys.executable,'v2/tests/champions_pack.py','work/champions.jar',str(out)],check=True)
 with ZipFile(out/'generated/champions-data.zip') as pack:
     for path in pack.namelist():
@@ -178,6 +179,22 @@ shop_conversion.write_bytes(data['vn/isekai/Shop14.class'])
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchConversionShop.java'],check=True)
 subprocess.run(['java','-cp',patch_cp+os.pathsep+str(classes),'PatchConversionShop',str(shop_conversion)],check=True)
 data['vn/isekai/Shop14.class']=shop_conversion.read_bytes()
+# Only legacy display string call sites; no grade, sale or save data changes.
+with TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    owners=('Album','Dawn','Exchange','Luck','Realm','Special','PactPark','SmartDesk')
+    for owner in owners:
+        path=root/f'vn/isekai/{owner}.class'
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes(data[f'vn/isekai/{owner}.class'])
+    subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchTierPresentation.java'],check=True)
+    subprocess.run(['java','-cp',patch_cp+os.pathsep+str(classes),'PatchTierPresentation',str(root)],check=True)
+    for owner in owners:data[f'vn/isekai/{owner}.class']=(root/f'vn/isekai/{owner}.class').read_bytes()
+# Correct the legacy bundled help text without altering any actual key mapping.
+for path,body in list(data.items()):
+    if path=='META-INF/ISEKAI-HUD.txt' or path.startswith('data/isekai/functions/myth/') and path.endswith('.mcfunction'):
+        if b'Alt + V' in body or b'Alt+V' in body:
+            data[path]=body.replace(b'Alt + V',b'N').replace(b'Alt+V',b'N')
 # Candidate output is only replaced after the tower transform has passed its
 # exact call-site checks. A failed transform cannot publish a shop-only jar.
 import boss_models

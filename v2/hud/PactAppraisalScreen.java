@@ -82,7 +82,7 @@ final class PactAppraisalScreen extends Screen {
  void sell(){if(frame!=null&&frame.quote()>0&&!frame.selected().isEmpty())action("sell"," "+frame.quote());}
  boolean ready(){return !retryable&&frame!=null&&partial==null&&awaiting==0;}
  static String money(int amount){return String.format(Locale.ROOT,"%,d",amount).replace(',','.')+" xu";}
- static String rarity(PactAppraisalShop.View v){return v.rank()>0&&v.rank()<PactGearCatalog.RARITY.length?"B"+v.rank()+" • "+PactGearCatalog.RARITY[v.rank()]:"Thường";}
+ static String rarity(PactAppraisalShop.View v){return v.rank()>0&&v.rank()<PactGearCatalog.RARITY.length?PactGearCatalog.RARITY[v.rank()]+" "+PactGearDetail.roman(v.rank()):"Thường";}
  static int rankColor(PactAppraisalShop.View v){return v!=null&&v.rank()>0&&v.rank()<PactGearCatalog.COLORS.length?PactGearCatalog.COLORS[v.rank()].border():MUTED;}
  static boolean protectedItem(PactAppraisalShop.View v){return v!=null&&!v.sale()&&!v.item().m_41619_()&&!v.reason().equals("Chưa đủ giá trị 1 xu");}
  static void box(PactOverlay p,PactAppraisalLayout.Box b,int fill,int edge){
@@ -178,7 +178,7 @@ final class PactAppraisalScreen extends Screen {
    text(p,message,l.x+9,l.footerY+4,l.sell.x()-l.x-17,awaiting!=0?MUTED:ICE);
    // Show authoritative feedback separately, rather than hiding current quote.
    int msgY=l.inspection.bottom()-13;
-   if(rare)text(p,"! B5+ cần xác nhận",l.inspection.x()+7,msgY,l.inspection.w()-14,RED);
+   if(rare)text(p,"! V+ cần xác nhận",l.inspection.x()+7,msgY,l.inspection.w()-14,RED);
    else text(p,ready()?"Đã đồng bộ":"Đang cập nhật…",l.inspection.x()+7,msgY,l.inspection.w()-14,awaiting!=0?MUTED:ICE);
   }else{
    int available=l.sell.x()-l.x-12;
@@ -186,7 +186,7 @@ final class PactAppraisalScreen extends Screen {
   }
   // No second appraisal action; one explicit sell button, server quote exact.
   boolean enabled=ready()&&frame.quote()>0&&!frame.selected().isEmpty();
-  button(p,(rare?"BÁN B5+ • ":"BÁN • ")+money(frame.coins()),l.sell,enabled,true,this::sell);
+  button(p,(rare?"BÁN V+ • ":"BÁN • ")+money(frame.coins()),l.sell,enabled,true,this::sell);
  }
  void drawInventory(PactOverlay p,PactAppraisalLayout l,int mx,int my){
   int equipCount=Math.max(0,frame.views().size()-36),equipPages=Math.max(1,(equipCount+8)/9);equipPage=Math.max(0,Math.min(equipPage,equipPages-1));
@@ -244,14 +244,14 @@ final class PactAppraisalScreen extends Screen {
  void selectedRow(PactOverlay p,PactAppraisalShop.View v,PactAppraisalLayout.Box b){
   if(v==null)return;box(p,b,0xff20354d,EDGE);icon(p,v,new PactAppraisalLayout.Box(b.x()+2,b.y()+1,16,16),true);
   int priceW=Math.max(42,p.font.m_92895_(money(v.price()))+4);
-  text(p,(v.rank()>0?"B"+v.rank()+" ":"")+name(v)+" ×"+v.item().m_41613_(),b.x()+22,b.y()+4,b.w()-26-priceW,rankColor(v));
+  text(p,(v.rank()>0?PactGearDetail.roman(v.rank())+" ":"")+name(v)+" ×"+v.item().m_41613_(),b.x()+22,b.y()+4,b.w()-26-priceW,rankColor(v));
   rightText(p,money(v.price()),b.right()-priceW-3,b.y()+4,priceW,GOLD);
  }
  void compact(PactOverlay p,PactAppraisalLayout l){
   box(p,l.inspection,CARD,EDGE);var v=view(focusSlot);int textX=l.inspection.x()+5;
   if(v!=null&&!v.item().m_41619_()){
    icon(p,v,new PactAppraisalLayout.Box(l.inspection.x()+2,l.inspection.y(),16,16),false);textX+=16;
-   String state=v.sale()?name(v)+(v.rank()>0?" • B"+v.rank():""):v.reason();
+   String state=v.sale()?name(v)+(v.rank()>0?" • "+PactGearDetail.roman(v.rank()):""):v.reason();
    text(p,state,textX,l.inspection.y()+1,l.detailButton.x()-textX-3,v.sale()?PAPER:RED);
    text(p,frame.selected().size()+" ô • "+(v.sale()?money(v.price()):"Chỉ xem"),textX,l.inspection.y()+10,l.detailButton.x()-textX-3,ICE);
    button(p,"Chi tiết",l.detailButton,true,this::openDetail);
@@ -267,7 +267,7 @@ final class PactAppraisalScreen extends Screen {
  List<String> detailLines(PactOverlay p,PactAppraisalShop.View v,int width){
   if(detailCache!=null&&detailCache.frame()==frame&&detailCache.slot()==focusSlot&&detailCache.width()==width&&detailCache.font()==p.font)return detailCache.lines();
   var raw=new ArrayList<String>();raw.add("Đã chọn "+frame.selected().size()+" ô • Tổng "+money(frame.coins()));
-  for(int slot:frame.selected()){var row=view(slot);if(row!=null)raw.add((row.rank()>0?"B"+row.rank()+" • ":"")+name(row)+" ×"+row.item().m_41613_()+" • "+money(row.price()));}
+  for(int slot:frame.selected()){var row=view(slot);if(row!=null)raw.add((row.rank()>0?PactGearDetail.roman(row.rank())+" • ":"")+name(row)+" ×"+row.item().m_41613_()+" • "+money(row.price()));}
   raw.add("Thông tin món đang xem");raw.add(name(v));raw.add(rarity(v)+" • ×"+v.item().m_41613_()+" • "+slotName(v.slot()));raw.add(PactGearDurability.line(v.item()));raw.add(v.sale()?"Giá món: "+money(v.price()):"Không bán: "+v.reason());
   if(!v.detail().isBlank())raw.add(v.detail());
   // Use Minecraft's real tooltip path, including Forge ItemTooltipEvent/affixes.
@@ -296,7 +296,7 @@ final class PactAppraisalScreen extends Screen {
   int x=l.x+(l.w-w)/2,y=l.y+(l.h-h)/2,footer=y+h-21;
   box(p,new PactAppraisalLayout.Box(x,y,w,h),INK,GOLD_EDGE);
   box(p,new PactAppraisalLayout.Box(x+6,y+6,w-12,26),RED_BG,0xff995057);
-  text(p,"! XÁC NHẬN BÁN B5+",x+12,y+10,w-24,GOLD);
+  text(p,"! XÁC NHẬN BÁN V+",x+12,y+10,w-24,GOLD);
   text(p,"Bấm món quý để xem đủ chi tiết.",x+12,y+22,w-24,PAPER);
   int rowH=25,start=y+37,rowBottom=footer-26;
   int rows=Math.max(1,(rowBottom-start)/rowH),pages=Math.max(1,(valuable.size()+rows-1)/rows);confirmPage=Math.max(0,Math.min(confirmPage,pages-1));
@@ -305,7 +305,7 @@ final class PactAppraisalScreen extends Screen {
    var b=new PactAppraisalLayout.Box(x+8,yy,w-16,rowH-2);box(p,b,CARD,EDGE);
    icon(p,v,new PactAppraisalLayout.Box(b.x()+2,yy+3,18,18),false);reviewHits.put(v.slot(),b);
    int priceW=Math.max(42,p.font.m_92895_(money(v.price()))+4);
-   text(p,"B"+v.rank()+" • "+name(v),b.x()+26,yy+3,b.w()-30-priceW,rankColor(v));
+   text(p,PactGearDetail.roman(v.rank())+" • "+name(v),b.x()+26,yy+3,b.w()-30-priceW,rankColor(v));
    text(p,slotName(v.slot())+" ×"+v.item().m_41613_(),b.x()+26,yy+14,b.w()-30-priceW,MUTED);
    rightText(p,money(v.price()),b.right()-priceW-4,yy+7,priceW,GOLD);
   }

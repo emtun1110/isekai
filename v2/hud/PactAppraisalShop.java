@@ -164,7 +164,7 @@ public final class PactAppraisalShop {
    if(op.equals("confirm")&&(!q.divine()||!q.warned())||op.equals("sell")&&q.warned())return reject(p,s,"Cần đúng bước xác nhận.");
    if(!validate(p,q)){s.selected.clear();s.quote=null;s.revision++;s.inventory=capture(p);return reject(p,s,"Đồ đã đổi; chưa bán món nào.");}
    if(q.divine()&&!q.warned()){
-    s.quote=new PactAppraisal.Quote(PactAppraisal.nextToken(),q.expiry(),q.rows(),q.coins(),0,-1,"-",true,true);s.revision++;s.message="Xem toàn bộ món B5+ trước khi xác nhận.";send(p,s);return 1;
+    s.quote=new PactAppraisal.Quote(PactAppraisal.nextToken(),q.expiry(),q.rows(),q.coins(),0,-1,"-",true,true);s.revision++;s.message="Xem toàn bộ món V+ trước khi xác nhận.";send(p,s);return 1;
    }
    // Consume the quote before any inventory/currency mutation, on the server thread.
    s.quote=null;s.selected.clear();s.revision++;

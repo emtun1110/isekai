@@ -153,23 +153,23 @@ public final class PactGearAffixes{
  static List<String> details(ItemStack x){
   int f=family(x),g=grade(x);if(f==0||g==0)return List.of();
   var v=PactGearCatalog.family(f);var out=new ArrayList<String>();int u=PactAwake.tier(x);
-  out.add("Độ hiếm: "+PactGearCatalog.rarity(g)+" ("+g+"/"+(x.m_41720_() instanceof ArmorItem?10:12)+")");
+  out.add(PactGearDetail.rarityText(PactGearCatalog.rarity(g),g,x.m_41720_() instanceof ArmorItem?10:12));
   out.add("Cơ bản: "+v.base().describe(PactGearCatalog.base(f,g,u)));
   if(x.m_41783_()==null||!x.m_41783_().m_128441_(SEED))out.add("Chỉ số: chờ giám định khi nhận");
   for(var l:lines(x))out.add(l.stat().describe(PactGearCatalog.enhanced(l.value(),u)));
   int bonus=PactGearCatalog.normalBonus(f,g);
   int resonance=PactGearCatalog.resonance(f,g,lines(x));
-  if(resonance>0)out.add("Cộng minh • +"+resonance+"% lực đòn đúng loại (riêng món này).");
-  if(PactGearCatalog.weapon(f)&&g>=5)out.add("Phối hợp • +3% lực khi dùng đồ B5+ có "+PactGearCatalog.synergyLabel(f)+" (không cộng dồn).");
+  if(resonance>0)out.add("Cộng minh • +"+resonance+"% sát thương đòn đúng loại (riêng món này).");
+  if(PactGearCatalog.weapon(f)&&g>=5)out.add("Phối hợp • +3% sát thương khi dùng đồ V+ có "+PactGearCatalog.synergyLabel(f)+" (không cộng dồn).");
   if(g>=9&&(PactAwake.gear(x)||PactGearCatalog.awakened(f,g,u))){
    if(!PactGearCatalog.awakened(f,g,u))out.add("Thức tỉnh • Rèn +10 mở "+PactGearCatalog.awakeningName(f)+".");
-   else if(PactGearCatalog.weapon(f))out.add("Thức tỉnh: "+PactGearCatalog.awakeningName(f)+" • Mỗi đòn thứ 3 liên tiếp +"+PactGearCatalog.signaturePower(f,g,u,3)+"% lực.");
+   else if(PactGearCatalog.weapon(f))out.add("Thức tỉnh: "+PactGearCatalog.awakeningName(f)+" • Mỗi đòn thứ 3 liên tiếp +"+PactGearCatalog.signaturePower(f,g,u,3)+"% sát thương.");
    else if(f==12)out.add("Thức tỉnh: Hộ Giới • +2% giảm đòn PvE (có trần).");
    else out.add("Thức tỉnh: "+PactGearCatalog.awakeningName(f)+" • +2 chỉ số nội tại.");
   }
   if(f==7&&g>=5)out.add("Tinh Ấn • 3 mũi tên cùng mục tiêu trong chuỗi, G đổi thành Mưa Sao Băng.");
   if(f==26&&g>=5)out.add("Nhiệt Ấn • 3 đòn cùng mục tiêu trong chuỗi, G bùng lửa.");
-  if(bonus>0)out.add("Bản sắc bậc "+g+": đòn thường đúng loại +"+bonus+"% lực.");
+  if(bonus>0)out.add("Bản sắc bậc "+PactGearDetail.roman(g)+": đòn thường đúng loại +"+bonus+"% sát thương.");
   if(f==12){
    int guard=PactGearCatalog.shieldGuard(g),reflect=PactGearCatalog.shieldReflect(g);
    out.add("Nội tại: Hộ thân • Chỉ bị động khi cầm khiên"+(guard>0?"; +"+guard+"% giảm đòn PvE (có trần).":"."));
@@ -183,7 +183,7 @@ public final class PactGearAffixes{
   }
   var active=PactGearCatalog.active(f,g);
   if(active!=null){out.add("G • "+active.name()+" • "+PactGearCatalog.cd(f,g)+" giây");
-   out.add(active.desc()+" • "+PactGearCatalog.power(f,g,u)+" lực (chỉ tay chính).");}
+   out.add(active.desc()+" • Sát thương cơ bản: "+PactGearCatalog.power(f,g,u)+" (chỉ tay chính).");}
   return out;
  }
  static final Stat[] ATTR_STATS={Stat.HP,Stat.ARMOR,Stat.MOVE,Stat.HASTE,Stat.STABILITY};

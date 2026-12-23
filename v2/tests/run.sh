@@ -1,7 +1,7 @@
 set -eu
 cd "$(dirname "$0")/../.."
 lib=work/run/Server/libraries
-jar=output/V2/Isekai-0.3.17.jar
+jar=output/V2/Isekai-0.3.18.jar
 cp="work/champions.jar:$(echo work/run/Server/mods/L_Enders_Cataclysm-*.jar):$(echo work/run/Server/mods/FarmersDelight-*.jar):$(echo work/run/Server/mods/curios-*.jar):$(echo work/run/Server/mods/rpgleveling-*.jar):$(echo work/run/Server/mods/irons_spellbooks-*.jar):$jar:output/V2/classes341:$(echo "$lib"/net/minecraftforge/forge/*/*-server.jar):$(find -L "$lib" -name '*.jar'|paste -sd:)"
 rm -rf output/check222
 mkdir -p output/check222
@@ -15,9 +15,9 @@ java -cp "output/check222:$cp" vn.isekai.TowerClockCheck
 python3 - <<'PY'
 import pathlib,shutil,zipfile
 f='output/probe.jar'
-shutil.copy('output/V2/Isekai-0.3.17.jar',f)
+shutil.copy('output/V2/Isekai-0.3.18.jar',f)
 with zipfile.ZipFile(f,'a') as z:
- for c in [p for g in ('PhaseOneDiskCheck.class','Upgrade222*.class','MobLevelForgeCheck.class','WildRangedForgeCheck*.class','RoundRetryForgeCheck*.class','GearAffixForgeCheck*.class','GearPreservationForgeCheck*.class','GearStationsForgeCheck*.class','GearCraftingForgeCheck*.class','GearCuttingForgeCheck*.class','GearFusionForgeCheck*.class','GearCooldownForgeCheck*.class','AppraisalForgeCheck*.class','AppraisalShopForgeCheck*.class','AppraisalRecoveryForgeCheck*.class','DailyShop341Check.class','ConversionForgeCheck*.class','CuttingEconomyForgeCheck*.class','NpcForgeCheck.class','HomeReturnForgeCheck*.class','VanMayTravelForgeCheck*.class','JobSkillsForgeCheck*.class','TowerManaForgeCheck*.class','PartyJobForgeCheck*.class','CareerCombatForgeCheck*.class','MenuReceiptForgeCheck*.class','ShadowUltimateForgeCheck*.class','ShadowDashForgeCheck*.class','ShadowMarkForgeCheck*.class','EquipmentForgeCheck*.class','PingTargetForgeCheck*.class','TowerDiversityForgeCheck*.class','TowerVictoryForgeCheck*.class') for p in pathlib.Path('output/check222/vn/isekai').glob(g)]:z.write(c,'vn/isekai/'+c.name)
+ for c in [p for g in ('PhaseOneDiskCheck.class','Upgrade222*.class','MobLevelForgeCheck.class','WildRangedForgeCheck*.class','RoundRetryForgeCheck*.class','GearAffixForgeCheck*.class','GearPreservationForgeCheck*.class','GearStationsForgeCheck*.class','GearCraftingForgeCheck*.class','GearCuttingForgeCheck*.class','GearFusionForgeCheck*.class','GearCooldownForgeCheck*.class','GearFreeCastForgeCheck*.class','AppraisalForgeCheck*.class','AppraisalShopForgeCheck*.class','AppraisalRecoveryForgeCheck*.class','DailyShop341Check.class','ConversionForgeCheck*.class','CuttingEconomyForgeCheck*.class','NpcForgeCheck.class','HomeReturnForgeCheck*.class','VanMayTravelForgeCheck*.class','JobSkillsForgeCheck*.class','TowerManaForgeCheck*.class','PartyJobForgeCheck*.class','CareerCombatForgeCheck*.class','MenuReceiptForgeCheck*.class','ShadowUltimateForgeCheck*.class','ShadowDashForgeCheck*.class','ShadowMarkForgeCheck*.class','EquipmentForgeCheck*.class','PingTargetForgeCheck*.class','TowerDiversityForgeCheck*.class','TowerVictoryForgeCheck*.class') for p in pathlib.Path('output/check222/vn/isekai').glob(g)]:z.write(c,'vn/isekai/'+c.name)
 PY
 java -Djava.awt.headless=true -cp "output/check222:$cp" vn.isekai.JobSkillsAtlasCheck
 java -cp "output/check222:$cp" vn.isekai.PactJobSkillsCheck

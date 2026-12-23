@@ -236,7 +236,7 @@ final class PactJobCombat {
   rows.add(s.effect().label+".");
   var signature=PactCareerSignature.design(k.id());
   rows.add(signature.name()+" • "+signature.condition());
-  rows.add("Kiểu đánh: "+PactCareerCatalog.target(k.id(),i).label);
+  rows.add("Kiểu đánh: "+PactCareerCatalog.target(k.id(),i).label+" • "+(PactCareerCatalog.requiresTarget(k.id(),i)?"Cần mục tiêu":"Có thể tung khi không có quái"));
   if(s.ultimate()&&s.base()>0&&s.targets()>0)rows.add("Liên kích "+PactCareerBurstPlan.forKit(k.id()).hits().size()+" nhịp • Tổng sát thương gốc không đổi.");
   if(s.effect()==WARD&&branch(p)==14)rows.add("Nghề Kết giới còn tạo lớp hấp thụ sát thương.");
   if(s.base()>0)rows.add((s.effect()==HEAL||s.effect()==CLEANSE?"Hồi máu gốc: ":"Tổng lực gốc: ")+preview(r,j->s.stats(j).power()));
@@ -341,7 +341,7 @@ final class PactJobCombat {
     if(!PactShadowDash.start(p,tier,veil,second)){PactWire.skillFailure(p,key,"Không có đường lướt an toàn.");return;}
     Pact.inc(p,"mana",-stats.mana());
    }
-   case 3 -> {if(PactShadowMark.press(p,tier,veil))PactEvolution.paid(p,3);}
+   case 3 -> {if(!PactShadowMark.pending(p)&&PactShadowMark.target(p,10)==null){PactWire.skillFailure(p,key,"Cần ngắm quái hợp lệ trong 10 ô để đánh dấu.");return;}if(PactShadowMark.press(p,tier,veil))PactEvolution.paid(p,3);}
    case 4 -> {if(!release&&PactShadowUltimate.press(p,tier))PactWire.shadowHold(p,true);}
    default -> {}
   }
@@ -371,7 +371,7 @@ final class PactJobCombat {
   boolean treeTarget=branch>=0&&PactTreeCooldown.exactTargets(p,slot,branch,s.ultimate(),mobs);
   if(expiry>now()&&e==CLEANSE&&PactTreeRemaining.earlyAllyCleanse(p,slot,stats.mana())){Isekai.bar(p,"Đã thanh tẩy độc cho đồng đội");return;}
   if(expiry>now()){PactWire.skillFailure(p,key,"Hồi chiêu còn "+(expiry-now())+" giây");return;}
-  if(e.needsMob()&&mobs.isEmpty()){PactWire.skillFailure(p,key,"Không có quái trong tầm.");return;}
+  if(PactCareerCatalog.requiresTarget(k.id(),i)&&mobs.isEmpty()){PactWire.skillFailure(p,key,"Cần mục tiêu hợp lệ trong tầm để dùng "+s.name()+".");return;}
   if(e==SACRIFICE&&p.m_21223_()<=2){PactWire.skillFailure(p,key,"Cần trên 2 máu để dùng chiêu.");return;}
   var technique=treeTarget?PactTreeTechnique.prepare(p,branch,s.ultimate(),mobs):null;
   var payment=technique==null?null:technique.plan(stats.mana());
@@ -387,7 +387,7 @@ final class PactJobCombat {
   if(s.ultimate()&&PactCareerRuntime.bursting(p))return;
   int first=mobs.isEmpty()?-1:mobs.get(0).m_19879_();
   var design=PactCareerSignature.design(k.id());
-  var reward=design.reward();boolean armed=PactCareerRuntime.ready(p,i,first);
+  var reward=design.reward();boolean armed=(!design.sameTarget()||first>=0)&&PactCareerRuntime.ready(p,i,first);
   int actualCooldown=careerCooldownStart(p,i,stats.cooldown()*20);
   Pact.inc(p,"mana",-mana);if(technique!=null)technique.pay(payment);
   Pact.combat(p);

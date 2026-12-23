@@ -22,17 +22,17 @@ final class PactAlbum {
   if(added!=0){
    Isekai.set(p,"albumStars372",old|added);
    for(int i=0;i<2;i++)if((added&(1<<i))!=0)
-    Realm.log(p,"Thành tựu sưu tập • "+names[10+i]+" B"+(11+i));
+    Realm.log(p,"Thành tựu sưu tập • "+names[10+i]+" "+PactGearDetail.roman(11+i));
   }
  }
  static void collect(ServerPlayer p,ItemStack stack){
   int tier=Dawn.tier(stack);
-  if(tier<1||tier>12){Isekai.say(p,"Cầm trang bị tháp B1–B12.");return;}
+  if(tier<1||tier>12){Isekai.say(p,"Cầm trang bị tháp I–XII.");return;}
   int bit=1<<(tier-1), previous=Isekai.val(p,"v7catalog");
   if((previous&bit)==0){
    Isekai.set(p,"v7catalog",previous|bit);
    Dawn.give(p,2);
-   Realm.log(p,"Sưu tầm "+names[tier-1]+" • +2 mảnh");
+   Realm.log(p,"Sưu tầm "+names[tier-1]+" "+PactGearDetail.roman(tier)+" • +2 mảnh");
   }
   sync(p);
  }
@@ -46,5 +46,5 @@ final class PactAlbum {
   Isekai.btn(p,"Ghi nhận tay chính","zalbumadd","Danh hiệu","zrbadge");
   return true;
  }
- static String row(int bits,int i){return ((bits&(1<<i))!=0?"§a✓ ":"§7○ ")+"B"+(i+1)+" "+names[i];}
+ static String row(int bits,int i){return ((bits&(1<<i))!=0?"§a✓ ":"§7○ ")+names[i]+" "+PactGearDetail.roman(i+1);}
 }

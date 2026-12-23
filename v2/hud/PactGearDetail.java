@@ -43,7 +43,34 @@ final class PactGearDetail {
   if(Character.isHighSurrogate(plain.charAt(end-1)))end--;
   return plain.substring(0,end).stripTrailing()+"…";
  }
- static int rarity(Detail d){if(d==null)return 0;var pat=Pattern.compile("(?:B|\\()(1[0-2]|[1-9])/(10|12)");for(String line:d.lines()){var m=pat.matcher(line);if(m.find())return Integer.parseInt(m.group(1));}return 0;}
+ static final String[] ROMAN={"—","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"};
+ static String roman(int rank){return rank>=1&&rank<=12?ROMAN[rank]:rank==0?"—":Integer.toString(rank);}
+ static int tier(String value){
+  if(value.matches("1[0-2]|[1-9]"))return Integer.parseInt(value);
+  for(int i=1;i<ROMAN.length;i++)if(ROMAN[i].equals(value))return i;
+  return 0;
+ }
+ static String rarityText(String name,int rank,int maximum){return "Độ hiếm: "+name+" "+roman(rank)+" ("+roman(rank)+"/"+roman(maximum)+")";}
+ static String legacyLore(String line,String menu){
+  if(line.equals("N → Trang bị")||line.matches("(?i)(?:Alt[ ]*\\+[ ]*V|N(?:[ ]*→[ ]*Mây Đào)?)[ ]*/[ ]*Trang bị"))return menu+" → Trang bị";
+  var m=Pattern.compile("^(.+?)[ ]*·[ ]*Bậc[ ]+(1[0-2]|[1-9])/(10|12)$").matcher(line);
+  if(m.matches())return m.group(1).strip()+" · "+roman(tier(m.group(2)))+"/"+roman(tier(m.group(3)));
+  return line;
+ }
+ static String legacyGearText(String value){
+  // Called only at build-verified legacy gear display concatenations.
+  var m=Pattern.compile("(?i)(bậc[ ]+)(1[0-2]|[1-9])(?![0-9])").matcher(value);
+  if(value.startsWith("Thẻ bậc "))return m.replaceAll(v->java.util.regex.Matcher.quoteReplacement(v.group(1)+roman(tier(v.group(2)))));
+  int from=-1,to=-1;String replacement="";
+  while(m.find()){from=m.start(2);to=m.end(2);replacement=roman(tier(m.group(2)));}
+  return from<0?value:value.substring(0,from)+replacement+value.substring(to);
+ }
+ static int rarity(Detail d){
+  if(d==null)return 0;
+  var pat=Pattern.compile("(?:B|\\()(1[0-2]|[1-9]|XII|XI|VIII|VII|VI|IV|IX|III|II|X|V|I)/(10|12|XII|X)");
+  for(String line:d.lines()){var m=pat.matcher(line);if(m.find())return tier(m.group(1));}return 0;
+ }
+
  static int slot(String row){
   for(int i=0;i<SLOTS.length;i++)if(row.startsWith(SLOTS[i]+DIVIDER))return i;
   return -1;

@@ -9,6 +9,19 @@ final class PactCareerCatalog {
   SELF("Bản thân"), AID("Đồng đội trong tầm"), DIRECT("Nhắm mục tiêu"), LINE("Đường thẳng"), CONE("Nón phía trước"), RING("Vòng quanh thân"), CLUSTER("Cụm quanh mục tiêu"), CHAIN("Lan liên tiếp");
   final String label;Target(String label){this.label=label;}
  }
+ enum CastKind { FREE_SELF, FREE_AID, FREE_DIRECTION, FREE_AREA, LOCK_TARGET }
+ /** Classification follows the mechanic, not the horizontal aim shape alone.
+  * Conditional bonus effects (HUNT, EXECUTE, DETONATE etc.) are not requirements. */
+ static CastKind castKind(int kit,int slot){
+  if(kit==26)return switch(slot){case 0->CastKind.FREE_SELF;case 1,3->CastKind.LOCK_TARGET;case 2->CastKind.FREE_DIRECTION;case 4->CastKind.FREE_AREA;default->throw new IllegalArgumentException("slot");};
+  if((kit==5&&slot==3)||(kit==16&&slot==0)||(kit==21&&slot==0)||(kit==28&&slot==2))return CastKind.LOCK_TARGET;
+  return switch(target(kit,slot)){
+   case SELF->CastKind.FREE_SELF;case AID->CastKind.FREE_AID;
+   case LINE,CONE,DIRECT,CHAIN->CastKind.FREE_DIRECTION;
+   case RING,CLUSTER->CastKind.FREE_AREA;
+  };
+ }
+ static boolean requiresTarget(int kit,int slot){return castKind(kit,slot)==CastKind.LOCK_TARGET;}
  enum Theme { STEEL, ARCANE, SHADOW, ARROW, LIGHT, SPIRIT, BLADE, BLOOD, GUARD, FIRE, FROST, SPACE, VEIL, VENOM, TWIN, SNIPER, HUNT, CURSE, HOLY, MUSIC, BARRIER, NECRO, PACT, ELEMENT, SWORD, PRISM, MARKSMAN, SUMMON, SAINT, PALADIN, ECLIPSE }
  record Limits(Theme theme,int[] power,int[] mana,int[] cooldown,int[] seconds,Target[] patterns){}
  private static Limits l(Theme t,int[] p,int[] m,int[] c,int[] d,Target... a){

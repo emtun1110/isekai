@@ -73,7 +73,7 @@ public final class PactCareerVisualClient {
   for(int sceneIndex=0;sceneIndex<active.size()&&globalBudget>0;sceneIndex++){
    var s=active.get((start+sceneIndex)%active.size());int age=(int)(now-s.born);
    var target=s.target.isEmpty()?new Vec3(0,0,0):s.target.get(0);
-   var points=PactCareerFxPlan.frame(s.kit,s.slot,age,s.duration,s.dx,s.dz,target.f_82479_,target.f_82480_,target.f_82481_,s.range);
+   var points=PactCareerFxPlan.frame(s.kit,s.slot,age,s.duration,s.dx,s.dz,target.f_82479_,target.f_82480_,target.f_82481_,s.range,!s.target.isEmpty());
    var stage=PactCareerFxPlan.stage(age,s.duration);
    int local=Math.min(36,Math.max(8,globalBudget/Math.min(6,active.size()-sceneIndex)));
    // Decimate across the whole silhouette. This retains the shape even in a

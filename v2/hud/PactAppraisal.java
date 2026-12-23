@@ -40,7 +40,7 @@ final class PactAppraisal {
  }
  static String details(ItemStack s){
   int rank=rank(s),upgrade=PactAwake.tier(s)+Economy.plus(s),max=s.m_41776_();
-  return (rank>0?"B"+rank+" • ":"Thường • ")+"bền "+(max>0?Math.max(0,max-s.m_41773_())+"/"+max:"—")+
+  return (rank>0?PactGearDetail.roman(rank)+" • ":"Thường • ")+"bền "+(max>0?Math.max(0,max-s.m_41773_())+"/"+max:"—")+
    " • nâng +"+upgrade+" • phù phép "+enchant(s)+" • phẩm "+PactGearAffixes.saleValue(s);
  }
  static int price(ItemStack s,int n){
@@ -124,7 +124,7 @@ final class PactAppraisal {
     if(n==s.m_41613_()&&place<0)place=slot;
     coins+=value;divine|=rare;rows.add(new Row(slot,n,s,s.m_41777_(),value,gem,grade,rare));
    }
-   // Optional in-kind settlement based on selected class; B5+ only currency.
+   // Optional in-kind settlement based on selected class; V+ only currency.
    boolean gear=rows.stream().allMatch(r->PactGearAffixes.family(r.saved)>0),magic=gear&&rows.stream().allMatch(r->{int family=PactGearAffixes.family(r.saved);return PactGearVisualProfile.staff(family)||family>=21&&family<=24;});
    String resourceKey=magic?"minecraft:amethyst_shard":gear?"minecraft:iron_ingot":"minecraft:coal";
    int resource=!divine&&place>=0&&coins>=20?Math.min(16,coins/20):0;
@@ -147,7 +147,7 @@ final class PactAppraisal {
    for(var g:gems.entrySet())if(Pact.n(p,g.getKey())>Integer.MAX_VALUE-g.getValue())return reject(p);
    if(q.divine&&!q.warned){
     quotes.put(p,new Quote(nextToken(),q.expiry,q.rows,q.coins,q.resource,q.resourceSlot,q.resourceKey,true,true));
-    send(p,"Có Thần khí B5+. Bấm xác nhận lần nữa nếu thật sự muốn bán.");return 1;
+    send(p,"Có Thần khí V+. Bấm xác nhận lần nữa nếu thật sự muốn bán.");return 1;
    }
    for(var r:q.rows)r.ref.m_41774_(r.qty);
    if(exchange)inv.m_6836_(q.resourceSlot,new ItemStack(Economy.item(q.resourceKey),q.resource));

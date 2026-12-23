@@ -86,8 +86,8 @@ final class PactStatus {
   int tier=Relics.tier(item), tower=PactGearIdentity.tower(item);
   if(PactGearIdentity.invalidTower(item))out.add(PactGearIdentity.recoveryNotice(item));
   else if(PactGearAffixes.family(item)>0){PactGearAffixes.ensure(item);out.addAll(PactGearAffixes.details(item));}
-  else if(tier>0)out.add("Độ hiếm: "+Rarity.NAME[tier-1]+" ("+tier+"/10)");
-  else if(tower>=1&&tower<=10)out.add("Độ hiếm: "+Rarity.NAME[tower-1]+" ("+tower+"/10)");
+  else if(tier>0)out.add(PactGearDetail.rarityText(Rarity.NAME[tier-1],tier,10));
+  else if(tower>=1&&tower<=10)out.add(PactGearDetail.rarityText(Rarity.NAME[tower-1],tower,10));
   else out.add("Độ hiếm Minecraft: "+switch(item.m_41791_().name()){
    case "COMMON"->"Thường";case "UNCOMMON"->"Không phổ biến";case "RARE"->"Hiếm";case "EPIC"->"Sử thi";
    default->item.m_41791_().name();
@@ -118,7 +118,7 @@ final class PactStatus {
    for(int i=0;i<Math.min(12,lore.size());i++){
     String json=lore.m_128778_(i);
     if(json.length()>2048)continue;
-    try{var line=Component.Serializer.m_130701_(json);if(line!=null)out.add(line.getString());}
+    try{var line=Component.Serializer.m_130701_(json);if(line!=null){String display=line.getString();out.add(tier>0||tower>0||PactGearIdentity.invalidTower(item)?PactGearDetail.legacyLore(display,"N"):display);}}
     catch(com.google.gson.JsonParseException ignored){/* malformed custom lore is not a game stat */}
    }
   }

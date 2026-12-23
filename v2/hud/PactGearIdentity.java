@@ -68,12 +68,12 @@ public final class PactGearIdentity {
   if(out.m_41619_())return fail(p,"Chỉ khôi phục vũ khí Vọng Tinh cũ đã biến thành Runic đúng họ.");
   if(raw.equals("khoiphucdo")){
    int token=ThreadLocalRandom.current().nextInt(1,Integer.MAX_VALUE);recoveryQuotes.put(p,new Quote(x,x.m_41777_(),token,System.nanoTime()+30_000_000_000L));
-   Isekai.say(p,"Khôi phục B"+tower(out)+" về đúng vũ khí Netherite; giữ tên, dòng phụ, cấp rèn, ngọc, phù phép, dữ liệu. Hiệu ứng Runic riêng ngừng hoạt động (lưu dữ liệu); không hoàn vật liệu.");
+   Isekai.say(p,"Khôi phục "+PactGearDetail.roman(tower(out))+" về đúng vũ khí Netherite; giữ tên, dòng phụ, cấp rèn, ngọc, phù phép, dữ liệu. Hiệu ứng Runic riêng ngừng hoạt động (lưu dữ liệu); không hoàn vật liệu.");
    Isekai.say(p,"Xác nhận trong 30s: /khue khoiphucdo "+token);return 1;
   }
   if(!raw.matches("khoiphucdo [0-9]{1,10}"))return 0;
   var q=recoveryQuotes.get(p);if(q==null||System.nanoTime()>q.expires||q.ref!=x||!ItemStack.m_41728_(x,q.copy)||!raw.equals("khoiphucdo "+q.token))return fail(p,"Xác nhận hết hạn hoặc đồ đã đổi. Món chưa bị thay đổi.");
-  recoveryQuotes.remove(p);p.m_8061_(EquipmentSlot.MAINHAND,out);p.m_150109_().m_6596_();Isekai.say(p,"Đã khôi phục B"+tower(out)+" • giữ dữ liệu trang bị.");return 1;
+  recoveryQuotes.remove(p);p.m_8061_(EquipmentSlot.MAINHAND,out);p.m_150109_().m_6596_();Isekai.say(p,"Đã khôi phục "+PactGearDetail.roman(tower(out))+" • giữ dữ liệu trang bị.");return 1;
  }
  static int fail(ServerPlayer p,String text){Isekai.say(p,text);return 0;}
 }

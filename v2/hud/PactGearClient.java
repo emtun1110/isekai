@@ -20,6 +20,12 @@ public final class PactGearClient{
  @SubscribeEvent public static void tooltip(ItemTooltipEvent e){
   var item=e.getItemStack();int grade=PactGearAffixes.grade(item);
   var out=e.getToolTip();if(out.isEmpty())return;
+  // Only render official gear's legacy lore in the new notation; do not edit saved display NBT.
+  if(grade>0||PactGearIdentity.invalidTower(item)||Relics.tier(item)>0){
+   for(int i=1;i<out.size();i++){var old=out.get(i);String plain=old.getString(),shown=PactGearDetail.legacyLore(plain,PactKeys.menuBinding());
+    if(!plain.equals(shown))out.set(i,Component.m_237113_(shown).m_6270_(old.m_7383_()));
+   }
+  }
   if(grade==0){
    if(PactGearIdentity.invalidTower(item))out.add(1,Component.m_237113_("§c"+PactGearIdentity.recoveryNotice(item)));
    return;

@@ -29,6 +29,22 @@ final class CareerFxPlanCheck {
    }
    }
   }
+  int free=0,lock=0;
+  for(int kit=0;kit<32;kit++)for(int slot=0;slot<5;slot++){
+   var kind=PactCareerCatalog.castKind(kit,slot);
+   if(kind==PactCareerCatalog.CastKind.LOCK_TARGET)lock++;else free++;
+   if(kit==26||kind==PactCareerCatalog.CastKind.LOCK_TARGET)continue;
+   var skill=PactCareerFxPlan.skill(kit,slot);var shape=PactCareerCatalog.target(kit,slot);
+   for(int age:new int[]{0,12,30,76}){
+    var miss=PactCareerFxPlan.frame(kit,slot,age,80,0,1,0,0,0,skill.range(),false);
+    ok(!miss.isEmpty()&&miss.size()<=36,"real miss geometry "+kit+"/"+slot);
+    for(var q:miss)ok(Double.isFinite(q.x())&&Double.isFinite(q.y())&&Double.isFinite(q.z())&&Math.hypot(q.x(),q.z())<=32,"bounded miss geometry");
+    if(age==30&&(shape==PactCareerCatalog.Target.DIRECT||shape==PactCareerCatalog.Target.CHAIN||shape==PactCareerCatalog.Target.CLUSTER))
+     ok(miss.stream().mapToDouble(PactCareerFxPlan.Point::z).max().orElse(0)>1.5,"miss aims forward "+kit+"/"+slot);
+   }
+  }
+  ok(free==154&&lock==6,"classification count");
+  System.out.println("CAREER FREE CAST CLASSIFICATION PASS 160 SKILLS 154 FREE 6 TARGET REQUIRED");
   ok(trajectories.size()==155,"all 155 non-Ảnh Bộ trajectories are distinct");
   ok(shapes.size()==31,"each career has distinct procedural parameters, not just color");
   System.out.println("CAREER 31 CLIENT MOTIFS PARTICLE BUDGET PASS");

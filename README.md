@@ -67,7 +67,7 @@ Mở **N → Tất cả → Danh mục tính năng** để chọn nhóm thao tá
 Nếu vừa chơi vừa host trên cùng máy, dùng [CAP-NHAT-BOTH.bat](https://github.com/emtun1110/isekai/releases/latest/download/CAP-NHAT-BOTH.bat). Chỉ chơi thì dùng CLIENT, chỉ host thì dùng SERVER. Cả ba BAT tự kiểm tra bản mới khi mở.
 Mở **N → Mây Đào** để dùng toàn bộ bảng hành trình cũ. Alt+V không còn mở menu.
 
-Mở **N → Sổ tinh ấn** để ghi nhận B1–B12 và kiểm tra thành tựu Thiên Vương, Thiên Đế.
+Mở **N → Sổ tinh ấn** để ghi nhận I–XII và kiểm tra thành tựu Thiên Vương, Thiên Đế.
 
 **N → VQMM • Rương** có vòng vũ khí, phụ kiện và sự kiện ngẫu nhiên kéo dài 4 giờ.
 

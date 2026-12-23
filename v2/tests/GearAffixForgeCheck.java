@@ -63,7 +63,7 @@ public final class GearAffixForgeCheck{
    var dmg=new net.minecraftforge.event.entity.living.LivingHurtEvent(target,p.m_269291_().m_269075_(p),10);
    PactGearAffixes.damage(dmg);check(dmg.getAmount()>10,"normal PvE gear damage");
    Pact.set(p,"mana",100);int manaBefore=Pact.n(p,"mana");
-   check(!PactGearCombat.cast(p)&&Pact.n(p,"mana")==manaBefore&&PactGearCombat.ready(p)==0,"no target no payment");
+   check(PactGearCombat.cast(p)&&Pact.n(p,"mana")==manaBefore&&PactGearCombat.ready(p)>0,"directional G miss starts cooldown but never pays mana");
    check(TowerKit.ITEMS.length==33&&TowerKit.POOLS.length==8&&PactOrbit.pools[0].length==26&&PactOrbit.oldPools[0].length==18,"expanded rewards preserve eight-group cycle");
    for(int tier=1;tier<=12;tier++)for(int f=16;f<=32;f++)check(!Bazaar.item(f,tier).m_41619_(),"VQMM variant "+f+"/"+tier);
    p.m_8061_(EquipmentSlot.MAINHAND,ItemStack.f_41583_);
