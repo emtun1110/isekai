@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib, json, os, re, subprocess, sys
 from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.3.10'
+NEW='0.3.11'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
@@ -24,6 +24,7 @@ ecj=Path('work/ecj.jar')
 assert hashlib.sha256(ecj.read_bytes()).hexdigest()=='97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e'
 stubs=sorted(Path('work/v65/stubs').glob('*.java'))
 keep={"PactCheckpoint",'PactSafe','PactStatus','PactFrontier','PactSaga','PactAscent','PactEncounter','PactSummit','PactHarbor','PactHarborScreen','PactIsles','PactEstate','PactBloom','PactWire','PactAtlas','PactAwake','PactFeature','PactChallenge','PactTowerMenu','PactInspect','PactMayDao','PactMayaViews','PactMenuHub','Pact','PactKeys','PactOverlay','PactSkillPulse','PactMenuFlow','PactNpcActors','PactNpcRoutine','PactTreeBalance','PactTreeMap','PactTreeReset','PactTreeReply','PactTreeServer','PactTreeScreen','PactTreeTxn','PactTreeImpact','PactTreeEffects','PactTreeOffense','PactTreeOffenseMath','PactTreeRange','PactTreeProtection','PactTreeAid','PactRescue','PactTreeCadence','PactTreeCadenceMath','PactTreeTechnique','PactTreeTechniqueMath','PactTreeCooldown','PactTreeCharge','PactTreeRemaining','PactTreeRemainingMath','PactHomeReturn','PactSkillSlots'}
+keep.update(("PactKeyProfile","PactKeyProfileClient"))
 keep.update(("PactGift",'PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent','PactStore','PactAtlasIcons','PactJobSkills','PactJobCombat'))
 keep.add("PactHeritage")
 keep.add("PactReturn")
@@ -45,6 +46,7 @@ src.append(Path('v2/hud/TowerProfiles.java'))
 subprocess.run([sys.executable,'v2/build.py','--features'],check=True)
 src.extend(sorted(Path('v2/hud').glob('Shadow*Mixin.java')))
 src.extend(sorted(Path('v2/hud').glob('Champions*Mixin.java')))
+src.extend([Path('v2/hud/PactKeyDefaultAccessor.java'),Path('v2/hud/PactOptionsKeyProfileMixin.java')])
 src.append(classes/'PactIndex.java')
 keep.add('PactIndex')
 subprocess.run(['java' ,'-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),'v2/hud/InventoryScreen.java',*map(str,src+stubs)],check=True)
@@ -58,8 +60,10 @@ mixins=json.loads(data['isekai.structures.mixins.json'])
 assert mixins['package']=='vn.isekai.mixin'
 mixins.setdefault('mixins',[]).extend(['ShadowVeilMotionMixin','ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin'])
 mixins.setdefault('client',[]).extend(['ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'])
+mixins['client'].extend(['PactKeyDefaultAccessor','PactOptionsKeyProfileMixin'])
 data['isekai.structures.mixins.json']=json.dumps(mixins).encode()
-for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'):
+data['assets/isekai/key-profile.tsv']=Path('v2/key-profile.tsv').read_bytes()
+for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin','PactKeyDefaultAccessor','PactOptionsKeyProfileMixin'):
     relative='vn/isekai/mixin/'+name+'.class'
     data[relative]=(classes/relative).read_bytes()
 # Redirect only the old proximity chatter/motion pulse; quest/visit entry points stay intact.
@@ -105,7 +109,7 @@ data['vn/isekai/ClientHud.class']=legacy_key.read_bytes()
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.10"')
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.11"')
 subprocess.run([sys.executable,'v2/tests/champions_pack.py','work/champions.jar',str(out)],check=True)
 with ZipFile(out/'generated/champions-data.zip') as pack:
     for path in pack.namelist():

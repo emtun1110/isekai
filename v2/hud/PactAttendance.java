@@ -101,7 +101,7 @@ final class PactAttendance {
   boolean free=Realm.get(bag,"free")<today;
   if(free){Realm.put(bag,"free",today);Shop14.add(bag,Luck.key[0],1);}
   milestone(p,slot(chain));
-  Isekai.say(p,"§aĐiểm danh "+slot(chain)+"/30 • +50 xu • +5 Tinh sa"+(free?" • +1 vé thường":"")+" • M → Điểm danh");
+  Isekai.say(p,"§aĐiểm danh "+slot(chain)+"/30 • +50 xu • +5 Tinh sa"+(free?" • +1 vé thường":"")+" • N → Điểm danh");
   if(!title(p).equals(before))Isekai.say(p,"§6Danh hiệu vĩnh viễn • "+title(p));
   return true;
  }

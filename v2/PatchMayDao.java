@@ -122,7 +122,7 @@ public final class PatchMayDao implements Opcodes {
    r.accept(new ClassVisitor(ASM9,w){
     Object hint(Object v){
      if(!(v instanceof String s))return v;
-     String t=s.replace("Alt + V","M → Mây Đào").replace("Alt+V","M → Mây Đào");
+     String t=s.replace("Alt + V","N → Mây Đào").replace("Alt+V","N → Mây Đào");
      if(!t.equals(s))changes[0]++;
      return t;
     }

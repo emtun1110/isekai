@@ -58,7 +58,7 @@ final class PactBloom {
    int e=b.event();
    PactIsles.ambient(p,b);
    if(PactEstate.here(p))PactEstate.weather(p,b);
-   if(b.g("seen")==0||b.time()-b.g("seen")>60)Isekai.say(p,"§dVườn Mây Đào §f• M → Mây Đào để trồng cây, giao hàng và xem sự kiện");
+   if(b.g("seen")==0||b.time()-b.g("seen")>60)Isekai.say(p,"§dVườn Mây Đào §f• N → Mây Đào để trồng cây, giao hàng và xem sự kiện");
    b.put("seen",b.time());
    if(e>=0&&b.g("news")!=b.shared("end")){
     b.put("news",b.shared("end"));Isekai.say(p,"§6"+EVENTS[e]+" • "+(PactEstate.here(p)?"Tân làng":CloudMap.N[b.site(e)])+" • /vuondao");

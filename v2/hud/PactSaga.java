@@ -209,7 +209,7 @@ public final class PactSaga {
    if(now%3600<600){
     if(n(p,"huntHour010")!=hour){
      set(p,"huntHour010",hour);
-     Isekai.say(p,"§6Săn thế giới • "+Star.bosses[hour%Star.bosses.length]+" • M → Thế giới • còn "+(600-now%3600)+"s");
+     Isekai.say(p,"§6Săn thế giới • "+Star.bosses[hour%Star.bosses.length]+" • N → Thế giới • còn "+(600-now%3600)+"s");
     }
     if(scheduled==hour&&t>=a.retry&&Star.open(p)&&idle(p)&&Star.wild==null&&Star.huntCd<=0){
      a.retry=t+600;

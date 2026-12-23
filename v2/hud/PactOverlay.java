@@ -33,6 +33,35 @@ public final class PactOverlay {
   g.m_280056_(font,s,x,y,color,true);
  }
  void bar(int x,int y,int w,int percent,int c){rect(x,y,w,3,0xff344256);rect(x,y,w*Math.max(0,Math.min(100,percent))/100,3,c);}
+ // The weapon status is the first segment of the existing notice frame.
+ // Keep the packet format unchanged; the rest is still a separate quest notice.
+ static final java.util.regex.Pattern WEAPON_STATUS=java.util.regex.Pattern.compile("G (?:✓|[0-9]{1,19}s)");
+ static String weaponStatus(String notice){
+  if(!notice.startsWith("G "))return "";
+  int separator=notice.indexOf(" • ");
+  String first=separator<0?notice:notice.substring(0,separator);
+  return WEAPON_STATUS.matcher(first).matches()?first:"";
+ }
+ static final int WEAPON_H=12, WEAPON_GAP=1, HOTBAR_CLEARANCE=40;
+ String weaponLabel(String status,String key){
+  // The server's G token is protocol data, not the user's current key.
+  // Limit long bindings rather than allowing them to widen the entire HUD.
+  if(font.m_92895_(key)>30){
+   int end=0;
+   while(end<key.length()&&font.m_92895_(key.substring(0,end+1)+"…")<=30)end++;
+   key=key.substring(0,end)+"…";
+  }
+  return key+status.substring(1);
+ }
+ void weaponBar(String status,int center,int y,int screenW){
+  var mapping=PactKeys.keys[3];
+  status=weaponLabel(status,mapping==null?"G":mapping.m_90863_().getString());
+  int width=Math.min(screenW-12,font.m_92895_(status)+8+size);
+  int x=Math.max(0,Math.min(screenW-width,center-width/2));
+  rect(x,y,width,WEAPON_H,bg);
+  rect(x,y,width,1,mode==0?0xff61798c:0xffbf945a);
+  label(status,x+4,y+2,width-8,status.endsWith("✓")?ice:gold);
+ }
  boolean compactVisible;
  void compactBar(String[] frame,int x,int y,int limit){
   String[] labels=new String[6];
@@ -83,13 +112,18 @@ public final class PactOverlay {
    arrange(w,h,members);lastW=w;lastH=h;lastN=members;lastSize=size;
   }
   int x=bounds[0][0],y=bounds[0][1],cell=bounds[2][2]/5;
+  String weapon=weaponStatus(f[13]);
   if(shown(0)){
+   // At the normal position the extra row sits just below mana; a strip
+   // dragged near the screen edge is moved up only for this render.
+   if(!weapon.isEmpty())y=Math.min(y,h-HOTBAR_CLEARANCE-COMPACT_H-WEAPON_GAP-WEAPON_H);
    compactBar(f,x,y,bounds[0][2]);
+   if(!weapon.isEmpty())weaponBar(weapon,x+bounds[0][2]/2,y+COMPACT_H+WEAPON_GAP,w);
    compactVisible=true;
   }
   x=bounds[1][0];y=bounds[1][1]+12;
   String[] info=PactWire.profile;
-  String notice=f[13];
+  String notice=weapon.isEmpty()?f[13]:f[13].length()==weapon.length()?"":f[13].substring(weapon.length()+3);
   if(info.length>7&&!info[4].isEmpty()&&f[14].isEmpty()&&mode>0)notice=info[7];
   if(System.nanoTime()<PactWire.rewardUntil)notice=PactWire.reward;
   if(PactWire.reveal!=0&&System.nanoTime()-PactWire.reveal<4200000000L&&System.nanoTime()-PactWire.reveal>1500000000L)notice=PactWire.prize;

@@ -1,10 +1,10 @@
 # ISEKAI 0.1.17 • Kỷ nguyên Tinh Vân
 
-Mở **M → Tháp Vọng Tinh** để xem bảng hạng Solo, Tổ đội và hành trình mùa. [Hướng dẫn Tinh Vân](RELEASE-012.md).
+Mở **N → Tháp Vọng Tinh** để xem bảng hạng Solo, Tổ đội và hành trình mùa. [Hướng dẫn Tinh Vân](RELEASE-012.md).
 
-Đến làng Mây Đào rồi mở **M → Tất cả → Mây Đào bốn mùa**. Xem hướng dẫn hải đồ trong ghi chú 0.0.8.
+Đến làng Mây Đào rồi mở **N → Tất cả → Mây Đào bốn mùa**. Xem hướng dẫn hải đồ trong ghi chú 0.0.8.
 
-Mở **M → Tất cả → Danh mục tính năng** để chọn nhóm thao tác. Cần cập nhật cả hai bên lên 0.1.17.
+Mở **N → Tất cả → Danh mục tính năng** để chọn nhóm thao tác. Cần cập nhật cả hai bên lên 0.1.17.
 
 Đến làng Mây Đào cũ, gõ `/vuondao`, chọn **Khởi tạo Tân làng** ở hàng cuối. Khi hoàn tất, bấm **Đến Tân làng**.
 
@@ -31,7 +31,7 @@ Trong trình chỉnh HUD đơn giản, bấm vào khung **Đói/Giáp** rồi k�
 Thoát game, dừng máy chủ bằng `stop`, sao lưu world rồi chạy BAT cập nhật server và client. Mỗi người chỉnh HUD theo ý mình.
 ## Sổ sưu tập B1–B12
 
-- Vào **M → Sổ tinh ấn → Sổ trang bị B1–B12**. Chọn **Ghi nhận tay chính** khi cầm trang bị. Mỗi bậc mới cho 2 mảnh và giữ nguyên món.
+- Vào **N → Sổ tinh ấn → Sổ trang bị B1–B12**. Chọn **Ghi nhận tay chính** khi cầm trang bị. Mỗi bậc mới cho 2 mảnh và giữ nguyên món.
 - B11 mở thành tựu **Thiên Vương**, B12 mở **Thiên Đế** trong sổ. Khi đăng nhập, máy chủ đồng bộ các bậc đã ghi dở ở 3.7.1. Mảnh đã nhận được giữ nguyên. Nếu bậc chưa được lưu, hãy ghi nhận lại từ món đang có.
 - Giữ mốc thưởng riêng B1–B10 kể cả khi đã có B11 hoặc B12. Nếu đủ bộ gốc mà thiếu huy chương hoàn thành, máy chủ cấp huy chương và 2 vé sao một lần.
 - Giảm xử lý lặp trên HUD và bỏ dữ liệu đếm trượt khỏi bản tin vòng quay. Giá, tỷ lệ, số vé, đồ chờ nhận và lượt quay đang xử lý giữ nguyên theo 3.7.1.
@@ -41,7 +41,7 @@ Thoát game, dừng máy chủ bằng `stop`, sao lưu world rồi chạy BAT c�
 [Ghi chú bản 3.8.2](RELEASE-382.md)
 ## Tinh Luân • Giá vé và tỷ lệ 3.7.2
 
-Mở **M → VQMM • Rương**. Chọn ×1, ×5 hoặc ×10 rồi xem tỷ lệ và tổng phí trước khi xác nhận. Mỗi lượt quay độc lập. Chuỗi trượt không thay đổi tỷ lệ. Quà tích lũy ở lượt 5, 10, 20 và 30 vẫn giữ nguyên.
+Mở **N → VQMM • Rương**. Chọn ×1, ×5 hoặc ×10 rồi xem tỷ lệ và tổng phí trước khi xác nhận. Mỗi lượt quay độc lập. Chuỗi trượt không thay đổi tỷ lệ. Quà tích lũy ở lượt 5, 10, 20 và 30 vẫn giữ nguyên.
 
 | Vòng | Xu mỗi lượt | Vé thay cho xu | Phần thưởng |
 |---|---:|---|---|
@@ -64,7 +64,7 @@ Mở **M → VQMM • Rương**. Chọn ×1, ×5 hoặc ×10 rồi xem tỷ lệ
 
 ## Điểm danh 30 ngày
 
-Mở **M → Điểm danh** để xem lịch, chuỗi hiện tại, kỷ lục, tổng ngày chơi và mở rương. Game tự phát 50 xu, 5 Tinh sa và 1 vé VQMM thường mỗi ngày khi bạn vào chơi hoặc đang online qua 0 giờ Việt Nam. Vé miễn phí đã nhận trong ngày được tính vào phần này. Lịch bắt đầu từ lần chơi đầu sau cập nhật.
+Mở **N → Điểm danh** để xem lịch, chuỗi hiện tại, kỷ lục, tổng ngày chơi và mở rương. Game tự phát 50 xu, 5 Tinh sa và 1 vé VQMM thường mỗi ngày khi bạn vào chơi hoặc đang online qua 0 giờ Việt Nam. Vé miễn phí đã nhận trong ngày được tính vào phần này. Lịch bắt đầu từ lần chơi đầu sau cập nhật.
 
 | Ngày trong chuỗi | Quà cộng thêm |
 |---|---|
@@ -90,9 +90,9 @@ Danh hiệu vĩnh viễn theo tổng ngày chơi thực tế tự hiển thị �
 Đóng game, dừng server bằng `stop` và sao lưu world. Chủ máy vừa host vừa chơi cập nhật lần lượt cả hai phía.
 ## Vạn Bảo
 
-- Bấm M để mở Sổ Dị Giới, vào Mây Đào, chọn Vạn Bảo → Ưu đãi hôm nay. Cửa hàng giữ đủ 8 món từ ít nhất 4 nhóm sau khi làm tròn giá. Mỗi lô rẻ hơn giá thường ít nhất 1 xu. Đổi danh sách lúc 00:00 giờ Việt Nam.
+- Bấm N để mở Sổ Dị Giới, vào Mây Đào, chọn Vạn Bảo → Ưu đãi hôm nay. Cửa hàng giữ đủ 8 món từ ít nhất 4 nhóm sau khi làm tròn giá. Mỗi lô rẻ hơn giá thường ít nhất 1 xu. Đổi danh sách lúc 00:00 giờ Việt Nam.
 
-## M → Tháp Vọng Tinh • HUD 5.0
+## N → Tháp Vọng Tinh • HUD 5.0
 
 - Trong phòng chuẩn bị, **Xem mốc tháp** hiển thị đợt, pha cá nhân và thời gian tích lũy. Tự tiếp tục từ mốc thấp nhất của đội. Chọn **Bỏ phiếu chơi từ đầu** hoặc gõ `/khue tinh33 17` trước giờ vào trận. Bấm lần nữa để hủy. Phải đủ phiếu của người đang trong phòng. Mốc cao hơn vẫn giữ nếu thua.
 - Mốc lưu theo nhân vật, tầng, biến thể và phòng đơn hoặc đội. Mốc 3.3.0 chưa phân biệt đơn và đội nên chuyển sang chế độ đầu tiên dùng tại tầng tương ứng. Thành tích mở tầng vẫn theo nhân vật. Giữ cả thư mục world, đặc biệt `data/isekai_pact6.dat` và `playerdata`.
@@ -107,13 +107,13 @@ Cả đội chọn **Bật/tắt thử thách luyện boss** trước khi mở p
 
 ### Linh thú và trang bị
 
-- **M → Linh thú** cho phép chọn Sức mạnh, Kháng đòn hoặc Hồi phục cho từng thú tiến hóa. Kích hoạt chiêu bằng menu hoặc `/khue tinh33 22`. Hiệu ứng kéo dài 3–5 giây theo bậc, hồi 60 giây. Hồi phục còn hồi 2–6 HP cho đồng đội trong 8 ô khi đang đánh boss tháp.
-- **M → Trang bị** lưu ba cặp tay chính và phụ riêng với giáp. Cầm một món ở tay chính khi lưu và đổi. Chỉ đổi những món tìm thấy trong túi hoặc hai tay. Lưu lại bộ giáp với ô trống xóa dấu cũ của ô đó trên đồ mang theo.
+- **N → Linh thú** cho phép chọn Sức mạnh, Kháng đòn hoặc Hồi phục cho từng thú tiến hóa. Kích hoạt chiêu bằng menu hoặc `/khue tinh33 22`. Hiệu ứng kéo dài 3–5 giây theo bậc, hồi 60 giây. Hồi phục còn hồi 2–6 HP cho đồng đội trong 8 ô khi đang đánh boss tháp.
+- **N → Trang bị** lưu ba cặp tay chính và phụ riêng với giáp. Cầm một món ở tay chính khi lưu và đổi. Chỉ đổi những món tìm thấy trong túi hoặc hai tay. Lưu lại bộ giáp với ô trống xóa dấu cũ của ô đó trên đồ mang theo.
 - Khi xác nhận rèn hay tiến hóa, nếu đã đổi món hoặc giá, mở lại **Thức tỉnh** để lấy báo giá mới. Qua lệnh chat, làm theo mã xác nhận máy chủ gửi.
 
 - So với 3.2.1, HP boss tăng 4%, 8%, 12% tương ứng nhóm 3, 4, 5 người được tính khi tạo boss. Giảm 10% sát thương trực tiếp từ boss khi đánh một mình và 4% khi đánh đôi. Không áp dụng cho mọi nguồn sát thương môi trường.
 
-## M → Thức tỉnh
+## N → Thức tỉnh
 
 Cầm một món có độ bền, ra ngoài trận và đóng giao dịch. Bấm **Xem thông số** hoặc gõ `/khue tinh33 0`. Dùng ★ trong ví sao. Rèn mới nằm riêng với cấp cũ. Khóa món bằng `/khue khoa` và mở khóa trước khi sửa.
 
@@ -124,7 +124,7 @@ Cầm một món có độ bền, ra ngoài trận và đóng giao dịch. Bấm
 - Kỷ lục tầng 50 và có nghề Khế Ước để chọn nhánh riêng cho nghề hiện tại. Tiên phong tăng 5% công, Hộ vệ tăng 5% thủ, Y sư hồi máu khi đánh quái. Tầng 100 mở nút **Tung chiêu T100** cho Sức mạnh, Kháng đòn hoặc Tái tạo 6 giây, hồi 60 giây. Đổi nhánh ngoài trận.
 - Mở **Nhật ký 3.8.2** để đọc hướng dẫn ngắn trong game.
 
-## M → Sổ tinh ấn và Trang bị
+## N → Sổ tinh ấn và Trang bị
 
 Mỗi boss tháp có ấn theo tầng. Dùng **Tìm ấn boss còn thiếu** để xem 10 mốc từ ấn còn thiếu đầu tiên. Người tham chiến khi thắng nhận thêm chiến lợi phẩm theo một trong sáu họ boss và ngọc tương ứng. Đồ này vào sổ riêng, không chiếm ô túi. Ghim mục tiêu theo họ. Chu kỳ 30 tầng có ngoại lệ T500 thuộc họ cuối. Đủ sáu họ mở danh hiệu Tinh Chủ và 3% công PvE vĩnh viễn.
 
@@ -178,17 +178,17 @@ BAT dùng java.exe trong JAVA_HOME hoặc PATH và PowerShell để mở trình 
 
 ## Sổ, linh thú và cửa hàng
 
-- M mở Sổ Dị Giới. Dùng cuộn chuột để đổi trang, nhập tên không dấu để tìm, Esc để quay lại. Hạng Vọng Tinh theo kỷ lục gồm F, E, D, C, B, A, S, SS, SSS ở các mốc 0, 10, 30, 60, 100, 150, 200, 300, 500. Thanh thức ăn Minecraft được giữ trong sinh tồn. U bật HUD phụ, Alt + H chuyển kiểu bảng gốc.
-- M → Linh thú → Ẩn / hiện thú đi theo. Nút này thay đổi hiển thị tinh linh. Chế độ kỹ năng và tự động vẫn chọn riêng.
-- M → Cửa hàng. Chọn món, nhập 1–64 gói và xem tổng tiền. Từ 5 gói giảm 5%, từ 20 gói giảm 10%, làm tròn tổng lên một xu. Vé không được giảm. Nhấn xác nhận để trả xu. Hàng vào thư, vé cộng vào ví. Chợ Vạn Bảo vẫn dùng giá và quy tắc riêng. Xưởng sao dùng Tinh sa.
-- M → VQMM. Chọn ×1, ×5 hoặc ×10 cho vé thường hoặc cao cấp. Chọn dòng ghi xu để trả từ 300 đến 30.000 xu mỗi lượt, không dùng số vé có sẵn. Xem giá và tỷ lệ trước khi bấm xác nhận. Mỗi lượt có kết quả, lịch sử và quà tích lũy riêng.
+- N mở Sổ Dị Giới. Dùng cuộn chuột để đổi trang, nhập tên không dấu để tìm, Esc để quay lại. Hạng Vọng Tinh theo kỷ lục gồm F, E, D, C, B, A, S, SS, SSS ở các mốc 0, 10, 30, 60, 100, 150, 200, 300, 500. Thanh thức ăn Minecraft được giữ trong sinh tồn. U bật HUD phụ, Alt + H chuyển kiểu bảng gốc.
+- N → Linh thú → Ẩn / hiện thú đi theo. Nút này thay đổi hiển thị tinh linh. Chế độ kỹ năng và tự động vẫn chọn riêng.
+- N → Cửa hàng. Chọn món, nhập 1–64 gói và xem tổng tiền. Từ 5 gói giảm 5%, từ 20 gói giảm 10%, làm tròn tổng lên một xu. Vé không được giảm. Nhấn xác nhận để trả xu. Hàng vào thư, vé cộng vào ví. Chợ Vạn Bảo vẫn dùng giá và quy tắc riêng. Xưởng sao dùng Tinh sa.
+- N → VQMM. Chọn ×1, ×5 hoặc ×10 cho vé thường hoặc cao cấp. Chọn dòng ghi xu để trả từ 300 đến 30.000 xu mỗi lượt, không dùng số vé có sẵn. Xem giá và tỷ lệ trước khi bấm xác nhận. Mỗi lượt có kết quả, lịch sử và quà tích lũy riêng.
 - Carry On cho phép bê rương phù hợp bằng cách cúi người và nhấp phải với hai tay trống. Inventory Profiles Next hỗ trợ xếp đồ và hồ sơ túi. TrashSlot thêm ô bỏ đồ. Xem Điều khiển để chỉnh phím nếu trùng. Các thư viện kèm theo gồm Balm, Kotlin for Forge và libIPN.
 - Tháp Vọng Tinh tăng 20% máu boss ở tầng 5 đến 400 so với 3.0.0, giữ lượng máu cũ sau 400. Mỗi boss trong 500 tầng có tên riêng.
 
 
 ## Xưởng sao và HUD
 
-Mở M, chọn I Ban Mai, II Lam Triều, III Nhật Thực hoặc IV Thiên Đỉnh. Bấm giữa để ghim đồ hay dùng. Gõ tên không dấu, tên phù phép hoặc mã như `trident` để tìm. Mỗi bậc có kiếm, rìu, cung, nỏ, đinh ba, khiên, bốn mảnh giáp, cuốc và cần câu.
+Mở N, chọn I Ban Mai, II Lam Triều, III Nhật Thực hoặc IV Thiên Đỉnh. Bấm giữa để ghim đồ hay dùng. Gõ tên không dấu, tên phù phép hoặc mã như `trident` để tìm. Mỗi bậc có kiếm, rìu, cung, nỏ, đinh ba, khiên, bốn mảnh giáp, cuốc và cần câu.
 
 | Bậc | Kỷ lục Vân Mây | Tinh sa |
 |---|---:|---:|
@@ -201,7 +201,7 @@ Chọn món để xem phù phép và giá rồi xác nhận. Đầy túi thì xe
 
 ## VQMM và Tháp Vọng Tinh
 
-M → VQMM • Rương. Chọn loại vé hoặc rương để xem tỷ lệ cơ bản. Quay theo gói dùng vé hoặc xu ngay sau khi xác nhận trong Sổ. Mỗi lượt quay độc lập. Xem Lịch sử nếu bỏ qua hiệu ứng.
+N → VQMM • Rương. Chọn loại vé hoặc rương để xem tỷ lệ cơ bản. Quay theo gói dùng vé hoặc xu ngay sau khi xác nhận trong Sổ. Mỗi lượt quay độc lập. Xem Lịch sử nếu bỏ qua hiệu ứng.
 
 Tầng 5, 15, 25… có cảnh báo mỗi 15 giây khi boss còn sống. Đỏ là vùng nguy hiểm, xanh là an toàn. Di chuyển trước lúc hết ba giây. Tọa độ dưới đây tính từ tâm phòng.
 
@@ -232,7 +232,7 @@ Khi nâng cấp từ 2.0.1, 2.1.0, 2.1.1, 2.2.0, 2.2.1, R2, 2.2.2, 2.3.0 hoặc 
 
 Nâng đồng bộ hai gói. Giữ nguyên tài khoản, chế độ xác thực, thư mục world đầy đủ gồm cả data, playerdata, dimensions, level.dat và serverconfig. Đảm bảo level-name đúng thư mục đã sao chép. Không ghi đè trực tiếp lên server cũ.
 
-- M mở Sổ Dị Giới. Gõ tìm không dấu. Nhấn chuột giữa vào nút cố định hoặc nút kỹ năng, raid, sân chơi có mã ổn định để ghim hoặc bỏ ghim. Vạch vàng đánh dấu mục đã ghim. Lịch sử lưu tối đa 24 mẫu lệnh trên máy, không lưu tên hoặc tin nhắn đã nhập. Một số bảng chi tiết vẫn mở trong chat.
+- N mở Sổ Dị Giới. Gõ tìm không dấu. Nhấn chuột giữa vào nút cố định hoặc nút kỹ năng, raid, sân chơi có mã ổn định để ghim hoặc bỏ ghim. Vạch vàng đánh dấu mục đã ghim. Lịch sử lưu tối đa 24 mẫu lệnh trên máy, không lưu tên hoặc tin nhắn đã nhập. Một số bảng chi tiết vẫn mở trong chat.
 - Thanh trên cho biết nghề, cấp, HP, MP, cấp XP Minecraft và điểm kỹ năng. Rời chuột khỏi nút để xem ví và tình trạng phiên đấu giá. Mở Nhân vật để xem hiệu ứng. Thư gồm số phần thưởng và quà đấu giá chờ nhận. Để trống ô để nhận tự động.
 - B mở kho. Chọn Rút ô và nhập số từ 1, tay chính phải trống. Rương và túi tối đa 27, thư 9, kho bang 9–54 theo nâng cấp và quyền. Nút gửi đồ riêng vẫn dùng lệnh cũ với số 0. Từ chối nhập 0 khi rút.
 - K, P, J, G lần lượt mở kỹ năng, đội, nhiệm vụ và bang. U bật HUD. Tùy chỉnh → Kéo vị trí HUD → Esc lưu vị trí tương đối. Kéo lại một lần để chuyển vị trí cũ sang cách lưu mới. Chế độ Hiệu ứng có vòng hồi chiêu.
@@ -241,7 +241,7 @@ Nâng đồng bộ hai gói. Giữ nguyên tài khoản, chế độ xác thực
 
 ### Phím và điều hướng
 
-Dùng ← → ↑ ↓ chọn ô, Enter mở mục hoặc xem lại lệnh, Ctrl + Enter xác nhận. Chuột phải hoặc Esc quay lại trang trước. Dấu × đóng menu và nhớ trang trong phiên chơi. Khi khung GUI rộng từ 480 và cao từ 220 có thanh điều hướng bên trái. Từ 600 có thêm hồ sơ với mô hình nhân vật hướng theo chuột. Giảm GUI Scale nếu thiếu chỗ. Trang Trang bị hiển thị giáp đang mặc. Bấm M → Hộp thư để xem từng loại quà. Dòng xanh lục hiển thị thông tin.
+Dùng ← → ↑ ↓ chọn ô, Enter mở mục hoặc xem lại lệnh, Ctrl + Enter xác nhận. Chuột phải hoặc Esc quay lại trang trước. Dấu × đóng menu và nhớ trang trong phiên chơi. Khi khung GUI rộng từ 480 và cao từ 220 có thanh điều hướng bên trái. Từ 600 có thêm hồ sơ với mô hình nhân vật hướng theo chuột. Giảm GUI Scale nếu thiếu chỗ. Trang Trang bị hiển thị giáp đang mặc. Bấm N → Hộp thư để xem từng loại quà. Dòng xanh lục hiển thị thông tin.
 
 ### Chiến đấu trong Hầm Sao và tổ Tháp
 
@@ -252,11 +252,11 @@ Dùng ← → ↑ ↓ chọn ô, Enter mở mục hoặc xem lại lệnh, Ctrl 
 | O | Dùng 100 nộ để tăng sức mạnh và kháng sát thương trong 8 giây |
 | Y | Tốn 20 MP để hồi tối đa 6 HP cho đồng đội bị thương trong 8 ô, hồi chiêu 6 giây |
 
-Có thể đổi phím trong Controls → Isekai 2.3 hoặc dùng M → Kỹ năng. Né và đỡ áp dụng với đòn của quái hầm và thủ vệ, vẫn cần tránh phép diện rộng. Thể lực hồi 12 mỗi giây. Đánh liên tiếp trong 2,5 giây tăng 4% sát thương mỗi bước, tối đa 16%. Đòn thứ năm làm chậm và suy yếu. Đỡ thành công hoặc thực sự chữa lành cho đồng đội đã góp sức cũng được ghi nhận. Chỉ số chiến đấu tạm thời đặt lại khi đăng xuất.
+Có thể đổi phím trong Controls → Isekai 2.3 hoặc dùng N → Kỹ năng. Né và đỡ áp dụng với đòn của quái hầm và thủ vệ, vẫn cần tránh phép diện rộng. Thể lực hồi 12 mỗi giây. Đánh liên tiếp trong 2,5 giây tăng 4% sát thương mỗi bước, tối đa 16%. Đòn thứ năm làm chậm và suy yếu. Đỡ thành công hoặc thực sự chữa lành cho đồng đội đã góp sức cũng được ghi nhận. Chỉ số chiến đấu tạm thời đặt lại khi đăng xuất.
 
 ## Hầm Sao 2.0
 
-1. M → Hầm Sao. Người mở chọn Thường, Khó, Ác mộng, Thần thoại hoặc Vô tận tại Overworld. Mọi người bấm Sẵn sàng, đứng trong 8 ô quanh người mở. Một lượt chung cho 1–5 người. Chọn Normal hoặc Hard.
+1. N → Hầm Sao. Người mở chọn Thường, Khó, Ác mộng, Thần thoại hoặc Vô tận tại Overworld. Mọi người bấm Sẵn sàng, đứng trong 8 ô quanh người mở. Một lượt chung cho 1–5 người. Chọn Normal hoặc Hard.
 2. Đi qua 5 phòng trong 30 mẫu, không trùng trong cùng chuỗi. Mỗi phòng có 180 giây để hạ toàn bộ quái. Máu thủ vệ tăng theo số người ở đầu phòng và độ khó. Sau 90 giây, thủ vệ còn sống gọi thêm viện binh.
 3. Khi thấy cảnh báo đỏ, chạy cách thủ vệ hơn 5 ô trong 3 giây. Hỏa Long Cổ Đại gây khô héo, Nữ Hoàng Băng Giá làm chậm, Ma Vương Hư Không gây tối và tàng hình, Thần Thủ Hộ được kháng sát thương, Chúa Tể Tận Thế tăng tốc và tăng sát thương. Các thủ vệ dùng thực thể Minecraft hiện có.
 4. Sau khi dọn phòng, có 18 giây ở trại. Chọn một trong các phúc lợi hồi máu, sức mạnh, giáp ảo, thương nhân, rương may rủi hoặc giải câu đố chọn ấn. Mua 3 táo vàng giá 5 Tinh sa. Rương có cơ hội cho kim cương. Chọn đúng ấn được 2 Tinh sa. Đọc gợi ý trong chat.
@@ -264,7 +264,7 @@ Có thể đổi phím trong Controls → Isekai 2.3 hoặc dùng M → Kỹ nă
 
 ## Đấu giá
 
-Mở M → Đấu giá. Màn hình xác nhận ghi phiên và tổng giá đặt. Nếu giá hoặc phiên thay đổi, chọn lại. Lệnh /trigger i2 set 51 chỉ dẫn đến menu. Nhật ký hiển thị tối đa 8 lần đặt gần nhất của phiên hiện hành, đặt lại khi khởi động lại server. Mỗi lượt trả thêm 5 tinh sa. Giá dẫn đầu được tạm giữ, tự tăng giá chỉ trừ phần chênh lệch. Khi bị vượt giá, bạn nhận lại toàn bộ tiền giữ kể cả khi offline. Sau 60 giây server chạy, người thắng nhận 1 khối ngọc lục bảo. Nếu đang offline hoặc đầy túi, phần thưởng đợi đến khi bạn online và có ô trống.
+Mở N → Đấu giá. Màn hình xác nhận ghi phiên và tổng giá đặt. Nếu giá hoặc phiên thay đổi, chọn lại. Lệnh /trigger i2 set 51 chỉ dẫn đến menu. Nhật ký hiển thị tối đa 8 lần đặt gần nhất của phiên hiện hành, đặt lại khi khởi động lại server. Mỗi lượt trả thêm 5 tinh sa. Giá dẫn đầu được tạm giữ, tự tăng giá chỉ trừ phần chênh lệch. Khi bị vượt giá, bạn nhận lại toàn bộ tiền giữ kể cả khi offline. Sau 60 giây server chạy, người thắng nhận 1 khối ngọc lục bảo. Nếu đang offline hoặc đầy túi, phần thưởng đợi đến khi bạn online và có ô trống.
 
 ## Giáp bộ, nghề và linh thú
 

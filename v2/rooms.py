@@ -100,7 +100,7 @@ fn('clear',op('pay','room',t='#den',u='#den'),
    when(room(6),run('finish')),when(room('1..5'),run('camp')))
 fn('repeat',add('wave',1,'#den'),setv('room',1,'#den'))
 fn('camp',setv('pause',18,'#den'),setv('remain',181,'#den'),
-   msg('18s nghỉ • M → Hầm Sao → Trại: chọn hồi sức, sức mạnh hoặc giáp ảo.',players))
+   msg('18s nghỉ • N → Hầm Sao → Trại: chọn hồi sức, sức mạnh hoặc giáp ảo.',players))
 fn('finish',msg('Đã vượt Hầm Sao! Mở Giáp bộ để đổi mảnh.',players),setv('room',0,'#den'),'execute as '+players+' at @s run function i2:leave')
 fn('abort',setv('room',0,'#den'),'kill @e[tag=i2foe,distance=..90]',msg('Hầm đã đóng.',players),'execute as '+players+' at @s run function i2:leave')
 fn('rejoin',when('unless entity @s[tag=i2den]',run('leave')),

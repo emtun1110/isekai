@@ -11,11 +11,12 @@ public final class PactKeys {
  static final KeyMapping[] keys=new KeyMapping[actions.length];
  static String binding(int index){
   var key=keys[6+index];
-  return key==null?String.valueOf("ZXCVR".charAt(index)):key.m_90863_().getString();
+  return key==null?String.valueOf("ZXCVI".charAt(index)):key.m_90863_().getString();
  }
+ static String menuBinding(){var key=keys[12];return key==null?"N":key.m_90863_().getString();}
  @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){
   String[] labels={"Kỹ năng","Nhiệm vụ","Tổ đội","Kỹ năng vũ khí","Bật/tắt HUD","Kho","Chiêu 1","Chiêu 2","Chiêu 3","Chiêu 4","Tuyệt kỹ","Đánh dấu","Tinh bàn","Lướt","Đỡ","Bùng nộ","Cứu trợ"};
-  for(int i=0;i<keys.length;i++)e.register(keys[i]=new KeyMapping("Khế Ước • "+labels[i],"KJPGUBZXCVRHMNLOY".charAt(i),"Isekai 3.0"));
+  for(int i=0;i<keys.length;i++)e.register(keys[i]=new KeyMapping("Khế Ước • "+labels[i],PactKeyProfile.isekaiCode(labels[i]),"Isekai 3.0"));
  }
  @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
  public static final class Listen {

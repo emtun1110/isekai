@@ -203,7 +203,7 @@ final class PactEstate {
    var b=new PactBloom(Pact.world(p),p.m_20148_().toString());var l=p.m_284548_();
    if(!building){
     int prev=status(b);PactIsles.step(l,b);if(here(p)||MoonFair.live(p))step(l,b);building=true;
-    if(prev!=status(b)&&status(b)>=33)Isekai.say(p,"§d"+travelLabel(b,false)+" • M → Mây Đào");
+    if(prev!=status(b)&&status(b)>=33)Isekai.say(p,"§d"+travelLabel(b,false)+" • N → Mây Đào");
    }
    if(PactIsles.here(p)){PactIsles.exhibit(p,b,keep,ticks);continue;}
    if(!here(p)||status(b)!=33)continue;
@@ -216,7 +216,7 @@ final class PactEstate {
    int r=plots.getOrDefault(id,-1);if(r<0)continue;
    if(ticks%20==0){
     crops(l,b,r);
-    if(PactBloom.near(p,-7,Z+4+2*r))Isekai.bar(p,"Vườn "+Pact.name(p)+" • Z "+(Z+4+2*r)+" • M → Mây Đào");
+    if(PactBloom.near(p,-7,Z+4+2*r))Isekai.bar(p,"Vườn "+Pact.name(p)+" • Z "+(Z+4+2*r)+" • N → Mây Đào");
    }
    if(b.g("free")==1){
     for(int j=0;j<2;j++){

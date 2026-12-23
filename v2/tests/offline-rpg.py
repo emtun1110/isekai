@@ -7,8 +7,8 @@ d=Path(sys.argv[1])
 with TemporaryDirectory() as tmp:
     root=Path(tmp)
     with ZipFile(d/'SUA-RPG.zip') as z:z.extractall(root)
-    with ZipFile(d/'Isekai-0.3.10-Server.zip') as z:
-        for name in ('CHAY-SERVER.bat','Server/mods/Isekai-0.3.10.jar'):z.extract(name,root)
+    with ZipFile(d/'Isekai-0.3.11-Server.zip') as z:
+        for name in ('CHAY-SERVER.bat','Server/mods/Isekai-0.3.11.jar'):z.extract(name,root)
         default=z.read('Server/config/rpgleveling/player.toml')
     def run(ok=True):
         proc=subprocess.run(['java','-jar','SUA-RPG.jar'],cwd=root,capture_output=True)

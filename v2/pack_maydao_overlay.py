@@ -4,8 +4,9 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from shutil import copyfile
 import subprocess, re, json, hashlib, sys
 from release_assets import assets, BATS, catalog, verify
+from key_profile import fresh_options, profile
 
-OLD,NEW='0.1.1','0.3.10'
+OLD,NEW='0.1.1','0.3.11'
 base,mod,out=map(Path,sys.argv[1:4])
 verify(base,OLD)
 out.mkdir(parents=True,exist_ok=True)
@@ -46,6 +47,8 @@ for side,n in enumerate(assets(OLD)[:2]):
                 data=re.sub(rb'title ISEKAI [0-9.]+',b'title ISEKAI '+NEW.encode(),data)
                 data=data.replace(b'-cp backup Backup\r\n',b'-cp backup Backup --rpg\r\n')
                 assert new_name.encode() in data and b'Backup --rpg' in data
+            elif not side and name=='overrides/options.txt':
+                data=fresh_options(data) # Only fresh install media; existing updater preserves options.txt.
             elif name=='modrinth.index.json':
                 index=json.loads(data);index.update(versionId=NEW,name=f'ISEKAI {NEW} • Sổ Dị Giới')
                 data=json.dumps(index,ensure_ascii=False).encode()
@@ -81,6 +84,8 @@ for side,n in enumerate(assets(OLD)[:2]):
                 assert sha(z.read('Server/'+p))==h,p
         else:
             assert hashlib.sha512(binary).hexdigest().encode() in z.read('overrides/DANH-SACH-MOD.tsv')
+            options=dict(line.split(':',1) for line in z.read('overrides/options.txt').decode().splitlines() if ':' in line)
+            assert all(options.get('key_'+name)==key for name,key in profile().items())
     with ZipFile(target) as z, ZipFile(out/assets(NEW)[6+side],'w',compression=ZIP_DEFLATED) as patch:
         reuse=[]
         for path in z.namelist():

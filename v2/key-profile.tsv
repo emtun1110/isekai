@@ -1,0 +1,130 @@
+# Exact key assignments explicitly visible in user screenshots 1000013262–1000013277.
+# Values are Minecraft options key names. Missing/cropped rows retain mod defaults.
+# Vanilla
+key.right	key.keyboard.d
+key.left	key.keyboard.a
+key.sprint	key.keyboard.left.control
+key.back	key.keyboard.s
+key.jump	key.keyboard.space
+key.forward	key.keyboard.w
+key.sneak	key.keyboard.left.shift
+key.use	key.mouse.right
+key.pickItem	key.mouse.middle
+key.attack	key.mouse.left
+key.swapOffhand	key.keyboard.f
+key.inventory	key.keyboard.e
+key.drop	key.keyboard.q
+key.hotbar.1	key.keyboard.1
+key.hotbar.2	key.keyboard.2
+key.hotbar.3	key.keyboard.3
+key.hotbar.4	key.keyboard.4
+key.hotbar.5	key.keyboard.5
+key.hotbar.6	key.keyboard.6
+key.hotbar.7	key.keyboard.7
+key.hotbar.8	key.keyboard.8
+key.hotbar.9	key.keyboard.9
+key.saveToolbarActivator	key.keyboard.c
+key.loadToolbarActivator	key.keyboard.x
+key.playerlist	key.keyboard.tab
+key.socialInteractions	key.keyboard.backslash
+key.command	key.keyboard.slash
+key.chat	key.keyboard.t
+key.fullscreen	key.keyboard.f11
+key.screenshot	key.keyboard.f2
+key.advancements	key.keyboard.semicolon
+key.spectatorOutlines	key.keyboard.unknown
+key.togglePerspective	key.keyboard.f5
+key.smoothCamera	key.keyboard.unknown
+# Artifacts, combat, utility
+artifacts.key.helium_flamingo.activate	key.keyboard.unknown
+artifacts.key.night_vision_goggles.toggle	key.keyboard.unknown
+artifacts.key.universal_attractor.toggle	key.keyboard.unknown
+keybinds.bettercombat.feint	key.keyboard.unknown
+keybinds.bettercombat.toggle_mine_with_weapons	key.keyboard.unknown
+key.carry.desc	key.keyboard.left.shift
+key.cataclysm.ability	key.keyboard.x
+key.cataclysm.boots_ability	key.keyboard.v
+key.cataclysm.chestplate_ability	key.keyboard.y
+key.cataclysm.helmet_ability	key.keyboard.c
+keybinds.combatroll.roll	key.keyboard.r
+key.entityculling.toggle	key.keyboard.unknown
+key.ftbultimine	key.keyboard.grave.accent
+# ISEKAI
+Khế Ước • Bùng nộ	key.keyboard.unknown
+Khế Ước • Bật/tắt HUD	key.keyboard.unknown
+Khế Ước • Chiêu 1	key.keyboard.z
+Khế Ước • Chiêu 2	key.keyboard.x
+Khế Ước • Chiêu 3	key.keyboard.c
+Khế Ước • Chiêu 4	key.keyboard.v
+Khế Ước • Cứu trợ	key.keyboard.y
+Khế Ước • Kho	key.keyboard.unknown
+Khế Ước • Kỹ năng	key.keyboard.unknown
+Khế Ước • Kỹ năng vũ khí	key.keyboard.g
+Khế Ước • Lướt	key.keyboard.unknown
+Khế Ước • Nhiệm vụ	key.keyboard.unknown
+Khế Ước • Tinh bàn	key.keyboard.n
+Khế Ước • Tuyệt kỹ	key.keyboard.i
+Khế Ước • Tổ đội	key.keyboard.unknown
+Khế Ước • Đánh dấu	key.keyboard.h
+Khế Ước • Đỡ	key.keyboard.unknown
+# JEI Recipe context
+key.jei.maxTransferRecipeGui	key.keyboard.unknown
+key.jei.transferRecipeGui	key.keyboard.unknown
+key.jei.recipeBack	key.keyboard.backspace
+key.jei.nextCategory	key.keyboard.unknown
+key.jei.previousCategory	key.keyboard.unknown
+key.jei.recipeForward	key.keyboard.unknown
+key.jei.pauseRecipeCycling	key.keyboard.unknown
+key.jei.nextRecipePage	key.keyboard.page.down
+key.jei.previousRecipePage	key.keyboard.page.up
+key.jei.closeRecipeGui	key.keyboard.escape
+# Jade
+key.jade.narrate	key.keyboard.keypad.5
+key.jade.config	key.keyboard.keypad.0
+key.jade.show_details	key.keyboard.unknown
+key.jade.show_overlay	key.keyboard.keypad.1
+key.jade.show_recipes	key.keyboard.keypad.3
+key.jade.show_uses	key.keyboard.keypad.4
+key.jade.toggle_liquid	key.keyboard.keypad.2
+# Iron's Spells
+key.irons_spellbooks.spell_wheel	key.keyboard.comma
+key.irons_spellbooks.spellbook_cast	key.keyboard.period
+key.irons_spellbooks.spell_wheel_toggle	key.keyboard.unknown
+key.irons_spellbooks.spell_bar_modifier	key.keyboard.minus
+# Curios, backpacks and TrashSlot
+key.curios.open.desc	key.keyboard.unknown
+placebo.toggleTrails	key.keyboard.keypad.9
+placebo.toggleWings	key.keyboard.keypad.8
+key.sophisticatedbackpacks.toggle_upgrade_1	key.keyboard.unknown
+key.sophisticatedbackpacks.toggle_upgrade_2	key.keyboard.unknown
+key.sophisticatedbackpacks.toggle_upgrade_3	key.keyboard.unknown
+key.sophisticatedbackpacks.toggle_upgrade_4	key.keyboard.unknown
+key.sophisticatedbackpacks.tool_swap	key.keyboard.unknown
+key.sophisticatedcore.sort	key.mouse.middle
+key.sophisticatedcore.transfer_to_inventory	key.keyboard.unknown
+key.sophisticatedcore.transfer_to_storage	key.keyboard.unknown
+key.rpgleveling.open_stats	key.keyboard.k
+key.trashslot.delete	key.keyboard.delete
+key.trashslot.toggle_lock	key.keyboard.unknown
+key.trashslot.toggle	key.keyboard.t
+key.trashslot.delete_all	key.keyboard.unknown
+# Xaero
+gui.xaero_toggle_map	key.keyboard.unknown
+gui.xaero_switch_waypoint_set	key.keyboard.unknown
+gui.xaero_toggle_slime	key.keyboard.unknown
+gui.xaero_toggle_grid	key.keyboard.unknown
+gui.xaero_toggle_waypoints	key.keyboard.unknown
+gui.xaero_toggle_map_waypoints	key.keyboard.unknown
+gui.xaero_minimap_settings	key.keyboard.unknown
+gui.xaero_display_all_sets	key.keyboard.unknown
+gui.xaero_minimap_server_profiles	key.keyboard.unknown
+gui.xaero_waypoints_key	key.keyboard.unknown
+gui.xaero_toggle_tracked_players_on_map	key.keyboard.unknown
+gui.xaero_new_waypoint	key.keyboard.unknown
+gui.xaero_instant_waypoint	key.keyboard.keypad.add
+gui.xaero_reverse_entity_radar	key.keyboard.unknown
+gui.xaero_world_map_server_settings	key.keyboard.unknown
+gui.xaero_open_settings	key.keyboard.right.bracket
+gui.xaero_open_map	key.keyboard.m
+gui.xaero_quick_confirm	key.keyboard.unknown
+gui.xaero_toggle_dimension	key.keyboard.unknown

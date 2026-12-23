@@ -222,7 +222,7 @@ final class PactFrontier {
    if(stage.n==1000)set(p,"skyOrigin",1);
   }
   if(kind==3)inc(p,"trader010",1);
-  Isekai.say(p,"§b+"+base+" mảnh Tinh Vân kỷ lục"+(extra>0?" • +"+extra+" mảnh phòng đặc biệt":"")+(kind==3?" • +1 phiếu thương nhân":"")+" • M → Tháp Vọng Tinh");
+  Isekai.say(p,"§b+"+base+" mảnh Tinh Vân kỷ lục"+(extra>0?" • +"+extra+" mảnh phòng đặc biệt":"")+(kind==3?" • +1 phiếu thương nhân":"")+" • N → Tháp Vọng Tinh");
   if(depth.equals(BigInteger.valueOf(500)))Isekai.say(p,"§dCổng Thiên Giới đã mở • T501");
   if(depth.equals(BigInteger.valueOf(1000)))Isekai.say(p,"§dMở chương III • Vực Thẳm Vĩnh Hằng");
   if(stage.n==1500||stage.n==2000)Isekai.say(p,"§dMở chương • "+PactChapters.CH[stage.n/500]);

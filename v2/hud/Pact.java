@@ -834,13 +834,13 @@ public class Pact extends SavedData {
    if(!raw.trim().matches("hocnghe [0-9]{1,2} [1-5] [0-3]"))return 0;
    String result=PactJobCombat.buy(p,i,j,num(a[3]));
    PactWire.feedback(p,result);PactWire.send(p);return result.startsWith("Đã")?1:0;
-  case "hoc","gan","ganphim":PactWire.feedback(p,"Mở M → Kỹ năng để học và gán chiêu theo nghề.");return 0;
+  case "hoc","gan","ganphim":PactWire.feedback(p,"Mở N → Kỹ năng để học và gán chiêu theo nghề.");return 0;
   case "gannghe":
    if(!raw.trim().matches("gannghe [0-9]{1,2} [1-4] [1-4]"))return 0;
    boolean bound=PactJobCombat.bind(p,i,j,num(a[3]));
    PactWire.feedback(p,bound?"Đã gán chiêu.":"Chỉ gán chiêu đã học khi không giao tranh.");PactWire.send(p);return bound?1:0;
   case "bo":if(i>=1&&i<=3&&idle(p))set(p,"page",i-1);panel(p,1);break;
-  case "tay":menuCapture(p,"Đặt lại SP nghề trong M → Kỹ năng.");break;
+  case "tay":menuCapture(p,"Đặt lại SP nghề trong N → Kỹ năng.");break;
   case "ngat":if(PactJobCombat.cancelCharge(p)|PactFlow.charging.remove(id(p))!=null)menuSay(p,"Đã ngắt tụ lực.");else menuCapture(p,"Không có chiêu đang tụ lực.");break;
   case "dung":if(i>=1&&i<=5)cast(p,i==5?15:i-1);break;
   case "phim":if(i>0&&i<=5){int h=PactJobCombat.bound(p,i-1);cast(p,i==5?15:h-1,false,i);}break;
@@ -938,7 +938,7 @@ public class Pact extends SavedData {
   if(e.getHand()==InteractionHand.MAIN_HAND&&e.getEntity() instanceof ServerPlayer p&&p.m_20280_(target)<36
      &&PactEstate.actors.get("caravan")==target&&PactIsles.current(p)==5){
    PactNpcActors.greet(target,p);
-   Isekai.bar(p,"Thương đoàn • M → Mây Đào để xem hàng");
+   Isekai.bar(p,"Thương đoàn • N → Mây Đào để xem hàng");
    return;
   }
   if(e.getHand()==InteractionHand.MAIN_HAND&&e.getEntity() instanceof ServerPlayer p&&PactEstate.here(p)&&p.m_20280_(e.getTarget())<36){

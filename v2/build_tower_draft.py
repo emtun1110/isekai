@@ -47,6 +47,9 @@ with TemporaryDirectory() as temp:
     for p in (t/prefix).glob('*.class'):
         if p.stem in hooks or p.stem.split('$')[0] in {'TowerProfiles','PactTowerVariety',*hooks,*(['TowerDiversityForgeCheck'] if probe else [])}:
             data[p.relative_to(t).as_posix()] = p.read_bytes()
+# Old verified base classes still embed the prior menu opener in player hints.
+from key_profile import apply_legacy_menu_hints
+print("MENU N HINTS",apply_legacy_menu_hints(data))
 dest.parent.mkdir(parents=True,exist_ok=True)
 with NamedTemporaryFile(prefix='tower-draft-',suffix='.jar',dir=dest.parent,delete=False) as f:
     target = Path(f.name)

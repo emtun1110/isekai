@@ -6,7 +6,7 @@ cache=Path('../work')
 out=Path('../output/V2')
 out.mkdir(exist_ok=True,parents=True)
 old='1.1.2-beta.6.5'
-ver='0.3.10'
+ver='0.3.11'
 base='https://github.com/emtun1110/isekai/releases/download/v'+old+'/'
 def fetch(name,digest,url=None):
     path=cache/name
@@ -66,9 +66,9 @@ def action(n,label,conditions,*cmds,cost=0,tab=17):
     fn('do/'+str(n),setv('ok',1),*cmds)
     fn('menu/'+str(n),setv('ok',0),when(conditions.strip() or 'if entity @s',run('do/'+str(n))))
     fn('try/'+str(n),*files['data/i2/functions/menu/'+str(n)+'.mcfunction'].decode().splitlines(),
-       when(check('ok',0),msg('Chưa đủ điều kiện hoặc đang hồi. Mở M → Tất cả → Danh mục tính năng.')))
+       when(check('ok',0),msg('Chưa đủ điều kiện hoặc đang hồi. Mở N → Tất cả → Danh mục tính năng.')))
 def buttons(ids):
-    return msg('M → Tất cả → Danh mục tính năng')
+    return msg('N → Tất cả → Danh mục tính năng')
 keys='coin tier plus rune roll floor spec pet land jobs side castle glory best season story cd ok rng temp power turn stage limit bid auction lot'.split()
 global_keys='season turn stage limit bid auction lot'
 load=['scoreboard objectives add i2 trigger']+['scoreboard objectives add i2'+k+' dummy' for k in keys]
@@ -82,7 +82,7 @@ load += ['scoreboard objectives add i2kills minecraft.custom:minecraft.mob_kills
 fn('load',*load,*[add(k,0,'#world') for k in global_keys.split()],add('glory',0,'#1'),add('glory',0,'#2'))
 tag='minecraft/tags/functions/load'
 resource(tag,{'values':json.loads(files['data/'+tag+'.json'])['values']+['i2:load']})
-fn('init',when('unless score @s i2coin matches -2147483648..2147483647',add('coin',12)),*[add(k,0) for k in keys+['kills','fish','mine','crop','tower']],'tag @s add i2ready',msg('M → Tất cả → Danh mục tính năng'))
+fn('init',when('unless score @s i2coin matches -2147483648..2147483647',add('coin',12)),*[add(k,0) for k in keys+['kills','fish','mine','crop','tower']],'tag @s add i2ready',msg('N → Tất cả → Danh mục tính năng'))
 fn('random','execute summon minecraft:marker run function i2:seed',
    'scoreboard players operation @s i2rng = #die i2seed','scoreboard players operation @s i2rng %= #100 i2rng')
 # A bound relic occupies a separate slot. Only one tier and rune can be active.
@@ -175,8 +175,8 @@ action(46,'Chương II • Thắp đèn',check('story',1)+' '+check('jobs','2..'
 action(47,'Kết • Lời thề',check('story',2)+' '+check('side','1..')+' '+check('best','8..'),setv('story',3),add('coin',25),
        when(check('side',1),mail('apple','golden_apple 3')),when(check('side',2),mail('pearl','ender_pearl 8')),msg('Đảo đã có người bảo hộ. +25 tinh sa.'),tab=3)
 # Escrow is settled by TowerDeath at tick end, including offline accounts.
-action(50,'Đấu giá • 1 ngọc lục bảo khối','if score #world i2auction matches 0 unless score #world i2close matches 1',setv('auction',60,'#world'),setv('bid',0,'#world'),add('lot',1,'#world'),msg('Đấu giá 1 khối ngọc lục bảo trong 60 giây. Tạm giữ giá đặt, hoàn khi bị vượt. M → Giao dịch.', '@a'),tab=13)
-action(51,'Trả thêm 5','',msg('M → Đấu giá → Trả thêm 5 để xác nhận đúng phiên và giá.'))
+action(50,'Đấu giá • 1 ngọc lục bảo khối','if score #world i2auction matches 0 unless score #world i2close matches 1',setv('auction',60,'#world'),setv('bid',0,'#world'),add('lot',1,'#world'),msg('Đấu giá 1 khối ngọc lục bảo trong 60 giây. Tạm giữ giá đặt, hoàn khi bị vượt. N → Giao dịch.', '@a'),tab=13)
+action(51,'Trả thêm 5','',msg('N → Đấu giá → Trả thêm 5 để xác nhận đúng phiên và giá.'))
 fn('quoted_bid',when('if score #world i2auction matches 1..',run('submit_bid')))
 fn('submit_bid','scoreboard players operation @s i2temp = #world i2bid',add('temp',5),
        'scoreboard players operation @s i2temp -= @s i2held',
@@ -256,7 +256,7 @@ for key,item in parcels.items():
     fn('take/'+key,setv('space',0),'execute store success score @s i2temp run give @s '+item,
        when(check('temp',1),add(obj,-1)),when(check('temp',1),add('pending',-1)),setv('dirty',1,'#world'))
 fn('unpack',*[when(check('space',1)+' '+check('q'+key,'1..'),run('take/'+key)) for key in parcels])
-action(1,'Danh mục tính năng','',msg('VÂN MÂY  •  ISEKAI 0.3.10'),buttons([60,70,80,90]),
+action(1,'Danh mục tính năng','',msg('VÂN MÂY  •  ISEKAI 0.3.11'),buttons([60,70,80,90]),
        stats({'pending':'Thư','mail':'Đấu giá','coin':'Tinh sa','floor':'Tầng','best':'Đỉnh','tower':'Mùa'}),
        stats({'plus':'Rèn','rune':'Rune','pet':'Thú','land':'Xưởng','glory':'Chiến công','story':'Chương'}),
        stats({'fish':'Cá','mine':'Sắt','crop':'Bánh','cd':'Hồi chiêu'}),

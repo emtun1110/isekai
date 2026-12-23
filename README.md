@@ -1,4 +1,12 @@
+# ISEKAI 0.3.11 • Bộ phím và HUD
+
+[Chi tiết 0.3.11](v2/RELEASE-0311.md)
+
+Bộ phím mặc định theo 16 ảnh, giữ các mục chưa gán, menu N và thanh G nhỏ dưới Mana; cập nhật giữ nguyên tùy chỉnh hiện có.
+
 # ISEKAI 0.3.10 • Cân bằng quái thế giới
+
+> Cấu hình phím mới: **N** mở Sổ Dị Giới, **M** mở Xaero World Map. Phím đã lưu của người chơi cũ được giữ nguyên; dùng cài đặt phím → Đặt lại để áp dụng mặc định mới. [Bảng phím](v2/key-profile.tsv).
 
 [Bản tải chính thức](https://github.com/emtun1110/isekai/releases/latest) · [Chi tiết 0.3.10](v2/RELEASE-0310.md)
 
@@ -32,11 +40,11 @@ Sửa ranh giới phòng Tháp, tái đấu từ đầu round chưa hoàn thành
 
 # [ISEKAI 0.1.17 • Kỷ nguyên Tinh Vân](v2/PLAY21.md)
 
-Mở **M → Tháp Vọng Tinh** để xem bảng hạng Solo, Tổ đội và hành trình mùa. [Hướng dẫn Tinh Vân](v2/RELEASE-012.md).
+Mở **N → Tháp Vọng Tinh** để xem bảng hạng Solo, Tổ đội và hành trình mùa. [Hướng dẫn Tinh Vân](v2/RELEASE-012.md).
 
-Đến làng Mây Đào rồi mở **M → Tất cả → Mây Đào bốn mùa**. Xem hướng dẫn hải đồ trong ghi chú 0.0.8.
+Đến làng Mây Đào rồi mở **N → Tất cả → Mây Đào bốn mùa**. Xem hướng dẫn hải đồ trong ghi chú 0.0.8.
 
-Mở **M → Tất cả → Danh mục tính năng** để chọn nhóm thao tác. Cần cập nhật cả hai bên lên 0.1.17.
+Mở **N → Tất cả → Danh mục tính năng** để chọn nhóm thao tác. Cần cập nhật cả hai bên lên 0.1.17.
 
 Đến làng Mây Đào cũ, gõ `/vuondao`, chọn **Khởi tạo Tân làng** ở hàng cuối. Khi hoàn tất, bấm **Đến Tân làng**.
 
@@ -45,15 +53,15 @@ Mở **M → Tất cả → Danh mục tính năng** để chọn nhóm thao tá
 [Tải Client, Server và ba BAT](https://github.com/emtun1110/isekai/releases/latest) · [Ghi chú phát hành](v2/RELEASE-0117.md)
 
 Nếu vừa chơi vừa host trên cùng máy, dùng [CAP-NHAT-BOTH.bat](https://github.com/emtun1110/isekai/releases/latest/download/CAP-NHAT-BOTH.bat). Chỉ chơi thì dùng CLIENT, chỉ host thì dùng SERVER. Cả ba BAT tự kiểm tra bản mới khi mở.
-Mở **M → Mây Đào** để dùng toàn bộ bảng hành trình cũ. Alt+V không còn mở menu.
+Mở **N → Mây Đào** để dùng toàn bộ bảng hành trình cũ. Alt+V không còn mở menu.
 
-Mở **M → Sổ tinh ấn** để ghi nhận B1–B12 và kiểm tra thành tựu Thiên Vương, Thiên Đế.
+Mở **N → Sổ tinh ấn** để ghi nhận B1–B12 và kiểm tra thành tựu Thiên Vương, Thiên Đế.
 
-**M → VQMM • Rương** có vòng vũ khí, phụ kiện và sự kiện ngẫu nhiên kéo dài 4 giờ.
+**N → VQMM • Rương** có vòng vũ khí, phụ kiện và sự kiện ngẫu nhiên kéo dài 4 giờ.
 
-Mở **M → Điểm danh**, bấm ô hôm nay để nhận quà. Ô đã nhận có dấu ✓; các mốc 3, 7 và 15 ngày có khung xem quà riêng.
+Mở **N → Điểm danh**, bấm ô hôm nay để nhận quà. Ô đã nhận có dấu ✓; các mốc 3, 7 và 15 ngày có khung xem quà riêng.
 
-Mở M → Tháp Vọng Tinh để xem mốc, bỏ phiếu chơi lại và bật thử thách luyện boss. HUD 5.0 hiển thị pha, cảnh báo đòn và trạng thái đội. Dừng server bằng `stop`, đóng game, sao lưu world rồi cập nhật cả hai bên.
+Mở N → Tháp Vọng Tinh để xem mốc, bỏ phiếu chơi lại và bật thử thách luyện boss. HUD 5.0 hiển thị pha, cảnh báo đòn và trạng thái đội. Dừng server bằng `stop`, đóng game, sao lưu world rồi cập nhật cả hai bên.
 
 # [ISEKAI 3.3.0 • Kỷ Nguyên Thức Tỉnh](v2/PLAY21.md)
 
@@ -65,19 +73,19 @@ Dừng game và server trước khi chạy BAT. BAT 0.0.1 có thể chạy từ 
 
 [Mã nguồn v3.0.0](https://github.com/emtun1110/isekai/tree/v3.0.0) · [Ghi chú phát hành](v2/TEST-300.md) · [SHA-256](v2/SHA256-300.txt)
 
-Mở **M** để chọn bốn bậc Xưởng sao hoặc VQMM. Cập nhật cả hai gói và chạy trên bản sao world sau khi dừng server cũ.
+Mở **N** để chọn bốn bậc Xưởng sao hoặc VQMM. Cập nhật cả hai gói và chạy trên bản sao world sau khi dừng server cũ.
 
 # [ISEKAI 2.3.0 • Kỷ Nguyên Tinh Giới](v2/PLAY21.md)
 
 [Mã nguồn v2.3.0](https://github.com/emtun1110/isekai/tree/v2.3.0) · [Ghi chú phát hành](v2/TEST-230.md) · [Mã nguồn](v2/hud)
 
-Mở M → Hầm Sao để chọn chế độ và tập hợp đội. Cập nhật cả hai gói trên bản sao world sau khi thoát hầm và kết thúc đấu giá.
+Mở N → Hầm Sao để chọn chế độ và tập hợp đội. Cập nhật cả hai gói trên bản sao world sau khi thoát hầm và kết thúc đấu giá.
 
 # [ISEKAI 2.2.2 • Tinh bàn Hầm Sao](v2/PLAY21.md)
 
 [Mã nguồn v2.2.2](https://github.com/emtun1110/isekai/tree/v2.2.2) · [Mã nguồn HUD](v2/hud)
 
-Nhấn M để mở 24 nhóm. Bấm chuột giữa để ghim các nút cố định. Nâng cả client và server trên bản sao world.
+Nhấn N để mở 24 nhóm. Bấm chuột giữa để ghim các nút cố định. Nâng cả client và server trên bản sao world.
 
 # [ISEKAI 2.2.1 • Hầm Sao](v2/PLAY21.md)
 
@@ -91,7 +99,7 @@ Nhấn M để mở 24 nhóm. Bấm chuột giữa để ghim các nút cố đ�
 
 [Tải Client và Server 6.5](https://github.com/emtun1110/isekai/releases/tag/v1.1.2-beta.6.5) · [Phím tắt và nâng cấp](CHOI-BETA65.md) · [Mã nguồn và kiểm thử](work/v65)
 
-Nhấn **M** để tìm hành động theo tên có dấu hoặc không dấu. Mở Tùy chỉnh để kéo thanh kỹ năng, nhiệm vụ, đội và boss. Nâng cả client lẫn server và thử trên bản sao 6.4.
+Nhấn **N** để tìm hành động theo tên có dấu hoặc không dấu. Mở Tùy chỉnh để kéo thanh kỹ năng, nhiệm vụ, đội và boss. Nâng cả client lẫn server và thử trên bản sao 6.4.
 
 # ISEKAI 1.1.2 Beta 6.4 • Hội ngộ Mây Đào
 

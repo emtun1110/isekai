@@ -2,9 +2,9 @@
 
 [Tải bản 3.7.0](https://github.com/emtun1110/isekai/releases/tag/v3.7.0) · [Thay đổi](RELEASE-370.md)
 
-**M → VQMM • Rương** có vòng vũ khí, phụ kiện và sự kiện ngẫu nhiên kéo dài 4 giờ.
+**N → VQMM • Rương** có vòng vũ khí, phụ kiện và sự kiện ngẫu nhiên kéo dài 4 giờ.
 
-Mở **M → Điểm danh** để xem quà tự nhận mỗi ngày, các mốc 1, 3, 7, 15, 30 và danh hiệu tích lũy.
+Mở **N → Điểm danh** để xem quà tự nhận mỗi ngày, các mốc 1, 3, 7, 15, 30 và danh hiệu tích lũy.
 
 ## Tài liệu lưu trữ cho bản 2.0.0
 
@@ -20,7 +20,7 @@ Minecraft 1.20.1 · Forge 47.4.28 · Java 17 · Nền Beta 6.5
 
 1. Tắt game và server. Sao lưu toàn bộ instance và world. Thử trên bản sao hoặc tạo world mới. Khi quay lại 6.5 hãy khôi phục bản sao cũ vì 2.0 có dimension riêng.
 2. Nếu đã cài 6.5 hoặc bản thử 2.0, chuyển JAR Isekai cũ ra ngoài mods và đặt JAR mới vào mods trên cả hai phía. Giữ các mod phụ thuộc. Nếu dùng trình khởi động Server Local có kiểm tra SHA, hãy tạo gói mới theo mục dưới vì trình cũ yêu cầu đúng tên và hash 6.5.
-3. Khởi động lại. Mở M, tìm “Kỷ nguyên 2.0” hoặc nhập `/trigger i2` sau một giây. Bấm T để chọn nút trong chat. Mỗi giây xử lý một lựa chọn. Không cần OP.
+3. Khởi động lại. Mở N, tìm “Kỷ nguyên 2.0” hoặc nhập `/trigger i2` sau một giây. Bấm T để chọn nút trong chat. Mỗi giây xử lý một lựa chọn. Không cần OP.
 4. Chọn Chương I. Câu cá, đào quặng sắt thường hoặc làm bánh mì để nhận hai đơn nghề, sau đó chọn Chương II. Cứ 5 mạng quái nhận 2 tinh sa.
 5. Từ Overworld chọn Đến Vân Mây, Gia nhập tổ tháp, Mở tầng. Đứng gần tâm đảo khi boss chết. Lối ra đưa về gần **0,0 Overworld**, hãy ghi lại tọa độ nhà trước khi đi. Tránh xây tại tâm đấu trường.
 

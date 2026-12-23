@@ -4,4 +4,7 @@ public class KeyMapping {
  public net.minecraft.network.chat.Component m_90863_(){return null;}
  public boolean m_90859_(){return false;}
  public boolean m_90857_(){return false;}
+ public String m_90860_(){return "";}
+ public boolean m_90864_(){return false;}
+ public void setKeyModifierAndCode(net.minecraftforge.client.settings.KeyModifier modifier,com.mojang.blaze3d.platform.InputConstants.Key key){}
 }
