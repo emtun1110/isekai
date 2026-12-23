@@ -35,6 +35,24 @@ final class ConversionMathCheck {
     List.of(recipe("food",2,List.of(new Option("milk","bucket")),slot("grain"))));
   req(Cost.of(4,1).equals(withRemainder.get("bucket")),"returned item alone cannot exceed acquisition");
   req(Cost.of(1,2).equals(withRemainder.get("food")),"all outputs together bounded after remainder");
+  // A multi-output cut shares one input's potential. Preserve existing
+  // component acquisition values in a reversible expensive/cheap assembly.
+  var cutting=List.of(bundle(Map.of("piece",2,"byproduct",1),List.of(slot("whole"))).orElseThrow(),
+    bundle(Map.of("slice",4),List.of(slot("pie"))).orElseThrow(),
+    bundle(Map.of("cart",1,"chest",1),List.of(slot("cart_chest"))).orElseThrow(),
+    bundle(Map.of("valuable",1,"minor",1),List.of(slot("bought_bundle"))).orElseThrow());
+  var linked=List.of(recipe("crumb",2,slot("piece")),
+    recipe("pie",1,slot("slice"),slot("slice"),slot("slice"),slot("slice")),
+    recipe("cart_chest",1,slot("cart"),slot("chest")),
+    recipe("bought_bundle",1,slot("valuable"),slot("minor")));
+  var cut=solve(Map.of("whole",Cost.of(12,1),"byproduct",Cost.of(1,1),"pie",Cost.of(1,1),
+       "cart",Cost.of(30,1),"chest",Cost.of(2,1),"valuable",Cost.of(8,1),"minor",Cost.of(4,1),"bought_bundle",Cost.of(6,1)),linked,cutting);
+  req(cut.get("piece").times(2).plus(cut.get("byproduct")).equals(Cost.of(12,1)),"all cut outputs jointly bounded");
+  req(cut.get("byproduct").equals(Cost.of(1,1))&&cut.get("crumb").equals(Cost.of(11,4)),"known byproduct retained; later recipes use cut potential");
+  req(cut.get("slice").equals(Cost.of(1,4))&&cut.get("pie").equals(Cost.of(1,1)),"reversible pie conversion no drift");
+  req(cut.get("cart").equals(Cost.of(30,1))&&cut.get("chest").equals(Cost.of(2,1))&&cut.get("cart_chest").equals(Cost.of(32,1)),"reversible unequal components must not be split or flattened");
+  req(cut.get("valuable").equals(Cost.of(4,1))&&cut.get("minor").equals(Cost.of(2,1)),"only genuinely cheaper purchased bundle lowers known outputs");
+  req(bundle(Map.of("gravel",1,"flint",1),List.of(slot("gravel"))).isEmpty(),"self-return tool/resource grinding excluded");
   // A true multiplicative cycle converges conservatively to 0, only travel to related output.
   var cyclic=solve(Map.of("a",Cost.of(1,1),"unrelated",Cost.of(8,1)),
       List.of(recipe("b",2,slot("a")),recipe("a",1,slot("b"))));

@@ -83,8 +83,9 @@ final class PactStatus {
   var out=new LinkedHashSet<String>();
   out.add(PactGearDurability.line(item));
   var tag=item.m_41783_();
-  int tier=Relics.tier(item), tower=tag==null?0:tag.m_128451_("vtGrade");
-  if(PactGearAffixes.family(item)>0){PactGearAffixes.ensure(item);out.addAll(PactGearAffixes.details(item));}
+  int tier=Relics.tier(item), tower=PactGearIdentity.tower(item);
+  if(PactGearIdentity.invalidTower(item))out.add(PactGearIdentity.recoveryNotice(item));
+  else if(PactGearAffixes.family(item)>0){PactGearAffixes.ensure(item);out.addAll(PactGearAffixes.details(item));}
   else if(tier>0)out.add("Độ hiếm: "+Rarity.NAME[tier-1]+" ("+tier+"/10)");
   else if(tower>=1&&tower<=10)out.add("Độ hiếm: "+Rarity.NAME[tower-1]+" ("+tower+"/10)");
   else out.add("Độ hiếm Minecraft: "+switch(item.m_41791_().name()){

@@ -11,6 +11,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import static vn.isekai.PactConversionMath.*;
+import vectorwing.farmersdelight.common.crafting.CuttingBoardRecipe;
 
 /** Server-authoritative ordinary-item resale cap.
  * Rebuild once after recipes/tags are loaded; no recipe scans during appraisal
@@ -120,10 +121,37 @@ public final class PactConversionCap {
   }
   return List.copyOf(graph);
  }
+ /** The bundled native cutting board consumes one unit of an ingredient.
+  * Its API exposes all possible outputs (not just Recipe#getResultItem).
+  * Respect multi-output economics without flattening reversible recipes.
+  * Self-return tool uses and nonordinary/authored NBT outputs are excluded. */
+ static List<Bundle> cutGraph(MinecraftServer server){
+  var graph=new ArrayList<Bundle>();
+  var recipes=new ArrayList<>(server.m_129894_().m_44051_());
+  recipes.sort(Comparator.comparing(r->r.m_6423_().toString()));
+  for(var raw:recipes)if(raw instanceof CuttingBoardRecipe recipe){
+   var ingredients=new ArrayList<List<Option>>();boolean known=true;
+   for(var ingredient:recipe.m_7527_()){
+    if(ingredient.m_43947_())continue;
+    var options=new LinkedHashSet<Option>();
+    for(var stack:ingredient.m_43908_())if(!stack.m_41619_())options.add(new Option(PactAppraisal.id(stack),null));
+    if(options.isEmpty()){known=false;break;}
+    ingredients.add(List.copyOf(options));
+   }
+   if(!known||ingredients.isEmpty())continue;
+   var outputs=new TreeMap<String,Integer>();
+   for(var stack:recipe.getResults()){
+    if(stack.m_41619_()||stack.m_41613_()<1||stack.m_41613_()>64||!plain(stack)){known=false;break;}
+    outputs.merge(PactAppraisal.id(stack),stack.m_41613_(),Integer::sum);
+   }
+   if(known)bundle(outputs,ingredients).ifPresent(graph::add);
+  }
+  return List.copyOf(graph);
+ }
  private static Snapshot build(MinecraftServer server){
-  var graph=recipeGraph(server);var costs=solve(merchantCosts(),graph);
-  System.out.println("[ISEKAI] Định giá chế tạo: "+graph.size()+" công thức, "+costs.size()+" vật phẩm có giá vốn");
-  return new Snapshot(server,costs,graph.size());
+  var graph=recipeGraph(server);var cuts=cutGraph(server);var costs=solve(merchantCosts(),graph,cuts);
+  System.out.println("[ISEKAI] Định giá chế tạo: "+graph.size()+" công thức, "+cuts.size()+" công thức cắt, "+costs.size()+" vật phẩm có giá vốn");
+  return new Snapshot(server,costs,graph.size()+cuts.size());
  }
  @SubscribeEvent public static void started(ServerStartedEvent e){potentials(e.getServer());}
  @SubscribeEvent public static void synced(OnDatapackSyncEvent e){

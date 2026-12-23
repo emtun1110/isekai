@@ -22,6 +22,7 @@ final class PactConversionMath {
   }
   Cost divided(int n){return new Cost(numerator,denominator.multiply(BigInteger.valueOf(n)));}
   Cost times(int n){return new Cost(numerator.multiply(BigInteger.valueOf(n)),denominator);}
+  Cost scaled(Cost part,Cost whole){return new Cost(numerator.multiply(part.numerator).multiply(whole.denominator),denominator.multiply(part.denominator).multiply(whole.numerator));}
   public int compareTo(Cost b){return numerator.multiply(b.denominator).compareTo(b.numerator.multiply(denominator));}
  }
  record Option(String item,String remainder,int count){
@@ -36,6 +37,26 @@ final class PactConversionMath {
    if(quantity<1||quantity>64||ingredients.isEmpty()||ingredients.stream().anyMatch(List::isEmpty))throw new IllegalArgumentException("recipe");
    ingredients=ingredients.stream().map(List::copyOf).toList();
   }
+ }
+ record Bundle(Map<String,Integer> outputs,List<List<Option>> ingredients){
+  Bundle {
+   outputs=Collections.unmodifiableMap(new TreeMap<>(outputs));
+   ingredients=ingredients.stream().map(List::copyOf).toList();
+  }
+ }
+ /** Cutting can return several distinct items. Keep one shared acquisition
+  * constraint, never divide existing unequal components into equal prices:
+  * doing so in a reversible assembly is an artificial cost-decreasing cycle.
+  * Self-return tool/resource activities are not paid-input consumption. */
+ static Optional<Bundle> bundle(Map<String,Integer> outputs,List<List<Option>> ingredients){
+  if(outputs.isEmpty()||ingredients.isEmpty()||ingredients.stream().anyMatch(List::isEmpty))return Optional.empty();
+  long total=0;
+  for(var row:outputs.entrySet()){
+   if(row.getValue()<1||row.getValue()>64)return Optional.empty();
+   total+=row.getValue();
+  }
+  if(total>64||ingredients.stream().flatMap(List::stream).anyMatch(o->outputs.containsKey(o.item())))return Optional.empty();
+  return Optional.of(new Bundle(outputs,ingredients));
  }
  static boolean lower(Map<String,Cost> prices,String id,Cost candidate,Set<String> changed){
   // Protect against malicious data-pack recipes whose denominator grows
@@ -53,7 +74,38 @@ final class PactConversionMath {
   // returned container/catalyst is not paid for again on every recipe.
   return returned==null?null:input.minusFloor(returned.times(o.count));
  }
- static Map<String,Cost> solve(Map<String,Cost> seeds,List<Recipe> recipes){
+ static Map<String,Cost> solve(Map<String,Cost> seeds,List<Recipe> recipes){return solveFrom(seeds,recipes,List.of());}
+ static Map<String,Cost> solve(Map<String,Cost> seeds,List<Recipe> recipes,List<Bundle> bundles){
+  if(bundles.isEmpty())return solve(seeds,recipes);
+  // Certify all old recipes first so a reverse cut can preserve genuinely
+  // known component costs instead of making allocation depend on sort order.
+  return solveFrom(solve(seeds,recipes),recipes,bundles);
+ }
+ private static void relaxBundle(Map<String,Cost> prices,Bundle bundle,Set<String> changed){
+  Cost input=ZERO;
+  for(var alternatives:bundle.ingredients){
+   Cost best=null;
+   for(var o:alternatives)best=minimum(best,consumed(prices,o));
+   if(best==null)return;
+   input=input.plus(best);
+  }
+  Cost known=ZERO;int missing=0;
+  for(var output:bundle.outputs.entrySet()){
+   Cost prior=prices.get(output.getKey());
+   if(prior==null)missing+=output.getValue();
+   else known=known.plus(prior.times(output.getValue()));
+  }
+  // Where all existing outputs already fit, leave their exact prices.
+  // Newly reachable output shares only the unallocated residual.
+  Cost residual=input.minusFloor(known);
+  boolean scale=known.compareTo(input)>0;
+  for(var output:bundle.outputs.entrySet()){
+   Cost prior=prices.get(output.getKey());
+   if(prior==null)lower(prices,output.getKey(),residual.divided(missing),changed);
+   else if(scale)lower(prices,output.getKey(),prior.scaled(input,known),changed);
+  }
+ }
+ private static Map<String,Cost> solveFrom(Map<String,Cost> seeds,List<Recipe> recipes,List<Bundle> bundles){
   var prices=new HashMap<>(seeds);Set<String> changed=new HashSet<>();
   // Real fixed-size Minecraft recipe graphs settle rapidly. Exact fractions
   // prevent repeated loss in reversible block/nugget compression cycles.
@@ -70,6 +122,7 @@ final class PactConversionMath {
     }
     if(known)lower(prices,r.output,total.divided(r.quantity),changed);
    }
+   for(Bundle r:bundles)relaxBundle(prices,r,changed);
    if(changed.isEmpty())return Map.copyOf(prices);
   }
   // A cost-decreasing cycle cannot be certified with finite relaxation.
@@ -86,6 +139,10 @@ final class PactConversionMath {
      }else if(o.remainder!=null&&unresolved.contains(o.remainder))affected=true;
     }
     if(affected)grew|=unresolved.add(r.output);
+   }
+   for(Bundle r:bundles){
+    boolean affected=r.ingredients.stream().flatMap(List::stream).anyMatch(o->unresolved.contains(o.item)||(o.remainder!=null&&unresolved.contains(o.remainder)));
+    if(affected)grew|=unresolved.addAll(r.outputs.keySet());
    }
   }while(grew);
   for(String item:unresolved)prices.put(item,ZERO);

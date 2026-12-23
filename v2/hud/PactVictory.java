@@ -104,24 +104,39 @@ final class PactVictory {
   if(c==null){Routes.finish(p,r);return;}
   var t=c.tag;
   if(!t.m_128441_("routeSeason"))return;
-  if(Routes.raids.containsKey(r)&&t.m_128451_("routeSeason")==t.m_128451_("routeEarnedSeason")){
+  // A previous-season raid that finishes in the current season still earns
+  // current base leaderboard points, but not the expired seasonal objective.
+  // Only reconstructing a raid (see payout) proves the earned season is live.
+  int earned=t.m_128451_("routeEarnedSeason");
+  var realm=Realm.of(p);
+  boolean live=Routes.raids.containsKey(r)&&Realm.get(realm.root.m_128469_("rank"),"season")<=earned;
+  if(live&&t.m_128451_("routeSeason")==earned){
    Routes.finish(p,r);return;
   }
-  // The leaderboard may have rolled over. Pay the historical personal prizes
+  // The leaderboard may have rolled over. Pay historical personal prizes
   // from captured eligibility/score without resetting today's shared board.
   var j=Isekai.book(p);
   if(!r.plan.boss||!j.depth().equals(r.plan.depth)||j.read("v7highest").compareTo(r.plan.depth)>=0)return;
   j.save("v7highest",r.plan.depth);
   int n=10+Math.min(10,r.plan.n/50)+(r.plan.risk?4:0),dust=0;
-  int earned=t.m_128451_("routeEarnedSeason");
   if(t.m_128451_("routeSeason")==earned&&Routes.meets(Math.floorMod(earned,4),new int[]{t.m_128451_("rp0"),t.m_128451_("rp1")},t.m_128451_("routeTime"),(float)t.m_128459_("health"))){n+=5;dust+=2;}
   if(r.plan.late&&r.plan.risk&&r.plan.local%25==0){n+=10;dust+=5;Routes.unlock(p,9);}
   if(t.m_128471_("paired")&&t.m_128451_("routeSuccess")>=2&&t.m_128471_("linked")&&r.finishers>=2){n+=6;dust+=4;Routes.unlock(p,8);}
   int prior=t.m_128451_("routePrior"),after=Constellation.addCap(prior,n);
+  if(live){
+   var solo=Realm.child(Routes.board(realm),"solo");
+   String uid=Realm.uid(p);
+   prior=Realm.get(solo.m_128469_(uid),"score");
+   Routes.post(solo,uid,Realm.name(p),n);
+   after=Realm.get(solo.m_128469_(uid),"score");
+   realm.m_77762_();
+  }
   for(int threshold:new int[]{50,150,350,700})if(prior<threshold&&after>=threshold){
    Constellation.grant(p,1);dust+=5;if(threshold==50)Routes.unlock(p,7);if(threshold==700)Routes.unlock(p,12);
   }
-  Dawn.give(p,dust);Dawn.record(p,"Mùa đã qua • +"+dust+" mảnh");
+  Dawn.give(p,dust);
+  Dawn.record(p,live?"Mùa • "+after+" điểm • +"+dust+" mảnh":"Mùa đã qua • +"+dust+" mảnh");
+  if(live)Isekai.bar(p,"§b"+Routes.badge(p)+" • Mùa +"+n+" điểm • +"+dust+" mảnh");
  }
  static CompoundTag capture(ServerPlayer ref,UUID id,Room r){
   CompoundTag t=new CompoundTag();

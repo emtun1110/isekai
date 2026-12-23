@@ -145,6 +145,96 @@ public final class TowerVictoryForgeCheck{
   Pact.world(online.get(0)).m_128473_(PactCheckpoint.owner(away));PactReturn.away.remove(away);PactAscent.runs.remove(r);
   System.out.println("TOWER315 MIXED SQUAD PASS");
  }
+ // A raid can begin before a four-week season boundary and finish in the new season.
+ // Compare the actual online win and delayed receipt on the same completed raid.
+ static void crossingRoutes(MinecraftServer server)throws Exception{
+  var tower=Isekai.tower(server);var game=(Isekai)ModList.get().getModContainerById("isekai").orElseThrow().getMod();
+  var a=player(server,tower,"RouteBoundaryOnline");var b=player(server,tower,"RouteBoundaryOffline");
+  var room=new Isekai.Room(95,new Stage(BigInteger.valueOf(25),true,false),false);
+  var run=new PactAscent.Run();run.victory=true;room.phase=room.plan.waves;room.seconds=60;room.finishers=2;
+  for(var p:List.of(a,b)){
+   Isekai.book(p).save("floor",BigInteger.valueOf(24));Isekai.book(p).save("best",BigInteger.valueOf(24));Isekai.set(p,"inside",1);
+   room.party.add(Isekai.id(p));run.hits.add(Isekai.id(p));room.spire.enter(room,p);
+  }
+  PactAscent.runs.put(room,run);game.rooms.put(room.id,room);
+  var raid=new Routes.Raid(room);var season=Routes.Raid.class.getDeclaredField("season");season.setAccessible(true);season.setInt(raid,Routes.season()-1);
+  req(raid.season==Routes.season()-1,"boundary test raid began previous season");
+  raid.seconds=60;for(var p:List.of(a,b))raid.stats.put(Isekai.id(p),new int[]{4,4});
+  Routes.raids.put(room,raid);
+  var realm=Realm.of(a);var board=Routes.board(realm);var solo=Realm.child(board,"solo");
+  for(var p:List.of(a,b))Routes.post(solo,Realm.uid(p),Realm.name(p),49);
+  var id=Isekai.id(b);PactReturn.logout(room,id,new PlayerEvent.PlayerLoggedOutEvent(b));
+  req(PactReturn.eligible(room,id),"offline boundary member eligible");
+  PactEncounter.mailVictory(a,room);
+  var receipt=Realm.child(Pact.world(a),PactCheckpoint.owner(id));
+  var context=receipt.m_128469_("victory315");
+  req(context.m_128451_("routeSeason")+1==context.m_128451_("routeEarnedSeason"),"receipt captures crossed seasons");
+  game.win(a,room);int online=Realm.get(solo.m_128469_(Realm.uid(a)),"score");
+  var before=Isekai.book(b).coin();PactCheckpoint.claim(b);int offline=Realm.get(solo.m_128469_(Realm.uid(b)),"score");
+  System.out.println("TOWER ROUTE BOUNDARY online="+online+" offline="+offline+" earnedSeason="+Routes.season());
+  req(online==59&&offline==online&&Isekai.book(b).coin().compareTo(before)>0,"same actual current-season score after cross-season clear");
+  var credited=Isekai.book(b).coin();PactCheckpoint.claim(b);
+  req(credited.equals(Isekai.book(b).coin())&&Realm.get(solo.m_128469_(Realm.uid(b)),"score")==offline,"boundary receipt no replay");
+  PactReturn.away.remove(id);Routes.raids.remove(room);PactAscent.runs.remove(room);game.rooms.remove(room.id);
+  game.retreat.remove(Isekai.id(a));game.retreat.remove(id);
+  System.out.println("TOWER ROUTE BOUNDARY PASS");
+ }
+ static void historicalRoutes(MinecraftServer server)throws Exception{
+  var tower=Isekai.tower(server);var p=player(server,tower,"RouteBoundaryHistorical");
+  var id=Isekai.id(p);var room=new Isekai.Room(96,new Stage(BigInteger.valueOf(25),true,false),false);
+  var run=new PactAscent.Run();run.victory=true;room.party.add(id);run.hits.add(id);
+  room.phase=room.plan.waves;room.finishers=1;room.seconds=60;room.spire.enter(room,p);
+  Isekai.book(p).save("floor",BigInteger.valueOf(24));Isekai.book(p).save("best",BigInteger.valueOf(24));Isekai.set(p,"inside",1);
+  PactAscent.runs.put(room,run);
+  var raid=new Routes.Raid(room);raid.seconds=60;raid.stats.put(id,new int[]{4,4});Routes.raids.put(room,raid);
+  var board=Routes.board(Realm.of(p));var solo=Realm.child(board,"solo");Routes.post(solo,Realm.uid(p),Realm.name(p),7);
+  var beforeBoard=board.m_6426_();int earned=Routes.season()-1;
+  int day=(int)LocalDate.now(PactVictory.VN).toEpochDay();
+  while(Math.floorDiv(Math.floorDiv(day+3,7),4)>earned)day--;
+  req(Math.floorDiv(Math.floorDiv(day+3,7),4)==earned,"historical receipt fixture date");
+  Pact.set(p,"season010",PactSaga.season());Pact.set(p,"points010",9);Pact.set(p,"chapter010",1);
+  PactReturn.logout(room,id,new PlayerEvent.PlayerLoggedOutEvent(p));PactEncounter.mailVictory(p,room);
+  var receipt=Realm.child(Pact.world(p),PactCheckpoint.owner(id));var context=receipt.m_128469_("victory315");
+  req(context.m_128441_("routeEarnedSeason"),"historical receipt route context");
+  context.m_128405_("day",day);context.m_128405_("routeSeason",earned);context.m_128405_("routeEarnedSeason",earned);
+  context.m_128405_("routePrior",49);context.m_128405_("sagaSeason",PactSaga.season()-1);
+  PactCheckpoint.claim(p);
+  req(Isekai.book(p).depth().intValue()==25&&Isekai.book(p).read("v7highest").intValue()==25,"historical earned victory and route credited");
+  req((Isekai.val(p,"v7medals")&(1<<7))!=0,"historical personal threshold prize");
+  req(Realm.of(p).root.m_128469_("rank").equals(beforeBoard),"historical route does not rewind current board");
+  req(Pact.n(p,"season010")==PactSaga.season()&&Pact.n(p,"points010")==9&&Pact.n(p,"chapter010")==1,"historical Saga season does not rewind current");
+  var coin=Isekai.book(p).coin();PactCheckpoint.claim(p);
+  req(Isekai.book(p).coin().equals(coin),"historical receipt replay blocked");
+  PactReturn.away.remove(id);Routes.raids.remove(room);PactAscent.runs.remove(room);
+  System.out.println("TOWER ROUTE HISTORICAL PASS");
+ }
+ static void trainingBoundary(MinecraftServer server){
+  var p=player(server,Isekai.tower(server),"TrainingBoundary");
+  int current=PactChallenge.week(),old=current-1;
+  var room=new Isekai.Room(97,new Stage(BigInteger.valueOf(25),false,false),true);
+  var run=new PactAscent.Run();run.week=old;run.size=1;run.hits.add(Isekai.id(p));
+  room.party.add(Isekai.id(p));room.phase=room.plan.waves;room.seconds=65;
+  var root=Pact.world(p);var previous=root.m_128469_("weekly34").m_6426_();
+  boolean had=root.m_128441_("weekly34");
+  var newer=new net.minecraft.nbt.CompoundTag();
+  newer.m_128405_("week",current);newer.m_128405_("Đơn",250);newer.m_128405_("Đơntime",61);newer.m_128359_("Đơnname","AlreadyCurrent");
+  var expected=newer.m_6426_();root.m_128365_("weekly34",newer);
+  try{
+   Pact.set(p,"weeklyPaid34",old-1);
+   String gem=PactAwake.key(old%3+1,2);int before=Pact.n(p,gem);
+   PactChallenge.win(p,room,run);
+   int after=Pact.n(p,gem),paid=Pact.n(p,"weeklyPaid34");
+   System.out.println("TOWER TRAINING BOUNDARY current="+current+" earned="+old+" paid="+paid+" gems="+before+"->"+after);
+   req(after==before+1&&paid==old,"old-week training personal gem earned despite newer board");
+   req(root.m_128469_("weekly34").equals(expected),"old-week training does not rewind current board");
+   PactChallenge.win(p,room,run);
+   req(Pact.n(p,gem)==after,"no duplicate old-week training gem");
+   // Another already-paid later-week record must never become eligible again.
+   Pact.set(p,"weeklyPaid34",current);PactChallenge.win(p,room,run);
+   req(Pact.n(p,gem)==after&&Pact.n(p,"weeklyPaid34")==current,"later payment protects replay");
+   System.out.println("TOWER TRAINING BOUNDARY PASS");
+  }finally{if(had)root.m_128365_("weekly34",previous);else root.m_128473_("weekly34");}
+ }
  static void endless(){
   for(boolean risk:new boolean[]{false,true})for(boolean red:new boolean[]{false,true})for(int n=1;n<=5;n++){
    long prior=0;int phases=0;
@@ -166,7 +256,7 @@ public final class TowerVictoryForgeCheck{
   }
  }
  @SubscribeEvent public static void run(ServerStartedEvent e){
-  try{offline(e.getServer());edges(e.getServer());mixedSquad(e.getServer());endless();System.out.println("TOWER315 PASS");}
+  try{crossingRoutes(e.getServer());historicalRoutes(e.getServer());trainingBoundary(e.getServer());offline(e.getServer());edges(e.getServer());mixedSquad(e.getServer());endless();System.out.println("TOWER315 PASS");}
   catch(Throwable t){t.printStackTrace();throw new RuntimeException(t);}
  }
 }

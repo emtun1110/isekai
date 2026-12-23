@@ -153,7 +153,10 @@ public final class PactAppraisalShop {
   if(op.equals("lock")&&f.length==5){
    int slot=positive(f[4]);if(slot<0||slot>=36)return reject(p,s,"Không thể khóa ô này.");
    var v=s.inventory.views.get(slot);var item=p.m_150109_().m_8020_(slot);
-   if(item.m_41619_()||item!=s.inventory.refs.get(slot)||!ItemStack.m_41728_(item,v.item)||!v.reason.isEmpty()&&!v.reason.equals("Món đã khóa"))return reject(p,s,"Không thể khóa ô này.");
+   // Zero resale is display-only; it must not prevent protecting a safe
+   // ordinary item. Keep server-side held/equipped/quest/invalid-data checks.
+   String why=PactAppraisal.reason(p,slot,item);
+   if(item.m_41619_()||item!=s.inventory.refs.get(slot)||!ItemStack.m_41728_(item,v.item)||!why.isEmpty()&&!why.equals("Món đã khóa"))return reject(p,s,"Không thể khóa ô này.");
    Dawn.put(item,"Lock",Pact.locked(item)?0:1);p.m_150109_().m_6596_();refresh(p,s);s.message=Pact.locked(item)?"Đã khóa món.":"Đã mở khóa món.";send(p,s);return 1;
   }
   if((op.equals("sell")||op.equals("confirm"))&&f.length==5){

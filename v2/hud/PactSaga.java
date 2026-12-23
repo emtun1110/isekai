@@ -16,9 +16,15 @@ import static vn.isekai.Pact.*;
 public final class PactSaga {
  static final String[] chapters={"Dấu chân lữ khách","Người giữ tháp","Vương miện sao"};
  static final int[] goals={5,15,30};
- static int season(){return PactVictory.season(Star.now()/86400/28); }
+ static int dayAt(long seconds){return Math.toIntExact(Math.floorDiv(seconds+7L*3600L,86400L));}
+ // Preserve the guild's existing Thursday week boundary/index, shift only to VN midnight.
+ static int guildWeekAt(long seconds){return Math.floorDiv(dayAt(seconds),7);}
+ static int guildWeek(){return guildWeekAt(java.time.Instant.now().getEpochSecond());}
+ static int seasonAt(long seconds){return Math.floorDiv(dayAt(seconds),28);}
+ static int hoursRemainingAt(long seconds){return 672-(int)Math.floorMod(Math.floorDiv(seconds,3600L)+7L,672L);}
+ static int season(){return PactVictory.season(seasonAt(java.time.Instant.now().getEpochSecond()));}
  static String seasonLabel(){
-  int hours=672-Star.now()/3600%672;
+  int hours=hoursRemainingAt(java.time.Instant.now().getEpochSecond());
   return Math.max(1,season()-742)+" • còn "+hours/24+"n "+hours%24+"h";
  }
  static void seasonCheck(ServerPlayer p){
@@ -174,7 +180,7 @@ public final class PactSaga {
   }
   return 0;
  }
- static int day(){return Star.now()/86400;}
+ static int day(){return dayAt(java.time.Instant.now().getEpochSecond());}
  static String target(){return new String[]{"Zombie","Bộ xương","Nhện"}[day()%3];}
  @SubscribeEvent public static void slain(LivingDeathEvent e){
   if(!(e.getEntity() instanceof Monster m)||!(e.getSource().m_7639_() instanceof ServerPlayer p)||p.m_5833_()||p.m_7500_()||!Star.open(p))return;

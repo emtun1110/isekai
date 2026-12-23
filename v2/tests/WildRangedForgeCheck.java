@@ -183,7 +183,109 @@ final class WildRangedForgeCheck{
   eventGuards(server,l);
   conversions(server,l);
   fixedSpellDamage(server,l);
+  contributionContinuity(server,l);
   System.out.println("WILD RANGED AND EVENT GUARDS FORGE PASS");
+ }
+ // Combat participation must survive unloading a living mob and a normal
+ // save/restart. Exercise the actual Forge handlers, entity NBT and conversion.
+ static ServerPlayer contributionPlayer(net.minecraft.server.MinecraftServer server,ServerLevel l,String name,int x,int z){
+  var p=new ServerPlayer(server,l,new GameProfile(UUID.randomUUID(),name)){
+   @Override public void m_5661_(net.minecraft.network.chat.Component c,boolean overlay){}
+   @Override public void m_213846_(net.minecraft.network.chat.Component c){}
+  };
+  p.f_8906_=new net.minecraft.server.network.ServerGamePacketListenerImpl(server,new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND){
+   @Override public void m_129512_(net.minecraft.network.protocol.Packet<?> packet){}
+  },p);
+  p.getCapability(com.rpgleveling.player.PlayerLevelProvider.PLAYER_LEVEL).resolve().orElseThrow().setLevel(100);
+  p.m_7678_(x+.5,309,z+.5,0,0);
+  return p;
+ }
+ static void contributionHit(Mob m,ServerPlayer p,float amount){
+  PactWild.damage(new net.minecraftforge.event.entity.living.LivingDamageEvent(m,p.m_269291_().m_269075_(p),amount));
+ }
+ static void contributionContinuity(net.minecraft.server.MinecraftServer server,ServerLevel l)throws ReflectiveOperationException{
+  var spawn=l.m_220360_();int x=spawn.m_123341_()+10,z=spawn.m_123343_()+10;
+  l.m_6325_(x>>4,z>>4);
+  var lead=contributionPlayer(server,l,"WildSaveLead",x,z);
+  var ally=contributionPlayer(server,l,"WildSaveAlly",x,z);
+  var healer=contributionPlayer(server,l,"WildSaveHeal",x,z);
+  var late=contributionPlayer(server,l,"WildSaveLate",x,z);
+  var indirect=contributionPlayer(server,l,"WildSaveIndirect",x,z);
+  var uuidLead=lead.m_20148_();var uuidAlly=ally.m_20148_();var uuidHeal=healer.m_20148_();var uuidLate=late.m_20148_();
+  var mob=mob(l,"zombie");Mob loaded=null,converted=null,reloaded=null;
+  try{
+   mob.m_7678_(x+.5,309,z+.5,0,0);scale(l,mob,100,3);
+   require(l.m_7967_(mob),"wild contribution source join");
+   contributionHit(mob,lead,20);contributionHit(mob,ally,10);
+   PactWild.support(healer,lead,8);PactWild.support(indirect,healer,10);
+   var before=Map.of(uuidLead,20d,uuidAlly,10d,uuidHeal,4d);
+   require(before.equals(PactWild.hits.get(mob)),"pre-save participation "+PactWild.hits.get(mob));
+   var saved=mob.m_20240_(new CompoundTag());
+   PactWild.hits.remove(mob);mob.m_146870_(); // deterministic cache loss
+   loaded=mob(l,"zombie");loaded.m_20258_(saved);
+   require(l.m_7967_(loaded),"wild contributor mob reload join");
+   PactWild.support(healer,lead,4); // support must work before another hit
+   PactWild.support(indirect,healer,10);
+   contributionHit(loaded,late,5);
+   var expected=Map.of(uuidLead,20d,uuidAlly,10d,uuidHeal,6d,uuidLate,5d);
+   require(expected.equals(PactWild.hits.get(loaded)),"pre-save contributors lost after real entity NBT load: "+PactWild.hits.get(loaded));
+   converted=convert(l,loaded,"drowned");
+   var convertedSave=converted.m_20240_(new CompoundTag());
+   PactWild.hits.remove(converted);converted.m_146870_();
+   reloaded=mob(l,"drowned");reloaded.m_20258_(convertedSave);
+   require(l.m_7967_(reloaded),"converted contributor mob reload join");
+   contributionHit(reloaded,ally,2);PactWild.support(indirect,healer,8);
+   var after=Map.of(uuidLead,20d,uuidAlly,12d,uuidHeal,6d,uuidLate,5d);
+   var actual=PactWild.hits.get(reloaded);
+   require(after.equals(actual)&&!actual.attackers.contains(uuidHeal)&&actual.attackers.contains(uuidLead),
+     "native conversion then NBT reload preserves exact attack/support roles");
+   int pool=PactWild.reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),
+      com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),100,3,1,1);
+   var shares=PactWild.split(pool,actual);
+   require(shares.values().stream().mapToInt(Integer::intValue).sum()==pool&&shares.size()==4&&shares.get(uuidHeal)>0,
+     "one conserved XP pool after saved mob reload");
+   // Register only these isolated synthetic players in the level's audience
+   // for the synchronous real death payout. Never add them to PlayerList or
+   // leave them in the level beyond this test.
+   var players=List.of(lead,ally,healer,late,indirect);
+   var xp=new HashMap<UUID,Double>();
+   for(var p:players){
+    var data=p.getCapability(com.rpgleveling.player.PlayerLevelProvider.PLAYER_LEVEL).resolve().orElseThrow();
+    xp.put(p.m_20148_(),data.getXp());
+   }
+   var itemArea=reloaded.m_20191_().m_82400_(3);
+   var existingItems=new HashSet<UUID>();
+   for(var item:l.m_6443_(net.minecraft.world.entity.item.ItemEntity.class,itemArea,e->true))existingItems.add(item.m_20148_());
+   l.m_6907_().addAll(players);
+   try{
+    var death=new net.minecraftforge.event.entity.living.LivingDeathEvent(reloaded,late.m_269291_().m_269075_(late));
+    PactWild.death(death);PactWild.death(death);
+    for(var p:players){
+     var data=p.getCapability(com.rpgleveling.player.PlayerLevelProvider.PLAYER_LEVEL).resolve().orElseThrow();
+     require(data.getLevel()==100&&Math.abs(data.getXp()-xp.get(p.m_20148_())-shares.getOrDefault(p.m_20148_(),0))<.001,
+       "actual saved contribution XP payout once for "+p.m_7755_().getString());
+    }
+    require(reloaded.getPersistentData().m_128471_(PactWild.PAID)&&
+      !reloaded.getPersistentData().m_128441_(PactWild.CREDIT),"paid mob retires saved credits");
+   }finally{
+    l.m_6907_().removeAll(players);
+    for(var item:l.m_6443_(net.minecraft.world.entity.item.ItemEntity.class,itemArea,e->!existingItems.contains(e.m_20148_())))item.m_146870_();
+   }
+   // The durable payload stays bounded even for an abnormally long-lived
+   // entity visited by far more accounts than the supported five-player party.
+   var boundProbe=mob(l,"zombie");
+   var history=new PactWild.Contributions();
+   for(int i=1;i<=300;i++)history.hit(new UUID(0,i),i);
+   history.save(boundProbe);
+   var retained=PactWild.Contributions.load(boundProbe);
+   require(history.size()==300&&retained.size()==256&&
+     retained.get(new UUID(0,45))==45d&&retained.get(new UUID(0,300))==300d&&
+     !retained.containsKey(new UUID(0,44))&&retained.attackers.size()==256,
+     "bounded deterministic durable contributor payload");
+   System.out.println("WILD CONTRIBUTION RELOAD FORGE PASS 4 ELIGIBLE CONTRIBUTORS EXACT XP "+pool);
+  }finally{
+   for(Mob m:new Mob[]{mob,loaded,converted,reloaded})if(m!=null){PactWild.hits.remove(m);m.m_146870_();}
+  }
  }
  // Execute the native conversion methods; testing only the Forge post event
  // would miss Skeleton -> Stray (its vanilla conversion fires no post event).

@@ -1,7 +1,7 @@
 import java.nio.file.*;
 import java.io.IOException;
 
-// Offline rehearsal. Pass the verified 0.3.14 and candidate release directories.
+// Offline rehearsal. Pass the verified 0.3.15 and candidate release directories.
 class Update033Test {
  static void check(boolean ok,String label){if(!ok)throw new AssertionError(label);}
  public static void main(String[] args)throws Exception{
@@ -17,7 +17,7 @@ class Update033Test {
     Path config=root.resolve(server?"Server/giftcode.txt":"options.txt");
     Files.writeString(config,"custom");
     String file=server?"Isekai-%s-Server.zip":"ISEKAI-%s-Client.mrpack";
-    Path old=Path.of(args[0],file.formatted("0.3.14")),next=Path.of(args[1],file.formatted("0.3.15"));
+    Path old=Path.of(args[0],file.formatted("0.3.15")),next=Path.of(args[1],file.formatted("0.3.16"));
     Path index=next.resolveSibling("MODS.txt");
     Update.apply(root,server,old,Update.hash(old));
     check(Update.healthy(root,server,old.resolveSibling("MODS.txt")),"old");
@@ -25,14 +25,14 @@ class Update033Test {
     Path partial=root.resolve("partial");
     try(var in=Files.newInputStream(next)){Files.write(partial,in.readNBytes(4096));}
     try{Update.apply(root,server,partial,sum);throw new AssertionError("partial");}catch(IOException expected){}
-    check("0.3.14".equals(Update.version(root,server)),"interrupted download");
+    check("0.3.15".equals(Update.version(root,server)),"interrupted download");
     Path previous=Update.apply(root,server,next,sum,x->{},false);
     Path oldIndex=old.resolveSibling("MODS.txt");
     Path cache=Update.state.resolve("mods-"+Update.hash(oldIndex)+".txt");
     Files.copy(oldIndex,cache,StandardCopyOption.REPLACE_EXISTING);
     Update.tidy(root,server,index,previous);
     check(Update.healthyMods(previous,server,oldIndex),"previous version retained");
-    check("0.3.15".equals(Update.version(root,server))&&Update.healthy(root,server,index),"new");
+    check("0.3.16".equals(Update.version(root,server))&&Update.healthy(root,server,index),"new");
     if(server){
      Path cfg=root.resolve(Update.RPG),smart=next.resolveSibling("Smart-Server.zip");
      String original=Files.readString(cfg),digest=Update.hash(smart);
@@ -59,7 +59,7 @@ class Update033Test {
      check(Update.healthy(root,true,index)&&Files.readString(cfg).equals(custom.replace("100","500")),"full repair");
      System.out.println("RPG REPAIR AND ROLLBACK PASS");
     }
-    Path jar=mods.resolve("Isekai-0.3.15.jar");
+    Path jar=mods.resolve("Isekai-0.3.16.jar");
     for(int i=0;i<3;i++){
      if(i==0)Files.delete(jar);
      if(i==1)Files.writeString(jar,"corrupt");
@@ -81,7 +81,7 @@ class Update033Test {
      check(found,"private RPG archive");
     }
     check(Files.readString(profile).equals("profile")&&Files.readString(config).equals("custom"),"private");
-    System.out.println("UPGRADE 0.3.14 PASS "+root.getFileName());
+    System.out.println("UPGRADE 0.3.15 PASS "+root.getFileName());
    }
   }finally{Update.clean(home);}
  }

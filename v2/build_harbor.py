@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib, json, os, re, shutil, subprocess, sys
 from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.3.15'
+NEW='0.3.16'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
@@ -17,7 +17,7 @@ classes.mkdir(parents=True,exist_ok=True)
 lib=server/'libraries'
 forge=list(lib.glob('net/minecraftforge/forge/*/*-server.jar'))
 assert len(forge)==1
-cp=os.pathsep.join(map(str,[base,*forge,*sorted(lib.rglob('*.jar')),*sorted((server/'mods').glob('irons_spellbooks-*.jar')),*sorted((server/'mods').glob('rpgleveling-*.jar')),*sorted((server/'mods').glob('curios-*.jar'))]))
+cp=os.pathsep.join(map(str,[base,*forge,*sorted(lib.rglob('*.jar')),*sorted((server/'mods').glob('irons_spellbooks-*.jar')),*sorted((server/'mods').glob('rpgleveling-*.jar')),*sorted((server/'mods').glob('curios-*.jar')),*sorted((server/'mods').glob('FarmersDelight-*.jar')),*sorted((server/'mods').glob('L_Enders_Cataclysm-*.jar'))]))
 xaero=Path(os.environ.get('ISEKAI_XAERO_DEPS','work/xaero'))
 xaero_jars=[xaero/'xaerominimap-forge-1.20.1-26.6.0.jar',xaero/'xaeroworldmap-forge-1.20.1-1.47.0.jar']
 assert all(p.is_file() for p in xaero_jars), "Extract pinned Xaero jars from the official v0.1.18 client pack into work/xaero"
@@ -65,12 +65,12 @@ for p in (classes/'vn/isekai').glob('*.class'):
         data[p.relative_to(classes).as_posix()]=p.read_bytes()
 mixins=json.loads(data['isekai.structures.mixins.json'])
 assert mixins['package']=='vn.isekai.mixin'
-mixins.setdefault('mixins',[]).extend(['ShadowVeilMotionMixin','ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','PactGearSmithingMixin','PactGearRepairMixin'])
+mixins.setdefault('mixins',[]).extend(['ShadowVeilMotionMixin','ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','PactGearSmithingMixin','PactGearRepairMixin','PactGearAnvilMixin','PactGearGrindstoneMixin','PactGearCraftingMixin','PactGearCuttingMixin','PactGearFusionMixin'])
 mixins.setdefault('client',[]).extend(['ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'])
 mixins['client'].extend(['PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin'])
 data['isekai.structures.mixins.json']=json.dumps(mixins).encode()
 data['assets/isekai/key-profile.tsv']=Path('v2/key-profile.tsv').read_bytes()
-for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin','PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin','PactGearSmithingMixin','PactGearRepairMixin'):
+for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin','PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin','PactGearSmithingMixin','PactGearRepairMixin','PactGearAnvilMixin','PactGearGrindstoneMixin','PactGearCraftingMixin','PactGearCuttingMixin','PactGearFusionMixin'):
     relative='vn/isekai/mixin/'+name+'.class'
     data[relative]=(classes/relative).read_bytes()
 # Patch the pinned legacy bytecode once, after compiling the new payout helper.
@@ -129,7 +129,7 @@ data['vn/isekai/ClientHud.class']=legacy_key.read_bytes()
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.15"').replace("M mở Mây Đào".encode(),"N mở Sổ Dị Giới".encode())
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.16"').replace("M mở Mây Đào".encode(),"N mở Sổ Dị Giới".encode())
 subprocess.run([sys.executable,'v2/tests/champions_pack.py','work/champions.jar',str(out)],check=True)
 with ZipFile(out/'generated/champions-data.zip') as pack:
     for path in pack.namelist():

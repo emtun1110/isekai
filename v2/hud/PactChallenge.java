@@ -9,7 +9,8 @@ import static vn.isekai.Pact.*;
 final class PactChallenge {
  static final String[] names={"Sương muối","Hoàng hôn","Trọng lực"};
  static final String[] effects={"slowness","darkness","weakness"};
- static int week(){return (Star.now()/86400+3)/7;}
+ static int weekAt(long seconds){return Math.floorDiv(PactSaga.dayAt(seconds)+3,7);}
+ static int week(){return weekAt(java.time.Instant.now().getEpochSecond());}
  static void start(Room r,List<ServerPlayer> team,PactAscent.Run run){
   if(PactHeritage.active(r.plan)||!r.training||!r.plan.boss||team.isEmpty()||!team.stream().allMatch(p->n(p,"weekly34")==1))return;
   run.week=week();run.size=team.size();
@@ -36,12 +37,15 @@ final class PactChallenge {
    world(p).m_128473_("weekly34");
    b=Realm.child(world(p),"weekly34");b.m_128405_("week",a.week);
   }
-  if(b.m_128451_("week")!=a.week)return;
-  String k=group(a.size);
-  int depth=r.plan.n,seconds=Math.max(1,r.seconds-30);
-  if(depth>b.m_128451_(k)||depth==b.m_128451_(k)&&seconds<b.m_128451_(k+"time")){
-   b.m_128405_(k,depth);b.m_128405_(k+"time",seconds);
-   b.m_128359_(k+"name",name(p));
+  // A completed previous-week challenge must not rewind the new shared
+  // leaderboard, but its earned personal prize is checked independently.
+  if(b.m_128451_("week")==a.week){
+   String k=group(a.size);
+   int depth=r.plan.n,seconds=Math.max(1,r.seconds-30);
+   if(depth>b.m_128451_(k)||depth==b.m_128451_(k)&&seconds<b.m_128451_(k+"time")){
+    b.m_128405_(k,depth);b.m_128405_(k+"time",seconds);
+    b.m_128359_(k+"name",name(p));
+   }
   }
   if(n(p,"weeklyPaid34")<a.week){
    set(p,"weeklyPaid34",a.week);

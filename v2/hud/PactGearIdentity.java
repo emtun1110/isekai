@@ -24,19 +24,25 @@ public final class PactGearIdentity {
   return group<lo||group>hi||group==7&&x.m_41773_()>=x.m_41776_()-1?0:g;}
  static boolean invalidTower(ItemStack x){return raw(x)>0&&tower(x)==0;}
  static boolean oldRunic(ItemStack x){String n=netherite(x);return !n.isEmpty()&&key(x).equals(n.replace("simplyswords:netherite_","simplyswords:runic_"));}
+ static String recoveryNotice(ItemStack x){return oldRunic(x)?"Đồ Vọng Tinh cũ: tạm dừng dòng phụ Vọng Tinh; /khue khoiphucdo để khôi phục.":"Dữ liệu Vọng Tinh không khớp; giữ lại kiểm tra.";}
  public static boolean smithingAllowed(ItemStack base,ItemStack out){
   if(raw(base)==0)return true;
   if(tower(base)==0||out.m_41619_())return false;
   String from=key(base),to=key(out),n=netherite(base);int g=tower(base);
   return from.equals(to)||g>=3&&g<=5&&!n.isEmpty()&&from.equals(expected(base,g))&&n.equals(to);
  }
- static boolean socketed(ItemStack x){return PactAwake.value(x,"G")>0||PactAwake.value(x,"O")>0||Dawn.holes(x)>0;}
+ static boolean socketed(ItemStack x){return PactAwake.value(x,"G")>0||PactAwake.value(x,"O")>0||Dawn.holes(x)>0||PactHarbor.stat(x,"gem")>0;}
  static int upgrade(ItemStack x){return Math.max(PactAwake.tier(x),Math.max(Economy.plus(x),PactHarbor.stat(x,"rank")));}
  static boolean modified(ItemStack x){return upgrade(x)>0||PactAwake.value(x,"A")>0||PactAwake.value(x,"F")>0||socketed(x)||Dawn.read(x,"Awake")>0||Dawn.read(x,"Roll")>0||Dawn.read(x,"Seal")>0||PactHarbor.stat(x,"roll")>0||PactHarbor.stat(x,"gem")>0||PactNebula.tier(x)>0;}
  public static boolean protectRepair(ItemStack x){return !x.m_41619_()&&(raw(x)>0||x.m_41720_() instanceof ArmorItem&&Relics.tier(x)>0||Pact.locked(x)||modified(x));}
  // Preserve the old Dawn rule and explicitly protect modern upgrade/socket state as well.
- static int salvageUpgrade(ItemStack x){return Math.max(Economy.plus(x),Math.max(PactAwake.tier(x),PactAwake.value(x,"G")>0||PactAwake.value(x,"O")>0?1:0));}
- static boolean harborProtected(ItemStack x,int limit){return Math.max(raw(x),Relics.tier(x))>=5||invalidTower(x)||socketed(x)||Dawn.read(x,"Awake")>0||upgrade(x)>limit;}
+ static int salvageUpgrade(ItemStack x){
+  // Dawn's own socket dismantle is explicit; preserve that legacy mechanic.
+  // Independent paid garden forging, socketing and awakening must nevertheless
+  // be respected across workshops rather than read as an unmodified item.
+  return Math.max(upgrade(x),PactAwake.value(x,"G")>0||PactAwake.value(x,"O")>0||PactHarbor.stat(x,"gem")>0||PactNebula.tier(x)>0?1:0);
+ }
+ static boolean harborProtected(ItemStack x,int limit){return Math.max(raw(x),Relics.tier(x))>=5||invalidTower(x)||socketed(x)||Dawn.read(x,"Awake")>0||PactNebula.tier(x)>0||upgrade(x)>limit;}
  /** Only old vanilla-compatible runic outputs can be restored; never trust a different family/suffix. */
  static ItemStack recovery(ItemStack x){
   if(!oldRunic(x))return ItemStack.f_41583_;

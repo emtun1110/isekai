@@ -15,6 +15,11 @@ public class Upgrade222 {
   var other=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"Other115"));
   var disp=server.m_129892_().m_82094_();
   if(disp.execute("giftcode",server.m_129893_().m_81329_(p))!=1)throw new AssertionError("command");
+  // Reload is an admin command, primarily used by the dedicated-server console.
+  if(disp.execute("giftreload",server.m_129893_())!=1)throw new AssertionError("console giftreload");
+  try{disp.execute("giftreload",server.m_129893_().m_81329_(p).m_81325_(0));throw new AssertionError("unauthorized giftreload");}
+  catch(com.mojang.brigadier.exceptions.CommandSyntaxException expected){}
+  System.out.println("GIFT RELOAD CONSOLE FORGE PASS");
   var f=java.nio.file.Files.createTempFile("gift115",".txt");
   try{
    String config="\uFEFFOld=20xu\nLegacy=5000xu,5vethuong,2vecaocap\nLIMIT=1xu,1vethuong|luot=1|han=01/01/2028 00:00\nBAD=9xu|han=31/02/2027 12:00\nDUP=1xu\ndup=1xu\nZERO=1xu|luot=0\n";
@@ -969,6 +974,25 @@ public class Upgrade222 {
     if(PactMarket.bid(p,122,10)!=0||PactStatus.personal(p,"coin")!=332)throw new AssertionError("lot");
     if(PactMarket.bid(p,123,10)!=1||PactStatus.personal(p,"coin")!=327)throw new AssertionError("increment");
     System.out.println("AUCTION230 PASS");
+   }
+   // Two disconnected scoreboard accounts can bid before the same server
+   // tick settles escrow. Real settlement must refund the outbid account and
+   // issue exactly one winning mail without touching unrelated ownership.
+   {
+    var board=server.m_129896_();
+    var a=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"AuditBidA")){@Override public void m_213846_(net.minecraft.network.chat.Component c){}};
+    var b=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"AuditBidB")){@Override public void m_213846_(net.minecraft.network.chat.Component c){}};
+    String[] keys={"auction","lot","bid","close"};int[] prior=new int[keys.length];for(int i=0;i<keys.length;i++)prior[i]=board.m_83471_("#world",board.m_83477_("i2"+keys[i])).m_83400_();
+    java.util.function.BiConsumer<String,Integer> world=(key,value)->board.m_83471_("#world",board.m_83477_("i2"+key)).m_83402_(value);
+    for(var name:new String[]{"AuditBidA","AuditBidB"})for(var key:new String[]{"coin","held","mail","bid","lot"})board.m_83471_(name,board.m_83477_("i2"+key)).m_83402_(key.equals("coin")?100:0);
+    world.accept("auction",60);world.accept("lot",124);world.accept("bid",0);world.accept("close",0);
+    if(PactMarket.bid(a,124,5)!=1||PactMarket.bid(b,124,10)!=1||PactMarket.bid(a,124,15)!=1)throw new AssertionError("same-tick escrow bids");
+    var settle=TowerDeath.class.getDeclaredMethod("settle",net.minecraft.server.ServerScoreboard.class);settle.setAccessible(true);settle.invoke(null,board);
+    if(PactStatus.personal(a,"coin")!=85||PactStatus.personal(a,"held")!=15||PactStatus.personal(b,"coin")!=100||PactStatus.personal(b,"held")!=0)throw new AssertionError("offline outbid refund");
+    world.accept("auction",0);world.accept("close",1);settle.invoke(null,board);settle.invoke(null,board);
+    if(PactStatus.personal(a,"coin")!=85||PactStatus.personal(a,"held")!=0||PactStatus.personal(a,"mail")!=1||PactStatus.personal(b,"mail")!=0||PactStatus.personal(b,"coin")!=100)throw new AssertionError("offline auction reward replay");
+    for(int i=0;i<keys.length;i++)world.accept(keys[i],prior[i]);
+    System.out.println("AUCTION OFFLINE ESCROW FORGE PASS");
    }
    var buyer=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"Forge300")){
     @Override public void m_213846_(net.minecraft.network.chat.Component message){}

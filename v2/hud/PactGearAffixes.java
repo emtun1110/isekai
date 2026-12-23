@@ -27,6 +27,10 @@ public final class PactGearAffixes{
    if(f>=16&&f<=32)return f+10;
    return switch(f){case 10->21;case 11->22;case 12->23;case 13->24;case 14->12;case 15->25;default->0;};
   }
+  // An incompatible historical Tower transform is quarantined until explicit
+  // recovery. Never activate its saved high-tier rolls as an ordinary weapon
+  // or auto-appraise untouched legacy metadata at the wrong tier.
+  if(PactGearIdentity.invalidTower(x))return 0;
   var item=x.m_41720_();
   if(item instanceof ArmorItem a){
    int base=switch(a.m_40402_()){case HEAD->13;case CHEST->14;case LEGS->15;case FEET->16;default->0;};

@@ -338,7 +338,7 @@ public class Pact extends SavedData {
    a.m_128405_("fund",money-price);a.m_128405_("b"+i,l+1);menuSay(p,buildings[i]+" +1");
   }
   if(op.equals("tuan")){
-   int w=now()/604800;
+   int w=PactSaga.guildWeek();
    if(a.m_128451_("week")!=w){a.m_128405_("week",w);a.m_128405_("kills",0);}
    if(a.m_128451_("kills")>=100&&n(p,"weekly")!=w&&a.m_128451_("w"+uuid(p))==w){prize(p,10,"Tuần");set(p,"weekly",w);}
    menuSay(p,"Tuần • "+a.m_128451_("kills")+"/100");
@@ -605,7 +605,7 @@ public class Pact extends SavedData {
    return;}
   if(e.getEntity().m_19880_().contains("ally6")||!(e.getEntity() instanceof Monster)||!(e.getSource().m_7639_() instanceof ServerPlayer p)||!free(p))return;
   if(open(p))PactJourney.record(p,0);
-  if(!team(p,true).isEmpty()){var a=group(p,true);world(p);int w=now()/604800;if(a.m_128451_("week")!=w){a.m_128405_("week",w);a.m_128405_("kills",0);}
+  if(!team(p,true).isEmpty()){var a=group(p,true);world(p);int w=PactSaga.guildWeek();if(a.m_128451_("week")!=w){a.m_128405_("week",w);a.m_128405_("kills",0);}
    a.m_128405_("kills",a.m_128451_("kills")+1);a.m_128405_("w"+uuid(p),w);}
   if(n(p,"base")==0)return;
   boolean sword=p.m_21205_().m_41720_() instanceof SwordItem;

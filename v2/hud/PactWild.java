@@ -28,6 +28,8 @@ import com.rpgleveling.network.NetworkHandler;
 public final class PactWild {
  static final String STAR="ikWildStars", PAID="ikWildPaid", EXTRA="ikWildUntil";
  static final String LEVEL_FINAL="ikWildLevelV2", STATS_LEVEL="ikWildStatsV2";
+ static final String CREDIT="ikWildContributionV1";
+ static final int CREDIT_LIMIT=256;
  static final Set<String> TYPES=Set.of("zombie","skeleton","spider","husk","stray","drowned","witch","pillager","vindicator");
  static final double[] BONUS={1,1.15,1.35,1.6,2,2.5};
  static final class Contributions extends HashMap<UUID,Double>{
@@ -40,6 +42,41 @@ public final class PactWild {
   void heal(UUID healer,UUID target,double amount){
    if(!healer.equals(target)&&attackers.contains(target)&&amount>0&&Double.isFinite(amount))
     merge(healer,amount*.5,Double::sum);
+  }
+  // Entity saves are authoritative between chunk unloads and normal restarts.
+  // Keep the existing in-memory map as a cache; persist attack/support roles
+  // separately so support credit alone never qualifies another healer.
+  static Contributions load(LivingEntity mob){
+   var weights=new Contributions();
+   for(var tag:mob.getPersistentData().m_128437_(CREDIT,10)){
+    if(weights.size()>=CREDIT_LIMIT)break;
+    if(!(tag instanceof CompoundTag entry)||!entry.m_128403_("player"))continue;
+    var id=entry.m_128342_("player");double amount=entry.m_128459_("weight");
+    if(!(amount>0)||!Double.isFinite(amount)||weights.containsKey(id))continue;
+    weights.put(id,amount);
+    if(entry.m_128471_("attacker"))weights.attackers.add(id);
+   }
+   return weights;
+  }
+  void save(LivingEntity mob){
+   var list=new net.minecraft.nbt.ListTag();
+   var ids=new ArrayList<>(keySet());
+   ids.removeIf(id->!(get(id)>0)||!Double.isFinite(get(id)));
+   if(ids.size()>CREDIT_LIMIT){
+    // The active combat cache keeps every share. Only an unusually long
+    // historical save is bounded; retain the strongest contributions.
+    ids.sort(Comparator.<UUID>comparingDouble(this::get).reversed().thenComparing(Comparator.naturalOrder()));
+    ids.subList(CREDIT_LIMIT,ids.size()).clear();
+   }
+   Collections.sort(ids);
+   for(var id:ids){
+    double amount=get(id);
+    var entry=new CompoundTag();
+    entry.m_128362_("player",id);entry.m_128347_("weight",amount);
+    entry.m_128379_("attacker",attackers.contains(id));list.add(entry);
+   }
+   var data=mob.getPersistentData();
+   if(list.isEmpty())data.m_128473_(CREDIT);else data.m_128365_(CREDIT,list);
   }
  }
  static final Map<LivingEntity,Contributions> hits=new WeakHashMap<>();
@@ -252,6 +289,7 @@ public final class PactWild {
   data.m_128473_(STATS_LEVEL); // recalculate stable RPG UUIDs for the new species
   if(source.m_128441_(PAID))data.m_128379_(PAID,source.m_128471_(PAID));
   if(source.m_128441_(EXTRA))data.m_128356_(EXTRA,source.m_128454_(EXTRA));
+  if(source.m_128441_(CREDIT))data.m_128365_(CREDIT,source.m_128437_(CREDIT,10).m_6426_());
   if(old.m_19880_().contains(PactWildEvents.BOSS))next.m_19880_().add(PactWildEvents.BOSS);
   float fraction=healthFraction(old);
   inheritChampion(old,next,lv,stars);
@@ -259,7 +297,7 @@ public final class PactWild {
   if(added){
    applyFraction(next,fraction);
    var contribution=hits.remove(old);
-   if(contribution!=null)hits.put(next,contribution);
+   if(contribution!=null){hits.put(next,contribution);contribution.save(next);}
   }
   return added;
  }
@@ -289,10 +327,10 @@ public final class PactWild {
  }
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void repairLevel(EntityJoinLevelEvent event){
-  if(!(event.getLevel() instanceof ServerLevel l)||l!=l.m_7654_().m_129783_()||
-     !(event.getEntity() instanceof Mob mob)||!managed(mob))return;
+  if(!(event.getLevel() instanceof ServerLevel l)||!(event.getEntity() instanceof Mob mob)||!managed(mob))return;
   var data=mob.getPersistentData();
-  if(!data.m_128441_("rpgleveling_level")||data.m_128471_("rpgleveling_no_scale"))return;
+  if(data.m_128441_(CREDIT)&&!data.m_128471_(PAID))hits.computeIfAbsent(mob,Contributions::load);
+  if(l!=l.m_7654_().m_129783_()||!data.m_128441_("rpgleveling_level")||data.m_128471_("rpgleveling_no_scale"))return;
   resolvePending(mob,distance(l,mob.m_20185_(),mob.m_20189_()),reference(l,mob));
   scale(l,mob);
  }
@@ -330,7 +368,7 @@ public final class PactWild {
  public static void damage(LivingDamageEvent e){
   var m=e.getEntity();
   if(e.getSource().m_7639_() instanceof ServerPlayer p&&managed(m)&&e.getAmount()>0){
-   var weights=hits.computeIfAbsent(m,k->new Contributions());
+   var weights=hits.computeIfAbsent(m,Contributions::load);
    if(!weights.containsKey(p.m_20148_())){
     var data=m.getPersistentData();
     int stars=Math.min(5,Math.max(0,data.m_128451_(STAR)));
@@ -339,13 +377,18 @@ public final class PactWild {
        (stars>0?" • "+"★".repeat(stars):"")),true);
    }
    weights.hit(p.m_20148_(),Math.min(e.getAmount(),m.m_21223_()));
+   weights.save(m);
   }
  }
  static void support(ServerPlayer healer,ServerPlayer target,float actual){
-  if(actual<=0||healer==target||hits.isEmpty())return;
+  if(actual<=0||!Float.isFinite(actual)||healer==target||hits.isEmpty())return;
   for(var m:target.m_284548_().m_6443_(Mob.class,target.m_20191_().m_82400_(32),PactWild::managed)){
    var map=hits.get(m);
-   if(map!=null)map.heal(healer.m_20148_(),target.m_20148_(),actual);
+   if(map==null&&m.getPersistentData().m_128441_(CREDIT))map=hits.computeIfAbsent(m,Contributions::load);
+   if(map!=null&&map.attackers.contains(target.m_20148_())){
+    map.heal(healer.m_20148_(),target.m_20148_(),actual);
+    map.save(m);
+   }
   }
  }
  static Map<UUID,Integer> split(int pool,Map<UUID,Double> weights){
@@ -381,7 +424,7 @@ public final class PactWild {
   var m=e.getEntity();var d=m.getPersistentData();
   if(!(m.m_9236_() instanceof ServerLevel l)||!managed(m)||d.m_128471_(PAID))return;
   Map<UUID,Double> map=hits.remove(m);
-  if(map==null)map=new HashMap<>();
+  if(map==null)map=Contributions.load(m);
   if(e.getSource().m_7639_() instanceof ServerPlayer killer)map.putIfAbsent(killer.m_20148_(),1d);
   var players=new HashMap<UUID,ServerPlayer>();
   for(var p:l.m_6907_())if(p.m_6084_()&&!p.m_5833_()&&p.m_20280_(m)<=4096)players.put(p.m_20148_(),p);
@@ -390,6 +433,7 @@ public final class PactWild {
   map.keySet().retainAll(players.keySet());
   if(map.isEmpty())return;
   d.m_128379_(PAID,true);
+  d.m_128473_(CREDIT);
   int stars=Math.max(0,Math.min(5,d.m_128451_(STAR)));
   var lead=Collections.max(map.entrySet(),Map.Entry.comparingByValue()).getKey();
   long now=l.m_46467_();

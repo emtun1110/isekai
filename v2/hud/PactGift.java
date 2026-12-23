@@ -42,7 +42,7 @@ public final class PactGift {
    cache=null;
    try{
     var cfg=config(file);
-    c.getSource().m_81375_().m_213846_(Component.m_237113_("Giftcode • "+cfg.rewards().size()+" mã, "+cfg.errors().size()+" lỗi"));
+    c.getSource().m_288197_(()->Component.m_237113_("Giftcode • "+cfg.rewards().size()+" mã, "+cfg.errors().size()+" lỗi"),false);
     return 1;
    }catch(IOException ex){System.err.println("Giftcode: "+ex);return 0;}
   }));

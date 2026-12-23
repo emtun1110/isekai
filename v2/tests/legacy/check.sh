@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # Run from repo root after building the candidate. Only operate on a fresh, local QA copy.
 set -euo pipefail
-old=$(realpath "${1:?directory with verified 0.3.14 release directory}")
+old=$(realpath "${1:?directory with verified 0.3.15 release directory}")
 base=$(realpath work/run/Server)
-new=$(realpath output/V2/Isekai-0.3.15.jar)
+new=$(realpath output/V2/Isekai-0.3.16.jar)
 dir=$(mktemp -d "$PWD/output/legacy.XXXXXX")
 echo "$dir"
 # Verify the published release manifest and require the exact server archive.
-(cd "$old"; sha256sum -c SHA256.txt; grep -Eq '^[0-9a-f]{64}  Isekai-0\.3\.14-Server\.zip$' SHA256.txt)
-unzip -q "$old/Isekai-0.3.14-Server.zip" 'Server/*' -d "$dir"
+(cd "$old"; sha256sum -c SHA256.txt; grep -Eq '^[0-9a-f]{64}  Isekai-0\.3\.15-Server\.zip$' SHA256.txt)
+unzip -q "$old/Isekai-0.3.15-Server.zip" 'Server/*' -d "$dir"
 s=$dir/Server
 cp -r "$base"/{libraries,run.sh,eula.txt,user_jvm_args.txt,server.properties} "$s/"
 grep -qx 'server-ip=127.0.0.1' "$s/server.properties"
 grep -qx 'level-name=qa-341-only' "$s/server.properties"
 sed -i 's/^server-port=.*/server-port=29645/' "$s/server.properties"
 test ! -e "$s/qa-341-only"
-jar=$s/mods/Isekai-0.3.14.jar
+jar=$s/mods/Isekai-0.3.15.jar
 cp="$jar:$(echo "$s"/mods/rpgleveling-*.jar):$(echo "$s"/libraries/net/minecraftforge/forge/*/*-server.jar):$(find "$s/libraries" -name '*.jar'|paste -sd:)"
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$cp" -d "$dir/classes" v2/tests/legacy/Legacy033.java
 inject(){
@@ -50,15 +50,15 @@ boot(){
  grep -F "LEGACY033 DURABILITY G $mode PASS" "$log"
  grep -F "LEGACY033 UNASSESSED RELIC $mode PASS" "$log"
  grep -F "LEGACY033 NAMED GEAR $mode PASS" "$log"
- grep -F "LEGACY0315 TRANSFORMED GEAR AND QUESTS $mode PASS" "$log"
- grep -F "LEGACY0315 RECEIPT $mode PASS" "$log"
+ grep -F "LEGACY0316 TRANSFORMED GEAR AND QUESTS $mode PASS" "$log"
+ grep -F "LEGACY0316 RECEIPT $mode PASS" "$log"
 }
 inject
 boot seed
 mv "$s/qa-341-only" "$dir/original"
 cp -r "$dir/original" "$s/qa-341-only"
 mv "$jar" "$dir/seed.jar"
-jar=$s/mods/Isekai-0.3.15.jar
+jar=$s/mods/Isekai-0.3.16.jar
 cp "$new" "$jar"
 cp "$base"/mods/*champions*.jar "$s/mods/"
 
