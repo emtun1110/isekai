@@ -68,6 +68,19 @@ public final class RoundRetryForgeCheck {
     check(!marks.isEmpty()&&marks.size()<=36,"particle budget "+m);
     for(var mark:marks)check(mark.safe()==PactPantheon.safe(m,mark.x(),mark.z()),"warning mismatch "+m);
    }
+   for(int type=0;type<4;type++)for(int move=0;move<(type==0?10:type==3?12:14);move++){
+    var fx=new PactBossFxPlan.Scene(1,2500,3,5,type,move,0,wide.x,layout.lo,layout.hi,2,-3,0,0,60,0xe0aaff,false);
+    for(int x=-10;x<=10;x++)for(int z=-10;z<=10;z++){
+     boolean expected=switch(type){
+      case 0->Arena.danger(move,x,z,2,-3);
+      case 1->!PactPantheon.safe(move,x,z);
+      case 2->TowerProfiles.danger(new TowerProfiles.Profile("",TowerProfiles.Move.values()[move],TowerProfiles.Hit.STRIKE,0),x,z,2,-3,5,3);
+      default->!Myth.safe(move,x,z,2,-3);
+     };
+     check(PactBossFxPlan.danger(fx,x,z)==expected,"runtime telegraph mismatch "+type+"/"+move);
+    }
+   }
+   System.out.println("BOSS VISUAL PREDICATE FORGE PASS");
    PactTerrain.plans.remove(wide);
    System.out.println("ROUND RETRY FORGE PASS");
   }catch(Throwable t){System.out.println("ROUND RETRY FORGE FAIL");t.printStackTrace();}

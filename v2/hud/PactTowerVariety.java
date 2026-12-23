@@ -122,8 +122,6 @@ final class PactTowerVariety {
    // Leave already announced coordinates untouched.
    if(room.chief!=null && room.plan.bossWave(room.phase))
      players=players.stream().filter(p->!PactShadowVeil.active(p)).toList();
-   if(PactPantheon.applies(room.plan)&&room.plan.bossWave(room.phase)&&!room.training)
-    drawRitual(room,participants(level,room,players));
    if(boss(room)!=null){Combat.tick(level,room,participants(level,room,players));casts.remove(room);return;}
    Combat.tick(level,room,players);
    if(room.phase<1||room.plan.bossWave(room.phase)||room.dead>=room.expected){casts.remove(room);return;}
@@ -207,7 +205,7 @@ final class PactTowerVariety {
  }
  static boolean safe(int form,double x,double z,double a,double b,Isekai.Room room,Combat.Cast cast){
    Profile p=boss(room);
-   return p==null?Myth.safe(form,x,z,a,b):!TowerProfiles.danger(p,x,z,a,b,cast.cycle,cast.phase);
+   return p==null?PactBossFxPlan.mythSafe(form,x,z,a,b):!TowerProfiles.danger(p,x,z,a,b,cast.cycle,cast.phase);
  }
  static String title(String fallback,Isekai.Room room){
    Profile p=boss(room);
@@ -219,8 +217,13 @@ final class PactTowerVariety {
  }
  static void show(ServerLevel level,Isekai.Room room,List<ServerPlayer> players,Combat.Cast cast,String command){
    Profile p=boss(room);
-   if(p==null){Boss13.show(level,room,players,cast,command);return;}
-   draw(players,room,p,cast.a,cast.b,cast.cycle,cast.phase,cast.left==0);
+   if(p==null){
+     if(!tower(level)||room.chief==null){Boss13.show(level,room,players,cast,command);return;}
+     PactSignals.myth(level,room,cast);
+     if(cast.left==1)for(var user:players)sound(user,1.8);
+     return;
+   }
+   PactSignals.profile(level,room,p,cast.a,cast.b,cast.cycle,cast.phase,cast.left);
    if(cast.left==1)for(var user:players)sound(user,1.8);
  }
  private static void warning(ServerPlayer p,Isekai.Room r,Profile profile,double a,double b,int round,int phase,int left){
@@ -255,12 +258,6 @@ final class PactTowerVariety {
        &&TowerProfiles.danger(profile,x,z-.85,a,b,round,phase)==red))continue;
      emit(players,red?danger:SAFE,x+room.x+.5,hit?80.55:80.12,z+.5,hit?2:1);
    }
- }
- // Sample only the safe side of the boundary. Use the same test as the hit.
- private static void drawRitual(Isekai.Room room,List<ServerPlayer> players){
-   var m=PactFrontier.map(room);
-   if(m.due<=room.seconds||players.isEmpty())return;
-   PactSignals.drawGeometry(room,players,(x,z)->PactPantheon.safe(m.mode,x,z));
  }
  private static void emit(List<ServerPlayer> players,DustParticleOptions dust,double x,double y,double z,int count){
    var packet=new ClientboundLevelParticlesPacket(dust,false,x,y,z,.14f,.08f,.14f,0,count);

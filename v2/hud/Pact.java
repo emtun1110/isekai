@@ -269,6 +269,7 @@ public class Pact extends SavedData {
  static void enter6(ServerPlayer p,int a,int b){
   if(a<0||a>10||b<0||b>3||!open(p)||!idle(p)||!p.m_20096_()||p.m_20160_()||p.m_20159_()||cool(p,"six")||lv(p)<levels[a]||get(p,"return")!=0){menuSay(p,"Kiểm tra cấp, hồi Raid 90s và đứng trên mặt đất thế giới chính.");return;}
   if(a==9&&!trial(p)||a==10&&team(p,true).isEmpty()){menuSay(p,"Kiểm tra điều kiện thức tỉnh hoặc bang hội.");return;}
+  if(a!=8&&a!=10&&!PactPartyJobs.existingParty(p))return;
   int empty=-1;
   for(int i=0;i<4;i++){
    Run r=rooms[i];if(r==null){if(empty<0)empty=i;continue;}
@@ -296,6 +297,7 @@ public class Pact extends SavedData {
   if(op.equals("nhan")&&s.isEmpty()&&n(p,prefix+"until")>now()){
    String invite=d(p).m_128461_(prefix+"invite");a=Realm.child(w,"#"+invite);
    if(members(a).length>=(g?32:6)||members(a).length==0||!a.m_128461_("lead").equals(d(p).m_128461_(prefix+"from"))){menuCapture(p,"Nhóm đã đầy hoặc lời mời không còn hợp lệ.");return;}
+   if(!g&&!PactPartyJobs.social(p,a,PactPartyJobs.role(p)))return;
    w.m_128359_(k,invite);a.m_128359_("members",a.m_128461_("members")+","+uuid(p));set(p,prefix+"until",0);menuSay(p,"Đã gia nhập "+a.m_128461_("name"));return;
   }
   if(op.equals("huy")){boolean active=n(p,prefix+"until")>now();set(p,prefix+"until",0);menuCapture(p,active?"Đã từ chối lời mời.":"Không có lời mời còn hiệu lực.");return;}
@@ -314,6 +316,7 @@ public class Pact extends SavedData {
   if(op.equals("moi")&&!team(q,g).isEmpty()){menuCapture(p,"Người đó đã ở trong một nhóm.");return;}
   if(!op.equals("moi")&&!team(q,g).equals(s)){menuCapture(p,"Người đó không thuộc nhóm của bạn.");return;}
   if(op.equals("moi")&&team(q,g).isEmpty()){
+   if(!g&&!PactPartyJobs.social(q,a,PactPartyJobs.role(q),p))return;
    d(q).m_128359_(prefix+"invite",s);d(q).m_128359_(prefix+"from",uuid(p));set(q,prefix+"until",now()+60);
    menuSay(q,name(p)+" mời bạn • /khue "+(g?"bang":"doi")+" nhan hoặc huy");menuSay(p,"Đã mời "+name(q));}
   if(op.equals("quyen")&&g&&team(q,true).equals(s)){a.m_128379_("access"+uuid(q),!a.m_128471_("access"+uuid(q)));menuSay(p,"Quyền rút "+name(q)+" "+a.m_128471_("access"+uuid(q)));}
@@ -825,8 +828,8 @@ public class Pact extends SavedData {
   case "tudong":set(p,"auto64",1-n(p,"auto64"));menuSay(p,"Tự động "+(n(p,"auto64")==1?"bật":"tắt"));break;
   case "tinhlinh":Saga.route(p,"tenpet");break;
   case "tienhoa":pet(p,false);break;
-  case "nghe":if(i>=1&&i<=6&&n(p,"base")==0){set(p,"base",i);set(p,"mana",100);set(p,"hud",1);}panel(p,1);break;
-  case "chuyen":if(lv(p)>=50&&n(p,"base")>0&&job(p)<0&&i>=1&&i<=3){set(p,"job",(n(p,"base")-1)*3+i);PactWire.feedback(p,"Đã chọn "+role(p));}else PactWire.feedback(p,"Cần cấp 50 và chưa chọn chuyên môn.");PactWire.send(p);break;
+  case "nghe":if(i>=1&&i<=6&&n(p,"base")==0&&PactPartyJobs.choosePact(p,i,-1)){set(p,"base",i);set(p,"mana",100);set(p,"hud",1);}panel(p,1);break;
+  case "chuyen":if(lv(p)>=50&&n(p,"base")>0&&job(p)<0&&i>=1&&i<=3){if(!PactPartyJobs.choosePact(p,n(p,"base"),(n(p,"base")-1)*3+i-1))break;set(p,"job",(n(p,"base")-1)*3+i);PactWire.feedback(p,"Đã chọn "+role(p));}else PactWire.feedback(p,"Cần cấp 50 và chưa chọn chuyên môn.");PactWire.send(p);break;
   case "hocnghe":
    if(!raw.trim().matches("hocnghe [0-9]{1,2} [1-5] [0-3]"))return 0;
    String result=PactJobCombat.buy(p,i,j,num(a[3]));

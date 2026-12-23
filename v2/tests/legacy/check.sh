@@ -3,7 +3,7 @@
 set -euo pipefail
 old=$(realpath "${1:?directory with verified 0.3.3 server zip}")
 base=$(realpath work/run/Server)
-new=$(realpath output/V2/Isekai-0.3.8.jar)
+new=$(realpath output/V2/Isekai-0.3.9.jar)
 dir=$(mktemp -d "$PWD/output/legacy.XXXXXX")
 echo "$dir"
 (cd "$old"; echo '875de86a58e89aa85dcc7ba6e371eac251631061c2f1c3e95ead30cc3f3cf3a6  Isekai-0.3.3-Server.zip' | sha256sum -c -)
@@ -44,7 +44,7 @@ boot seed
 mv "$s/qa-341-only" "$dir/original"
 cp -r "$dir/original" "$s/qa-341-only"
 mv "$jar" "$dir/seed.jar"
-jar=$s/mods/Isekai-0.3.8.jar
+jar=$s/mods/Isekai-0.3.9.jar
 cp "$new" "$jar"
 cp "$base"/mods/*champions*.jar "$s/mods/"
 

@@ -128,6 +128,9 @@ final class Upgrade222Pantheon {
     if(f==1000){
      if(!(r.chief instanceof net.minecraft.world.entity.Mob boss))throw new AssertionError("boss mob");
      var focus=life.focus;
+     for(int i=0;i<team.size();i++)team.get(i).m_7678_(r.x+.5+2*i-4,80,4.5,0,0);
+     check(PactBossFocus.safeAt(r,boss,r.x+.5,80,.5),"central safe position");
+     check(!PactBossFocus.safeAt(r,boss,r.x+PactTerrain.hi(r)+1.6,80,.5),"boss body cannot cross wall");
      focus.choose(r,boss,life,team,100);
      var first=boss.m_5448_();
      check(first!=null,"initial focus");

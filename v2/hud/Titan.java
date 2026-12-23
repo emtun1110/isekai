@@ -129,6 +129,7 @@ public final class Titan {
             Entity source = event.getSource().m_7639_();
             long amount = Math.min(life.max,Math.max(1L,Math.round((double)event.getAmount())));
             boolean counter = false;
+            int castBefore = life.cast;
             if (source instanceof ServerPlayer attacker) {
                Long expiry = life.open.remove(Isekai.id(attacker));
                if (expiry != null && expiry >= boss.m_9236_().m_46467_()) {
@@ -144,6 +145,7 @@ public final class Titan {
             }
 
             long dealt = life.take(life.stun > 0 && !counter ? amount * 14 / 10 : amount);
+            if(castBefore>=0 && (life.cast<0 || life.hp<=0))PactSignals.cancelTitan(boss);
             if (source instanceof ServerPlayer player && dealt > 0) {
                var room=PactEncounter.room(player);
                if(room!=null && room.chief==boss){
@@ -187,20 +189,7 @@ public final class Titan {
    }
 
    static boolean unsafe(int move, double x, double z, double distance) {
-      double radiusSq = x * x + z * z;
-
-      return switch (move) {
-         case 0 -> radiusSq < 25.0;
-         case 1 -> radiusSq > 36.0;
-         case 2 -> Math.abs(x) < 2.0 || Math.abs(z) < 2.0;
-         case 3 -> x >= 0.0;
-         case 4 -> x <= 0.0;
-         case 5 -> distance < 36.0;
-         case 6 -> z >= 0.0;
-         case 7 -> z <= 0.0;
-         case 8 -> Math.abs(Math.abs(x) - Math.abs(z)) < 2.0;
-         default -> radiusSq < 9.0 || radiusSq > 64.0;
-      };
+      return PactBossFxPlan.titanUnsafe(move,x,z,distance);
    }
 
    static void tick(ServerLevel level, Room room, List<ServerPlayer> players) {
@@ -221,6 +210,7 @@ public final class Titan {
 
                if (life.lock > 0) {
                   if (life.lock == 2) {
+                     PactSignals.special(level,room,life,3);
                      for (ServerPlayer player : players) {
                         Pulse.cast(player, room, life, -4, 0);
                      }
@@ -231,7 +221,6 @@ public final class Titan {
                         Isekai.title(player, king ? title + " • " + PactAscent.PHASE[life.phase] : title + " • " + TRAIT[life.trait]);
                      }
 
-                     Isekai.at(level, room, "particle minecraft:portal ~ ~1 ~ 4 1 4 0.4 80");
                      if (king) {
                         Echo.phase(level, room, life.phase, players);
                      }
@@ -245,6 +234,7 @@ public final class Titan {
                } else {
                   if (!life.rage && life.hp * 10L <= life.max) {
                      life.rage = true;
+                     PactSignals.special(level,room,life,4);
 
                      for (ServerPlayer player : players) {
                         Isekai.title(player, "§cCuồng nộ • 10% HP");
@@ -255,6 +245,7 @@ public final class Titan {
 
                   if (life.stun > 0) {
                      if (life.stun == 2) {
+                        PactSignals.special(level,room,life,5);
                         Isekai.at(level, room, "effect give @e[tag=ik_chief,tag=ik_room_" + room.id + ",distance=..74] slowness 2 8 true");
                      }
 
@@ -275,9 +266,9 @@ public final class Titan {
                            : moves[life.turn % moves.length];
                         PactAscent.skill(life);
                         life.anchor(boss);
-                        PactSignals.cue(level,room,life,0);
                         life.turn++;
                         life.left = king && life.phase >= 4 ? 2 : (room.plan.n < 50 ? 4 : 3);
+                        PactSignals.cue(level,room,life,0);
                      }
 
                      if (life.left > 0) {
@@ -291,7 +282,6 @@ public final class Titan {
                            );
                         }
 
-                        Isekai.at(level, room, "particle minecraft:end_rod ~ ~1 ~ 2 0.3 2 0.02 16");
                         if(life.left==1)PactSignals.cue(level,room,life,1);
                         life.left--;
                      } else {

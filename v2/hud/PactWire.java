@@ -39,7 +39,7 @@ public class PactWire {
   if(on){
    var look=p.m_20154_();double angle=Math.atan2(look.f_82481_,look.f_82479_)+Math.PI;
    avatar+="|"+ticks+"|"+p.m_20185_()+"|"+p.m_20186_()+"|"+p.m_20189_()+"|"+angle;
-   recipients=p.m_284548_().m_6907_().stream().filter(q->p.m_20280_(q)<=4096).toList();
+   recipients=p.m_284548_().m_6907_().stream().filter(q->p.m_20280_(q)<=4096&&PactEncounter.room(q)==PactEncounter.room(p)&&(q==p||Pact.n(q,"fps")==0)).toList();
    shadowAudience.put(p,recipients);
   }else{
    avatar+=ticks<0?"|-1":"|0";
@@ -163,6 +163,7 @@ public class PactWire {
  static void receive(String value){
   if(value.startsWith("~Q")){PactAppraisalScreen.receive(value.substring(2));return;}
   if(value.startsWith("~h")){PactShadowFxClient.accept(value.substring(2));return;}
+  if(value.startsWith("~B")){PactBossFxClient.accept(value.substring(2));return;}
   if(value.startsWith("~j")){PactCareerVisualClient.accept(value.substring(2));return;}
   if(value.startsWith("~d")){activeSkillSeconds=PactSkillActiveHud.decode(value.substring(2));return;}
   if(value.startsWith("~w")){PactShadowAvatar.accept(value.substring(2));return;}
@@ -203,7 +204,7 @@ public class PactWire {
  record WeaponPress(){}
  static void requestWeapon(){if(channel!=null)channel.sendToServer(new WeaponPress());}
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"201","201"::equals,"201"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"202","202"::equals,"202"::equals);
   channel.registerMessage(8,WeaponPress.class,(f,b)->{},b->new WeaponPress(),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->{var p=ctx.getSender();if(p!=null&&PactGearCombat.cast(p))send(p);});ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_SERVER));

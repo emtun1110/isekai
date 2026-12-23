@@ -21,7 +21,9 @@ import net.minecraftforge.fml.common.Mod;
 public final class PactShadowAvatar {
  private static final int DRAW=40, EDGE=14, END=120;
  private static final DustParticleOptions SILVER=new DustParticleOptions(new Vector3f(.90f,.85f,1f),.85f);
- private static final DustParticleOptions VIOLET=new DustParticleOptions(new Vector3f(.56f,.16f,.94f),1.25f);
+ private static final DustParticleOptions VIOLET=new DustParticleOptions(new Vector3f(.45f,.12f,.84f),1.25f);
+ private static final DustParticleOptions CORE=new DustParticleOptions(new Vector3f(.96f,.90f,1f),1.35f);
+ private static final DustParticleOptions BURST=new DustParticleOptions(new Vector3f(.66f,.26f,.98f),1.55f);
  private record After(Scene scene,long born){}
  private static final Map<Integer,After> endings=new HashMap<>();
  private static final Map<Integer,Scene> scenes=new HashMap<>();
@@ -69,13 +71,13 @@ public final class PactShadowAvatar {
   long now=gameTime(level);if(now==lastFxTick)return;lastFxTick=now;int budget=240;
   for(var s:scenes.values()){
    long age=now-s.born;
-   if(age>=0&&age<s.duration&&s.caster.m_6084_()&&!PactShadowVeilClient.hidden(s.caster))
+   if(age>=0&&age<s.duration&&s.caster.m_6084_()&&!s.caster.m_20145_()&&!PactShadowVeilClient.hidden(s.caster))
     budget=emit(s,(int)age,budget);
   }
   var it=endings.values().iterator();
   while(it.hasNext()){
    var end=it.next();long age=now-end.born;
-   if(age<0||age>=20){it.remove();continue;}
+   if(age<0||age>=20||!end.scene.caster.m_6084_()||end.scene.caster.m_20145_()||PactShadowVeilClient.hidden(end.scene.caster)){it.remove();continue;}
    budget=emit(end.scene,120+(int)age,budget);
   }
  }
@@ -85,9 +87,10 @@ public final class PactShadowAvatar {
   for(var pt:PactShadowStarFx.frame(age,s.angle)){
    if(budget<=0)break;
    double x=s.x+pt.x(),y=s.y+pt.y(),z=s.z+pt.z();
-   if(w.m_8055_(net.minecraft.core.BlockPos.m_274561_(x,y,z)).m_60795_()){
+   var block=net.minecraft.core.BlockPos.m_274561_(x,y,z);
+   if(w.m_46805_(block)&&w.m_8055_(block).m_60795_()){
     if(!PactClientFxBudget.claim(level,gameTime(level),true))return 0;
-    w.m_7106_(pt.silver()?SILVER:VIOLET,x,y,z,0,0,0);budget--;
+    w.m_7106_(pt.silver()?(age>=110?CORE:SILVER):(age>=120&&age<138?BURST:VIOLET),x,y,z,0,0,0);budget--;
    }
   }
   return budget;

@@ -14,7 +14,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class PactCareerVisualClient {
- private record Scene(int kit,int slot,Vec3 origin,double dx,double dz,int range,int duration,long born,List<Vec3> target){}
+ private record Scene(int kit,int slot,Vec3 origin,double dx,double dz,int range,int duration,long born,List<Vec3> target,DustParticleOptions[] palette){}
  private static ClientLevel world;
  private static long lastTick=-1;
  private static final ArrayDeque<Scene> scenes=new ArrayDeque<>();
@@ -40,42 +40,68 @@ public final class PactCareerVisualClient {
     targets.add(q);
    }
    if(scenes.size()>=32)scenes.removeFirst();
-   scenes.addLast(new Scene(kit,slot,origin,dx,dz,range,duration,time(),List.copyOf(targets)));
+   scenes.addLast(new Scene(kit,slot,origin,dx,dz,range,duration,time(),List.copyOf(targets),palette(kit)));
   }catch(NumberFormatException ignored){}
  }
  private static long time(){return ((net.minecraft.world.level.Level)(Object)world).m_46467_();}
  private static DustParticleOptions color(int c,float size){return new DustParticleOptions(new Vector3f((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f),size);}
+ private static final float[] SIZE={.60f,.85f,1.10f,1.35f,1.60f};
+ private static DustParticleOptions[] palette(int kit){
+  var style=PactCareerFxPlan.style(kit);var colors=new DustParticleOptions[SIZE.length*2];
+  for(int i=0;i<SIZE.length;i++){colors[i]=color(style.primary(),SIZE[i]);colors[SIZE.length+i]=color(style.accent(),SIZE[i]);}
+  return colors;
+ }
+ private static DustParticleOptions paint(Scene s,boolean accent,float size){
+  int index=Math.max(0,Math.min(SIZE.length-1,Math.round((size-SIZE[0])/.25f)));
+  return s.palette[index+(accent?SIZE.length:0)];
+ }
  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event){
   if(event.phase!=TickEvent.Phase.END)return;
   sync(Minecraft.m_91087_().f_91073_);
   if(world==null)return;
   long now=time();if(now==lastTick)return;lastTick=now;
   var level=(net.minecraft.world.level.Level)(Object)world;
-  int globalBudget=180;
-  var it=scenes.iterator();
-  while(it.hasNext()){
-   var s=it.next();int age=(int)(now-s.born);
-   if(age<0||age>s.duration){it.remove();continue;}
-   if(globalBudget<=0)continue;
+  int globalBudget=144;
+  var viewer=Minecraft.m_91087_().f_91074_;
+  if(viewer==null){scenes.clear();return;}
+  var position=((net.minecraft.world.entity.Entity)(Object)viewer).m_20182_();
+  scenes.removeIf(s->now<s.born||now-s.born>=s.duration||position.m_82554_(s.origin)>4096);
+  // Round robin instead of letting an early cast always starve newer effects.
+  var active=scenes.stream().filter(s->(now-s.born)%2==0).toList();
+  if(active.isEmpty())return;
+  int start=Math.floorMod((int)(now/2),active.size());
+  for(int sceneIndex=0;sceneIndex<active.size()&&globalBudget>0;sceneIndex++){
+   var s=active.get((start+sceneIndex)%active.size());int age=(int)(now-s.born);
    var target=s.target.isEmpty()?new Vec3(0,0,0):s.target.get(0);
-   var fx=PactCareerFxPlan.style(s.kit);
-   var primary=color(fx.primary(),s.slot==4?1.3f:.95f);var accent=color(fx.accent(),.8f);
    var points=PactCareerFxPlan.frame(s.kit,s.slot,age,s.duration,s.dx,s.dz,target.f_82479_,target.f_82480_,target.f_82481_,s.range);
-   int local=36;
-   for(var pt:points){
-    if(local<=0||globalBudget<=0)break;
+   var stage=PactCareerFxPlan.stage(age,s.duration);
+   int local=Math.min(36,Math.max(8,globalBudget/Math.min(6,active.size()-sceneIndex)));
+   // Decimate across the whole silhouette. This retains the shape even in a
+   // crowded arena: corners and arc endpoints don't vanish in priority order.
+   boolean extra=!s.target.isEmpty()&&(age==0||stage==PactCareerFxPlan.Stage.IMPACT&&age%4==0);
+   int reserved=extra?Math.min(local/3,s.target.size()*2):0;
+   int emit=Math.min(local-reserved,points.size());
+   for(int j=0;j<emit&&globalBudget>0;j++){
+    var pt=points.get(j*points.size()/emit);
     double x=s.origin.f_82479_+pt.x(),y=s.origin.f_82480_+pt.y(),z=s.origin.f_82481_+pt.z();
-    if(level.m_8055_(BlockPos.m_274561_(x,y,z)).m_60795_()){
-     if(!PactClientFxBudget.claim(world,now,false)){globalBudget=0;break;}
-     level.m_7106_(pt.accent()?accent:primary,x,y,z,0,0,0);local--;globalBudget--;
-    }
-   }
-   // Additional impact marks follow the real selected hostiles, within the same budget.
-   if(age%6==0)for(var q:s.target){
-    if(local<=0||globalBudget<=0)break;
-    double x=s.origin.f_82479_+q.f_82479_,y=s.origin.f_82480_+q.f_82480_+1,z=s.origin.f_82481_+q.f_82481_;
+    var block=BlockPos.m_274561_(x,y,z);
+    if(!level.m_46805_(block)||!level.m_8055_(block).m_60795_())continue;
     if(!PactClientFxBudget.claim(world,now,false)){globalBudget=0;break;}
-    level.m_7106_(accent,x,y,z,0,.035,0);local--;globalBudget--;
+    level.m_7106_(paint(s,pt.accent(),pt.size()),x,y,z,0,0,0);globalBudget--;local--;
+   }
+   // Accent the server's actual target positions. Friendly skills have the
+   // same bounded recipient list; the marker is a rising soft glyph.
+   if(extra&&globalBudget>0){
+    boolean aid=PactCareerCatalog.target(s.kit,s.slot)==PactCareerCatalog.Target.AID;
+    for(int j=0;j<Math.min(local,reserved)&&globalBudget>0;j++){
+     var q=s.target.get((j/2)%s.target.size());
+     double sign=j%2==0?1:-1,a=s.dx*sign*.28,b=s.dz*sign*.28;
+     double x=s.origin.f_82479_+q.f_82479_-b,y=s.origin.f_82480_+q.f_82480_+(aid?.35:1)+.3*(j%2),z=s.origin.f_82481_+q.f_82481_+a;
+     var block=BlockPos.m_274561_(x,y,z);
+     if(!level.m_46805_(block)||!level.m_8055_(block).m_60795_())continue;
+     if(!PactClientFxBudget.claim(world,now,false)){globalBudget=0;break;}
+     level.m_7106_(paint(s,true,aid?.85f:1.35f),x,y,z,0,aid?.025:.008,0);globalBudget--;
+    }
    }
   }
  }

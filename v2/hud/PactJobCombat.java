@@ -506,7 +506,7 @@ final class PactJobCombat {
   PactEvolution.paid(p,i);
   if(s.ultimate())PactTreeCharge.landed(p,accelerated,landed);
   String combo=PactCareerRuntime.complete(p,i,success,flags,first,armed);
-  PactCareerVisualServer.play(p,k.id(),i,p.m_20154_(),s.range(),mobs,multiBurst?PactCareerBurstPlan.forKit(k.id()).duration():14);
+  PactCareerVisualServer.play(p,k.id(),i,p.m_20154_(),s.range(),mobs,multiBurst?PactCareerBurstPlan.forKit(k.id()).duration():14,friends);
   if(p.f_8906_!=null){Guild.hit(p,24);if(Pact.inSkillTower(p))Guild.hit(p,67);}
   Isekai.bar(p,s.name()+" • "+combo);
  }

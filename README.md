@@ -1,3 +1,9 @@
+# ISEKAI 0.3.9 • Chiến đấu sống động
+
+[Bản tải chính thức](https://github.com/emtun1110/isekai/releases/latest) · [Chi tiết 0.3.9](v2/RELEASE-039.md)
+
+Nâng chuyển động boss, hiệu ứng 32 nghề và cảnh báo chiêu chính xác; chống trùng nghề trong cùng tổ đội, giữ dữ liệu và cơ chế đã có.
+
 # ISEKAI 0.3.8 • Trang bị độc nhất
 
 [Bản tải chính thức](https://github.com/emtun1110/isekai/releases/latest) · [Chi tiết 0.3.8](v2/RELEASE-038.md)

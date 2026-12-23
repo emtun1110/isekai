@@ -3,10 +3,18 @@ package vn.isekai;
 final class PactClientFxBudget {
  private static Object world;
  private static long tick;
- private static int total,generic;
+ private static int total,generic,boss;
  private PactClientFxBudget(){}
+ // A small independent warning reservation: other cosmetics cannot hide a fatal zone.
+ static synchronized boolean claimBoss(Object level,long age){
+  reset(level,age);
+  if(boss>=40)return false;boss++;return true;
+ }
+ private static void reset(Object level,long age){
+  if(level!=world||age!=tick){world=level;tick=age;total=generic=boss=0;}
+ }
  static synchronized boolean claim(Object level,long age,boolean shadow){
-  if(level!=world||age!=tick){world=level;tick=age;total=generic=0;}
+  reset(level,age);
   if(total>=240||!shadow&&generic>=144)return false;
   total++;if(!shadow)generic++;return true;
  }

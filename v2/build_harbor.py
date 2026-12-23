@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib, json, os, re, subprocess, sys
 from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.3.8'
+NEW='0.3.9'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
@@ -35,10 +35,13 @@ keep.update(('PactSkillActiveHud','PactTravel','PactTravelServer'))
 keep.update(p.stem for p in Path('v2/hud').glob('PactShadow*.java'))
 keep.update(p.stem for p in Path('v2/hud').glob('PactCareer*.java'))
 keep.add("PactClientFxBudget")
+keep.update(("PactPartyJobs","PactPartyJobRules"))
 keep.update(("PactTerrain","TowerLayout"))
-keep.update(('Titan','PactBossScale','PactBossFocus'))
+keep.update(('Titan','PactBossScale','PactBossFocus','PactBossMotionPlan','PactBossFxPlan','PactBossFxClient'))
 keep.update(('PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearLoot','PactGearClient','PactAppraisal','PactAppraisalMath','PactAppraisalScreen','PactOrbit'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
+# Compile the pure profile API for the boss scene plan; the tower patch installs its class later.
+src.append(Path('v2/hud/TowerProfiles.java'))
 subprocess.run([sys.executable,'v2/build.py','--features'],check=True)
 src.extend(sorted(Path('v2/hud').glob('Shadow*Mixin.java')))
 src.extend(sorted(Path('v2/hud').glob('Champions*Mixin.java')))
@@ -85,6 +88,8 @@ subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',st
 subprocess.run(['java','-cp',patch_cp,'PatchJobShortcut',str(legacy_skill)],check=True)
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchLegacy.java'],check=True)
 subprocess.run(['java','-cp',patch_cp,'PatchLegacy',str(legacy_skill)],check=True)
+subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchPartyJobs.java'],check=True)
+subprocess.run(['java','-cp',patch_cp,'PatchPartyJobs',str(legacy_skill)],check=True)
 data['vn/isekai/Isekai.class']=legacy_skill.read_bytes()
 
 # Alt+G was a raw client key event, not a remappable Controls entry.
@@ -100,7 +105,7 @@ data['vn/isekai/ClientHud.class']=legacy_key.read_bytes()
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.8"')
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.9"')
 subprocess.run([sys.executable,'v2/tests/champions_pack.py','work/champions.jar',str(out)],check=True)
 with ZipFile(out/'generated/champions-data.zip') as pack:
     for path in pack.namelist():

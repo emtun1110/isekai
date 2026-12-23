@@ -62,6 +62,7 @@ public final class JobSkillsForgeCheck {
    check(Pact.n(p,"mana")==beforeWard-PactJobCombat.kit(p).skills().get(3).stats(2).mana(),"longer team ward pays its actual extra mana");
    check(p.m_21124_(net.minecraftforge.registries.ForgeRegistries.MOB_EFFECTS.getValue(new net.minecraft.resources.ResourceLocation("minecraft","resistance")))!=null,"knight has a different defensive effect");
    Isekai.set(p,"job",3);check(PactJobCombat.rank(p,0)==3,"previous occupation allocation retained independently");
+   PartyJobForgeCheck.run(server);
    Upgrade222Evolution.run(server);
    ShadowMarkForgeCheck.run(server);
    CareerCombatForgeCheck.run(server);

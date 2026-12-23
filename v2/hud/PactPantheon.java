@@ -54,18 +54,7 @@ public final class PactPantheon {
   return Math.floorMod((f/5)*3+phase*(1+rank(f))+turn*5,8);
  }
  static boolean safe(int mode,double x,double z){
-  double d=x*x+z*z;
-  return switch(mode){
-   case 4->d>=16&&d<=81;case 5->Math.abs(Math.abs(x)-Math.abs(z))<=2;
-   case 6->Math.abs(x)>=4;case 7->Math.abs(z)>=4;
-   case 8->Math.pow(Math.abs(x)-6,2)+z*z<=12;
-   case 9->(x>=2&&z<=-2)||(x<=-2&&z>=2);
-   case 10->Math.abs(Math.abs(z)-5)<=2;
-   case 11->Math.abs(Math.abs(x)-Math.abs(z))>=3;
-   case 12->Math.abs(x)>=4&&Math.abs(z)>=4;
-   case 13->d>=36&&d<=81&&Math.abs(x)>1&&Math.abs(z)>1;
-   default->PactFrontier.safe(mode,x,z);
-  };
+  return PactBossFxPlan.ritualSafe(mode,x,z);
  }
  static final String[] WEAK={"trong 4 ô","cách boss ít nhất 4 ô","đang cúi","khi boss đang niệm","khi boss vỡ giáp"};
  static int weakness(int floor,int phase){return ((floor-500)/5+(phase-1)/3)%5;}
@@ -157,7 +146,7 @@ public final class PactPantheon {
    }
    Isekai.at(l,r,"playsound minecraft:"+SOUND[e]+" hostile @a[distance=..38] ~ ~ ~ 0.65 "+(0.8+.15*form));
   }
-  if(life.lock>0||life.stun>0){if(m.due>0)m.due++;return;}
+  if(life.lock>0||life.stun>0){if(m.due>0){m.due++;PactSignals.ritual(l,r,life,m.mode,m.turn,Math.max(1,m.due-now),false);}return;}
   if(m.due==0){
    int period=18-rank(f)*2-Math.min(2,form);
    boolean opening=f==1000&&m.turn==0;
@@ -171,6 +160,7 @@ public final class PactPantheon {
   int second=(e+3)%6;
   String warning=(barrier?"Phá kết giới • ":f==1000&&ph==20?"Phán Quyết • ":"")+ELEMENT[e]+(pair?" + "+ELEMENT[second]:"")+" • "+SAFE[m.mode]+" • Theo viền xanh";
   if(now<m.due){
+   PactSignals.ritual(l,r,life,m.mode,m.turn,m.due-now,false);
    life.wait=Math.max(life.wait,m.due-now+1);
    for(var p:players)if(PactAscent.inRoom(p,r)){
     if(m.due-now==5&&p.f_8906_!=null&&Math.hypot(p.m_20185_()-r.x-.5,p.m_20189_()-.5)>12
@@ -184,11 +174,10 @@ public final class PactPantheon {
    }
    return;
   }
+  PactSignals.ritual(l,r,life,m.mode,m.turn,0,true);
   pose(l,r,form,false);
   r.chief.m_6674_(net.minecraft.world.InteractionHand.MAIN_HAND);
-  if(pair)Isekai.at(l,r,"particle minecraft:"+FX[second]+" ~ ~1 ~ 5 1 5 0.1 60");
   boolean broken=false;
-  Isekai.at(l,r,"particle minecraft:"+FX[e]+" ~ ~1 ~ 5 1 5 0.1 60");
   for(var p:players)if(PactAscent.inRoom(p,r)){
    UUID id=Isekai.id(p);
    if(safe(m.mode,p.m_20185_()-r.x-.5,p.m_20189_()-.5)){

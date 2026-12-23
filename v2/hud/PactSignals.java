@@ -5,6 +5,8 @@ import net.minecraft.core.particles.DustParticleOptions;
 import org.joml.Vector3f;
 import net.minecraft.server.level.*;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.network.PacketDistributor;
 import vn.isekai.Isekai.Room;
 
 /** One fixed timbre, colour and register per boss. Client particles remain optional. */
@@ -13,33 +15,59 @@ final class PactSignals {
  static final String[] FX={"end_rod","soul_fire_flame","flame","reverse_portal","electric_spark","snowflake","wax_on","enchanted_hit","glow","cloud"};
  record Voice(String sound,String fx,int pitch){}
  static Voice voice(int f){
-  int id=(f-5)/5;
+  int id=Math.floorMod((f-5)/5,500);
   return new Voice(SOUND[id%10],FX[id/10%10],65+id/100*20);
  }
- static void cue(ServerLevel l,Room r,Titan.Life life,int step){
-  int f=r.plan.n;
-  if(f<5||f>2500||r.chief==null)return;
-  Voice v=voice(f);
-  String origin="execute at "+Isekai.id(r.chief)+" run ";
-  String shape=switch(step){
-   case 0->" ~ ~1 ~ .15 .7 .15 .015 12";
-   case 1->" ~ ~2 ~ .85 .06 .85 .02 16";
-   default->" ~ ~1 ~ 1.4 .25 1.4 .11 24";
-  };
-  Isekai.at(l,r,origin+"particle minecraft:"+v.fx()+shape);
-  var team=new ArrayList<ServerPlayer>();
-  for(var id:r.party){
-   var player=l.m_7654_().m_6846_().m_11259_(id);
-   if(player!=null&&PactAscent.inRoom(player,r))team.add(player);
+ // One compact event per room participant; geometry is generated on the client.
+ static void visual(ServerLevel level,Room room,int phase,int turn,int type,int move,int step,double ax,double az,int span,int color){
+  if(room.chief==null||PactWire.channel==null)return;
+  double bx=room.chief.m_20185_()-room.x-.5,bz=room.chief.m_20189_()-.5;
+  int floor=Math.max(5,room.plan.n),lo=PactTerrain.lo(room),hi=PactTerrain.hi(room);
+  for(var uid:room.party){
+   var p=level.m_7654_().m_6846_().m_11259_(uid);
+   if(p==null||p.f_8906_==null||!PactAscent.inRoom(p,room))continue;
+   var s=new PactBossFxPlan.Scene(room.chief.m_19879_(),floor,Math.max(1,phase),Math.max(0,turn),type,move,step,room.x,lo,hi,ax,az,bx,bz,Math.max(1,Math.min(120,span)),color,Pact.n(p,"fps")!=0);
+   if(PactBossFxPlan.decode(PactBossFxPlan.encode(s))==null)continue;
+   PactWire.channel.send(PacketDistributor.PLAYER.with(()->p),new PactWire.Book("~B"+PactBossFxPlan.encode(s)));
   }
-  signature(r,team,step);
-  if(step<=1&&life.cast>=0)drawGeometry(r,team,(x,z)->!Arena.danger(life.cast,x,z,life.centerX-r.x,life.centerZ));
+ }
+ static int tint(int floor,int phase,int signature){
+  return COLORS[Math.floorMod(signature+phase/5+(floor-1)/500,COLORS.length)];
+ }
+ static void cue(ServerLevel l,Room r,Titan.Life life,int step){
+  int f=Math.max(5,r.plan.n);
+  if(r.chief==null||life.cast<0)return;
+  Voice v=voice(f);
+  visual(l,r,life.phase,life.turn,0,life.cast,step,life.centerX-r.x,life.centerZ,
+   step==2?22:Math.max(20,life.left*20+2),tint(f,life.phase,life.signature));
   for(var id:r.party){
    var p=l.m_7654_().m_6846_().m_11259_(id);
    if(p==null||!PactAscent.inRoom(p,r))continue;
    Isekai.cmd(p,"playsound minecraft:block."+v.sound()+" hostile @s ~ ~ ~ 0.55 "+((v.pitch()+step*13)/100.0));
    if(step==1)Isekai.bar(p,"§e⚠ "+Titan.MOVE[life.cast]+" • 1s");
   }
+ }
+ static void special(ServerLevel l,Room r,Titan.Life life,int stage){
+  if(r.chief==null)return;
+  visual(l,r,life.phase,life.turn,0,Math.floorMod(life.signature,10),stage,
+   r.chief.m_20185_()-r.x-.5,r.chief.m_20189_()-.5,stage==3?38:24,tint(r.plan.n,life.phase,life.signature));
+ }
+ static void cancelTitan(LivingEntity boss){
+  if(!(boss.m_9236_() instanceof ServerLevel l))return;
+  for(Room r:PactAscent.runs.keySet())if(r.chief==boss){
+   var life=Titan.alive.get(boss);
+   if(life!=null)visual(l,r,life.phase,life.turn,0,0,6,0,0,1,tint(r.plan.n,life.phase,life.signature));
+   break;
+  }
+ }
+ static void ritual(ServerLevel l,Room r,Titan.Life life,int mode,int turn,int left,boolean hit){
+  visual(l,r,life.phase,turn,1,mode,hit?2:left==1?1:0,0,0,hit?22:Math.min(102,left*20+2),tint(r.plan.n,life.phase,life.signature+mode));
+ }
+ static void profile(ServerLevel l,Room r,TowerProfiles.Profile p,double ax,double az,int round,int phase,int left){
+  visual(l,r,phase,round,2,p.move().ordinal(),left==0?2:left==1?1:0,ax,az,left==0?22:Math.min(82,left*20+2),p.color());
+ }
+ static void myth(ServerLevel l,Room r,Combat.Cast cast){
+  visual(l,r,cast.phase,cast.cycle,3,cast.form,cast.left==0?2:cast.left==1?1:0,cast.a,cast.b,cast.left==0?22:Math.min(82,cast.left*20+2),tint(r.plan.n,cast.phase,cast.form+Boss13.family(r.plan.depth)));
  }
  @FunctionalInterface interface SafeArea{boolean safe(double x,double z);}
  record Mark(double x,double z,boolean safe){}

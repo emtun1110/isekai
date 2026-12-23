@@ -19,6 +19,18 @@ public final class PactShadowFxClient {
  private record Scene(int caster,int kind,int target,int span,Vec3 origin,Vec3 offset,double dx,double dz,int variant,long born){}
  private static final ArrayDeque<Scene> scenes=new ArrayDeque<>();
  private static ClientLevel world;private static long lastTick=-1;
+ private static final float[] SIZES={.40f,.65f,.90f,1.15f,1.40f,1.65f};
+ private static final DustParticleOptions[][] PALETTE=new DustParticleOptions[2][SIZES.length];
+ static {
+  for(int i=0;i<SIZES.length;i++){
+   PALETTE[0][i]=new DustParticleOptions(new Vector3f(.35f,.10f,.74f),SIZES[i]);
+   PALETTE[1][i]=new DustParticleOptions(new Vector3f(.93f,.90f,1f),SIZES[i]);
+  }
+ }
+ private static DustParticleOptions color(PactShadowFxPlan.Point pt){
+  return PALETTE[pt.silver()?1:0][Math.max(0,Math.min(SIZES.length-1,Math.round((pt.size()-SIZES[0])/.25f)))];
+ }
+ private static boolean concealed(Entity e){return e.m_20145_()||PactShadowVeilClient.hidden(e);}
  private static void sync(ClientLevel w){if(w!=world){world=w;scenes.clear();lastTick=-1;}}
  private static long time(){return ((net.minecraft.world.level.Level)(Object)world).m_46467_();}
  static void accept(String data){
@@ -50,20 +62,27 @@ public final class PactShadowFxClient {
   while(it.hasNext()){
    var s=it.next();int age=(int)(tick-s.born);
    if(age<0||age>=s.span){it.remove();continue;}
-   Vec3 origin=s.origin;double dx=s.dx,dz=s.dz;
-   if(s.kind==MARK){Entity caster=world.m_6815_(s.caster);if(caster==null||!caster.m_6084_()||PactShadowVeilClient.hidden(caster)){it.remove();continue;}}
+   Vec3 origin=s.origin,offset=s.offset;double dx=s.dx,dz=s.dz;
+   // The only stealth exception is the fixed-position fade where the caster was
+   // last visible. No scene may track their new hidden location.
+   Entity caster=world.m_6815_(s.caster);
+   if(s.kind!=VANISH&&(caster==null||!caster.m_6084_()||concealed(caster))){it.remove();continue;}
    if(s.kind==DASH||s.kind==CHARGE||s.kind==MARK){
     Entity actor=world.m_6815_(s.kind==MARK?s.target:s.caster);
-    if(actor==null||!actor.m_6084_()||(s.kind!=MARK&&PactShadowVeilClient.hidden(actor))){it.remove();continue;}
-    origin=actor.m_20182_();if(s.kind!=MARK){var look=actor.m_20154_();dx=look.f_82479_;dz=look.f_82481_;}
+    if(actor==null||!actor.m_6084_()||concealed(actor)){it.remove();continue;}
+    origin=actor.m_20182_();
+    if(s.kind==DASH){
+     offset=new Vec3(origin.f_82479_-s.origin.f_82479_,origin.f_82480_-s.origin.f_82480_,origin.f_82481_-s.origin.f_82481_);
+     // A correction unrelated to the swept dash cannot leave a long trace.
+     if(offset.m_82556_()>144){it.remove();continue;}
+    }else if(s.kind==CHARGE){var look=actor.m_20154_();dx=look.f_82479_;dz=look.f_82481_;}
    }
-   var points=PactShadowFxPlan.frame(s.kind,age,s.span,dx,dz,s.offset.f_82479_,s.offset.f_82480_,s.offset.f_82481_,s.variant);
+   var points=PactShadowFxPlan.frame(s.kind,age,s.span,dx,dz,offset.f_82479_,offset.f_82480_,offset.f_82481_,s.variant);
    for(var pt:points){
     double x=origin.f_82479_+pt.x(),y=origin.f_82480_+pt.y(),z=origin.f_82481_+pt.z();
-    if(!l.m_8055_(BlockPos.m_274561_(x,y,z)).m_60795_())continue;
+    var block=BlockPos.m_274561_(x,y,z);if(!l.m_46805_(block)||!l.m_8055_(block).m_60795_())continue;
     if(!PactClientFxBudget.claim(world,tick,true))break;
-    var c=pt.silver()?new Vector3f(.92f,.88f,1f):new Vector3f(.47f,.12f,.88f);
-    l.m_7106_(new DustParticleOptions(c,pt.size()),x,y,z,0,.005,0);
+    l.m_7106_(color(pt),x,y,z,0,.005,0);
    }
   }
  }
