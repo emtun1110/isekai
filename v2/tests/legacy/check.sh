@@ -38,13 +38,24 @@ boot(){
  exec 5<>"$dir/$mode.input"
  (cd "$s"; ISEKAI_LEGACY_QA="$mode" timeout 480 bash run.sh nogui) <&5 >"$log" 2>&1 &
  local pid=$!
+ echo "LEGACY MIGRATION BOOT $mode pid=$pid"
  for i in {1..420}; do
   if grep -Eq 'LEGACY033 (seed|upgrade|restart|FAIL) ' "$log" || ! kill -0 "$pid" 2>/dev/null; then break; fi
+  if (( i % 30 == 0 )); then
+   echo "LEGACY MIGRATION BOOT $mode waiting ${i}s"
+   tail -5 "$log" || true
+  fi
   sleep 1
  done
  echo stop >&5
- wait "$pid"
+ local rc=0
+ wait "$pid" || rc=$?
  exec 5>&-
+ if (( rc != 0 )) || ! grep -Fq "LEGACY033 $mode FLOOR 1075 LEVEL 85 PASS" "$log"; then
+  echo "LEGACY MIGRATION BOOT $mode failed exit=$rc"
+  tail -200 "$log"
+  return 1
+ fi
  grep -F "LEGACY033 $mode FLOOR 1075 LEVEL 85 PASS" "$log"
  grep -F "LEGACY033 GEAR $mode 5 ITEMS PASS" "$log"
  grep -F "LEGACY033 DURABILITY G $mode PASS" "$log"
