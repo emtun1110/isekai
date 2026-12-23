@@ -34,103 +34,21 @@ public final class PactEncounter {
   int interval=phases>=13?2:phases>=9?3:2;
   return phases==3?Math.min(2,phase):1+(phase-1)/interval*interval;
  }
- static int saved(ServerPlayer p,Room r){
-  int at=PactCheckpoint.value(p,r,"phase");
-  return at>=1&&at<=PactAscent.phases(r.plan)?at:1;
- }
- static void restore(Room r){
-  if(r.training||r.chief==null||!r.plan.bossWave(r.phase)||r.party.isEmpty())return;
-  var run=PactAscent.runs.get(r);
-  if(run!=null&&run.restart)return;
-  var life=Titan.alive.get(r.chief);
-  if(life==null)return;
-  int phase=life.phases;
-  for(var id:r.party){
-   var p=r.chief.m_20194_().m_6846_().m_11259_(id);
-   phase=Math.min(phase,p==null?PactReturn.phase(r,id):saved(p,r));
-  }
-  apply(life,phase,r);
-  // Only restore partial HP from a common attempt. Mixed and legacy groups keep the lowest phase.
-  String attempt=null;
-  long remaining=0;
-  for(var id:r.party){
-   var p=r.chief.m_20194_().m_6846_().m_11259_(id);
-   if(p==null){remaining=0;break;}
-   var t=PactCheckpoint.read(p,id,r);
-   String key=t.m_128461_("bossRun");
-   if(key.isEmpty() || attempt!=null&&!attempt.equals(key) ||
-      !PactCheckpoint.roster(r).equals(t.m_128461_("bossParty")) ||
-      t.m_128451_("bossTeam")!=life.participants || t.m_128451_("phase")!=phase){
-    remaining=0;break;
-   }
-   attempt=key;
-   remaining=Math.max(remaining,PactCheckpoint.resumeHp(t,life));
-  }
-  if(remaining>0){life.hp=remaining;r.chief.m_21153_(Titan.proxy(r.chief,life));}
-  if(r.plan.n>500){
-   for(var id:r.party){
-    var p=r.chief.m_20194_().m_6846_().m_11259_(id);
-    if(p==null||saved(p,r)!=phase)continue;
-    var t=PactCheckpoint.read(p,id,r);
-    restoreTimer(r,t,phase);
-    break;
-   }
-  }
- }
+ // Fresh rooms always start the boss round at full HP/phase one.
+ // Live reconnects do not create a new Titan.Life and are untouched.
+ static int saved(ServerPlayer p,Room r){return 1;}
+ static void restore(Room r){}
  static void restoreTimer(Room r,net.minecraft.nbt.CompoundTag t,int phase){
-    var map=PactFrontier.map(r);
-    map.turn=Math.max(0,t.m_128451_("turn"));
-    map.mode=Math.floorMod(t.m_128451_("mode"),PactPantheon.SAFE.length);
-    map.last=r.seconds;
-    int left=Math.min(5,Math.max(0,t.m_128451_("warning")));
-    map.due=left==0?0:r.seconds+left;
-    map.resolvedPhase=t.m_128451_("resolved")==phase?phase:0;
-    if(left==0&&r.plan.n==1000&&map.resolvedPhase==0)map.turn=0;
+  var map=PactFrontier.map(r);map.turn=map.due=map.resolvedPhase=0;map.last=r.seconds;
  }
- static void apply(Titan.Life life,int phase,Room r){
-  if(phase>1&&phase<=life.phases&&life.phase==1){
-   life.phase=phase;life.hp=life.ceiling();life.lock=2;
-   r.chief.m_21153_(Titan.proxy(r.chief,life));
-  }
- }
- static void track(Room r,List<ServerPlayer> players){
-  trackPhase(r,players);
-  syncTimer(r,players);
-  if(!players.isEmpty())PactCheckpoint.clock(players.get(0),r,false);
- }
+ static void apply(Titan.Life life,int phase,Room r){}
+ static void track(Room r,List<ServerPlayer> players){trackPhase(r,players);}
  static void trackPhase(Room r,List<ServerPlayer> players){
   var a=PactAscent.runs.computeIfAbsent(r,k->new PactAscent.Run());
   var life=r.chief==null?null:Titan.alive.get(r.chief);
-  if(life==null||r.training)return;
-  if(a.bossStart==0)a.bossStart=r.seconds;
-  int at=checkpoint(life.phase,life.phases);
-  if(at>1&&!players.isEmpty())for(var id:r.party)
-   if(a.contributed(id)&&PactReturn.waiting(r,id)){
-    PactCheckpoint.save(players.get(0),id,r,r.plan.waves-1,at);
-    PactReturn.checkpoint(r,id,at);
-   }
-  for(var p:players)if(a.contributed(Isekai.id(p))&&at>saved(p,r)){
-   PactCheckpoint.migrate(p,r);
-   PactCheckpoint.save(p,Isekai.id(p),r,r.plan.waves-1,at);
-   Isekai.say(p,"§aĐã lưu pha "+at+" • Khi vào lại lấy mốc thấp nhất đội");
-  }
+  if(life!=null&&!r.training&&a.bossStart==0)a.bossStart=r.seconds;
  }
- static void syncTimer(Room r,List<ServerPlayer> players){
-  if(r.training||r.plan.n<=500||players.isEmpty()||r.chief==null)return;
-  var life=Titan.alive.get(r.chief);
-  var a=PactAscent.runs.get(r);
-  if(life==null||a==null)return;
-  int at=checkpoint(life.phase,life.phases);
-  var ref=players.get(0);
-  // Checkpoints live in the world even while a member is reconnecting.
-  for(var id:r.party)if(a.activeCheckpoints.contains(id)&&a.contributed(id)){
-   var t=PactCheckpoint.read(ref,id,r);
-   if(t.m_128451_("phase")!=at)continue;
-   boolean changed=PactCheckpoint.rescueState(t,a.stats.get(id),ref.m_20194_().m_129921_());
-   if(at==life.phase&&PactCheckpoint.timer(t,r,life.phase))changed=true;
-   if(changed)Pact.world(ref);
-  }
- }
+ static void syncTimer(Room r,List<ServerPlayer> players){}
  static String hud(Room r){
   var life=r.chief==null?null:Titan.alive.get(r.chief);
   if(life==null)return "";

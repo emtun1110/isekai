@@ -15,6 +15,32 @@ final class PactTerrain {
  static boolean inside(Room r,double x,double y,double z){
   return x>=lo(r)-.5&&x<=hi(r)+.5&&z>=lo(r)-.5&&z<=hi(r)+.5&&y>=78.9&&y<90.5;
  }
+ // Legacy tick compared a circular distance against 625, ejecting players
+ // even in valid corners of a larger rectangular room.
+ static double distanceGate(ServerPlayer p,double oldX,double oldY,double oldZ,Room r){
+  if(!plans.containsKey(r)){
+   double d=p.m_20275_(oldX,oldY,oldZ);
+   if(d>625)Isekai.say(p,"§eRời Tháp: bạn đã ra khỏi khu chờ.");
+   return d;
+  }
+  double x=p.m_20185_()-r.x-.5,y=p.m_20186_(),z=p.m_20189_()-.5;
+  if(inside(r,x,y,z))return 0;
+  if(x>=lo(r)-3.5&&x<=hi(r)+3.5&&z>=lo(r)-3.5&&z<=hi(r)+3.5&&y>=74&&y<=95&&p.f_8906_!=null){
+   // Knockback or an unusual movement can put the player just outside the
+   // walkable area. Central cross is reserved by the layout generator.
+   p.m_8999_(p.m_284548_(),r.x+.5,80,.5,p.m_146908_(),0);
+   p.f_19789_=0;
+   Isekai.bar(p,"§eĐã đưa bạn về vùng an toàn trong phòng.");
+   return 0;
+  }
+  Isekai.say(p,"§eRời Tháp: bạn đã vượt xa giới hạn phòng. Khi vào lại, đánh từ đầu đợt chưa hoàn thành.");
+  return 626;
+ }
+ static void exitNotice(ServerPlayer p,String previous,Isekai game){
+  String reason=game.retreat.contains(Isekai.id(p))?"Hết HP hoặc đang rút lui":
+    p.m_284548_()!=Isekai.tower(p.m_20194_())?"Đã rời chiều không gian của Tháp":"Phòng thử thách không còn hoạt động";
+  Isekai.say(p,"§eRời Tháp: "+reason+" • Giữ các đợt đã vượt, đợt chưa hoàn thành đánh lại từ đầu.");
+ }
  static boolean free(ServerLevel l,Room r,int x,int z,int u,int w){
   return l.m_6443_(LivingEntity.class,new AABB(r.x+x-.4,79,z-.4,r.x+u+1.4,86,w+1.4),e->e.m_6084_()).isEmpty();
  }

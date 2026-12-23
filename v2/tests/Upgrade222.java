@@ -272,16 +272,14 @@ public class Upgrade222 {
     var big=new Titan.Life(new Stage(java.math.BigInteger.valueOf(2500),false,false),5);
     var disk64=Realm.child(Pact.world(test),"phase1-qa");
     if(restartCheck.equals("read")){
-     if(disk64.m_128441_("bossMax")){
-      if(disk64.m_128454_("bossMax")!=5500000000L || PactCheckpoint.resumeHp(disk64,big)!=5499999877L ||
-         disk64.m_128451_("bossTeam")!=5)throw new AssertionError("64-bit checkpoint");
-      System.out.println("PHASE1 64 BIT DISK PASS");
-     }
+     if(disk64.m_128441_("bossMax")||disk64.m_128441_("bossHP")||
+        PactCheckpoint.resumeHp(disk64,big)!=5500000000L)throw new AssertionError("64-bit retry");
+     System.out.println("PHASE1 64 BIT DISK PASS");
      var t=PactCheckpoint.read(test,id,room);
      PactCheckpoint.restore(test,room,run,room.phase-1);
      PactEncounter.restoreTimer(room,t,18);
-     if(!run.contributed(id)||PactEncounter.saved(test,room)!=18||t.m_128451_("elapsed")!=183||
-        PactFrontier.map(room).due!=123||PactEncounter.stats(room,test).rescues!=2||PactEncounter.stats(room,test).given!=37.5)
+     if(!run.contributed(id)||PactEncounter.saved(test,room)!=1||t.m_128451_("elapsed")!=90||
+        PactFrontier.map(room).due!=0||PactEncounter.stats(room,test).rescues!=2||PactEncounter.stats(room,test).given!=37.5)
       throw new AssertionError("disk checkpoint");
      System.out.println("RESTART021 DISK PASS");
      return;
@@ -660,10 +658,10 @@ public class Upgrade222 {
    game.retreat.add(uid);
    if(!PactReturn.resume(game,alpha330)||game.retreat.contains(uid)||PactRescue.down.get(uid)!=cooldown||PactReturn.resume(game,alpha330))throw new AssertionError("resume");
    PactEncounter.track(testRoom,pair);
-   for(var m:pair)if(PactEncounter.saved(m,testRoom)!=3)throw new AssertionError("phase");
+   for(var m:pair)if(PactEncounter.saved(m,testRoom)!=1||testLife.phase!=3)throw new AssertionError("live phase vs new round");
    var resumed=new Titan.Life(testRoom.plan,2);
    PactEncounter.apply(resumed,Math.min(PactEncounter.saved(alpha330,testRoom),PactEncounter.saved(beta330,testRoom)),testRoom);
-   if(resumed.phase!=3||resumed.hp!=resumed.ceiling())throw new AssertionError("common phase");
+   if(resumed.phase!=1||resumed.hp!=resumed.max)throw new AssertionError("fresh boss full health");
    PactEncounter.finish(testRoom,pair,true);PactEncounter.finish(testRoom,pair,true);
    for(var m:pair){testRoom.rewarded.add(Isekai.id(m));PactEncounter.commit(m,testRoom);PactEncounter.commit(m,testRoom);}
    for(var m:pair)if(Pact.n(m,"trophy33_2")!=1||PactEncounter.saved(m,testRoom)!=1)throw new AssertionError("double");
@@ -686,23 +684,23 @@ public class Upgrade222 {
     Pact.set(x,"round320",rr.phase-1);Pact.d(x).m_128359_("floor320",PactAscent.key(rr));
     Pact.set(x,"phase330",3);Pact.d(x).m_128359_("boss330",PactAscent.key(rr));
     PactCheckpoint.migrate(x,rr);
-    if(PactEncounter.saved(x,rr)!=3||PactAscent.saved(x,rr)!=rr.phase-1)throw new AssertionError("legacy");
+    if(PactEncounter.saved(x,rr)!=1||PactAscent.saved(x,rr)!=rr.phase-1)throw new AssertionError("legacy");
     rr.solo=true;
     if(PactEncounter.saved(x,rr)!=1||PactAscent.saved(x,rr)!=0)throw new AssertionError("solo");
     rr.solo=false;
     var old=new Isekai.Room(83,new Stage(java.math.BigInteger.valueOf(55),false,false),false);
     old.phase=2;PactAscent.runs.put(old,new PactAscent.Run());PactAscent.save(x,old);
-    if(PactAscent.saved(x,old)!=2||PactEncounter.saved(x,rr)!=3)throw new AssertionError("floor");
+    if(PactAscent.saved(x,old)!=2||PactEncounter.saved(x,rr)!=1)throw new AssertionError("floor");
     rr.chief=new Ally(9);
     var boss=new Titan.Life(rr.plan,2);boss.phase=5;Titan.alive.put(rr.chief,boss);
     var team=new java.util.ArrayList<ServerPlayer>();team.add(x);
     Isekai.set(y,"inside",1);
     PactReturn.logout(rr,yid,new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(y));
     PactEncounter.track(rr,team);
-    if(PactEncounter.saved(y,rr)!=5||!PactReturn.fighter(rr,yid))throw new AssertionError("offline phase");
+    if(PactEncounter.saved(y,rr)!=1||!PactReturn.fighter(rr,yid))throw new AssertionError("offline phase");
     rr.dead=1;
     if(PactRescue.step(tower,rr,team,game)||rr.seconds!=Titan.limit(rr)-5||PactAscent.elapsed(rr)!=Titan.limit(rr)+45||
-       PactEncounter.saved(x,rr)!=5||PactAwake.mask(x)!=0)throw new AssertionError("premature win");
+       PactEncounter.saved(x,rr)!=1||PactAwake.mask(x)!=0)throw new AssertionError("premature win");
     Pact.world(x).m_128359_("g"+yid,"audit113");
     rr.rewarded.add(xid);PactEncounter.commit(x,rr);PactEncounter.commit(x,rr);
     var book342=Isekai.book(y);

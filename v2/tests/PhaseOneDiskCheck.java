@@ -30,21 +30,26 @@ public class PhaseOneDiskCheck {
       if(PactEncounter.checkpoint(phase,life.phases)!=phase)continue;
       life.phase=phase;life.hp=life.ceiling()-123;
       var t=new CompoundTag();
+      // Simulate a pre-0.3.7 record with 64-bit partial HP and phase.
+      t.m_128356_("bossHP",life.hp);t.m_128356_("bossMax",life.max);
+      t.m_128405_("bossPhase",phase);t.m_128405_("phase",phase);
+      t.m_128405_("round",room.plan.waves-1);
       PactCheckpoint.snapshot(t,room,life,phase);
       ByteArrayOutputStream buffer=new ByteArrayOutputStream();
       NbtIo.m_128947_(t,buffer);
       var saved=NbtIo.m_128939_(new ByteArrayInputStream(buffer.toByteArray()));
-      if(PactCheckpoint.resumeHp(saved,life)!=life.hp || !saved.m_128461_("bossParty").equals(PactCheckpoint.roster(room))
-          || saved.m_128451_("bossTeam")!=size || !saved.m_128461_("bossRun").equals(run.ticket))
+      if(PactCheckpoint.resumeHp(saved,life)!=life.max || saved.m_128441_("bossHP") ||
+         saved.m_128441_("bossMax")||saved.m_128451_("phase")!=1||
+         saved.m_128451_("round")!=room.plan.waves-1)
         throw new AssertionError("NBT "+floor+" / "+phase+" / "+size);
-      if(PactCheckpoint.resumeHp(new CompoundTag(),life)!=life.ceiling())throw new AssertionError("legacy");
+      if(PactCheckpoint.resumeHp(new CompoundTag(),life)!=life.max)throw new AssertionError("legacy");
       String key=floor+"_"+size+"_"+phase;
       if(write)root.m_128365_(key,t);
       if(read){
        var disk=root.m_128469_(key);
-       if(PactCheckpoint.resumeHp(disk,life)!=life.hp||disk.m_128451_("bossTeam")!=size
-           ||!disk.m_128461_("bossParty").equals(PactCheckpoint.roster(room))
-           ||disk.m_128461_("bossRun").isEmpty())throw new AssertionError("disk "+key);
+       if(PactCheckpoint.resumeHp(disk,life)!=life.max||disk.m_128441_("bossHP")||
+          disk.m_128451_("round")!=room.plan.waves-1||disk.m_128451_("phase")!=1)
+          throw new AssertionError("disk "+key);
       }
       cases++;
      }

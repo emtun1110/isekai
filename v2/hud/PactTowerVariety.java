@@ -260,14 +260,7 @@ final class PactTowerVariety {
  private static void drawRitual(Isekai.Room room,List<ServerPlayer> players){
    var m=PactFrontier.map(room);
    if(m.due<=room.seconds||players.isEmpty())return;
-   int sent=0;
-   for(int x=-10;x<=10;x+=2)for(int z=-10;z<=10;z+=2){
-     if(!PactPantheon.safe(m.mode,x,z))continue;
-     if(PactPantheon.safe(m.mode,x-2,z)&&PactPantheon.safe(m.mode,x+2,z)
-       &&PactPantheon.safe(m.mode,x,z-2)&&PactPantheon.safe(m.mode,x,z+2))continue;
-     emit(players,SAFE,x+room.x+.5,80.3,z+.5,2);
-     if(++sent>=44)return;
-   }
+   PactSignals.drawGeometry(room,players,(x,z)->PactPantheon.safe(m.mode,x,z));
  }
  private static void emit(List<ServerPlayer> players,DustParticleOptions dust,double x,double y,double z,int count){
    var packet=new ClientboundLevelParticlesPacket(dust,false,x,y,z,.14f,.08f,.14f,0,count);

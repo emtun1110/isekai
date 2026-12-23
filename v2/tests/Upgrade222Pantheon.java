@@ -24,20 +24,21 @@ final class Upgrade222Pantheon {
    check(PactChallenge.group(PactFrontier.startingSize(r1)).equals("Đôi"),"group after disconnect");
    r1.phase=10;r1.seconds=33;a1.prior=PactCheckpoint.value(q,r1,"elapsed");
    PactCheckpoint.clock(q,r1,true);
-   check(PactCheckpoint.value(q,r1,"elapsed")==92,"logout clock "+f);
+   check(PactCheckpoint.value(q,r1,"elapsed")==89,"logout clock "+f);
    var replay=new PactAscent.Run();replay.restart=true;replay.hits.add(x);
    PactAscent.runs.put(r1,replay);r1.seconds=300;
    PactCheckpoint.clock(q,r1,false);PactCheckpoint.clock(q,r1,true);
-   check(PactCheckpoint.value(q,r1,"elapsed")==92,"replay preserved previous clock "+f);
+   check(PactCheckpoint.value(q,r1,"elapsed")==89,"replay preserved previous clock "+f);
    if(f==499){
     var other=ally.apply(7949);
     var higher=PactCheckpoint.write(other,Isekai.id(other),r1);
     higher.m_128405_("round",11);higher.m_128405_("elapsed",500);
-    check(PactAscent.resumeTime(List.of(q,other),r1,10)==92,"mixed rounds");
+    check(PactAscent.resumeTime(List.of(q,other),r1,10)==89,"mixed rounds");
     higher.m_128405_("round",10);higher.m_128405_("phase",8);
     var legacy=PactCheckpoint.read(q,x,r1);
     legacy.m_128405_("phase",3);
-    check(PactAscent.commonPhase(List.of(q,other),r1,10)==3&&PactAscent.resumeTime(List.of(q,other),r1,10)==92,"mixed boss phases");
+    PactCheckpoint.migrate(q,r1);PactCheckpoint.migrate(other,r1);
+    check(PactAscent.commonPhase(List.of(q,other),r1,10)==1&&PactAscent.resumeTime(List.of(q,other),r1,10)==89,"mixed phase retry");
     var history=new PactEncounter.Stats();history.given=32.25;history.rescues=2;history.falls=1;
     PactCheckpoint.rescueState(legacy,history,0);
     legacy.m_128473_("fought");
@@ -48,7 +49,9 @@ final class Upgrade222Pantheon {
     check(loaded.falls==1&&loaded.rescues==2&&loaded.given==32.25,"ordinary stats");
     check(!resumed.contributed(x)&&legacy.m_128451_("fought")==0,"no free credit");
     resumed.hits.add(x);PactCheckpoint.clock(q,r1,true);
-    check(legacy.m_128451_("fought")==1,"legacy participation persisted");
+    check(legacy.m_128451_("fought")==0,"unfinished wave participation not persisted");
+    r1.phase=11;PactAscent.save(q,r1);
+    check(PactAscent.saved(q,r1)==11&&legacy.m_128451_("fought")==1,"completed-wave participation persisted");
    }
    PactAscent.runs.remove(r0);PactAscent.runs.remove(r1);
   }
@@ -191,7 +194,7 @@ final class Upgrade222Pantheon {
         }
         run.hits.add(id);
         PactEncounter.track(r,team);
-        check(PactCheckpoint.value(p,r,"warning")==5,"initial warning");
+        check(PactCheckpoint.value(p,r,"warning")==0&&m.due==deadline,"live warning only");
        }
        if(phase==6&&deadline-r.seconds==2){
         PactEncounter.track(r,team);
@@ -202,34 +205,20 @@ final class Upgrade222Pantheon {
          try{
           PactEncounter.track(r,List.of(p));
           var copy=PactCheckpoint.read(p,away,r);
-          check(copy.m_128451_("warning")==2&&PactReturn.phase(r,away)==6,"offline start");
-          copy.m_128405_("warning",5);
-          PactEncounter.track(r,List.of(p));
-          check(copy.m_128451_("warning")==2,"offline refresh");
-          PactCheckpoint.clear(p,away,r);
+          check(copy.m_128451_("warning")==0&&PactReturn.waiting(r,away)&&m.due==deadline,"offline live seat");
          }finally{PactReturn.away.remove(away);}
         }
         var t=PactCheckpoint.read(p,id,r);
         if(team.size()==1){
          PactCheckpoint.clock(p,r,true);
          int prev=t.m_128451_("elapsed");
-         r.seconds+=90; PactCheckpoint.clock(p,r,true);
-         check(t.m_128451_("elapsed")==prev+90,"same phase elapsed");
-         r.seconds-=90;PactEncounter.track(r,team);
+         r.seconds+=90;PactCheckpoint.clock(p,r,true);
+         check(t.m_128451_("elapsed")==prev,"do not persist unfinished elapsed");
+         r.seconds-=90;
         }
-        if(team.size()==1){
-         var stats=PactEncounter.stats(r,p);
-         stats.rescues=1;stats.falls=1;stats.ready=p.m_20194_().m_129921_()+300;
-         PactEncounter.syncTimer(r,team);
-         check(t.m_128451_("rescues")==1&&t.m_128451_("falls")==1&&t.m_128451_("cooldown")==300,"same phase rescue");
-         stats.ready=0;PactEncounter.syncTimer(r,team);
-         check(t.m_128451_("cooldown")==0,"rescue cooldown");
-        }
-        m.due=0;
-        PactEncounter.restoreTimer(r,t,phase);
-        check(m.due==deadline,"remaining time");
+        check(m.due==deadline,"do not reset live warning");
         PactCheckpoint.save(p,id,r,stage.waves-1,phase+1);
-        check(PactCheckpoint.value(p,r,"warning")==0,"old phase warning");
+        check(PactCheckpoint.value(p,r,"warning")==0&&PactEncounter.saved(p,r)==1,"no partial warning");
         PactCheckpoint.clear(p,id,r);
        }
        r.seconds++;pulse(l,r,team);

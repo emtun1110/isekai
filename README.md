@@ -1,3 +1,9 @@
+# ISEKAI 0.3.7 • Tái đấu công bằng
+
+[Bản tải chính thức](https://github.com/emtun1110/isekai/releases/latest) · [Chi tiết 0.3.7](v2/RELEASE-037.md)
+
+Sửa ranh giới phòng Tháp, tái đấu từ đầu round chưa hoàn thành, chuyển động và cảnh báo boss rõ hơn. Giữ toàn bộ dữ liệu nhân vật và tiến độ round đã vượt.
+
 # ISEKAI 0.3.3 • Bách Nghề
 
 [Bản tải chính thức (Client, Server, ba BAT)](https://github.com/emtun1110/isekai/releases/latest) · [Chi tiết 0.3.3](v2/RELEASE-033.md)

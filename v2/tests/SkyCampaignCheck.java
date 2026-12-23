@@ -35,8 +35,7 @@ int bosses=0;var labels=new java.util.HashSet<String>();
     int reward=f<=500?1:f==1000?100:f>1000?3:new int[]{3,4,5,6,8}[(f-501)/100];
     if(PactFrontier.shards(s)!=reward||PactFrontier.region(s).isEmpty())throw new AssertionError(f);
     if(f>=501&&f<=1000){
-     int interval=new int[]{5,4,3,3,2}[(f-501)/100];
-     for(int k=1;k<s.waves;k++)if(PactCheckpoint.anchor(f,k,s.waves,s.boss)!=(k%interval==0||s.boss&&k==s.waves-1))throw new AssertionError("anchor "+f);
+     for(int k=1;k<s.waves;k++)if(!PactCheckpoint.anchor(f,k,s.waves,s.boss))throw new AssertionError("anchor "+f);
     }
     if(!s.boss)continue;
 if(f>500){bosses++;labels.add(PactSummit.title("",s));}

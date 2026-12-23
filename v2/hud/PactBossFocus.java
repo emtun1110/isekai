@@ -14,7 +14,43 @@ final class PactBossFocus {
  private long since,next;
  private int phase;
  private static final UUID WINDUP=UUID.fromString("b001d576-1461-466f-94d3-4293b5fcac28");
- private int braking;
+ private int braking,range,impulseTicks;
+ private double impulseX,impulseZ,impulseY,lastX,lastZ;
+ private long nextPath;
+ private static final UUID CHASE_RANGE=UUID.fromString("b001d576-1461-466f-94d3-4293b5fcac29");
+ static double impulseWeight(int frame){return Math.sin(Math.PI*Math.max(0,Math.min(6,frame))/6.0);}
+ static void softImpulse(Mob boss,double x,double y,double z){
+  var life=Titan.alive.get(boss);
+  if(life==null){boss.m_20334_(x,y,z);return;}
+  if(life.cast>=0||life.lock>0||life.stun>0)return;
+  var state=life.focus;
+  state.impulseX=x;state.impulseY=y;state.impulseZ=z;state.impulseTicks=6;
+ }
+ void chaseRange(Room r,Mob boss){
+  int desired=Math.min(160,Math.max(36,(PactTerrain.hi(r)-PactTerrain.lo(r)+1)*2));
+  if(desired==range)return;
+  var attr=boss.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22277_);
+  if(attr==null)return;
+  range=desired;attr.m_22120_(CHASE_RANGE);
+  double bonus=Math.max(0,desired-attr.m_22135_());
+  if(bonus>0)attr.m_22118_(new net.minecraft.world.entity.ai.attributes.AttributeModifier(CHASE_RANGE,"ISEKAI room pursuit",bonus,net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+ }
+ void advanceImpulse(Room r,Mob boss,Titan.Life life){
+  if(impulseTicks<=0)return;
+  if(life.cast>=0||life.lock>0||life.stun>0||boss.m_5448_()==null){impulseTicks=0;return;}
+  int frame=7-impulseTicks--;double w=impulseWeight(frame);
+  var velocity=boss.m_20184_();
+  double x=velocity.f_82479_*.55+impulseX*.45*w,z=velocity.f_82481_*.55+impulseZ*.45*w;
+  if(!PactTerrain.inside(r,boss.m_20185_()+x-r.x-.5,boss.m_20186_(),boss.m_20189_()+z-.5)){impulseTicks=0;return;}
+  double y=frame==1&&boss.m_20096_()?Math.max(velocity.f_82480_,impulseY*.65):velocity.f_82480_;
+  boss.m_20334_(x,y,z);
+ }
+ void pursue(Room r,Mob boss,Titan.Life life,ServerPlayer p,long now){
+  if(life.cast>=0||life.lock>0||life.stun>0||p==null||!valid(r,boss,p)||now<nextPath)return;
+  double movement=Math.hypot(boss.m_20185_()-lastX,boss.m_20189_()-lastZ);
+  lastX=boss.m_20185_();lastZ=boss.m_20189_();nextPath=now+20;
+  if(boss.m_20280_(p)>16&&movement<.7)boss.m_21573_().m_5624_(p,1.04);
+ }
  // Ease into the casting stance and back out over six server ticks. Do not alter attack damage.
  void motion(Mob boss,Titan.Life life){
   int goal=life.lock>0 || life.stun>0 ? 6 : life.cast>=0 ? 3 : 0;
@@ -26,7 +62,7 @@ final class PactBossFocus {
   if(braking>0)speed.m_22118_(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
    WINDUP,"ISEKAI windup",-.05*braking,net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_TOTAL));
  }
- private static boolean valid(Room r,Mob boss,ServerPlayer p) {
+ static boolean valid(Room r,Mob boss,ServerPlayer p) {
   var life=Titan.alive.get(boss);
   return p!=null && life!=null && life.members.contains(Isekai.id(p)) && p.m_284548_()==boss.m_9236_() && !p.m_5833_() && !p.m_7500_()
       && PactAscent.inRoom(p,r) && !PactShadowVeil.active(p);
@@ -49,11 +85,14 @@ final class PactBossFocus {
   if(life.hp<=0 || !boss.m_6084_())return;
   long now=boss.m_9236_().m_46467_();
   var state=life.focus;
-  state.motion(boss,life);
+  state.motion(boss,life);state.chaseRange(r,boss);state.advanceImpulse(r,boss,life);
   ServerPlayer current=boss.m_5448_() instanceof ServerPlayer p?p:null;
+  if((life.cast>=0||life.lock>0||life.stun>0)&&valid(r,boss,current)){
+   boss.m_21563_().m_24960_(current,15F,12F);return;
+  }
   if(state.phase==life.phase && now<state.next && valid(r,boss,current)
      && Isekai.id(current).equals(state.selected)){
-   boss.m_21563_().m_24960_(current,15F,12F);
+   boss.m_21563_().m_24960_(current,15F,12F);state.pursue(r,boss,life,current,now);
    return;
   }
   if(current==null && now<state.next && state.selected==null)return;
@@ -91,10 +130,10 @@ final class PactBossFocus {
   phase=life.phase;
   next=now+(best==null?4:10);
   if(best!=boss.m_5448_()){
-   boss.m_21573_().m_26573_();
-   boss.m_6710_(best);
+   if(best==null)boss.m_21573_().m_26573_();
+   boss.m_6710_(best);nextPath=0;
   }
   // Vanilla look controls interpolate rather than snapping the body toward a new target.
-  if(best!=null)boss.m_21563_().m_24960_(best,15F,12F);
+  if(best!=null){boss.m_21563_().m_24960_(best,15F,12F);pursue(r,boss,life,best,now);}
  }
 }

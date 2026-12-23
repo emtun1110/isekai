@@ -19,11 +19,8 @@ final class PactCheckpoint {
  static CompoundTag write(ServerPlayer p,UUID id,Room r){
   return Realm.child(Realm.child(Pact.world(p),owner(id)),key(r));
  }
- static boolean anchor(int floor,int round,int waves,boolean boss){
-  if(floor<=500||floor>2500)return true;
-  int every=floor<=600?5:floor<=700?4:floor<=900?3:2;
-  return round%every==0||(boss&&round==waves-1);
- }
+ // Save every completed wave. Boss phases are not durable checkpoints.
+ static boolean anchor(int floor,int round,int waves,boolean boss){return round>0&&round<waves;}
  static String expires(ServerPlayer p,Room r){
   int stamp=read(p,Isekai.id(p),r).m_128451_("minute");
   if(r.plan.n<=500||stamp<=0)return "";
@@ -73,31 +70,31 @@ final class PactCheckpoint {
   return PactAscent.key(r).equals(Pact.d(p).m_128461_(boss?"boss330":"floor320"))?
     Pact.n(p,field+(boss?"330":"320")):0;
  }
+ // Old records may contain a partially fought boss or wave. Keep only the
+ // completed-wave number; old elapsed values include an unfinished attempt.
+ static void clearAttempt(CompoundTag t){
+  for(String k:new String[]{"bossRun","bossParty","bossTeam","bossPhase","bossHP","bossMax","turn","mode","warning","resolved"})
+   t.m_128473_(k);
+  t.m_128405_("phase",1);
+ }
  static void migrate(ServerPlayer p,Room r){
   if(r.training)return;
   String k=PactAscent.key(r);
   boolean wave=k.equals(Pact.d(p).m_128461_("floor320"));
   boolean boss=k.equals(Pact.d(p).m_128461_("boss330"));
-  if(!wave&&!boss)return;
-  int round=PactAscent.saved(p,r),phase=PactEncounter.saved(p,r),time=value(p,r,"elapsed");
-  var t=write(p,Isekai.id(p),r);
-  t.m_128405_("round",round);t.m_128405_("phase",phase);t.m_128405_("elapsed",time);
+  var old=read(p,Isekai.id(p),r);
+  if(!wave&&!boss&&!old.m_128441_("round"))return;
+  int round=PactAscent.saved(p,r);
+  if(round>0||old.m_128441_("round")){
+   var t=write(p,Isekai.id(p),r);
+   t.m_128405_("round",round);
+   if(!t.m_128471_("retryV2"))t.m_128405_("elapsed",0);
+   clearAttempt(t);t.m_128379_("retryV2",true);
+  }
   if(wave)Pact.d(p).m_128473_("floor320");
   if(boss)Pact.d(p).m_128473_("boss330");
  }
- static boolean timer(net.minecraft.nbt.CompoundTag t,Room r,int phase){
-  var m=PactFrontier.map(r);
-  boolean same=m.bossPhase==phase||!PactPantheon.applies(r.plan);
-  int turn=same?m.turn:0,warning=same?Math.max(0,m.due-r.seconds):0;
-  int resolved=same&&m.resolvedPhase==phase?phase:0;
-  if(t.m_128451_("turn")==turn&&t.m_128451_("mode")==m.mode&&
-     t.m_128451_("warning")==warning&&t.m_128451_("resolved")==resolved)return false;
-  t.m_128405_("turn",turn);
-  t.m_128405_("mode",m.mode);
-  t.m_128405_("warning",warning);
-  t.m_128405_("resolved",resolved);
-  return true;
- }
+ static boolean timer(CompoundTag t,Room r,int phase){return false;}
  static boolean rescueState(CompoundTag t,PactEncounter.Stats s,int now){
   if(s==null)return false;
   int cooldown=Math.max(0,s.ready-now);
@@ -116,50 +113,17 @@ final class PactCheckpoint {
  static String roster(Room r){
   return String.join(",",r.party.stream().map(UUID::toString).sorted().toList());
  }
- static void snapshot(CompoundTag t,Room r,Titan.Life life,int phase){
-  if(life==null || life.phase!=phase || life.hp<=0)return;
-  var run=PactAscent.runs.get(r);
-  if(run==null)return;
-  t.m_128359_("bossRun",run.ticket);
-  t.m_128359_("bossParty",life.members.isEmpty()?roster(r):String.join(",",life.members.stream().map(UUID::toString).sorted().toList()));
-  t.m_128405_("bossTeam",life.participants);
-  t.m_128405_("bossPhase",phase);
-  t.m_128356_("bossHP",life.hp);
-  t.m_128356_("bossMax",life.max);
- }
- static long resumeHp(CompoundTag t,Titan.Life life){
-  long old=t.m_128454_("bossMax"),hp=t.m_128454_("bossHP");
-  if(old<=0 || hp<=0 || hp>old || t.m_128451_("bossPhase")!=life.phase)return life.ceiling();
-  long floor=PactBossScale.ceiling(life.max,life.phase+1,life.phases);
-  long value=old==life.max?hp:Math.round((double)hp/old*life.max);
-  return Math.min(life.ceiling(),Math.max(floor+1,value));
- }
+ // Kept for old probe API. Persisting HP is deliberately forbidden.
+ static void snapshot(CompoundTag t,Room r,Titan.Life life,int phase){clearAttempt(t);}
+ static long resumeHp(CompoundTag t,Titan.Life life){return life.max;}
  static void clock(ServerPlayer ref,Room r,boolean flush){
-  var a=PactAscent.runs.get(r);
-  if(a==null||r.training||r.phase<=0||a.rest>0||(!flush&&r.seconds%5!=0))return;
-  int elapsed=Math.min(1000000,Math.max(0,PactAscent.elapsed(r)-30));
-  boolean dirty=false;
-  for(var id:r.party)if(a.activeCheckpoints.contains(id)&&a.contributed(id)){
-   var t=read(ref,id,r);
-   int round=t.m_128451_("round");
-   if(round<=0||round>r.phase)continue;
-   if(r.plan.n<=500&&t.m_128451_("fought")!=1){
-    t.m_128405_("fought",1);dirty=true;
-   }
-   if(rescueState(t,a.stats.get(id),ref.m_20194_().m_129921_()))dirty=true;
-   var life=r.chief==null?null:Titan.alive.get(r.chief);
-   if(life!=null && life.phase==t.m_128451_("phase") && life.hp!=t.m_128454_("bossHP")){
-    snapshot(t,r,life,life.phase);dirty=true;
-   }
-   if(t.m_128451_("elapsed")>=elapsed)continue;
-   t.m_128405_("elapsed",elapsed);dirty=true;
-  }
-  if(dirty)Pact.world(ref);
+  // The live Room object holds partial progress during an ordinary reconnect.
+  // Never write the failed/in-progress wave to the durable checkpoint.
  }
  static void save(ServerPlayer ref,UUID id,Room r,int round,int phase){
   if(r.training)return;
   var old=read(ref,id,r);
-  if(round<=old.m_128451_("round")&&phase<=Math.max(1,old.m_128451_("phase")))return;
+  if(round<=old.m_128451_("round")||round<=0||round>=r.plan.waves)return;
   if(r.plan.n>500&&!old.m_128441_("round"))clear(ref,id,r);
   var t=write(ref,id,r);
   t.m_128405_("layoutVersion",TowerLayout.VERSION);
@@ -184,13 +148,11 @@ final class PactCheckpoint {
     t.m_128405_("fought",a.contributed(id)?1:0);
     t.m_128359_("fighters",String.join(",",r.party.stream().filter(a::contributed).map(UUID::toString).toList()));
 
-    // track() observes the new phase before the old telegraph is cleared.
-    timer(t,r,phase);
+
    }
   }
   t.m_128405_("round",Math.max(round,t.m_128451_("round")));
-  t.m_128405_("phase",Math.max(phase,t.m_128451_("phase")));
-  if(r.chief!=null)snapshot(t,r,Titan.alive.get(r.chief),phase);
+  clearAttempt(t);t.m_128379_("retryV2",true);
   t.m_128405_("elapsed",Math.min(1000000,Math.max(0,PactAscent.elapsed(r)-30)));
  }
  static void clear(ServerPlayer ref,UUID id,Room r){

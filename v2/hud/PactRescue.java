@@ -176,7 +176,7 @@ public final class PactRescue {
    var state=PactAscent.runs.get(r);
    for(var p:new ArrayList<>(team)){
     if(wipe||state==null||!state.contributed(Isekai.id(p))){
-     Isekai.say(p,wipe?"§cCả đội đã gục • Vào lại từ mốc đã lưu.":"§7Chưa tham chiến hoặc hỗ trợ trong tầng • Không nhận thưởng.");
+     Isekai.say(p,wipe?"§cCả đội đã gục • Vào lại từ đầu đợt hiện tại; boss và quái hồi đủ máu.":"§7Chưa tham chiến hoặc hỗ trợ trong tầng • Không nhận thưởng.");
      game.leave(p);
      team.remove(p);
     }else release(p);

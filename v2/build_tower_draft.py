@@ -24,7 +24,7 @@ with ZipFile(base) as z:
 version = os.getenv('ISEKAI_TOWER_BUILD_VERSION', '0.1.13')
 assert data['META-INF/mods.toml'].count(f'version="{version}"'.encode('ascii')) == 2
 prefix = 'vn/isekai/'
-hooks = ['Zones', 'Isekai', 'Combat']
+hooks = ['Zones', 'Isekai', 'Combat', 'Menagerie$Warden']
 assert not any(n.startswith(prefix+'PactTowerVariety') or n.startswith(prefix+'TowerProfiles') for n in data)
 probe = sys.argv[4:] == ['--probe']
 if sys.argv[4:] and not probe:
@@ -32,7 +32,7 @@ if sys.argv[4:] and not probe:
 with TemporaryDirectory() as temp:
     t = Path(temp)
     cp = os.pathsep.join(map(str, [t, base, *lib_cp]))
-    inputs = ['v2/PatchTowerVariety.java','v2/hud/TowerProfiles.java','v2/hud/PactTowerVariety.java',
+    inputs = ['v2/PatchTowerVariety.java','v2/PatchRoomExit.java','v2/PatchBossMotion.java','v2/hud/TowerProfiles.java','v2/hud/PactTowerVariety.java',
               'v2/tests/tower/TowerDiversityCheck.java']
     if probe:
         inputs.append('v2/tests/tower/TowerDiversityForgeCheck.java')
@@ -42,8 +42,10 @@ with TemporaryDirectory() as temp:
         p = prefix+name+'.class'
         (t/p).write_bytes(data[p])
     run([java,'-cp',cp,'PatchTowerVariety',temp],check=True)
+    run([java,'-cp',cp,'PatchRoomExit',str(t/prefix/'Isekai.class')],check=True)
+    run([java,'-cp',cp,'PatchBossMotion',str(t/prefix/'Menagerie$Warden.class')],check=True)
     for p in (t/prefix).glob('*.class'):
-        if p.stem.split('$')[0] in {'TowerProfiles','PactTowerVariety',*hooks,*(['TowerDiversityForgeCheck'] if probe else [])}:
+        if p.stem in hooks or p.stem.split('$')[0] in {'TowerProfiles','PactTowerVariety',*hooks,*(['TowerDiversityForgeCheck'] if probe else [])}:
             data[p.relative_to(t).as_posix()] = p.read_bytes()
 dest.parent.mkdir(parents=True,exist_ok=True)
 with NamedTemporaryFile(prefix='tower-draft-',suffix='.jar',dir=dest.parent,delete=False) as f:

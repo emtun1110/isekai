@@ -66,7 +66,7 @@ public final class PactAscent {
  static void roll(Room r){
   if(PactSky.elite(r)){r.spire.elite=1+r.plan.n%4;return;}
   if(!r.plan.bossWave(r.phase)&&(r.spire.elite!=0||r.phase%3==2))
-   r.spire.elite=ThreadLocalRandom.current().nextInt(1,5);
+   r.spire.elite=1+new Random(PactFrontier.map(r).seed ^ (long)r.phase*0x9e3779b97f4a7c15L).nextInt(4);
  }
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void hit(LivingDamageEvent e){
@@ -132,8 +132,8 @@ public final class PactAscent {
     boolean mixed=players.stream().anyMatch(p->saved(p,r)!=shared||PactEncounter.saved(p,r)!=common);
     for(var p:players){
      PactCheckpoint.migrate(p,r);
-     if(mixed)Isekai.say(p,"§eMốc khác nhau • Đội bắt đầu đợt "+(shared+1)+" • P"+common+" • Giữ mốc cao hơn khi hỗ trợ");
-     if(saved(p,r)>0)Isekai.say(p,"§bMốc cá nhân • Đợt "+(saved(p,r)+1)+" • P"+PactEncounter.saved(p,r)+PactCheckpoint.expires(p,r)+" • Chọn chơi lại trong menu Tháp");
+     if(mixed)Isekai.say(p,"§eMốc khác nhau • Đội bắt đầu đợt "+(shared+1)+" • Giữ mốc cao hơn khi hỗ trợ");
+     if(saved(p,r)>0)Isekai.say(p,"§bMốc cá nhân • Đợt "+(saved(p,r)+1)+PactCheckpoint.expires(p,r)+" • Chọn chơi lại trong menu Tháp");
     }
    }
    if(r.seconds<30)PactTerrain.warm(l,r,players.size());
@@ -156,7 +156,7 @@ public final class PactAscent {
        Isekai.say(p,"§eMốc cũ chưa ghi công. Hãy tham chiến hoặc hỗ trợ để nhận thưởng.");
      }
     a.rest=0;
-    for(var p:players)Isekai.say(p,"§bTiếp tục từ đợt "+(skip+1)+"/"+r.plan.waves);
+    for(var p:players)Isekai.say(p,"§bTiếp tục từ đầu đợt "+(skip+1)+"/"+r.plan.waves+" • Quái/boss hồi đủ máu");
     }
    }
    return false;

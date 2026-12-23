@@ -4,6 +4,7 @@ import java.util.*;
 import net.minecraft.core.particles.DustParticleOptions;
 import org.joml.Vector3f;
 import net.minecraft.server.level.*;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import vn.isekai.Isekai.Room;
 
 /** One fixed timbre, colour and register per boss. Client particles remain optional. */
@@ -26,29 +27,73 @@ final class PactSignals {
    default->" ~ ~1 ~ 1.4 .25 1.4 .11 24";
   };
   Isekai.at(l,r,origin+"particle minecraft:"+v.fx()+shape);
-  if(step==1){
-   // Cosmetic signature around the caster. Pulse still draws the actual hit area.
-   int code=f/5-1,chapter=code/100,points=f%500==0?24:10;
-   for(int j=0;j<points;j++){
-    double angle=2*Math.PI*j/points+code%10*.11;
-    double radius=1.25+code/10%10*.08;
-    double x=Math.cos(angle)*radius,z=Math.sin(angle)*radius,y=1;
-    switch(chapter){
-     case 0 -> {x+=Math.copySign(.6,x);y+=z*.6;z=0;}
-     case 1 -> {if(j%4==0){x*=1.4;z*=1.4;}}
-     case 2 -> {y=.2+2.8*j/points;x*=y/3;z*=y/3;}
-     case 3 -> {if(j%2==0){x=0;z=radius*j/points;}}
-     default -> {y+=z*.5*(j%2==0?1:-1);}
-    }
-    Isekai.at(l,r,origin+String.format(Locale.ROOT,"particle minecraft:%s ~%.2f ~%.2f ~%.2f 0 0 0 0 1 normal",v.fx(),x,y,z));
-   }
+  var team=new ArrayList<ServerPlayer>();
+  for(var id:r.party){
+   var player=l.m_7654_().m_6846_().m_11259_(id);
+   if(player!=null&&PactAscent.inRoom(player,r))team.add(player);
   }
+  signature(r,team,step);
+  if(step<=1&&life.cast>=0)drawGeometry(r,team,(x,z)->!Arena.danger(life.cast,x,z,life.centerX-r.x,life.centerZ));
   for(var id:r.party){
    var p=l.m_7654_().m_6846_().m_11259_(id);
    if(p==null||!PactAscent.inRoom(p,r))continue;
    Isekai.cmd(p,"playsound minecraft:block."+v.sound()+" hostile @s ~ ~ ~ 0.55 "+((v.pitch()+step*13)/100.0));
    if(step==1)Isekai.bar(p,"§e⚠ "+Titan.MOVE[life.cast]+" • 1s");
   }
+ }
+ @FunctionalInterface interface SafeArea{boolean safe(double x,double z);}
+ record Mark(double x,double z,boolean safe){}
+ static final DustParticleOptions SAFE_DUST=new DustParticleOptions(new Vector3f(.19f,1,.66f),1.3f),
+  DANGER_DUST=new DustParticleOptions(new Vector3f(1,.16f,.22f),1.5f);
+ static final int[] COLORS={0xFFD66B,0x69B9FF,0xEA66FF,0xFF7857,0x85F8D8,0xD6EAFF,0xAA8DFF,0xF2F8AA,0xFF84BC,0x88FFEE};
+ static DustParticleOptions dust(int rgb,float size){
+  return new DustParticleOptions(new Vector3f((rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f),size);
+ }
+ static void particle(ServerPlayer p,DustParticleOptions dust,double x,double y,double z,int count){
+  if(p.f_8906_==null)return;
+  p.f_8906_.m_9829_(new ClientboundLevelParticlesPacket(dust,false,x,y,z,.08f,.06f,.08f,0,count));
+ }
+ // Draw the caster's own sigil in three meaningful stages rather than repeating
+ // the same cloud. At most 20 paired particles per recipient, no persistent entities.
+ static void signature(Room r,List<ServerPlayer> players,int step){
+  if(r.chief==null||players.isEmpty())return;
+  int code=Math.max(0,r.plan.n/5-1),chapter=Math.min(4,code/100);
+  int n=r.plan.n%500==0?20:12;
+  var tint=dust(COLORS[code%COLORS.length],step==2?1.65f:1.1f);
+  var highlight=dust(COLORS[(code+3)%COLORS.length],.75f);
+  for(int j=0;j<n;j++){
+   double a=2*Math.PI*j/n+code%10*.19,rad=(step==0?1.25:step==1?2.0:3.4)+.28*Math.cos((chapter+3)*a);
+   double x=Math.cos(a)*rad,z=Math.sin(a)*rad,y=step==0?.7+2.3*j/n:step==1?1.25+.55*Math.sin(a*2):.35+.65*Math.abs(Math.sin(a*3));
+   if(chapter==1&&j%2!=0){x*=1.18;z*=1.18;}
+   for(var p:players){
+    particle(p,tint,r.chief.m_20185_()+x,r.chief.m_20186_()+y,r.chief.m_20189_()+z,1);
+    if(j%2==0)particle(p,highlight,r.chief.m_20185_()+x*.7,r.chief.m_20186_()+y+.25,r.chief.m_20189_()+z*.7,1);
+   }
+  }
+ }
+ static List<Mark> geometry(Room r,double px,double pz,SafeArea area){
+  var marks=new ArrayList<Mark>();
+  // Exact danger predicate, sampled around the actual player and center. Use
+  // the nearest boundary first, bounded strictly even on 100x100 arenas.
+  int cx=(int)Math.round(px),cz=(int)Math.round(pz);
+  var seen=new HashSet<Long>();
+  for(int origin=0;origin<2;origin++){
+   int bx=origin==0?cx:0,bz=origin==0?cz:0;
+   for(int x=bx-10;x<=bx+10;x++)for(int z=bz-10;z<=bz+10;z++){
+    if(x<PactTerrain.lo(r)||x>PactTerrain.hi(r)||z<PactTerrain.lo(r)||z>PactTerrain.hi(r))continue;
+    long key=((long)x<<32)|(z&0xffffffffL);if(!seen.add(key))continue;
+    boolean safe=area.safe(x,z);
+    if(area.safe(x-1,z)==safe&&area.safe(x+1,z)==safe&&area.safe(x,z-1)==safe&&area.safe(x,z+1)==safe)continue;
+    marks.add(new Mark(x,z,safe));
+   }
+  }
+  marks.sort(Comparator.comparingDouble(m->Math.hypot(m.x-px,m.z-pz)));
+  return List.copyOf(marks.subList(0,Math.min(36,marks.size())));
+ }
+ static void drawGeometry(Room r,List<ServerPlayer> players,SafeArea area){
+  for(var p:players)if(p.f_8906_!=null&&PactAscent.inRoom(p,r))
+   for(var m:geometry(r,p.m_20185_()-r.x-.5,p.m_20189_()-.5,area))
+    particle(p,m.safe?SAFE_DUST:DANGER_DUST,r.x+.5+m.x,80.35,.5+m.z,1);
  }
  static final DustParticleOptions GOLD=new DustParticleOptions(new Vector3f(1,.8f,.28f),.85f),
   BLUE=new DustParticleOptions(new Vector3f(.15f,.85f,1),1.1f),
