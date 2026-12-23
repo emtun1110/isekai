@@ -8,31 +8,78 @@ import net.minecraft.network.chat.Component;
 /** Read-only inventory mirror. All selection, quote and transaction state is returned by the server. */
 final class PactAppraisalScreen extends Screen {
  record Hit(PactAppraisalLayout.Box box,Runnable action){}
- final Screen previous;final int client;static int sequence;
+ final Screen previous;int client;static int sequence;
  final List<Hit> hits=new ArrayList<>();final Map<Integer,PactAppraisalLayout.Box> slotHits=new HashMap<>();
  PactAppraisalShop.Frame frame,partial;final List<PactAppraisalShop.View> assembling=new ArrayList<>();int page,equipPage,confirmPage,confirmToken;final BitSet reviewed=new BitSet();
- String local="Đang lấy túi đồ…";long awaiting,nextRefresh;
+ String local="Đang lấy túi đồ…";long awaiting,nextRefresh,partialDeadline,partialLimit;
+ static final long RESPONSE_TIMEOUT=8_000_000_000L,CHUNK_LIMIT=20_000_000_000L;
+ boolean retryable;Object connection;int abandonedSession,abandonedRevision;
  static final int INK=0xff1a2035,ITEM=0xff27354a,GOLD=0xffffd387,ICE=0xff79e2da,PAPER=0xfff1f4fa,RED=0xffff655e;
- PactAppraisalScreen(Screen parent){super(Component.m_237113_("Thu mua & Giám định"));previous=parent;client=sequence=sequence==Integer.MAX_VALUE?1:sequence+1;}
+ PactAppraisalScreen(Screen parent){super(Component.m_237113_("Thu mua & Giám định"));previous=parent;client=nextClient();}
+ static int nextClient(){return sequence=sequence==Integer.MAX_VALUE?1:sequence+1;}
  static void open(Screen parent){var s=new PactAppraisalScreen(parent);Minecraft.m_91087_().m_91152_(s);s.send("appraisal open "+s.client);}
  static void receive(PactAppraisalShop.Frame f){if(Minecraft.m_91087_().f_91080_ instanceof PactAppraisalScreen s)s.load(f);}
  // Legacy Book responses are retained for old command flows; never fabricate item icons from names.
  static void receive(String ignored){}
+ PactAppraisalShop.Frame known(){return partial!=null?partial:frame;}
+ void clearView(){
+  var old=known();if(old!=null){abandonedSession=old.session();abandonedRevision=old.revision();}
+  frame=null;partial=null;assembling.clear();partialDeadline=partialLimit=0;reviewed.clear();confirmToken=confirmPage=page=equipPage=0;hits.clear();slotHits.clear();
+ }
+ void recover(String why){clearView();awaiting=0;nextRefresh=Long.MAX_VALUE;retryable=true;local=why;}
+ String resetForRetry(){
+  clearView();client=nextClient();retryable=false;awaiting=0;nextRefresh=Long.MAX_VALUE;local="Đang lấy túi đồ…";return "appraisal open "+client;
+ }
+ void retry(){if(retryable)send(resetForRetry());}
+ void advance(long now){
+  if(retryable)return;
+  if(partial!=null&&partialDeadline!=0&&now>=partialDeadline){recover("Đồng bộ túi đồ bị gián đoạn. Thử lại để lấy túi đồ mới.");return;}
+  if(partial==null&&awaiting!=0&&now>=awaiting)recover("Máy chủ chưa phản hồi. Thử lại để kiểm tra túi đồ; không tự gửi lại lệnh bán.");
+ }
+ void connectionChanged(Object current){
+  if(current==null||connection!=null&&current!=connection){if(!retryable)recover("Kết nối đã thay đổi. Kết nối lại rồi thử lại để kiểm tra túi đồ.");}
+  connection=current;
+ }
  void load(PactAppraisalShop.Frame f){
-  if(f.client()!=client||frame!=null&&f.session()!=frame.session()||frame!=null&&f.revision()<frame.revision()||partial!=null&&f.revision()<partial.revision())return;
-  if(f.total()>f.views().size()){
-   if(f.offset()==0){partial=f;assembling.clear();}
-   if(partial==null||partial.session()!=f.session()||partial.revision()!=f.revision()||partial.quote()!=f.quote()||partial.total()!=f.total()||f.offset()!=assembling.size())return;
-   assembling.addAll(f.views());if(assembling.size()<f.total())return;
-   f=new PactAppraisalShop.Frame(f.client(),f.session(),f.revision(),f.quote(),f.confirm(),f.coins(),f.message(),f.selected(),List.copyOf(assembling));partial=null;assembling.clear();
+  if(retryable)return;var known=known();
+  // Terminal frames contain no item or quote. Unknown-session replies use
+  // client=0 and can close only the exact currently known session/revision.
+  if(f.total()==0){
+   if(!f.views().isEmpty()||!f.selected().isEmpty()||f.quote()!=0||f.confirm()||f.coins()!=0)return;
+   if(known==null){if(f.client()!=client)return;}
+   else if(f.client()!=client&&f.client()!=0||f.session()!=known.session()||f.revision()<known.revision())return;
+   recover(f.message().isBlank()?"Phiên thu mua đã đóng. Thử lại.":f.message());return;
   }
-  partial=null;assembling.clear();frame=f;awaiting=0;local=f.message();if(!f.confirm()||confirmToken!=f.quote()){confirmToken=f.quote();confirmPage=0;reviewed.clear();}page=Math.min(page,Math.max(0,f.selected().size()-1));}
- void send(String cmd){if(Minecraft.m_91087_().m_91403_()==null){local="Chưa kết nối máy chủ.";return;}if(awaiting>System.nanoTime())return;awaiting=System.nanoTime()+5_000_000_000L;Minecraft.m_91087_().m_91403_().m_246623_("khue "+cmd);}
- void action(String cmd,String tail){if(frame!=null&&(partial==null||cmd.equals("close")))send("appraisal "+cmd+" "+frame.session()+" "+frame.revision()+tail);}
+  if(f.client()!=client||known!=null&&(f.session()!=known.session()||f.revision()<known.revision()))return;
+  if(f.total()>f.views().size()){
+   long now=System.nanoTime();
+   if(f.offset()==0){
+    if(partial==null||partial.revision()!=f.revision()||partial.session()!=f.session()||partial.quote()!=f.quote()){
+     partialLimit=now+CHUNK_LIMIT;partialDeadline=now+RESPONSE_TIMEOUT;
+    }
+    partial=f;assembling.clear();awaiting=0;hits.clear();slotHits.clear();
+   }
+   if(partial==null||partial.session()!=f.session()||partial.revision()!=f.revision()||partial.quote()!=f.quote()||partial.total()!=f.total()||f.offset()!=assembling.size()||partial.coins()!=f.coins()||partial.confirm()!=f.confirm()||!partial.selected().equals(f.selected()))return;
+   assembling.addAll(f.views());partialDeadline=Math.min(partialLimit,now+RESPONSE_TIMEOUT);
+   if(assembling.size()<f.total())return;
+   f=new PactAppraisalShop.Frame(f.client(),f.session(),f.revision(),f.quote(),f.confirm(),f.coins(),f.message(),f.selected(),List.copyOf(assembling));
+  }
+  partial=null;assembling.clear();partialDeadline=partialLimit=0;frame=f;awaiting=0;hits.clear();slotHits.clear();nextRefresh=System.nanoTime()+10_000_000_000L;local=f.message();
+  if(!f.confirm()||confirmToken!=f.quote()){confirmToken=f.quote();confirmPage=0;reviewed.clear();}page=Math.min(page,Math.max(0,f.selected().size()-1));
+ }
+ void send(String cmd){
+  var con=Minecraft.m_91087_().m_91403_();if(con==null){recover("Chưa kết nối máy chủ. Kết nối lại rồi thử lại.");return;}
+  if(awaiting!=0)return;connection=con;awaiting=System.nanoTime()+RESPONSE_TIMEOUT;con.m_246623_("khue "+cmd);
+ }
+ void action(String cmd,String tail){if(!retryable&&frame!=null&&partial==null&&awaiting==0)send("appraisal "+cmd+" "+frame.session()+" "+frame.revision()+tail);}
  void select(int slot,boolean ctrl){action("pick"," "+slot+" "+(ctrl?1:0));}
  void sell(){if(frame!=null&&frame.quote()>0&&!frame.selected().isEmpty())action("sell"," "+frame.quote());}
  void button(PactOverlay p,String text,PactAppraisalLayout.Box b,boolean enabled,Runnable action){p.rect(b.x(),b.y(),b.w(),b.h(),enabled?0xff354e60:0xff293347);p.label(text,b.x()+3,b.y()+4,b.w()-6,enabled?GOLD:0xff8792a1);if(enabled)hits.add(new Hit(b,action));}
- public void m_7379_(){awaiting=0;action("close","");Minecraft.m_91087_().m_91152_(previous);}
+ public void m_7379_(){
+  var old=known();int id=old==null?abandonedSession:old.session(),rev=old==null?abandonedRevision:old.revision();
+  var con=Minecraft.m_91087_().m_91403_();if(id>0&&rev>0&&con!=null&&con==connection)con.m_246623_("khue appraisal close "+id+" "+rev);
+  clearView();Minecraft.m_91087_().m_91152_(previous);
+ }
  public boolean m_7043_(){return false;}
  PactAppraisalShop.View view(int slot){return frame!=null&&slot>=0&&slot<frame.views().size()?frame.views().get(slot):null;}
  void icon(PactOverlay p,PactAppraisalShop.View v,PactAppraisalLayout.Box b,boolean selected){
@@ -47,11 +94,16 @@ final class PactAppraisalScreen extends Screen {
   }
  }
  void render(PactOverlay p,int mx,int my){
-  int sw=p.g.m_280182_(),sh=p.g.m_280206_();hits.clear();slotHits.clear();p.rect(0,0,sw,sh,0xbb08091b);
+  advance(System.nanoTime());int sw=p.g.m_280182_(),sh=p.g.m_280206_();hits.clear();slotHits.clear();p.rect(0,0,sw,sh,0xbb08091b);
   if(sw<200||sh<170){p.label("Tăng kích thước giao diện để xem túi đồ.",4,4,sw-8,GOLD);return;}
   var l=new PactAppraisalLayout(sw,sh);p.rect(l.x,l.y,l.w,l.h,INK);p.rect(l.x,l.y,l.w,1,GOLD);
   button(p,"‹",l.back,true,this::m_7379_);p.label("THU MUA • GIÁM ĐỊNH",l.x+34,l.y+8,l.w-113,GOLD);
-  button(p,"Bán",l.sell,frame!=null&&partial==null&&frame.quote()>0&&!frame.confirm()&&awaiting<=System.nanoTime(),this::sell);
+  button(p,"Bán",l.sell,!retryable&&frame!=null&&partial==null&&frame.quote()>0&&!frame.confirm()&&awaiting==0,this::sell);
+  if(retryable){
+   var lines=PactGearDetail.wrap(local,l.w-16,p.font::m_92895_);int yy=l.topY;
+   for(String line:lines){if(yy+11>l.y+l.h-35)break;p.label(line,l.x+8,yy,l.w-16,PAPER);yy+=11;}
+   button(p,"Thử lại",new PactAppraisalLayout.Box(l.x+(l.w-90)/2,l.y+l.h-28,90,18),true,this::retry);return;
+  }
   if(partial!=null){p.label("Đang đồng bộ túi đồ…",l.x+8,l.topY,l.w-16,PAPER);return;}
   if(frame==null||frame.views().isEmpty()){p.label(local,l.x+8,l.topY,l.w-16,PAPER);return;}
   p.label("Tổng: "+frame.coins()+" xu • "+frame.selected().size()+" ô",l.x+8,l.topY,l.w-16,ICE);
@@ -89,19 +141,20 @@ final class PactAppraisalScreen extends Screen {
   // Track actual rendered slots, not page numbers: changing GUI scale can
   // repartition pages, and must not mark an unseen rare item as reviewed.
   boolean allReviewed=valuable.stream().allMatch(v->reviewed.get(v.slot()));
-  button(p,allReviewed?"Xác nhận bán":"Xem mọi trang",new PactAppraisalLayout.Box(l.x+l.w-103,row,97,15),allReviewed&&awaiting<=System.nanoTime(),()->action("confirm"," "+frame.quote()));
+  button(p,allReviewed?"Xác nhận bán":"Xem mọi trang",new PactAppraisalLayout.Box(l.x+l.w-103,row,97,15),allReviewed&&awaiting==0,()->action("confirm"," "+frame.quote()));
  }
  public void m_88315_(GuiGraphics g,int mx,int my,float d){
-  if(frame!=null&&partial==null&&System.nanoTime()>=nextRefresh&&awaiting<=System.nanoTime()){nextRefresh=System.nanoTime()+10_000_000_000L;action("refresh","");}
+  connectionChanged(Minecraft.m_91087_().m_91403_());advance(System.nanoTime());
+  if(!retryable&&frame!=null&&partial==null&&System.nanoTime()>=nextRefresh&&awaiting==0){nextRefresh=System.nanoTime()+10_000_000_000L;action("refresh","");}
   var font=Minecraft.m_91087_().f_91062_;render(new PactOverlay(g,font),mx,my);
   // Standard Minecraft hover tooltip uses the same actual item as the native icon.
-  if(frame!=null&&!frame.confirm())for(var e:slotHits.entrySet())if(e.getValue().has(mx,my)){
+  if(!retryable&&frame!=null&&partial==null&&awaiting==0&&!frame.confirm())for(var e:slotHits.entrySet())if(e.getValue().has(mx,my)){
    var v=view(e.getKey());if(v!=null&&!v.item().m_41619_())g.m_280153_(font,v.item(),mx,my);break;
   }
  }
  public boolean m_6375_(double x,double y,int b){
-  if(b==0)for(var h:hits)if(h.box.has(x,y)){h.action.run();return true;}
-  if(frame!=null&&!frame.confirm())for(var e:slotHits.entrySet())if(e.getValue().has(x,y)){
+  advance(System.nanoTime());if(b==0)for(var h:hits)if(h.box.has(x,y)){h.action.run();return true;}
+  if(!retryable&&frame!=null&&partial==null&&awaiting==0&&!frame.confirm())for(var e:slotHits.entrySet())if(e.getValue().has(x,y)){
    if(e.getKey()>=36)return true;var v=view(e.getKey());if(v==null||v.item().m_41619_())return true;
    if(b==1){action("lock"," "+e.getKey());return true;}
    if(b==0){if(v.sale())select(e.getKey(),Screen.m_96637_());else local=v.reason();return true;}

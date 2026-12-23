@@ -1,3 +1,7 @@
+# ISEKAI 0.3.14 • Sửa lỗi cân bằng và Thu mua
+
+[Chi tiết 0.3.14](v2/RELEASE-0314.md)
+
 # ISEKAI 0.3.13 • Vũ khí, chiến đấu và Thu mua
 
 [Chi tiết 0.3.13](v2/RELEASE-0313.md)

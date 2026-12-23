@@ -45,6 +45,16 @@ final class PactAppraisal {
    " • nâng +"+upgrade+" • phù phép "+enchant(s)+" • phẩm "+PactGearAffixes.saleValue(s);
  }
  static int price(ItemStack s,int n){
+  return n<1||n>64?0:(int)((long)unitCents(s,false)*n/100);
+ }
+ // Fresh shop items have no rank, enchantment, upgrade or saved affix.
+ // Compute a conservative ceiling across any fresh gear affix seed without
+ // calling ensure()/saleValue() or mutating inventory during daily rotation.
+ static int freshUnitCeiling(String key){
+  var item=new ItemStack(Economy.item(key));
+  return item.m_41619_()?0:unitCents(item,true);
+ }
+ private static int unitCents(ItemStack s,boolean fresh){
   String id=id(s);int rarity=rank(s),max=s.m_41776_();
   int material=switch(id){
    case "minecraft:diamond"->28;case "minecraft:netherite_scrap"->90;case "minecraft:netherite_ingot"->300;
@@ -61,13 +71,14 @@ final class PactAppraisal {
   for(var row:Economy.STORE)if(id.equals(row.key()))cap=Math.min(cap,row.price()*60/row.qty());
   int hp=max==0||!s.m_41763_()?100:(int)Math.max(0,100L*(max-s.m_41773_())/max);
   int base=material>0?material:max>0?18:s.m_41720_() instanceof BlockItem?3:5;
-  int affix=PactGearAffixes.saleValue(s)+PactAwake.tier(s)*3+Economy.plus(s)*2+PactAwake.value(s,"V");
-  int ench=enchant(s);
+  boolean gear=PactGearAffixes.family(s)>0;
+  int affix=fresh?(gear?Math.min(70,PactGearCatalog.count(PactGearAffixes.grade(s))*5+30):0):PactGearAffixes.saleValue(s)+PactAwake.tier(s)*3+Economy.plus(s)*2+PactAwake.value(s,"V");
+  int ench=fresh?0:enchant(s);
   // The lowest legitimate black-market purchase is 45% of list price. Buyback
   // never exceeds 70% of that lower bound, even for an upgraded rare item.
   if(rarity>0)cap=rarity<=10?Bazaar.PRICE[rarity-1]*45*70/100:rarity==11?500000:800000;
-  String seedKey=PactGearAffixes.family(s)>0?id+"#"+PactGearAffixes.seed(s):id;
-  return PactAppraisalMath.price(seedKey,base,rarity,affix,ench,hp,cap,n);
+  String seedKey=gear?id+"#"+PactGearAffixes.seed(s):id;
+  return PactAppraisalMath.unitCents(seedKey,base,rarity,affix,ench,hp,cap,fresh&&gear);
  }
  private static String clean(String s){return s.replace('\n',' ').replace('\r',' ').replace('\t',' ');}
  private static void send(ServerPlayer p,String message){
@@ -86,9 +97,9 @@ final class PactAppraisal {
   PactWire.channel.send(PacketDistributor.PLAYER.with(()->p),new PactWire.Book(b.toString()));
  }
  static int action(ServerPlayer p,String raw){
-  if(Star.deals.containsKey(Star.id(p))){PactAppraisalShop.close(p);quotes.remove(p);send(p,"Hãy kết thúc giao dịch đang mở trước.");return 0;}
   String[] f=raw.trim().split(" +");
   if(f.length>1&&PactAppraisalShop.modern(f[1])){quotes.remove(p);return PactAppraisalShop.action(p,f);}
+  if(Star.deals.containsKey(Star.id(p))){PactAppraisalShop.close(p);quotes.remove(p);send(p,"Hãy kết thúc giao dịch đang mở trước.");return 0;}
   PactAppraisalShop.close(p);
   if(f.length==1){quotes.remove(p);send(p,"Chọn tối đa 12 ô; ô cầm tay, khóa và nhiệm vụ không được bán.");return 1;}
   if(f[1].equals("quote")&&f.length>=3&&f.length<=LIMIT+2){

@@ -24,6 +24,16 @@ final class PactDailyMarket {
   }
   return 0;
  }
+ // Preserve the already chosen daily discount unless it violates the new
+ // resale guard. No re-roll or price change for an otherwise safe offer.
+ static Optional<Deal> guarded(Deal original,Item guarded){
+  if(original==null||guarded==null||original.item().id()!=guarded.id()||
+    original.item().group()!=guarded.group()||original.item().price()!=guarded.price())return Optional.empty();
+  int max=highestSafeDiscount(guarded);
+  if(max==0)return Optional.empty();
+  int off=Math.min(original.discount(),max);
+  return Optional.of(new Deal(original.day(),guarded,off,discounted(guarded.price(),off)));
+ }
  static List<Deal> offers(Collection<Item> items,Instant now,long serverSelectionSeed){
   var byId=new TreeMap<Integer,Item>();
   for(Item item:items)if(byId.putIfAbsent(item.id(),item)!=null)throw new IllegalArgumentException("Duplicate catalog id "+item.id());

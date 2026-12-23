@@ -50,6 +50,28 @@ public final class PactWildBalanceCheck {
   }
   check(PactWildBalance.damageBonus(500,499,.05,0)>24.95,"damage progression");
   check(PactWildBalance.migrate(200,30)==200&&PactWildBalance.migrate(1,500)==500,"migration no downgrade");
+  check(PactWildBalance.rangedMultiplier(1,0,.05,0)==1,"level1 ranged unchanged");
+  check(PactWildBalance.rangedMultiplier(10,9,.05,0)<1.25,"spawn-safe beginner cap modest");
+  double lastR=1;double beginner=1;
+  for(int star=1;star<=5;star++){
+   double mult=PactWildBalance.rangedMultiplier(1,0,.05,star);
+   check(mult>beginner&&mult<1.25,"level1 stars modest, not a spike");beginner=mult;
+  }
+  for(int level:new int[]{10,50,100,500,10000}){
+   double zero=PactWildBalance.rangedMultiplier(level,level-1,.05,0);
+   check(zero>lastR&&zero<=12,"ranged grows with level under cap");lastR=zero;
+   double prior=0;
+   for(int star=0;star<=5;star++){
+    double mult=PactWildBalance.rangedMultiplier(level,level-1,.05,star);
+    check(mult>prior&&mult<=12+star*3,"independent bounded ranged stars "+level+"/"+star);prior=mult;
+    double hit=PactWildBalance.rangedHit(6,mult,star);
+    check(hit>=6&&hit<=96+24*star,"bounded actual arrow damage");
+   }
+  }
+  check(PactWildBalance.rangedMultiplier(500,499,.05,5)>8,"advanced ranged meaningful threat");
+  check(PactWildBalance.rangedHit(500,27,5)==500,"never shrink already high vanilla/modded damage");
+  check(PactWildBalance.rangedMultiplier(100,Double.NaN,.05,5)==1,"invalid scaling ignored");
+  check(PactWildBalance.rangedHit(6,Double.NaN,5)==6,"invalid snapshot ignored");
   System.out.println("WILD BALANCE MODEL PASS");
  }
 }

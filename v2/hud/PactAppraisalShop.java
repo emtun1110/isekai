@@ -20,13 +20,22 @@ public final class PactAppraisalShop {
  }
  private record Capture(List<View> views,List<ItemStack> refs){}
  static final class Session {
-  final int client,id;int revision=1;long expiry;String message="Chọn món để định giá tự động.";Capture inventory;
+  final int client,id;final net.minecraft.server.level.ServerLevel level;int revision=1;long expiry;String message="Chọn món để định giá tự động.";Capture inventory;
   final LinkedHashSet<Integer> selected=new LinkedHashSet<>();PactAppraisal.Quote quote;
-  Session(int client,int id,long expiry,Capture inventory){this.client=client;this.id=id;this.expiry=expiry;this.inventory=inventory;}
+  Session(int client,int id,long expiry,Capture inventory,net.minecraft.server.level.ServerLevel level){this.client=client;this.id=id;this.expiry=expiry;this.inventory=inventory;this.level=level;}
  }
  private static final Map<ServerPlayer,Session> sessions=new WeakHashMap<>();
  static boolean modern(String s){return Set.of("open","pick","sell","confirm","cancel","close","refresh","lock").contains(s);}
+ static boolean modernCommand(String raw){
+  var f=raw.trim().split(" +");return f.length>1&&f[0].equals("appraisal")&&modern(f[1]);
+ }
  static boolean safe(ServerPlayer p){return p!=null&&Star.free(p)&&!p.m_5803_()&&p.f_36096_==p.f_36095_&&!Star.deals.containsKey(Star.id(p));}
+ static String deniedReason(ServerPlayer p){
+  if(Star.deals.containsKey(Star.id(p)))return "Hãy kết thúc giao dịch đang mở trước, rồi thử lại.";
+  if(p.f_36096_!=p.f_36095_)return "Đóng kho hoặc giao diện chứa đồ đang mở, rồi thử lại.";
+  if(p.m_5803_())return "Hãy thức dậy rồi thử lại.";
+  return "Hiện không thể mở thu mua trong trạng thái hoặc khu vực này. Trở về sinh tồn rồi thử lại.";
+ }
  static long now(ServerPlayer p){return PactAppraisal.now(p);}
  static void close(ServerPlayer p){sessions.remove(p);}
  static int positive(String s){try{return s.matches("[0-9]{1,10}")?Integer.parseInt(s):-1;}catch(NumberFormatException e){return -1;}}
@@ -80,7 +89,7 @@ public final class PactAppraisalShop {
   List<Frame> packets;
   try{packets=packets(frame(s));}catch(RuntimeException ex){packets=List.of();}
   if(packets.isEmpty()){
-   close(p);PactWire.channel.send(PacketDistributor.PLAYER.with(()->p),new Frame(s.client,s.id,s.revision,0,false,0,"Dữ liệu vật phẩm quá lớn. Không bán món nào; hãy mở lại sau khi cất vật phẩm chứa dữ liệu lớn.",List.of(),List.of()));return;
+   end(p,s,"Dữ liệu vật phẩm quá lớn. Không bán món nào; hãy mở lại sau khi cất vật phẩm chứa dữ liệu lớn.");return;
   }
   for(var packet:packets)PactWire.channel.send(PacketDistributor.PLAYER.with(()->p),packet);
  }
@@ -98,15 +107,32 @@ public final class PactAppraisalShop {
   if(start<f.views.size())chunks.add(part(f,start,f.views.size()));return List.copyOf(chunks);
  }
  static void writeView(View v,FriendlyByteBuf b){b.m_130130_(v.slot);b.m_130079_(v.item.m_41739_(new CompoundTag()));b.m_130130_(v.price);b.m_130130_(v.rank);b.m_130072_(v.reason,96);b.m_130072_(v.detail,256);}
+ // Empty terminal frames are safe even for stale unknown session IDs. Client=0
+ // means only the matching existing session may accept this no-data response.
+ static void terminal(ServerPlayer p,int client,int id,int rev,String why){
+  if(p.f_8906_!=null&&PactWire.channel!=null)PactWire.channel.send(PacketDistributor.PLAYER.with(()->p),new Frame(client,id,rev,0,false,0,bounded(why,256),List.of(),List.of()));
+ }
+ static int end(ServerPlayer p,Session s,String why){
+  if(sessions.get(p)==s)close(p);
+  terminal(p,s.client,s.id,s.revision,why);return 0;
+ }
  static int reject(ServerPlayer p,Session s,String why){if(s!=null){s.message=why;send(p,s);}return 0;}
  static int action(ServerPlayer p,String[] f){
-  if(!safe(p)){close(p);return 0;}
-  if(f[1].equals("open")&&f.length==3&&positive(f[2])>0){
-   var s=new Session(positive(f[2]),PactAppraisal.nextToken(),now(p)+SESSION_TTL,capture(p));sessions.put(p,s);send(p,s);return 1;
+  if(p==null||f.length<2)return 0;
+  if(f[1].equals("open")){
+   if(f.length!=3||positive(f[2])<=0)return 0;
+   int client=positive(f[2]);
+   if(!safe(p)){close(p);terminal(p,client,0,0,deniedReason(p));return 0;}
+   var s=new Session(client,PactAppraisal.nextToken(),now(p)+SESSION_TTL,capture(p),p.m_284548_());sessions.put(p,s);send(p,s);return 1;
   }
-  var s=sessions.get(p);if(s==null||f.length<4||positive(f[2])!=s.id||now(p)>=s.expiry)return 0;
+  if(f.length<4||positive(f[2])<=0||positive(f[3])<=0)return 0;
+  int requested=positive(f[2]),revision=positive(f[3]);var s=sessions.get(p);
+  if(f[1].equals("close")&&f.length==4){if(s!=null&&requested==s.id){close(p);return 1;}return 0;}
+  if(s==null||requested!=s.id){terminal(p,0,requested,revision,"Phiên thu mua đã đóng hoặc hết hạn. Mở lại để kiểm tra túi đồ.");return 0;}
+  if(!safe(p))return end(p,s,deniedReason(p));
+  if(p.m_284548_()!=s.level)return end(p,s,"Bạn đã chuyển khu vực. Mở lại thu mua để kiểm tra túi đồ.");
+  if(now(p)>=s.expiry)return end(p,s,"Phiên thu mua đã hết hạn. Mở lại để kiểm tra túi đồ.");
   s.expiry=now(p)+SESSION_TTL;
-  if(f[1].equals("close")&&f.length==4){close(p);return 1;}
   refresh(p,s);
   if(positive(f[3])!=s.revision)return reject(p,s,"Túi đồ hoặc báo giá đã thay đổi. Xem lại.");
   String op=f[1];
@@ -148,7 +174,8 @@ public final class PactAppraisalShop {
   for(var g:gems.entrySet())if(Pact.n(p,g.getKey())>Integer.MAX_VALUE-g.getValue())return false;
   return total==q.coins();
  }
- @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e){if(e.phase!=TickEvent.Phase.END||!(e.player instanceof ServerPlayer p)||p.f_19797_%5!=0)return;var s=sessions.get(p);if(s==null)return;if(!safe(p)||now(p)>=s.expiry){close(p);return;}if(refresh(p,s))send(p,s);}
+ @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e){if(e.phase!=TickEvent.Phase.END||!(e.player instanceof ServerPlayer p)||p.f_19797_%5!=0)return;var s=sessions.get(p);if(s==null)return;if(!safe(p)){end(p,s,deniedReason(p));return;}if(p.m_284548_()!=s.level){end(p,s,"Bạn đã chuyển khu vực. Mở lại thu mua.");return;}if(now(p)>=s.expiry){end(p,s,"Phiên thu mua đã hết hạn. Mở lại để kiểm tra túi đồ.");return;}if(refresh(p,s))send(p,s);}
+ @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e){if(e.getEntity() instanceof ServerPlayer p){var s=sessions.get(p);if(s!=null)end(p,s,"Bạn đã chuyển khu vực. Mở lại thu mua.");}}
  @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){if(e.getEntity() instanceof ServerPlayer p)close(p);}
  static void encode(Frame f,FriendlyByteBuf b){
   b.m_130130_(f.client);b.m_130130_(f.session);b.m_130130_(f.revision);b.m_130130_(f.quote);b.writeBoolean(f.confirm);b.m_130130_(f.coins);b.m_130072_(bounded(f.message,256),256);

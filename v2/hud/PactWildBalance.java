@@ -22,6 +22,23 @@ public final class PactWildBalance {
   double curve=1+Math.min(.5,Math.max(0,level-25)/500d);
   return (1+levels*rate*curve)*DAMAGE[stars]-1;
  }
+ // Ranged attackers threaten at distance and often attack in groups. Start from
+ // existing melee RPG growth, retaining every star tier but soften the slope
+ // and impose independent ceilings on multiplier and final hit.
+ static double rangedMultiplier(int level,double levels,double rate,int stars){
+  if(level<1||stars<0||stars>5||!Double.isFinite(levels)||!Double.isFinite(rate)||levels<0||rate<0)return 1;
+  return rangedFromBonus(damageBonus(level,levels,rate,stars),stars);
+ }
+ static double rangedFromBonus(double bonus,int stars){
+  if(stars<0||stars>5||!Double.isFinite(bonus)||bonus<=0)return 1;
+  double room=11+3*stars;
+  return 1+room*(-Math.expm1(-bonus*.40/room));
+ }
+ static double rangedHit(double original,double multiplier,int stars){
+  if(!Double.isFinite(original)||original<=0||!Double.isFinite(multiplier)||multiplier<=1||stars<0||stars>5)return original;
+  double limit=96+24*stars;
+  return Math.max(original,Math.min(limit,original*Math.min(multiplier,12+3*stars)));
+ }
  // Minecraft caps generic max_health at 1024. Smoothly approach different
  // ceilings per star without letting all advanced mobs flatten at 1024.
  static double boundedHealthBonus(int level,double levels,double rate,int stars,double base,double cap){

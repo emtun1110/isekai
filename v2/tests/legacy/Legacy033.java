@@ -10,7 +10,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 
-// Inject only into the disposable 0.3.12 and candidate QA jars.
+// Inject only into the disposable 0.3.13 and candidate QA jars.
 @Mod.EventBusSubscriber(modid="isekai")
 public class Legacy033 {
  @SubscribeEvent public static void verify(ServerStartedEvent event){
@@ -38,7 +38,7 @@ public class Legacy033 {
     Pact.d(p).m_128356_("gearReady37",previousG);
     world.m_128356_("qaLegacyGReady",previousG);
     p.m_21008_(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(Economy.item("minecraft:diamond"),3));
-    // Persist real 0.3.12 gear NBT (including generated affixes, upgrade, gems)
+    // Persist real 0.3.13 gear NBT (including generated affixes, upgrade, gems)
     // in the same synthetic character as the tower and RPG state.
     for(int i=1;i<=5;i++){
      var gear=i==4?new ItemStack(Economy.item("minecraft:diamond_chestplate")):TowerKit.make(new Stage(floor,false,false),i==5?14:i,i==1?5:i==2?10:12);
@@ -64,6 +64,24 @@ public class Legacy033 {
     oldHelmet.m_41784_().m_128405_("ikRelic",1);oldHelmet.m_41784_().m_128405_("ikTier",8);
     oldHelmet.m_41714_(net.minecraft.network.chat.Component.m_237113_("Old unassessed helmet"));
     p.m_150109_().m_6836_(6,oldHelmet);
+    // 0.3.13 native model identities, named weapons and relics already exist
+    // in real saves. The audit-fix release must retain their full stack NBT.
+    var newBow=TowerKit.make(new Stage(floor,false,false),25,12);
+    PactGearAffixes.ensure(newBow);
+    if(PactGearAffixes.family(newBow)!=35)throw new AssertionError("old named bow identity");
+    p.m_150109_().m_6836_(7,newBow);
+    world.m_128365_("qaLegacyNamedBow",newBow.m_41739_(new CompoundTag()));
+    ItemStack newArmor=ItemStack.f_41583_;
+    for(int tries=0;tries<128;tries++){
+     var candidate=new ItemStack(Economy.item("minecraft:diamond_helmet"));var tag=candidate.m_41784_();
+     tag.m_128405_("ikRelic",1);tag.m_128405_("ikTier",8);tag.m_128405_("ikGearNew313",1);
+     PactGearAffixes.ensure(candidate);
+     if(PactGearAffixes.family(candidate)==43){newArmor=candidate;break;}
+    }
+    if(newArmor.m_41619_())throw new AssertionError("old named armor generation");
+    p.m_150109_().m_6836_(8,newArmor);
+    world.m_128365_("qaLegacyNamedArmor",newArmor.m_41739_(new CompoundTag()));
+
     world.m_128365_("qaLegacy033",p.m_20240_(new CompoundTag()));
    }else{
     if(!world.m_128441_("qaLegacy033"))throw new AssertionError("missing marker");
@@ -101,6 +119,15 @@ public class Legacy033 {
      ||!helmet.m_41786_().getString().equals("Old unassessed helmet"))
     throw new AssertionError("old unappraised relic changed named family");
    System.out.println("LEGACY033 UNASSESSED RELIC "+System.getenv("ISEKAI_LEGACY_QA")+" PASS");
+   for(int slot=7;slot<=8;slot++){
+    var named=p.m_150109_().m_8020_(slot);
+    var expected=ItemStack.m_41712_(world.m_128469_(slot==7?"qaLegacyNamedBow":"qaLegacyNamedArmor"));
+    PactGearAffixes.ensure(named);
+    if(PactGearAffixes.family(named)!=(slot==7?35:43)||!ItemStack.m_41728_(named,expected))
+     throw new AssertionError("old native model gear changed "+slot);
+   }
+   System.out.println("LEGACY033 NAMED GEAR "+System.getenv("ISEKAI_LEGACY_QA")+" PASS");
+
    if(Pact.d(p).m_128454_("gearReady37")<world.m_128454_("qaLegacyGReady"))
     throw new AssertionError("legacy G cooldown shortened");
    if(!write)world.m_128365_("qaLegacy033",p.m_20240_(new CompoundTag()));

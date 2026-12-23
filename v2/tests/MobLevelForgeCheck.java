@@ -165,6 +165,7 @@ public final class MobLevelForgeCheck {
          }finally{foe.m_146870_();}
        }finally{Isekai.clean(tower,room);Isekai.at(tower,room,"forceload remove ~-25 ~-25 ~25 ~25");}
      }
+     WildRangedForgeCheck.verify(e.getServer());
      System.out.println("MOB LEVEL FORGE PASS");
    }catch(Throwable t){System.out.println("MOB LEVEL FORGE FAIL");t.printStackTrace();}
  }

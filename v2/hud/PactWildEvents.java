@@ -74,11 +74,29 @@ public final class PactWildEvents {
    if(!PactWild.managed(mob))return added;
    if(i==0)mob.m_19880_().add(BOSS);
    mob.getPersistentData().m_128356_(PactWild.EXTRA,now+4800);
+   armEventGuard(l,mob);
    mob.m_6593_(Component.m_237113_(i==0?(sand?"Phân thân Dravon":"Phân thân Aelia"):sand?"Long thú sa mạc":"Lính canh thảo nguyên"));
    if(!l.m_7967_(mob))break;
    added.add(mob);
   }
   return added;
+ }
+ // The event creates mobs directly, not via vanilla FinalizeSpawn.
+ // Arm only its Pillager guards, once, without rerolling RPG/Champions or
+ // allowing repeat event equipment farming. Also repairs older saved guards.
+ static final String ARMED="ikWildEventGuardArmedV1";
+ static void armEventGuard(ServerLevel l,Mob mob){
+  var data=mob.getPersistentData();
+  if(!(mob instanceof Pillager)||l!=l.m_7654_().m_129783_()||!PactWild.managed(mob)||
+    data.m_128454_(PactWild.EXTRA)<=l.m_46467_()||data.m_128471_(ARMED))return;
+  if(mob.m_21205_().m_41619_()&&mob.m_21206_().m_41619_()){
+   mob.m_8061_(EquipmentSlot.MAINHAND,new net.minecraft.world.item.ItemStack(Economy.item("minecraft:crossbow")));
+   mob.m_21409_(EquipmentSlot.MAINHAND,0f);
+  }
+  data.m_128379_(ARMED,true);
+ }
+ @SubscribeEvent public static void restoreGuard(net.minecraftforge.event.entity.EntityJoinLevelEvent event){
+  if(event.getLevel() instanceof ServerLevel l&&event.getEntity() instanceof Pillager guard)armEventGuard(l,guard);
  }
  static boolean eligible(ServerPlayer p){
   return !p.m_5833_()&&p.m_6084_()&&!p.m_7500_()&&Isekai.val(p,"inside")==0&&!Retreat.here(p);

@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib, json, os, re, subprocess, sys
 from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.3.13'
+NEW='0.3.14'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
@@ -28,7 +28,7 @@ keep.update(("PactKeyProfile","PactKeyProfileClient"))
 keep.update(("PactGift",'PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent','PactStore','PactAtlasIcons','PactJobSkills','PactJobCombat'))
 keep.add("PactHeritage")
 keep.add("PactReturn")
-keep.update(("PactWild","PactWildEvents","PactWildBalance"))
+keep.update(("PactWild","PactWildEvents","PactWildBalance","PactWildRanged"))
 keep.update(("PactEvolution","PactChapters","PactSignals"))
 keep.add("PactNebula")
 keep.update(("PactRegions","PactSky","PactPantheon"))
@@ -42,6 +42,7 @@ keep.update(('Titan','PactBossScale','PactBossFocus','PactBossMotionPlan','PactB
 keep.update(('PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearLoot','PactGearClient','PactAppraisal','PactAppraisalMath','PactAppraisalScreen','PactOrbit'))
 keep.update(('PactGearCooldown','PactGearDurability','PactGearDurabilityClient'))
 keep.update(('PactAppraisalShop','PactAppraisalLayout'))
+keep.update(('PactDailyMarket','PactDailyShop'))
 keep.update(('PactGearVisualProfile','PactGearArrowState','PactGearVisualFx','PactGearModelClient'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
 # Compile the pure profile API for the boss scene plan; the tower patch installs its class later.
@@ -113,7 +114,7 @@ data['vn/isekai/ClientHud.class']=legacy_key.read_bytes()
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.13"')
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.14"')
 subprocess.run([sys.executable,'v2/tests/champions_pack.py','work/champions.jar',str(out)],check=True)
 with ZipFile(out/'generated/champions-data.zip') as pack:
     for path in pack.namelist():

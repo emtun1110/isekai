@@ -12,18 +12,35 @@ final class PactDailyShop {
     private static final long SELECTION=341_104_007L;
     private static final ThreadLocal<Override> active=new ThreadLocal<>();
     private record Override(ServerPlayer player,Catalog.Goods goods,int unit){}
-    private static List<PactDailyMarket.Item> pool() {
-        var list=new ArrayList<PactDailyMarket.Item>();
+    // Immutable catalog values, initialized on first server-side use after registries
+    // are ready. No random roll or player save access required for the daily roster.
+    private record Pools(List<PactDailyMarket.Item> original,java.util.Map<Integer,PactDailyMarket.Item> guarded){}
+    private static final class Pool {
+        static final Pools DATA=buildPool();
+    }
+    private static Pools buildPool() {
+        var list=new ArrayList<PactDailyMarket.Item>();var guarded=new java.util.HashMap<Integer,PactDailyMarket.Item>();
         for(var g:Catalog.ALL){
             if(g.gate()!=0 || g.id()==5 || g.group()==3 || g.group()==18) continue;
             // Use the lowest possible normal price to bound discounts without varying the roster by volume.
             int floor=Math.max(1,g.price()*(g.id()<36?80:85)/100);
+            int guard=PactAppraisalMath.dailyResaleGuard(g.sell(),PactAppraisal.freshUnitCeiling(g.key()),g.count());
             list.add(new PactDailyMarket.Item(g.id(),g.group(),floor,g.sell()));
+            guarded.put(g.id(),new PactDailyMarket.Item(g.id(),g.group(),floor,guard));
         }
-        return list;
+        return new Pools(List.copyOf(list),java.util.Map.copyOf(guarded));
     }
     static List<PactDailyMarket.Deal> offers(Instant now){
-        return PactDailyMarket.offers(pool(),now,SELECTION);
+        var old=PactDailyMarket.offers(Pool.DATA.original(),now,SELECTION);
+        var result=new ArrayList<PactDailyMarket.Deal>();
+        for(var deal:old){
+            var safe=PactDailyMarket.guarded(deal,Pool.DATA.guarded().get(deal.item().id()));
+            // Future catalog changes may make an item ineligible at even 10%.
+            // In that case fall back to the guarded deterministic selection.
+            if(safe.isEmpty())return PactDailyMarket.offers(Pool.DATA.guarded().values(),now,SELECTION);
+            result.add(safe.get());
+        }
+        return List.copyOf(result);
     }
     private static PactDailyMarket.Deal selected(int id,Instant now){
         return offers(now).stream().filter(d->d.item().id()==id).findFirst().orElse(null);
@@ -95,10 +112,9 @@ final class PactDailyShop {
         if(!Shop14.canBuy(p,goods))return;
         var q=maybe.get();
         Shop14.ask(p,"Mua "+goods.name()+" ×"+goods.count()*lots+" • "+q.total()+" xu",
-            "vbdailyi"+id, player->commit(player,goods,q));
+            "vbdailyi"+id, player->commit(player,goods,q,Instant.now()));
     }
-    private static void commit(ServerPlayer p,Catalog.Goods goods,PactDailyQuote q){
-        var now=Instant.now();
+    static void commit(ServerPlayer p,Catalog.Goods goods,PactDailyQuote q,Instant now){
         if(!q.matches(selected(goods.id(),now),Shop14.price(p,goods),now)){refresh(p);return;}
         active.set(new Override(p,goods,q.unit()));
         try{Shop14.trade(p,goods,q.lots(),false,q.unit());}

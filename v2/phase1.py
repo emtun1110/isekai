@@ -20,5 +20,5 @@ with tempfile.TemporaryDirectory() as tmp, ZipFile(base) as z:
  subprocess.run(['java','-cp',tmp+os.pathsep+cp,'PatchRoutes',str(routes)],check=True)
  data={n:z.read(n) for n in z.namelist()}
  for f in d.glob('*.class'):data['vn/isekai/'+f.name]=f.read_bytes()
- with ZipFile(out/'Isekai-0.3.13-phase1.jar','w',ZIP_DEFLATED) as dest:
+ with ZipFile(out/'Isekai-0.3.14-phase1.jar','w',ZIP_DEFLATED) as dest:
   for k,v in data.items():dest.writestr(k,v)
