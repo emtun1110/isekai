@@ -1,2 +1,2 @@
 package net.minecraft.client.gui.screens;
-public class Screen {protected Screen(net.minecraft.network.chat.Component title){}public static boolean m_96637_(){return false;}public static boolean m_96639_(){return false;}}
+public class Screen {protected Screen(net.minecraft.network.chat.Component title){}public static java.util.List<net.minecraft.network.chat.Component> m_280152_(net.minecraft.client.Minecraft mc,net.minecraft.world.item.ItemStack stack){return java.util.List.of(stack.m_41786_());}public static boolean m_96637_(){return false;}public static boolean m_96639_(){return false;}}

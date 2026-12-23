@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import subprocess, sys, hashlib
 
 d=Path(sys.argv[1])
-server=d/'Isekai-0.3.16-Server.zip'
+server=d/'Isekai-0.3.17-Server.zip'
 assert hashlib.sha256(server.read_bytes()).hexdigest()+'  '+server.name in (d/'SHA256.txt').read_text().splitlines()
 with TemporaryDirectory() as tmp, ZipFile(server) as pack:
     subprocess.run(['java','-jar','work/ecj.jar','-17','-proc:none','-encoding','UTF-8','-d',tmp,
