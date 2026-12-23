@@ -22,7 +22,7 @@ final class PactGearLoot{
  static String stat(int group,int tier){return switch(group){
   case 4->"Công +"+TowerKit.JEWEL[tier]+"%";case 5->"Thủ +"+TowerKit.JEWEL[tier]+"%";
   case 6->"Thủ +"+TowerKit.DEF[tier]+"%";case 7->"Công +"+TowerKit.JEWEL[tier]+"% • Thay áo trong bộ";
-  default->"Chỉ số & kỹ năng riêng • Xem thông tin món";
+  default->"Chỉ số & nội tại riêng • G tùy món • Xem thông tin";
  };}
  static int weaponBase(net.minecraft.server.level.ServerPlayer p){
   var x=p.m_21205_();int f=PactGearAffixes.family(x),g=PactGearAffixes.grade(x);

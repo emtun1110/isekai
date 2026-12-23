@@ -63,10 +63,67 @@ public final class GearAffixForgeCheck{
    p.m_8061_(EquipmentSlot.CHEST,ItemStack.f_41583_);PactGearAffixes.applyAttributes(p);
    check(Math.abs(p.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22284_)-oldArmor)<1e-6,"armor modifier removed");
    check(PactGearAffixes.coloredName("Rainbow",12).getString().equals("Rainbow"),"rainbow name");
-   // Actual cast fixtures. All nine original unique weapons and shield, opening and max.
+   // Real bow source: fixed affixes remove random critical variance from this fixture.
+   var bowActor=new ServerPlayer(e.getServer(),e.getServer().m_129783_(),new GameProfile(UUID.randomUUID(),"BowSignature")){
+    @Override public void m_213846_(net.minecraft.network.chat.Component m){}
+    @Override public void m_5661_(net.minecraft.network.chat.Component m,boolean overlay){}
+   };
+   bowActor.f_8906_=new net.minecraft.server.network.ServerGamePacketListenerImpl(e.getServer(),new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND){
+    @Override public void m_129512_(net.minecraft.network.protocol.Packet<?> packet){}
+   },bowActor);
+   var bowTarget=new net.minecraft.world.entity.monster.Zombie(bowActor.m_284548_());
+   bowActor.m_7678_(0,309,0,0,0);
+   float[] rangedDamage=new float[2];
+   for(int index=0;index<2;index++){
+    var bow=TowerKit.make(stage,7,index==0?1:7);PactGearAffixes.ensure(bow);
+    bow.m_41784_().m_128385_(PactGearAffixes.LINES,new int[]{PactGearCatalog.Stat.RANGED.ordinal(),5});
+    bowActor.m_8061_(EquipmentSlot.MAINHAND,bow);
+    var arrow=new net.minecraft.world.entity.projectile.Arrow(bowActor.m_284548_(),bowActor);
+    PactSaga.launched(new net.minecraftforge.event.entity.EntityJoinLevelEvent(arrow,bowActor.m_284548_()));
+    bowTarget.m_7678_(0,309,10,0,0);
+    var shot=new net.minecraftforge.event.entity.living.LivingHurtEvent(bowTarget,bowActor.m_269291_().m_269418_(arrow,bowActor),10);
+    PactGearAffixes.damage(shot);rangedDamage[index]=shot.getAmount();
+    if(index==1){
+     check(PactGearAffixes.family(bow)==7&&PactGearCatalog.hasG(7,7),"Cung Sao Băng grade7");
+     var boots=new ItemStack(Economy.item("minecraft:diamond_boots"));
+     boots.m_41784_().m_128405_("ikRelic",1);boots.m_41784_().m_128405_("ikTier",7);
+     PactGearAffixes.ensure(boots);boots.m_41784_().m_128385_(PactGearAffixes.LINES,new int[]{PactGearCatalog.Stat.MOVE.ordinal(),1});
+     bowActor.m_8061_(EquipmentSlot.FEET,boots);
+     check(PactGearAffixes.supportResonance(bowActor,7,7)==3,"optional support resonance boots");
+     var partnered=new net.minecraftforge.event.entity.living.LivingHurtEvent(bowTarget,bowActor.m_269291_().m_269418_(arrow,bowActor),10);
+     PactGearAffixes.damage(partnered);check(partnered.getAmount()>rangedDamage[1],"support resonance raises actual arrow damage");
+     bowActor.m_8061_(EquipmentSlot.FEET,ItemStack.f_41583_);
+     check(PactGearAffixes.supportResonance(bowActor,7,7)==0,"no gear set required");
+
+     bowTarget.m_7678_(0,309,3,0,0);
+     var near=new net.minecraftforge.event.entity.living.LivingHurtEvent(bowTarget,bowActor.m_269291_().m_269418_(arrow,bowActor),10);
+     PactGearAffixes.damage(near);check(rangedDamage[1]>near.getAmount(),"Tinh Nhãn real ranged distance proc");
+    }
+    PactSaga.shots.remove(arrow);
+   }
+   check(rangedDamage[1]>rangedDamage[0]*1.2f,"high rarity bow actual damage");
+
+   // Shield passives work from either hand without a G cast or a mana charge.
+   var shield=TowerKit.make(stage,14,12);PactGearAffixes.ensure(shield);
+   shield.m_41784_().m_128385_(PactGearAffixes.LINES,new int[]{PactGearCatalog.Stat.STABILITY.ordinal(),1});
+   bowActor.m_8061_(EquipmentSlot.MAINHAND,ItemStack.f_41583_);
+   bowActor.m_8061_(EquipmentSlot.OFFHAND,shield);Pact.set(bowActor,"mana",100);
+   check(PactGearCombat.selected(bowActor).m_41619_()&&!PactGearCombat.cast(bowActor)&&Pact.n(bowActor,"mana")==100&&PactGearCombat.ready(bowActor)==0,"offhand shield no active");
+   var threat=new net.minecraft.world.entity.monster.Zombie(bowActor.m_284548_());
+   var protectedHit=new net.minecraftforge.event.entity.living.LivingHurtEvent(bowActor,bowActor.m_269291_().m_269333_(threat),10);
+   PactGearAffixes.damage(protectedHit);check(protectedHit.getAmount()<10,"shield real passive guard");
+   bowActor.m_8061_(EquipmentSlot.MAINHAND,shield.m_41777_());
+   check(PactGearAffixes.shieldGrade(bowActor)==12&&PactGearCombat.selected(bowActor).m_41619_()&&!PactGearCombat.cast(bowActor),"main shield passive only");
+   var dualShieldHit=new net.minecraftforge.event.entity.living.LivingHurtEvent(bowActor,bowActor.m_269291_().m_269333_(threat),10);
+   PactGearAffixes.damage(dualShieldHit);check(Math.abs(dualShieldHit.getAmount()-protectedHit.getAmount())<.001,"dual shield no stacking");
+   bowActor.m_8061_(EquipmentSlot.MAINHAND,ItemStack.f_41583_);
+   bowActor.m_8061_(EquipmentSlot.OFFHAND,TowerKit.make(stage,7,7));
+   check(PactGearCombat.selected(bowActor).m_41619_()&&!PactGearCombat.cast(bowActor)&&Pact.n(bowActor,"mana")==100,"offhand bow cannot cast G");
+
+   // Actual casts and rejected passive/low-grade attempts, original unique weapons plus shield.
    var w=e.getServer().m_129783_();double x=w.m_220360_().m_123341_()+.5,z=w.m_220360_().m_123343_()+.5;
-   int casts=0;
-   for(int f:new int[]{1,2,3,4,5,6,7,8,9,14,16,17,18,19,20,21,22,23,24})for(int rarity:new int[]{1,12}){
+   int casts=0,rejected=0;
+   for(int f:new int[]{1,2,3,4,5,6,7,8,9,14,16,17,18,19,20,21,22,23,24})for(int rarity:new int[]{1,7,12}){
     var actor=new ServerPlayer(e.getServer(),w,new GameProfile(UUID.randomUUID(),"GearCast")){
      @Override public void m_213846_(net.minecraft.network.chat.Component m){}
      @Override public void m_5661_(net.minecraft.network.chat.Component m,boolean overlay){}
@@ -78,34 +135,65 @@ public final class GearAffixForgeCheck{
      @Override public void m_129512_(net.minecraft.network.protocol.Packet<?> packet){}
     },actor);
     actor.m_7678_(x,309,z,0,0);var weapon=TowerKit.make(stage,f,rarity);
-    PactGearAffixes.ensure(weapon);actor.m_8061_(EquipmentSlot.MAINHAND,weapon);Pact.set(actor,"mana",200);
+    PactGearAffixes.ensure(weapon);actor.m_8061_(EquipmentSlot.MAINHAND,weapon);Pact.set(actor,"mana",0);actor.m_8061_(EquipmentSlot.OFFHAND,shield.m_41777_());
     var mob=new net.minecraft.world.entity.monster.Zombie(w);mob.m_7678_(x,309,z+2.5,180,0);
     var ally=new net.minecraft.world.entity.monster.Zombie(w);ally.m_7678_(x,309,z+1.2,180,0);ally.m_19880_().add("ally6");
     var other=new net.minecraft.world.entity.monster.Zombie(w);other.m_7678_(x+.5,309,z+1.2,180,0);other.m_19880_().add("ik_room_999");
     check(w.m_7967_(mob)&&w.m_7967_(ally)&&w.m_7967_(other),"fixture spawn");
     mob.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22276_).m_22100_(5000);mob.m_21153_(5000);
     float before=mob.m_21223_(),a=ally.m_21223_(),b=other.m_21223_();
+    var secondary=new net.minecraft.world.entity.monster.Zombie(w);
+    boolean chargedFixture=(f==7||f==16)&&rarity==12;
+    if(chargedFixture){secondary.m_7678_(x+1.8,309,z+2.5,180,0);check(w.m_7967_(secondary),"charged fixture secondary spawn");}
     try{
      System.out.println("GEAR CAST fixture "+f+"/"+rarity);
      int family=PactGearAffixes.family(weapon);
+     boolean active=PactGearCatalog.hasG(family,rarity);
+     boolean tooltip=PactGearAffixes.details(weapon).stream().anyMatch(s->s.startsWith("G •"));
+     check(tooltip==active,"tooltip matches active profile");check(PactGearAffixes.details(weapon).stream().noneMatch(s->s.startsWith("G •")&&s.contains("MP")),"no G MP tooltip");
+     if(!active){
+      check(!PactGearCombat.cast(actor)&&Pact.n(actor,"mana")==0&&PactGearCombat.ready(actor)==0&&mob.m_21223_()==before,"passive/low-tier stays passive "+f+"/"+rarity);
+      rejected++;continue;
+     }
+     float secondaryBefore=secondary.m_21223_();
+     if(chargedFixture){
+      PactAwake.put(weapon,"L",10);
+      check(PactGearAffixes.combo(actor,mob,weapon)==1,"first real combo state");
+      var c=PactGearAffixes.COMBOS.get(actor);
+      PactGearAffixes.COMBOS.put(actor,new PactGearAffixes.Combo(c.target(),c.family(),c.grade(),c.seed(),3,c.tick()));
+      check(PactGearAffixes.charge(actor,mob,weapon)==3,"charged same item");
+      var swapped=weapon.m_41777_();swapped.m_41784_().m_128356_(PactGearAffixes.SEED,c.seed()+1);
+      check(PactGearAffixes.charge(actor,mob,swapped)==0,"cannot borrow other weapon charge");
+     }
      check(PactGearCombat.cast(actor),"cast "+f+"/"+rarity);
-     check(Pact.n(actor,"mana")==200-PactGearCatalog.mana(family,rarity),"cast charge once");
+     if(chargedFixture){
+      check(!PactGearAffixes.COMBOS.containsKey(actor),"charge consumed by G");
+      check(secondary.m_21223_()<secondaryBefore||!secondary.m_6084_(),"charged G hits secondary hostiles");
+     }
+     if(f==7&&rarity==12){
+      var saved=Isekai.data(actor).m_6426_();
+      var reloaded=new ServerPlayer(e.getServer(),w,new GameProfile(UUID.randomUUID(),"ReloadGear"));
+      Isekai.data(reloaded).m_128365_("pact6",saved.m_128469_("pact6"));
+      reloaded.m_8061_(EquipmentSlot.MAINHAND,weapon.m_41777_());
+      check(PactGearCombat.ready(reloaded)>0&&!PactGearCombat.cast(reloaded),"persistent cooldown after player data reconstruction");
+     }
+     check(Pact.n(actor,"mana")==0,"G zero mana no debit");
      check(PactGearCombat.ready(actor)>0,"cooldown set");
-     check(f==14?PactGearCombat.shielded(actor):mob.m_21223_()<before,"hit or ward "+f);
+     check(mob.m_21223_()<before,"active hit "+f);
      check(ally.m_21223_()==a&&other.m_21223_()==b,"no friendly/other-room hits");
-     if((f==2||f==22)&&rarity==1&&mob.m_6084_()){
+     if((f==2||f==22)&&rarity==7&&mob.m_6084_()){
       var chain=PactGearCombat.CHAINS.get(actor);check(chain!=null,"sequence queued");float after=mob.m_21223_();
       PactGearCombat.CHAINS.put(actor,new PactGearCombat.Chain(chain.target(),chain.item(),chain.family(),chain.grade(),chain.remaining(),chain.per(),0L,chain.level(),chain.room(),chain.phase()));
       mob.f_19802_=0;PactGearCombat.tick(actor);
       check(mob.m_21223_()<after||!mob.m_6084_(),"second strike lands after interval");
      }
-     int mana=Pact.n(actor,"mana");actor.m_8061_(EquipmentSlot.MAINHAND,TowerKit.make(stage,3,rarity));
+     int mana=Pact.n(actor,"mana");actor.m_8061_(EquipmentSlot.MAINHAND,TowerKit.make(stage,f==1?2:1,rarity));
      check(!PactGearCombat.cast(actor)&&Pact.n(actor,"mana")==mana,"swap cannot bypass cooldown");PactGearCombat.tick(actor);check(!PactGearCombat.CHAINS.containsKey(actor),"swap cancels chain");
      casts++;
-    }finally{mob.m_146870_();ally.m_146870_();other.m_146870_();}
+    }finally{mob.m_146870_();ally.m_146870_();other.m_146870_();if(chargedFixture)secondary.m_146870_();}
    }
-   check(casts==38,"coverage");
-   System.out.println("GEAR AFFIX FORGE PASS 288 RARITY ITEMS 40 ARMOR ITEMS 38 REAL CASTS");
+   check(casts==18&&rejected==39,"coverage "+casts+"/"+rejected);
+   System.out.println("GEAR AFFIX FORGE PASS 288 RARITY ITEMS 40 ARMOR ITEMS "+casts+" REAL CASTS "+rejected+" PASSIVE REJECTIONS BOW SHIELD");
   }catch(Throwable t){System.out.println("GEAR AFFIX FORGE FAIL"); t.printStackTrace();}
  }
 }

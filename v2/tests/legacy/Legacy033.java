@@ -2,13 +2,15 @@ package vn.isekai;
 
 import java.math.BigInteger;
 import java.util.UUID;
+import java.util.Arrays;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 
-// Inject only into the disposable 0.3.10 and candidate QA jars.
+// Inject only into the disposable 0.3.11 and candidate QA jars.
 @Mod.EventBusSubscriber(modid="isekai")
 public class Legacy033 {
  @SubscribeEvent public static void verify(ServerStartedEvent event){
@@ -33,6 +35,24 @@ public class Legacy033 {
     Shop14.bag(p).m_128405_("ticket",7);
     Realm.child(Isekai.data(p),"giftcode1").m_128379_("QA033",true);
     p.m_21008_(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(Economy.item("minecraft:diamond"),3));
+    // Persist real 0.3.11 gear NBT (including generated affixes, upgrade, gems)
+    // in the same synthetic character as the tower and RPG state.
+    for(int i=1;i<=5;i++){
+     var gear=i==4?new ItemStack(Economy.item("minecraft:diamond_chestplate")):TowerKit.make(new Stage(floor,false,false),i==5?14:i,i==1?5:i==2?10:12);
+     if(i==5){
+      // Seed vanilla unbreaking + mending NBT as an already enchanted shield.
+      var ench=new net.minecraft.nbt.ListTag();
+      for(String id:new String[]{"minecraft:unbreaking","minecraft:mending"}){
+       var one=new CompoundTag();one.m_128359_("id",id);one.m_128405_("lvl",id.endsWith("unbreaking")?3:1);ench.add(one);
+      }
+      gear.m_41784_().m_128365_("Enchantments",ench);
+     }
+     if(i==4){gear.m_41784_().m_128405_("ikRelic",1);gear.m_41784_().m_128405_("ikTier",8);}
+     PactAwake.put(gear,"L",7);PactAwake.put(gear,"G",2);PactAwake.put(gear,"Q",3);
+     if(!PactGearAffixes.ensure(gear)||PactGearAffixes.lines(gear).isEmpty())throw new AssertionError("old gear roll "+i);
+     if(i==5)p.m_8061_(net.minecraft.world.entity.EquipmentSlot.OFFHAND,gear);else p.m_150109_().m_6836_(i,gear);
+     world.m_128365_("qaLegacyGear"+i,gear.m_41739_(new CompoundTag()));
+    }
     world.m_128365_("qaLegacy033",p.m_20240_(new CompoundTag()));
    }else{
     if(!world.m_128441_("qaLegacy033"))throw new AssertionError("missing marker");
@@ -45,6 +65,22 @@ public class Legacy033 {
       ||Realm.get(Shop14.bag(p),"ticket")!=7||!Realm.child(Isekai.data(p),"giftcode1").m_128471_("QA033")
       ||p.m_21205_().m_41613_()!=3||p.m_21205_().m_41720_()!=Economy.item("minecraft:diamond"))
     throw new AssertionError("legacy character "+level.getLevel()+" xp="+level.getXp()+" item="+p.m_21205_());
+   for(int i=1;i<=5;i++){
+    var gear=i==5?p.m_21206_():p.m_150109_().m_8020_(i);
+    var expected=ItemStack.m_41712_(world.m_128469_("qaLegacyGear"+i));
+    if(gear.m_41619_()||gear.m_41720_()!=expected.m_41720_()||gear.m_41613_()!=expected.m_41613_())
+     throw new AssertionError("old gear missing "+i);
+    PactGearAffixes.ensure(gear);
+    if(PactAwake.tier(gear)!=7||PactAwake.value(gear,"G")!=2||PactAwake.value(gear,"Q")!=3
+      ||PactGearAffixes.grade(gear)!=(i==1?5:i==2?10:i==4?8:12)
+      ||PactGearAffixes.seed(gear)!=PactGearAffixes.seed(expected)
+      ||!Arrays.equals(gear.m_41783_().m_128465_("ikGearLines37"),expected.m_41783_().m_128465_("ikGearLines37"))
+      ||!gear.m_41783_().m_128437_("Enchantments",10).equals(expected.m_41783_().m_128437_("Enchantments",10))
+      ||PactGearAffixes.lines(gear).isEmpty())
+     throw new AssertionError("old gear affix/upgrade/gem/rarity changed "+i);
+   }
+   if(!write)world.m_128365_("qaLegacy033",p.m_20240_(new CompoundTag()));
+   System.out.println("LEGACY033 GEAR "+System.getenv("ISEKAI_LEGACY_QA")+" 5 ITEMS PASS");
    System.out.println("LEGACY033 "+System.getenv("ISEKAI_LEGACY_QA")+" FLOOR 1075 LEVEL 85 PASS");
   }catch(Throwable t){System.out.println("LEGACY033 FAIL "+t);t.printStackTrace();}
  }

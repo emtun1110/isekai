@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/../.."
 root="$PWD"
 lib="$root/work/run/Server/libraries"
-jar=$(find "$root/output/V2" -maxdepth 1 -name 'Isekai-0.3.11.jar' -print -quit)
+jar=$(find "$root/output/V2" -maxdepth 1 -name 'Isekai-0.3.12.jar' -print -quit)
 test -n "$jar"
 cp="$jar:$root/output/V2/classes341:$(find -L "$lib" -name '*.jar' | paste -sd:)"
 mkdir -p output/hudgate

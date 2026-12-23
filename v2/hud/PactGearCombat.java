@@ -7,21 +7,19 @@ import net.minecraft.world.phys.Vec3;
 import vn.isekai.PactGearCatalog.Shape;
 /** Server-owned casts, shared cooldown, no equipment swap exploit. */
 final class PactGearCombat{
- static final String READY="gearReady37",SHIELD="gearShield37";
+ static final String READY="gearReady37";
  static final ThreadLocal<Boolean> OWN=ThreadLocal.withInitial(()->false);
  static boolean ownDamage(){return OWN.get();}
  record Chain(Mob target,ItemStack item,int family,int grade,int remaining,float per,long next,net.minecraft.server.level.ServerLevel level,Isekai.Room room,int phase){}
  static final Map<ServerPlayer,Chain> CHAINS=new WeakHashMap<>();
  static ItemStack selected(ServerPlayer p){
   var main=p.m_21205_();int f=PactGearAffixes.family(main);
-  if(f>0&&PactGearCatalog.family(f).active()!=null)return main;
-  var off=p.m_21206_();return PactGearAffixes.family(off)==12?off:ItemStack.f_41583_;
+  return PactGearCatalog.hasG(f,PactGearAffixes.grade(main))?main:ItemStack.f_41583_;
  }
  static boolean busy(ServerPlayer p){return PactJobCombat.busyForWeapon(p)||PactShadowVeil.active(p)||PactShadowDash.pending(p)||PactShadowMark.pending(p)||PactShadowUltimate.active(p)||PactCareerRuntime.bursting(p)||CHAINS.containsKey(p);}
- static boolean shielded(ServerPlayer p){return Pact.d(p).m_128454_(SHIELD)>System.currentTimeMillis()&&PactGearAffixes.family(selected(p))==12;}
  static long ready(ServerPlayer p){return Math.max(0,Pact.d(p).m_128454_(READY)-System.currentTimeMillis());}
  static List<Mob> targets(ServerPlayer p,int f,int g){
-  int range=PactGearCatalog.range(f,g);var ac=PactGearCatalog.family(f).active();if(ac.shape()==Shape.SHIELD)return List.of();
+  int range=PactGearCatalog.range(f,g);var ac=PactGearCatalog.active(f,g);if(ac==null)return List.of();
   Vec3 eye=p.m_146892_(),look=p.m_20154_();double dx=look.f_82479_,dy=look.f_82480_,dz=look.f_82481_;
   var all=p.m_284548_().m_6443_(Mob.class,p.m_20191_().m_82400_(range),m->PactGearAffixes.hostile(p,m)&&p.m_142582_(m)&&p.m_20280_(m)<=range*range);
   record Target(Mob m,double dot,double dist){}
@@ -41,22 +39,28 @@ final class PactGearCombat{
  static boolean cast(ServerPlayer p){
   if(p==null||!PactJobCombat.canCast(p)||p.m_5833_()||busy(p))return fail(p,"Không thể dùng kỹ năng trang bị lúc này.");
   var item=selected(p);int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
-  if(f==0||g==0)return fail(p,"Cần cầm vũ khí hoặc khiên có kỹ năng.");
-  var ac=PactGearCatalog.family(f).active();if(ac==null)return false;
+  if(f==0||g==0)return fail(p,"Cần vũ khí tay chính có chiêu G.");
+  var ac=PactGearCatalog.active(f,g);if(ac==null)return false;
   if(ready(p)>0)return fail(p,"Kỹ năng G còn "+((ready(p)+999)/1000)+" giây.");
-  int mana=PactGearCatalog.mana(f,g),cd=PactGearCatalog.cd(f,g);
-  if(Pact.n(p,"mana")<mana)return fail(p,"Thiếu "+mana+" mana.");
+  int cd=PactGearCatalog.cd(f,g);
   var targets=targets(p,f,g);
-  if(targets.isEmpty()&&ac.shape()!=Shape.SHIELD)return fail(p,"Chưa có mục tiêu hợp lệ.");
+  if(targets.isEmpty())return fail(p,"Chưa có mục tiêu hợp lệ.");
   PactGearAffixes.ensure(item);int power=PactGearCatalog.power(f,g,PactAwake.tier(item));
-  if(ac.shape()!=Shape.SHIELD){var stats=PactGearAffixes.totals(p,item);power=Math.round(power*(1+Math.min(20,PactGearAffixes.val(stats,PactGearCatalog.family(f).base()))/100f));}
-  Pact.inc(p,"mana",-mana);Pact.d(p).m_128356_(READY,System.currentTimeMillis()+cd*1000L);
-  Pact.combat(p);if(p.f_8906_!=null)Isekai.bar(p,"§dG • "+ac.name()+" • "+cd+"s");
-  if(ac.shape()==Shape.SHIELD){
-   Pact.d(p).m_128356_(SHIELD,System.currentTimeMillis()+1000L*(5+g/3));
-   effect(p,f,g,p.m_20182_());return true;
+  var stats=PactGearAffixes.totals(p,item);power=Math.round(power*(1+Math.min(20,PactGearAffixes.val(stats,PactGearCatalog.family(f).base()))/100f));
+  boolean charged=PactGearCatalog.charged(f,g,PactGearAffixes.charge(p,targets.get(0),item));
+  if(charged){
+   PactGearAffixes.COMBOS.remove(p);power=Math.round(power*(PactGearCatalog.awakened(f,g,PactAwake.tier(item))?1.18f:1.10f));
+   if(f==7){
+    Mob center=targets.get(0);var burst=new ArrayList<Mob>();burst.add(center);
+    p.m_284548_().m_6443_(Mob.class,center.m_20191_().m_82400_(3),m->m!=center&&PactGearAffixes.hostile(p,m)&&p.m_142582_(m)&&center.m_142582_(m)&&m.m_20280_(center)<=9)
+      .stream().sorted(Comparator.comparingDouble(center::m_20280_)).limit(2).forEach(burst::add);
+    targets=List.copyOf(burst);
+   }
   }
+  Pact.d(p).m_128356_(READY,System.currentTimeMillis()+cd*1000L);
+  Pact.combat(p);if(p.f_8906_!=null)Isekai.bar(p,"§dG • "+(charged?(f==7?"Mưa Sao Băng":"Long Viêm"):ac.name())+" • "+cd+"s");
   effect(p,f,g,targets.get(0).m_20182_());
+  if(charged)signatureBurst(p,f,g,targets.get(0).m_20182_());
   if(PactGearCatalog.hits(f,g)>1){
    int hits=PactGearCatalog.hits(f,g);float per=(float)power/hits;var m=targets.get(0);
    deal(p,m,per);var room=PactEncounter.room(p);
@@ -67,6 +71,8 @@ final class PactGearCombat{
    if(f==3||f==28)hit=PactJobCombat.piercing(hit,m.m_21230_(),(float)m.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22285_),Math.min(45,10+g*2));
    boolean landed=deal(p,m,hit);
    if(landed&&(f==4||f==8||f==33)&&!Titan.alive.containsKey(m))m.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_,30+g*3,0));
+   if(landed&&charged&&f==26&&!Titan.alive.containsKey(m))m.m_20254_(2);
+   if(landed&&charged)trace(p,f,g,m.m_20182_(),true);
    if(landed&&(f==6||f==9))p.m_5634_(Math.min(p.m_21233_()*.025f,hit*(.03f+g*.003f)));
   }
   return true;
@@ -88,7 +94,7 @@ final class PactGearCombat{
  }
  static final int[] FAMILY_COLOR={0,0xffc76a,0xab9bff,0xb0ffed,0xff753a,0x55cffe,0xbb66ff,0xffe7a3,0x7ce7ff,0xff5368,0xe2e9fc,0xaa7460,0x73ddff,0,0,0,0,0,0xeddc65,0x79b1ff,0,0,0,0,0,0,0xff6a2b,0xdfffff,0xcc9963,0x3dd8b7,0xff9bd9,0x9c7dff,0xe45355,0xb3f0fc,0xe7dfff};
  static void effect(ServerPlayer p,int family,int grade,Vec3 at){
-  var a=PactGearCatalog.family(family).active();if(a==null)return;
+  var a=PactGearCatalog.active(family,grade);if(a==null)return;
   Vec3 from=p.m_20182_(),look=p.m_20154_();int base=family<FAMILY_COLOR.length?FAMILY_COLOR[family]:PactGearCatalog.palette(grade).glow();
   int points=grade>=10?30:grade>=5?22:14;
   for(var q:p.m_284548_().m_6907_()){
@@ -99,18 +105,49 @@ final class PactGearCombat{
      x=from.f_82479_+(at.f_82479_-from.f_82479_)*t;y=from.f_82480_+1.1+(at.f_82480_-from.f_82480_)*t+(.17*Math.sin(ang*3));z=from.f_82481_+(at.f_82481_-from.f_82481_)*t;
     }else{
      double yaw=Math.atan2(look.f_82481_,look.f_82479_);double angle=a.shape()==Shape.ARC?yaw+(t-.5)*Math.PI:ang;
-     double rad=a.shape()==Shape.SHIELD?1.45:(1.0+Math.min(4,a.range())*.6);
+     double rad=1.0+Math.min(4,a.range())*.6;
      if(family==4)rad*=i%2==0?.8:1.15;
      if(grade==10)rad*=1+.12*Math.sin(ang*3);
      if(grade==11)rad*=1+.15*Math.cos(ang*4);
      if(grade==12)rad*=1+.18*Math.sin(ang*7);
-     var center=a.shape()==Shape.BURST?at:from; x=center.f_82479_+rad*Math.cos(angle);z=center.f_82481_+rad*Math.sin(angle);y=center.f_82480_+(family==8?.20+.50*Math.abs(Math.sin(ang*3)):a.shape()==Shape.SHIELD?.15+2*t:.75+.45*Math.sin(ang));
+     var center=a.shape()==Shape.BURST?at:from; x=center.f_82479_+rad*Math.cos(angle);z=center.f_82481_+rad*Math.sin(angle);y=center.f_82480_+(family==8?.20+.50*Math.abs(Math.sin(ang*3)):.75+.45*Math.sin(ang));
     }
     int color=grade==12?PactGearCatalog.nameColor(12,i):grade>=10&&i%2==0?PactGearCatalog.palette(grade).glow():base;
     PactSignals.particle(q,PactSignals.dust(color,grade>=10?1.2f:.8f),x,y,z,1);
    }
   }
   if(p.f_8906_!=null)Isekai.cmd(p,"playsound minecraft:"+switch(family){case 4,11,28->"block.anvil.land";case 8,33->"block.glass.break";case 7,18,34->"block.amethyst_block.chime";case 12->"item.shield.block";default->"block.note_block.chime";}+" hostile @s ~ ~ ~ 0.55 1.1");
+ }
+ // Actual charged form: descending starlight for the bow, a flame spiral for Long Hỏa.
+ static void signatureBurst(ServerPlayer p,int family,int grade,Vec3 at){
+  var room=PactEncounter.room(p);
+  var viewers=p.m_284548_().m_6907_().stream().filter(q->q.f_8906_!=null&&q.m_20280_(p)<=1024&&PactEncounter.room(q)==room).limit(5).toList();
+  for(int i=0;i<18;i++){
+   double t=i/17.,a=i*2.39996323,r=family==7?1.65*Math.sqrt(t):.25+1.5*t;
+   double x=at.f_82479_+Math.cos(a)*r,z=at.f_82481_+Math.sin(a)*r,
+    y=at.f_82480_+(family==7?3.4-3*t:.3+1.3*t);
+   var dust=PactSignals.dust(family==7?(i%3==0?0xffefb0:0x8be8ff):(i%3==0?0xffbf4d:0xff4720),1.15f);
+   for(var q:viewers)PactSignals.particle(q,dust,x,y,z,1);
+  }
+ }
+ static final Map<ServerPlayer,Long> LAST_TRACE=new WeakHashMap<>();
+ static void trace(ServerPlayer p,int family,int grade,Vec3 at,boolean proc){
+  int n=PactGearCatalog.impactPoints(grade,proc);
+  if(n==0||!PactGearCatalog.valid(family,grade)||p.m_20145_()||PactShadowVeil.active(p))return;
+  long now=PactGearAffixes.ticks(p);var last=LAST_TRACE.get(p);
+  if(last!=null&&now>=last&&now-last<6)return; // multi-hit, cleave, reflect all share one budget
+  LAST_TRACE.put(p,now);
+  var room=PactEncounter.room(p);
+  var recipients=p.m_284548_().m_6907_().stream().filter(q->q.f_8906_!=null&&q.m_20280_(p)<=1024&&PactEncounter.room(q)==room)
+   .sorted(Comparator.comparingDouble(p::m_20280_)).limit(5).toList();
+  if(recipients.isEmpty())return;
+  for(int i=0;i<n;i++){
+   var pt=PactGearCatalog.signaturePoint(family,grade,i,n,now*.04);
+   double scale=proc?1.9:1.2;
+   double x=at.f_82479_+pt.x()*scale,y=at.f_82480_+.8+pt.y()*scale,z=at.f_82481_+pt.z()*scale;
+   var dust=PactSignals.dust(pt.color(),proc?1.1f:.72f);
+   for(var q:recipients)PactSignals.particle(q,dust,x,y,z,1);
+  }
  }
  static void reveal(ServerPlayer p,int grade){
   if(p.f_8906_==null||grade<5)return;

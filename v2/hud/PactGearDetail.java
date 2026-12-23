@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 
 /** Equipment read model shared by the profile packet and its UI. No marketplace guesses. */
 final class PactGearDetail {
- static final int FIELD=29, MAX_LINES=18, MAX_NAME=256, MAX_LINE=96;
+ static final int FIELD=29, MAX_LINES=26, MAX_NAME=256, MAX_LINE=96, MAX_RECORD=1900;
  static final char RECORD='\u001e', FIELD_SEPARATOR='\t';
  static final String[] SLOTS={"Tay chính","Tay phụ","Chân","Quần","Ngực","Đầu"};
  static final Pattern COLORS=Pattern.compile("(?i)§[0-9a-fk-or]");
@@ -35,7 +35,10 @@ final class PactGearDetail {
   int count=0;
   for(String text:lines){
    String line=clean(text,MAX_LINE);
-   if(!line.isEmpty()){out.add(line);if(++count==MAX_LINES)break;}
+   if(!line.isEmpty()){
+    if(out.length()+line.length()+1>MAX_RECORD)break;
+    out.add(line);if(++count==MAX_LINES)break;
+   }
   }
   return out.toString();
  }

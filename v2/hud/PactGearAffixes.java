@@ -7,7 +7,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.*;
@@ -111,6 +110,8 @@ public final class PactGearAffixes{
   var family=PactGearCatalog.family(f);int u=PactAwake.tier(x);
   out[family.base().ordinal()]+=PactGearCatalog.base(f,g,u);
   for(var l:lines(x))out[l.stat().ordinal()]+=PactGearCatalog.enhanced(l.value(),u);
+  var signature=PactGearCatalog.supportSignature(f,g);
+  if(signature!=null)out[signature.stat().ordinal()]+=signature.value()+(PactGearCatalog.awakened(f,g,u)?2:0);
   return out;
  }
  static Iterable<ItemStack> curios(ServerPlayer p){
@@ -129,6 +130,15 @@ public final class PactGearAffixes{
   for(var s:Stat.values())sum[s.ordinal()]=PactGearCatalog.cap(s,sum[s.ordinal()]);
   return sum;
  }
+ static int supportResonance(ServerPlayer p,int f,int g){
+  if(!PactGearCatalog.weapon(f)||g<5)return 0;
+  var items=new ArrayList<ItemStack>();
+  var shield=p.m_21206_();if(family(shield)==12)items.add(shield);
+  for(var x:p.m_6168_())items.add(x);
+  for(var x:curios(p))items.add(x);
+  for(var x:items)if(PactGearCatalog.synergy(f,g,family(x),grade(x),lines(x))>0)return 3;
+  return 0;
+ }
  static int total(ServerPlayer p,Stat s){return totals(p,p.m_21205_())[s.ordinal()];}
  static int val(int[] x,Stat s){return x[s.ordinal()];}
  static List<String> details(ItemStack x){
@@ -138,9 +148,33 @@ public final class PactGearAffixes{
   out.add("Cơ bản: "+v.base().describe(PactGearCatalog.base(f,g,u)));
   if(x.m_41783_()==null||!x.m_41783_().m_128441_(SEED))out.add("Chỉ số: chờ giám định khi nhận");
   for(var l:lines(x))out.add(l.stat().describe(PactGearCatalog.enhanced(l.value(),u)));
-  out.add("Nội tại: "+v.passive()+" • "+v.detail());
-  if(v.active()!=null){out.add("G • "+v.active().name()+" • "+PactGearCatalog.mana(f,g)+" MP • "+PactGearCatalog.cd(f,g)+" giây");
-   out.add(v.active().shape()==PactGearCatalog.Shape.SHIELD?"Giảm đòn PvE +20% trong "+(5+g/3)+" giây (có trần).":v.active().desc()+" • "+PactGearCatalog.power(f,g,u)+" lực");}
+  int bonus=PactGearCatalog.normalBonus(f,g);
+  int resonance=PactGearCatalog.resonance(f,g,lines(x));
+  if(resonance>0)out.add("Cộng minh • +"+resonance+"% lực đòn đúng loại (riêng món này).");
+  if(PactGearCatalog.weapon(f)&&g>=5)out.add("Phối hợp • +3% lực khi dùng đồ B5+ có "+PactGearCatalog.synergyLabel(f)+" (không cộng dồn).");
+  if(g>=9&&(PactAwake.gear(x)||PactGearCatalog.awakened(f,g,u))){
+   if(!PactGearCatalog.awakened(f,g,u))out.add("Thức tỉnh • Rèn +10 mở "+PactGearCatalog.awakeningName(f)+".");
+   else if(PactGearCatalog.weapon(f))out.add("Thức tỉnh: "+PactGearCatalog.awakeningName(f)+" • Mỗi đòn thứ 3 liên tiếp +"+PactGearCatalog.signaturePower(f,g,u,3)+"% lực.");
+   else if(f==12)out.add("Thức tỉnh: Hộ Giới • +2% giảm đòn PvE (có trần).");
+   else out.add("Thức tỉnh: "+PactGearCatalog.awakeningName(f)+" • +2 chỉ số nội tại.");
+  }
+  if(f==7&&g>=5)out.add("Tinh Ấn • 3 mũi tên cùng mục tiêu trong chuỗi, G đổi thành Mưa Sao Băng.");
+  if(f==26&&g>=5)out.add("Nhiệt Ấn • 3 đòn cùng mục tiêu trong chuỗi, G bùng lửa.");
+  if(bonus>0)out.add("Bản sắc bậc "+g+": đòn thường đúng loại +"+bonus+"% lực.");
+  if(f==12){
+   int guard=PactGearCatalog.shieldGuard(g),reflect=PactGearCatalog.shieldReflect(g);
+   out.add("Nội tại: Hộ thân • Chỉ bị động khi cầm khiên"+(guard>0?"; +"+guard+"% giảm đòn PvE (có trần).":"."));
+   if(reflect>0)out.add("Nội tại: Phản Chấn • +"+reflect+"% phản đòn PvE (3s, có trần).");
+  }else if(PactGearCatalog.weapon(f)){
+   for(var passive:PactGearCatalog.passives(f,g))out.add("Nội tại: "+PactGearCatalog.describe(passive,g));
+  }else{
+   var signature=PactGearCatalog.supportSignature(f,g);
+   if(signature!=null)out.add("Nội tại: "+v.passive()+" • "+signature.stat().describe(signature.value())+" khi trang bị (có trần).");
+   else out.add("Nội tại: "+v.passive()+" • Chỉ số nền và dòng phụ khi trang bị.");
+  }
+  var active=PactGearCatalog.active(f,g);
+  if(active!=null){out.add("G • "+active.name()+" • "+PactGearCatalog.cd(f,g)+" giây");
+   out.add(active.desc()+" • "+PactGearCatalog.power(f,g,u)+" lực (chỉ tay chính).");}
   return out;
  }
  static final Stat[] ATTR_STATS={Stat.HP,Stat.ARMOR,Stat.MOVE,Stat.HASTE,Stat.STABILITY};
@@ -176,11 +210,30 @@ public final class PactGearAffixes{
   var d=src.m_7640_();String msg=src.m_19385_();return msg.endsWith("_magic")||msg.equals("fire_field")||msg.equals("poison_cloud")||msg.equals("dragon_breath_pool")||d!=null&&d.getClass().getName().startsWith("io.redspace.ironsspellbooks.");
  }
  static final Map<ServerPlayer,Combo> COMBOS=new WeakHashMap<>();
- record Combo(UUID target,int family,int count,long tick){}
+ record Combo(UUID target,int family,int grade,long seed,int count,long tick){}
  static long ticks(ServerPlayer p){return p.m_9236_().m_46467_();}
- static int combo(ServerPlayer p,Mob m,int f){
-  var old=COMBOS.get(p);long t=ticks(p);int n=old!=null&&old.family==f&&old.target.equals(m.m_20148_())&&t-old.tick<=60?old.count+1:1;
-  COMBOS.put(p,new Combo(m.m_20148_(),f,n,t));return n;
+ static int shieldGrade(ServerPlayer p){
+  int main=family(p.m_21205_())==12?grade(p.m_21205_()):0,off=family(p.m_21206_())==12?grade(p.m_21206_()):0;
+  // Match totals(): using two shields never combines their bonuses.
+  return main>0?main:off;
+ }
+ static PactGearCatalog.AttackContext context(ServerPlayer p,Mob m,int hits,boolean ranged,boolean magic){
+  return new PactGearCatalog.AttackContext(hits,p.m_20280_(m),m.m_21223_()/Math.max(1f,m.m_21233_()),p.m_21223_()/Math.max(1f,p.m_21233_()),ranged,magic,m.m_21023_(net.minecraft.world.effect.MobEffects.f_19597_));
+ }
+ static int combo(ServerPlayer p,Mob m,ItemStack item){
+  int f=family(item),g=grade(item);long seed=seed(item);
+  var old=COMBOS.get(p);long t=ticks(p);boolean same=old!=null&&old.family==f&&old.grade==g&&old.seed==seed&&old.target.equals(m.m_20148_())&&t>=old.tick&&t-old.tick<=60;
+  if(same&&t-old.tick<2)return old.count;
+  int n=same?old.count%60+1:1;
+  COMBOS.put(p,new Combo(m.m_20148_(),f,g,seed,n,t));return n;
+ }
+ static int charge(ServerPlayer p,Mob target,ItemStack item){
+  var c=COMBOS.get(p);long t=ticks(p);
+  return c!=null&&c.family==family(item)&&c.grade==grade(item)&&c.seed==seed(item)&&c.target.equals(target.m_20148_())&&t>=c.tick&&t-c.tick<=60?c.count:0;
+ }
+ static int awakeningGuard(ServerPlayer p){
+  var main=p.m_21205_();var shield=family(main)==12?main:p.m_21206_();
+  return family(shield)==12&&PactGearCatalog.awakened(12,grade(shield),PactAwake.tier(shield))?2:0;
  }
  @SubscribeEvent(priority=EventPriority.LOW) public static void damage(LivingHurtEvent e){
   if(PactGearCombat.ownDamage()||e.getAmount()<=0)return;var src=e.getSource();
@@ -193,9 +246,17 @@ public final class PactGearAffixes{
    int attack=val(sum,magic?Stat.MAGIC:ranged?Stat.RANGED:Stat.ATTACK);
    float value=e.getAmount()*(1+attack/100f);
    if(ThreadLocalRandom.current().nextInt(100)<val(sum,Stat.CRIT))value*=1.25f+val(sum,Stat.CRIT_POWER)/100f;
+   boolean career=PactTreeEffects.originalPactStrike();
+   int hits=career||!PactGearCatalog.suited(f,ranged,magic)?0:combo(p,m,item);
+   var proc=career?new PactGearCatalog.Proc(0,0,0,0):PactGearCatalog.evaluate(f,g,context(p,m,hits,ranged,magic));
+   if(!career&&PactGearCatalog.suited(f,ranged,magic)){
+    value*=1+PactGearCatalog.normalBonus(f,g)/100f;
+    value*=1+(proc.bonus()+PactGearCatalog.resonance(f,g,lines(item))+supportResonance(p,f,g)+PactGearCatalog.signaturePower(f,g,PactAwake.tier(item),hits))/100f;
+   }
    int penetrate=val(sum,magic?Stat.SPELL_PIERCE:Stat.PIERCE);
-   // Physical armor penetration uses the same damage math as Ảnh Bộ.
-   if(f==3||f==28)penetrate=Math.min(40,penetrate+2+g);
+   // Preserve existing career interaction; new passive profile is only ordinary attacks.
+   if(career&&(f==3||f==28))penetrate=Math.min(40,penetrate+2+g);
+   else if(!magic&&proc.pierce()>0)penetrate=Math.min(40,penetrate+proc.pierce());
    if(!magic&&penetrate>0)value=PactJobCombat.piercing(value,m.m_21230_(),(float)m.m_21133_(Attributes.f_22285_),penetrate);
    else if(magic&&penetrate>0&&src instanceof io.redspace.ironsspellbooks.damage.SpellDamageSource sd&&sd.spell()!=null){
     // Iron's applies school resistance before LivingHurt. Recover only the
@@ -203,24 +264,16 @@ public final class PactGearAffixes{
     float factor=io.redspace.ironsspellbooks.damage.DamageSources.getResist(m,sd.spell().getSchoolType());
     if(factor>0&&factor<1)value*=Math.min(1.5f,(factor+(1-factor)*penetrate/100f)/factor);
    }
-   if(!PactTreeEffects.originalPactStrike()){
-    int hits=combo(p,m,f),bonus=Math.min(12,2+g);
-    if(f==1&&hits%3==0)value*=1+bonus/100f;
-    if((f==2||f==30||f==32)&&hits>=2)value*=1+Math.min(bonus,hits*2)/100f;
-    if((f==5||f==7||f==18||f==29||f==34)&&p.m_20280_(m)>=(f==5?9:64))value*=1+bonus/100f;
-    if(f==26&&m.m_21223_()<m.m_21233_()*.35f)value*=1+bonus/100f;
-    if(f==27&&hits==1)value*=1+bonus/100f;
-    if(f==31&&hits%2==0)value*=1+bonus/100f;
-    if(f==8&&m.m_21023_(net.minecraft.world.effect.MobEffects.f_19597_))value*=1+bonus/100f;
-    if((f==4||f==8||f==33)&&!Titan.alive.containsKey(m)&&hits%3==0)m.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_,30,0));
-   }
+   if(proc.slowTicks()>0&&!Titan.alive.containsKey(m))m.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_,proc.slowTicks(),0));
    e.setAmount(Math.min(Float.MAX_VALUE/4,value));
   }else if(e.getEntity() instanceof ServerPlayer p&&src.m_7639_() instanceof Mob m&&hostile(p,m)){
    var s=totals(p,p.m_21205_());int reduction=val(s,Stat.GUARD)+(spell(src)?val(s,Stat.RESIST):0);
    if(p.m_21254_())reduction+=val(s,Stat.BLOCK);
-   if(PactGearCombat.shielded(p))reduction+=20;
+   int shield=shieldGrade(p),shieldGuard=PactGearCatalog.shieldGuard(shield);
+   reduction+=shieldGuard+awakeningGuard(p);
    float damage=e.getAmount();e.setAmount(damage*(100-Math.min(45,reduction))/100f);
-   int reflect=val(s,Stat.REFLECT);
+   int reflect=PactGearCatalog.cap(Stat.REFLECT,val(s,Stat.REFLECT)+PactGearCatalog.shieldReflect(shield));
+   if(shieldGuard>0)PactGearCombat.trace(p,12,shield,p.m_20182_(),true);
    if(reflect>0&&Pact.n(p,"gearReflect37")<=Star.now()){
     Pact.set(p,"gearReflect37",Star.now()+3);PactGearCombat.deal(p,m,Math.min(20,damage*reflect/100f));
    }
@@ -231,7 +284,12 @@ public final class PactGearAffixes{
   var item=PactSaga.weapon(p,e.getSource());
   if(item==null&&spell(e.getSource()))item=p.m_21205_();
   if(item==null)return;
-  int f=family(item),g=grade(item),leech=val(totals(p,item),Stat.LEECH)+(f==6||f==9?Math.min(5,g):0);
+  int f=family(item),g=grade(item);
+  boolean career=PactTreeEffects.originalPactStrike(),ranged=e.getSource().m_7640_() instanceof AbstractArrow,magic=spell(e.getSource());
+  int hits=charge(p,m,item);
+  var proc=career?new PactGearCatalog.Proc(0,0,0,0):PactGearCatalog.evaluate(f,g,context(p,m,hits,ranged,magic));
+  int leech=val(totals(p,item),Stat.LEECH)+(career&&(f==6||f==9)?Math.min(5,g):proc.leech());
+  if(!career&&PactGearCatalog.suited(f,ranged,magic))PactGearCombat.trace(p,f,g,m.m_20182_(),proc.triggered()||PactGearCatalog.signaturePower(f,g,PactAwake.tier(item),hits)>0||PactGearCatalog.charged(f,g,hits));
   if(leech>0&&Pact.n(p,"gearMend37")<=Star.now()){
    Pact.set(p,"gearMend37",Star.now()+3);p.m_5634_(Math.min(p.m_21233_()*.03f,e.getAmount()*Math.min(12,leech)/100f));
   }

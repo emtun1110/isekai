@@ -22,6 +22,13 @@ public final class EquipmentDetailCheck {
   var wrap=PactGearDetail.wrap("Thanh kiếm siêu dài",8,String::length);
   check(String.join(" ",wrap).equals("Thanh kiếm siêu dài")&&wrap.stream().allMatch(line->line.length()<=8),"wrap without truncation");
   check(PactGearDetail.wrap("😃abc",1,s->s.codePointCount(0,s.length())).get(0).equals("😃"),"preserve codepoint");
+  var newLines=new java.util.ArrayList<String>();
+  for(int i=0;i<24;i++)newLines.add("Chỉ số trang bị "+i);
+  newLines.add("Phù phép: Bảo vệ IV");
+  details[29]=PactGearDetail.encode(2,longName,newLines);
+  check(PactGearDetail.detail(details,2).lines().contains("Phù phép: Bảo vệ IV"),"additional gear signatures must not displace enchantments");
+  String oversized=PactGearDetail.encode(2,"A".repeat(300),java.util.Collections.nCopies(100,"B".repeat(200)));
+  check(oversized.length()*6+5<=12000,"six maximally packed gear records stay inside decoder bound");
   System.out.println("EQUIPMENT DETAIL PASS");
  }
 }

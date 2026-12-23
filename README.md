@@ -1,3 +1,7 @@
+# ISEKAI 0.3.12 • Trang bị và hồi Mana
+
+[Chi tiết 0.3.12](v2/RELEASE-0312.md)
+
 # ISEKAI 0.3.11 • Bộ phím và HUD
 
 [Chi tiết 0.3.11](v2/RELEASE-0311.md)

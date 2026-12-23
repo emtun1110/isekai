@@ -256,7 +256,7 @@ public class PactWire {
  static String snapshot(ServerPlayer p){
   if(n(p,"hud")!=1)return "";
   var s=new StringJoiner("\n");
-  s.add(Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())).add((PactJobCombat.kit(p)!=null||PactGearAffixes.family(PactGearCombat.selected(p))>0)?n(p,"mana")+"/"+PactJobCombat.manaCap(p):""+n(p,"mana")).add(PactFlow.status(p));
+  s.add(Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())).add((PactJobCombat.kit(p)!=null)?n(p,"mana")+"/"+PactJobCombat.manaCap(p):""+n(p,"mana")).add(PactFlow.status(p));
   var kit=PactJobCombat.kit(p);
   for(int i=0;i<5;i++){
    int slot=PactJobCombat.bound(p,i)-1;

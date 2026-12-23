@@ -981,23 +981,39 @@ public class Pact extends SavedData {
   }
   if(n(p,"tptime")<=time&&data.m_128441_("tp")){data.m_128473_("tptime");data.m_128473_("tp");}
  }
+ // The same profession mana pool is used by all five skills in the world and Tower.
+ // Retain the legacy out-of-Tower equipment mana behavior without making G
+ // eligible through it. These families formerly had an active in 0.3.11.
+ static boolean legacyEquipmentMana(ServerPlayer p){
+  int f=PactGearAffixes.family(p.m_21205_());
+  return (f>=1&&f<=12)||f==18||f==19||(f>=26&&f<=34)||PactGearAffixes.family(p.m_21206_())==12;
+ }
+ static void professionMana(ServerPlayer p){
+  int oldMana=n(p,"mana");
+  int cap=PactJobCombat.manaCap(p);
+  if(oldMana!=cap)set(p,"mana",Math.min(cap,oldMana+PactShadowCatalog.regen(PactJobCombat.skillLevel(p))+(sec%5==0?PactGearAffixes.total(p,PactGearCatalog.Stat.REGEN):0)));
+  PactTreeTechnique.pulse(p,n(p,"mana")-oldMana,n(p,"mana")==cap);
+ }
  static void pulse(ServerPlayer p){
   if(p.m_6084_())PactOrbit.tick(p,Star.now());
   cleanup(p);
   var u=id(p);
+  // Tower combat uses ADVENTURE, so Star.free (SURVIVAL only) would skip mana.
+  // Match the existing skill-cast gate and never run overworld jobs here.
+  if("isekai:tower".equals(Isekai.dim(p.m_284548_()))){
+   if(inSkillTower(p)&&PactJobCombat.kit(p)!=null)professionMana(p);
+   return;
+  }
   if(!free(p))return;
   if(sec%5==0){
    if(n(p,"auto64")==1&&n(p,"mode64")>0&&n(p,"petReady64")<=now())PactHall.trigger(p,false);
    if(get(p,"step")>=3)PactJourney.badge(p,9);
   }
   if(PactJobCombat.kit(p)!=null){
-   int oldMana=n(p,"mana");
-   int cap=PactJobCombat.manaCap(p);
-   if(oldMana!=cap)set(p,"mana",Math.min(cap,oldMana+PactShadowCatalog.regen(PactJobCombat.skillLevel(p))+(sec%5==0?PactGearAffixes.total(p,PactGearCatalog.Stat.REGEN):0)));
-   PactTreeTechnique.pulse(p,n(p,"mana")-oldMana,n(p,"mana")==cap);
+   professionMana(p);
    if(n(p,"pet")>now()&&(open(p)||runs.containsKey(u)))companion(p,false);else remove(pets6.remove(u));
   }
-  if(PactJobCombat.kit(p)==null&&PactGearAffixes.family(PactGearCombat.selected(p))>0){
+  if(PactJobCombat.kit(p)==null&&legacyEquipmentMana(p)){
    int cap=PactJobCombat.manaCap(p);int old=n(p,"mana");
    set(p,"mana",Math.min(cap,old+5+(sec%5==0?PactGearAffixes.total(p,PactGearCatalog.Stat.REGEN):0)));
   }

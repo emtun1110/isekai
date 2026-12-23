@@ -128,7 +128,6 @@ final class PactStatus {
   String grade=profileRank(p);
   String who="Hạng "+grade+" • "+profileRole(p)+" Lv"+lv(p)+" • HP "+Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())+
      " • MP "+mana(p)+" • XP "+p.f_36078_+" • SP "+PactJobCombat.spare(p);
-  if(!PactJobCombat.shadow(p)&&PactGearAffixes.family(PactGearCombat.selected(p))>0)who+=" • G MP "+n(p,"mana")+"/"+PactJobCombat.manaCap(p);
   String money=personal(p,"coin")+" Tinh sa • "+Star.get(p,"star")+" ★ • "+Isekai.book(p).coin()+" xu • Thư "+(personal(p,"pending")+personal(p,"mail"));
   String market="Giá "+score(p,"#world","bid")+" • "+score(p,"#world","auction")+"s • Mảnh "+personal(p,"shard")+" • Tầng "+Journey.fmt(Isekai.book(p).depth());
   if(!PactAttendance.title(p).isEmpty())who+=" • "+PactAttendance.title(p);

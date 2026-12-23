@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import release_assets
 from key_profile import profile
 d=Path(sys.argv[1])
-files=release_assets.verify(d,'0.3.11')
+files=release_assets.verify(d,'0.3.12')
 assert len(files)==10
 print("10 verified files")
 mods=[];jars=[]
@@ -22,8 +22,8 @@ for file in files:
     data=z.read(n)
     with ZipFile(io.BytesIO(data)) as jar:
      assert jar.testzip() is None
-     if n.endswith('/Isekai-0.3.11.jar'):
-      assert b'version="0.3.11"' in jar.read('META-INF/mods.toml')
+     if n.endswith('/Isekai-0.3.12.jar'):
+      assert b'version="0.3.12"' in jar.read('META-INF/mods.toml')
       for c in ('PactWild','PactWildBalance','PactWildEvents','PactTerrain','TowerLayout','PactCheckpoint','TowerProfiles','PactAscent','PactPantheon','PactShadowDashPlan','PactShadowStarFx','PactShadowCatalog','PactShadowUltimateMath','PactCareerCatalog','PactCareerRuntime','PactCareerSignature','PactCareerFxPlan','PactShadowFxPlan','PactShadowFxClient','PactClientFxBudget','PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearClient','PactAppraisal','PactAppraisalScreen','PactPartyJobs','PactPartyJobRules','PactBossMotionPlan','PactBossFxPlan','PactBossFxClient'):
        assert 'vn/isekai/'+c+'.class' in jar.namelist()
       assert b'recover' in jar.read('vn/isekai/PactTerrain.class')
@@ -39,7 +39,7 @@ for file in files:
       jars.append(sha256(data).hexdigest())
     mod[n.split('/')[-1]]=sha256(data).hexdigest()
   if p.suffix=='.mrpack':
-   assert json.loads(z.read('modrinth.index.json'))['versionId']=='0.3.11'
+   assert json.loads(z.read('modrinth.index.json'))['versionId']=='0.3.12'
    opts=dict(line.split(':',1) for line in z.read('overrides/options.txt').decode().splitlines() if ':' in line)
    assert all(opts.get('key_'+k)==v for k,v in profile().items())
   assert 'champions-forge-1.20.1-2.1.10.2.jar' in mod

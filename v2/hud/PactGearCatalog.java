@@ -6,8 +6,8 @@ final class PactGearCatalog{
  enum Stat{
   ATTACK("Công vật lý",65,1,10),MAGIC("Công phép",65,1,10),RANGED("Công tầm xa",65,1,10),
   CRIT("Chí mạng",35,1,8),CRIT_POWER("Sát thương chí mạng",40,2,12),PIERCE("Xuyên giáp",30,1,8),SPELL_PIERCE("Xuyên kháng phép",25,1,7),
-  LEECH("Hút máu",10,1,3),HASTE("Tốc đánh",25,1,6),HP("HP tối đa",80,2,14),MANA("Mana nghề/G tối đa",50,2,10),
-  REGEN("Mana nghề/G hồi thêm/5 giây",10,1,3),ARMOR("Giáp",18,1,5),RESIST("Kháng phép",25,1,7),GUARD("Giảm sát thương",25,1,7),
+  LEECH("Hút máu",10,1,3),HASTE("Tốc đánh",25,1,6),HP("HP tối đa",80,2,14),MANA("Mana nghề tối đa",50,2,10),
+  REGEN("Mana nghề hồi thêm/5 giây",10,1,3),ARMOR("Giáp",18,1,5),RESIST("Kháng phép",25,1,7),GUARD("Giảm sát thương",25,1,7),
   MOVE("Tốc chạy",15,1,4),STABILITY("Kháng đẩy lùi",35,1,8),BLOCK("Đỡ đòn",25,1,7),REFLECT("Phản đòn",15,1,4),HEAL("Hồi phục",20,1,6);
   final String vn;final int cap,low,high;
   Stat(String vn,int cap,int low,int high){this.vn=vn;this.cap=cap;this.low=low;this.high=high;}
@@ -28,22 +28,22 @@ final class PactGearCatalog{
  static final Family[] F={null,
  f("Trường kiếm Bình Minh","Nhật Ấn","Ba đòn liên tiếp vào mục tiêu tạo Nhật Ấn.",AT,100,a("Bình Minh Phá","Quét kiếm khí trước mặt.",Shape.ARC,5,3,0,0,100),AT,CR,CP,PI,HA,LE),
  f("Kiếm Vũ Nguyệt","Nguyệt Liên","Liên kích tăng lực khi đánh cùng mục tiêu.",AT,85,a("Nguyệt Ảnh Liên Trảm","Ba nhát cách nhau, bậc 10 thêm một nhát.",Shape.FOCUS,5,1,0,-2,105),AT,CR,CP,PI,HA,LE),
- f("Kiếm Lưu Quang","Lưu Quang","Đòn thường xuyên giáp.",AT,90,a("Điểm Huyệt","Đâm chính xác xuyên giáp.",Shape.FOCUS,6,1,-5,-1,85),AT,CR,CP,PI,HA,MV),
- f("Búa Thiên Thạch","Thạch Chấn","Định kỳ làm chậm quái thường.",AT,120,a("Thiên Thạch Chấn","Chấn động vòng tròn.",Shape.RING,5,3,5,5,110),AT,PI,CP,ST,GU,HP),
+ f("Kiếm Lưu Quang","Lưu Quang","Đòn thường xuyên giáp.",AT,90,null,AT,CR,CP,PI,HA,MV),
+ f("Búa Thiên Thạch","Thạch Chấn","Định kỳ làm chậm quái thường.",AT,120,null,AT,PI,CP,ST,GU,HP),
  f("Thương Vân Hải","Vân Hải","Đánh từ ít nhất ba ô tăng lực.",AT,105,a("Hải Long Xuyên","Đâm xuyên đường thẳng.",Shape.LINE,8,2,0,1,100),AT,CR,PI,CP,HA,MV),
- f("Lưỡi hái Dạ Khúc","Thu Hồn","Hút máu có giới hạn.",AT,80,a("Dạ Khúc Thu Hồn","Quét vòng cung hồi sinh lực.",Shape.ARC,5,3,0,3,90),AT,LE,CR,CP,HA,PI),
- f("Cung Sao Băng","Tinh Nhãn","Tăng lực mũi tên từ xa.",RA,110,a("Tinh Tiễn","Tinh tiễn đơn mục tiêu.",Shape.FOCUS,16,1,0,-1,105),RA,CR,CP,PI,HA,MV),
+ f("Lưỡi hái Dạ Khúc","Thu Hồn","Hút máu có giới hạn.",AT,80,null,AT,LE,CR,CP,HA,PI),
+ f("Cung Sao Băng","Tinh Nhãn","Tăng lực mũi tên từ xa; 3 đòn tích Tinh Ấn.",RA,110,a("Tinh Tiễn","Tinh tiễn đơn mục tiêu; 3 Tinh Ấn đổi thành Mưa Sao Băng (tối đa 3 mục tiêu).",Shape.FOCUS,16,1,0,-1,105),RA,CR,CP,PI,HA,MV),
  f("Trượng Sương Lam","Băng Liên","Đánh quái mang hàn khí có thưởng.",MA,90,a("Lam Băng Ấn","Vòng băng làm chậm quái thường.",Shape.RING,7,3,5,2,95),MA,SP,MP,RE,CR,GU),
- f("Trượng Hồng Nguyệt","Huyết Ấn","Hồi sức giới hạn khi đánh trúng.",MA,95,a("Huyết Nguyệt Ấn","Dồn lực và hồi sức.",Shape.FOCUS,8,1,5,2,90),MA,SP,MP,RE,LE,HE),
- f("Kiếm","Kiếm ý","Đòn chính xác.",AT,75,a("Phá không","Một vòng kiếm khí.",Shape.ARC,4,2,-5,-2,75),AT,CR,CP,PI,HA,LE),
- f("Rìu và vũ khí nặng","Trọng kích","Tăng lực khi tung đòn.",AT,100,a("Phá giáp","Chấn động nặng.",Shape.RING,4,2,0,4,85),AT,PI,CP,ST,GU,HP),
- f("Khiên","Hộ thân","Giảm sát thương khi đỡ đòn.",BL,65,a("Thành Lũy","Tạo lá chắn trong chín giây.",Shape.SHIELD,0,0,-5,5,60),BL,GU,ST,RF,HP,RS),
+ f("Trượng Hồng Nguyệt","Huyết Ấn","Hồi sức giới hạn khi đánh trúng.",MA,95,null,MA,SP,MP,RE,LE,HE),
+ f("Kiếm","Kiếm ý","Đòn chính xác.",AT,75,null,AT,CR,CP,PI,HA,LE),
+ f("Rìu và vũ khí nặng","Trọng kích","Tăng lực khi tung đòn.",AT,100,null,AT,PI,CP,ST,GU,HP),
+ f("Khiên","Hộ thân","Giảm sát thương khi đỡ đòn.",BL,65,null,BL,GU,ST,RF,HP,RS),
  f("Mũ","Tỉnh thức","Kháng phép và điều hòa mana.",RS,30,null,RS,MP,RE,HP,AR,GU),
  f("Áo giáp","Kiên định","Tăng phòng thủ.",AR,25,null,AR,GU,ST,HP,RS,RF),
  f("Quần giáp","Bền bỉ","Duy trì phòng thủ và sức bền.",GU,25,null,GU,HP,AR,RS,ST,MV),
  f("Giày","Linh hoạt","Tăng tốc chạy.",MV,20,null,MV,HP,GU,ST,AR,RS),
  f("Phụ kiện","Tinh ấn","Bổ trợ theo thuộc tính.",MP,24,null,MP,RE,HE,HP,CR,RS,GU),
- f("Cung và nỏ","Tầm xa","Thưởng chính xác từ xa.",RA,80,a("Xuyên Vân","Mũi tên xuyên hướng ngắm.",Shape.LINE,14,2,0,0,80),RA,CR,CP,PI,HA,MV),
+ f("Cung và nỏ","Tầm xa","Thưởng chính xác từ xa.",RA,80,null,RA,CR,CP,PI,HA,MV),
  f("Trượng phép","Cộng minh","Công phép và mana.",MA,80,a("Tinh thuật","Pháp lực bùng lên quanh điểm ngắm.",Shape.RING,6,2,5,3,75),MA,SP,MP,RE,HE,CR),
  f("Công cụ","Sức bền","Bổ trợ sức sống và công.",AT,25,null,AT,HP,AR,ST,MV,HA),
  f("Nhẫn Mạch Sao","Tinh mạch","Tăng mana và hồi phục năng lượng.",MP,30,null,MP,RE,MA,SP,HE,RS),
@@ -51,14 +51,14 @@ final class PactGearCatalog{
  f("Dây chuyền Tĩnh Tâm","Tĩnh tâm","Bảo vệ pháp lực.",RS,25,null,RS,MP,GU,HE,RE,HP),
  f("Dây chuyền Thiên Sơn","Sơn hộ","Tăng sinh lực và kháng đòn.",HP,35,null,HP,ST,GU,AR,RF,RS),
  f("Cánh Ngân Hà","Tinh vũ","Tăng linh hoạt và sinh lực.",MV,20,null,MV,HP,RS,ST,RA,GU),
- f("Đại kiếm Long Hỏa","Long lực","Tăng lực khi địch yếu máu.",AT,115,a("Long Hỏa Quét","Kiếm khí quét rộng.",Shape.ARC,6,3,5,4,110),AT,CP,PI,GU,HP,ST),
- f("Đao Bạch Phong","Phong trảm","Thưởng khi đổi mục tiêu.",AT,95,a("Bạch Phong Đoạn","Chém chính xác vào mục tiêu yếu.",Shape.FOCUS,5,1,-5,-3,90),AT,CR,CP,HA,MV,PI),
- f("Đại phủ Phá Sơn","Sơn Phá","Lực xuyên giáp bổ sung.",AT,125,a("Phá Sơn","Bổ hai mục tiêu gần.",Shape.ARC,5,2,5,5,115),AT,PI,CP,GU,ST,HP),
+ f("Đại kiếm Long Hỏa","Long lực","Tăng lực khi địch yếu máu; 3 đòn tích nhiệt.",AT,115,a("Long Hỏa Quét","Kiếm khí quét rộng; 3 Nhiệt Ấn bùng lửa.",Shape.ARC,6,3,5,4,110),AT,CP,PI,GU,HP,ST),
+ f("Đao Bạch Phong","Phong trảm","Thưởng khi đổi mục tiêu.",AT,95,null,AT,CR,CP,HA,MV,PI),
+ f("Đại phủ Phá Sơn","Sơn Phá","Lực xuyên giáp bổ sung.",AT,125,null,AT,PI,CP,GU,ST,HP),
  f("Kích Vân Long","Long tuyến","Tăng lực ở cự ly 3 ô trở lên.",AT,105,a("Long tuyến xuyên","Đâm theo tuyến dài.",Shape.LINE,9,3,5,3,100),AT,PI,CR,CP,HA,MV),
- f("Đao Liên Hoa","Hoa ấn","Liên kích tích lực.",AT,95,a("Liên Hoa Vũ","Vòng đao rộng.",Shape.ARC,7,3,0,1,90),AT,CR,HA,LE,MV,CP),
- f("Song nguyệt đao","Nguyệt vòng","Đòn liên tục tăng chí mạng.",AT,90,a("Nguyệt luân","Quét vòng tròn cận thân.",Shape.RING,4,3,0,0,95),AT,CR,CP,HA,MV,LE),
+ f("Đao Liên Hoa","Hoa ấn","Liên kích tích lực.",AT,95,null,AT,CR,HA,LE,MV,CP),
+ f("Song nguyệt đao","Nguyệt vòng","Đòn liên tục tăng chí mạng.",AT,90,null,AT,CR,CP,HA,MV,LE),
  f("Song đao Xích Ảnh","Xích liên","Đòn dồn liên tục.",AT,82,a("Xích Ảnh Liên Kích","Hai nhịp nhanh, bậc cao ba nhịp.",Shape.FOCUS,5,1,-5,-3,95),AT,HA,CR,CP,LE,MV),
- f("Song sai Băng Tâm","Băng khóa","Định kỳ làm chậm quái thường.",AT,85,a("Băng Tâm Khóa","Đâm chặn địch, làm chậm.",Shape.FOCUS,4,1,-5,-2,85),AT,PI,CR,HA,GU,MV),
+ f("Song sai Băng Tâm","Băng khóa","Định kỳ làm chậm quái thường.",AT,85,null,AT,PI,CR,HA,GU,MV),
  f("Luân Tinh Vân","Tinh vòng","Đánh xa tăng sát thương.",AT,90,a("Tinh Vân Bạo","Luân đao nổ quanh điểm trúng.",Shape.BURST,12,3,5,3,90),AT,CR,CP,PI,MV,HA)
  };
  static final int FAMILIES=F.length-1;
@@ -109,9 +109,161 @@ final class PactGearCatalog{
  static int cap(Stat s,int value){return Math.max(0,Math.min(s.cap,value));}
  static int enhanced(int v,int upgrade){return Math.max(0,(int)Math.round(v*(100+Math.max(0,Math.min(20,upgrade)))/100d));}
  static int base(int f,int g,int u){return family(f)==null||g<1||g>12?0:enhanced(Math.max(1,Math.round(BASE[g-1]*family(f).scale()/100f)),u);}
- static int power(int f,int g,int u){var v=family(f);return v==null||v.active()==null||g<1||g>12?0:enhanced(Math.round(POWER[g-1]*v.active().powerWeight()/100f),u);}
- static int mana(int f,int g){return Math.max(5,MANA[g-1]+family(f).active().manaOffset());}
- static int cd(int f,int g){return Math.max(10,CD[g-1]+family(f).active().cooldownOffset());}
- static int range(int f,int g){return family(f).active().range()+(g>=7?1:0)+(g>=10?1:0);}
- static int hits(int f,int g){return f==2?(g>=10?4:3):f==32?(g>=7?3:2):1;}
+ // Optional G is a property of the current family/grade, not a persisted item roll.
+ // Old items therefore retain their ID, quality, upgrade and every saved affix.
+ static boolean weapon(int f){return f>=1&&f<=11||f>=18&&f<=19||f>=26&&f<=34;}
+ static boolean valid(int f,int g){return family(f)!=null&&g>=1&&g<=12;}
+ static boolean hasG(int f,int g){
+  return valid(f,g)&&g>=5&&switch(f){case 1,2,5,7,8,19,26,29,32,34->true;default->false;};
+ }
+ static Active active(int f,int g){return hasG(f,g)?family(f).active():null;}
+ static int power(int f,int g,int u){var a=active(f,g);return a==null?0:enhanced(Math.round(POWER[g-1]*a.powerWeight()/100f),u);}
+ static int mana(int f,int g){return 0;}
+ static int cd(int f,int g){var a=active(f,g);return a==null?0:Math.max(10,CD[g-1]+a.cooldownOffset());}
+ static int range(int f,int g){var a=active(f,g);return a==null?0:a.range()+(g>=7?1:0)+(g>=10?1:0);}
+ static int hits(int f,int g){return !hasG(f,g)?0:f==2?(g>=10?4:3):f==32?(g>=7?3:2):1;}
+
+ enum Trigger{THIRD,CHAIN,PIERCE,SLOW,LONG_MELEE,DRAIN,RANGED,FROST,OPEN,SECOND,EXECUTE,LOW_HP}
+ record Passive(String name,Trigger trigger,int power){}
+ record AttackContext(int hits,double distanceSquared,double targetHealth,double playerHealth,boolean ranged,boolean magic,boolean slowed){}
+ record Proc(int bonus,int pierce,int slowTicks,int leech){boolean triggered(){return bonus>0||pierce>0||slowTicks>0||leech>0;}}
+ static Trigger primary(int f){return switch(f){
+  case 1->Trigger.THIRD;case 2,30,32->Trigger.CHAIN;case 3,28->Trigger.PIERCE;
+  case 4,33->Trigger.SLOW;case 5,29,34->Trigger.LONG_MELEE;case 6,9->Trigger.DRAIN;
+  case 7,18->Trigger.RANGED;case 8->Trigger.FROST;case 10,27->Trigger.OPEN;
+  case 11,31->Trigger.SECOND;case 19->Trigger.THIRD;case 26->Trigger.EXECUTE;default->null;
+ };}
+ static Trigger secondary(int f){return switch(f){
+  case 4,11->Trigger.PIERCE;case 6->Trigger.EXECUTE;case 9->Trigger.LOW_HP;
+  case 18->Trigger.OPEN;case 28->Trigger.SECOND;case 30->Trigger.DRAIN;
+  case 31->Trigger.CHAIN;case 33->Trigger.OPEN;default->null;
+ };}
+ static String secondName(int f){return switch(f){
+  case 4->"Toái Giáp";case 6->"Tàn Hồn";case 9->"Huyết Hộ";case 11->"Trọng Phá";
+  case 18->"Khai Viễn";case 28->"Sơn Liệt";case 30->"Hoa Sinh";case 31->"Nguyệt Khắc";
+  case 33->"Băng Phong";default->"";
+ };}
+ static List<Passive> passives(int f,int g){
+  if(!valid(f,g)||primary(f)==null)return List.of();
+  var second=secondary(f);boolean dual=g>=7&&second!=null;
+  int power=g<=4?2+g:7+(g-5)*2;
+  if(!hasG(f,g)&&g>=5)power+=dual?1:3;
+  if(dual)return List.of(new Passive(family(f).passive(),primary(f),power),new Passive(secondName(f),second,Math.max(4,power/2)));
+  return List.of(new Passive(family(f).passive(),primary(f),power));
+ }
+ // A separate, modest progression term avoids plateau when affix caps have been reached.
+ // It affects only compatible ordinary weapon attacks, never profession or G casts.
+ private static final int[] SIGNATURE={0,0,0,2,7,12,18,24,31,39,48,58};
+ static int normalBonus(int f,int g){
+  if(!valid(f,g)||!weapon(f))return 0;
+  return SIGNATURE[g-1]+(g>=5&&!hasG(f,g)?2+(g-5):0);
+ }
+ // Derived from the existing upgrade and rolled line; no new persistence or set requirement.
+ static boolean awakened(int f,int g,int u){return valid(f,g)&&g>=9&&u>=10;}
+ static int resonance(int f,int g,List<Line> lines){
+  if(!weapon(f)||!valid(f,g)||g<5)return 0;
+  return lines.stream().filter(l->l.stat()==family(f).base()).mapToInt(l->Math.min(6,Math.max(1,l.value()/2))).max().orElse(0);
+ }
+ // Single compatible equipped support piece gives a small optional bonus; never stacks.
+ static int synergy(int f,int g,int support,int sg,List<Line> lines){
+  if(!weapon(f)||!valid(f,g)||g<5||!valid(support,sg)||sg<5||weapon(support)||support==20)return 0;
+  var compatible=switch(family(f).base()){
+   case RANGED->EnumSet.of(Stat.MOVE,Stat.HASTE);
+   case MAGIC->EnumSet.of(Stat.MANA,Stat.REGEN);
+   default->EnumSet.of(Stat.ARMOR,Stat.GUARD,Stat.STABILITY,Stat.BLOCK);
+  };
+  return compatible.contains(family(support).base())||lines.stream().anyMatch(l->compatible.contains(l.stat()))?3:0;
+ }
+ static String synergyLabel(int f){return switch(family(f).base()){
+  case RANGED->"tốc chạy/đánh";case MAGIC->"mana/hồi mana";default->"giáp/đỡ/kháng đẩy lùi";
+ };}
+ static boolean charged(int f,int g,int hits){return (f==7||f==26)&&g>=5&&hits>=3;}
+ static int signaturePower(int f,int g,int u,int hits){
+  return weapon(f)&&awakened(f,g,u)&&hits>=3&&hits%3==0?Math.min(18,8+g-9+(u-10)/2):0;
+ }
+ static String awakeningName(int f){return switch(f){case 7->"Tinh Vũ";case 26->"Long Viêm";case 12->"Hộ Giới";default->family(f).passive()+" Thức tỉnh";};}
+ static boolean suited(int f,boolean ranged,boolean magic){
+  if(!weapon(f))return false;
+  return switch(f){case 7,18->ranged;case 8,9,19->magic;default->!ranged&&!magic;};
+ }
+ static Proc evaluate(int f,int g,AttackContext c){
+  if(!valid(f,g)||!suited(f,c.ranged(),c.magic()))return new Proc(0,0,0,0);
+  int bonus=0,pierce=0,slow=0,leech=0;
+  for(var p:passives(f,g)){
+   int n=p.power();
+   switch(p.trigger()){
+    case THIRD->{if(c.hits()>0&&c.hits()%3==0)bonus+=n;}
+    case CHAIN->{if(c.hits()>=2)bonus+=Math.min(n,c.hits()*3);}
+    case PIERCE->pierce+=n;
+    case SLOW->{if(c.hits()>0&&c.hits()%3==0){slow=Math.max(slow,24+g*3);bonus+=n;}}
+    case LONG_MELEE->{if(c.distanceSquared()>=9)bonus+=n;}
+    case DRAIN->leech+=Math.min(8,2+n/3);
+    case RANGED->{if(c.distanceSquared()>=64)bonus+=n;}
+    case FROST->{if(c.slowed())bonus+=n;if(c.hits()>0&&c.hits()%3==0)slow=Math.max(slow,24+g*3);}
+    case OPEN->{if(c.hits()==1)bonus+=n;}
+    case SECOND->{if(c.hits()>0&&c.hits()%2==0)bonus+=n;}
+    case EXECUTE->{if(c.targetHealth()<.35)bonus+=n;}
+    case LOW_HP->{if(c.playerHealth()<.5)bonus+=n;}
+   }
+  }
+  return new Proc(Math.min(30,bonus),Math.min(24,pierce),Math.min(60,slow),Math.min(8,leech));
+ }
+ static String describe(Passive p,int g){
+  int n=p.power();return p.name()+" • "+switch(p.trigger()){
+   case THIRD->"Mỗi đòn thứ 3 vào cùng mục tiêu: +"+n+"% lực.";
+   case CHAIN->"Liên kích cùng mục tiêu: +tối đa "+n+"% lực.";
+   case PIERCE->"Đòn thường: +"+Math.min(24,n)+"% xuyên giáp (có trần).";
+   case SLOW->"Mỗi đòn thứ 3: +"+n+"% lực, làm chậm quái thường "+(24+g*3)/20f+"s.";
+   case LONG_MELEE->"Đánh từ 3 ô: +"+n+"% lực.";
+   case DRAIN->"Hút máu thêm "+Math.min(8,2+n/3)+"% (hồi 3s, có trần).";
+   case RANGED->"Mũi tên trúng từ 8 ô: +"+n+"% lực.";
+   case FROST->"Địch bị chậm: +"+n+"% lực; mỗi đòn thứ 3 làm chậm quái thường.";
+   case OPEN->"Đòn mở vào mục tiêu mới: +"+n+"% lực.";
+   case SECOND->"Mỗi đòn thứ 2 vào cùng mục tiêu: +"+n+"% lực.";
+   case EXECUTE->"Mục tiêu dưới 35% HP: +"+n+"% lực.";
+   case LOW_HP->"Khi bản thân dưới 50% HP: +"+n+"% lực.";
+  };
+ }
+ static int shieldGuard(int g){return g>=5&&g<=12?3+g-5:0;}
+ static int shieldReflect(int g){return g>=9&&g<=12?3+g-9:0;}
+ // Non-weapon signatures provide real, bounded equipment stats; these are derived,
+ // never appended to stored random lines so old rolls and appraisal stay unchanged.
+ static Line supportSignature(int f,int g){
+  if(!valid(f,g)||g<5)return null;
+  Stat stat=switch(f){case 13->RE;case 14->GU;case 15->ST;case 16->MV;case 17,21->RE;
+   case 20,24->HP;case 22->HA;case 23->RS;case 25->MV;default->null;};
+  if(stat==null)return null;
+  int amount=2+(g-5)/2;if(stat==HP)amount*=3;
+  return new Line(stat,amount);
+ }
+
+ // Pure geometric signature, family-specific and rarity-accented. Points are
+ // bounded offsets; callers choose the holding/impact anchor and shared budget.
+ static int heldPoints(int g){return g<5||g>12?0:4+(g-5)/2;}
+ static int impactPoints(int g,boolean proc){return g<5||g>12?0:(proc?10:6)+(g-5);}
+ static Fx signaturePoint(int f,int g,int i,int n,double phase){
+  if(!valid(f,g)||n<2||i<0||i>=n||!Double.isFinite(phase))return new Fx(0,0,0,0);
+  double t=i/(double)(n-1),a=2*Math.PI*t+phase+f*.19,r=.24+.018*(g-5),x,y,z;
+  switch(f){
+   case 1,2,3,10,26,27,30,31,32,33->{x=r*Math.cos(a);y=r*.35*Math.sin(a)+(t-.5)*.55;z=r*.45*Math.sin(a*2);}
+   case 4,11,28->{x=r*Math.cos(a);y=r*.28*(i%2==0?1:-1);z=r*Math.sin(a);}
+   case 5,29->{x=r*.36*Math.cos(a);y=(t-.5)*.66;z=r*.36*Math.sin(a);}
+   case 6,34->{x=r*Math.cos(a*.65);y=r*.8*Math.sin(a*.65);z=r*.35*Math.sin(a*2);}
+   case 7,18->{double star=1+.23*Math.cos(a*(f==7?5:3));x=r*star*Math.cos(a);y=r*star*Math.sin(a);z=.08*Math.sin(a*2);}
+   case 8,9,19->{x=r*.69*Math.cos(a*1.7);y=(t-.5)*.65;z=r*.69*Math.sin(a*1.7);}
+   case 12->{x=r*Math.cos(a);y=r*Math.sin(a);z=.04*Math.cos(a*4);}
+   default->{x=r*Math.cos(a);y=r*.55*Math.sin(a*2);z=r*Math.sin(a);}
+  }
+  // Distinct family accent in the same rarity palette; high tiers add patterned spokes.
+  double k=1+.04*Math.sin(a*(2+f%5))+.06*Math.cos(a*Math.max(2,g-3));
+  int color=g==12?nameColor(12,i+f):i%3==0?palette(g).glow():signatureColor(f,g);
+  return new Fx(x*k,y*k,z*k,color);
+ }
+ static int signatureColor(int f,int g){
+  int base=switch(f){case 1->0xffd176;case 2,31->0xa89bff;case 3->0xb0ffff;case 4,11,28->0xff8148;
+   case 5,29->0x40d8c7;case 6->0xd06bff;case 7,8,33->0x65ceff;case 9,32->0xff516b;case 12->0x73ddff;
+   case 18,34->0xffea79;case 26->0xff6a2b;case 27->0xf4fafa;case 30->0xffa6d9;default->palette(g).name();};
+  int tier=palette(g).glow();
+  return (((base>>16&255)*2+(tier>>16&255))/3<<16)|(((base>>8&255)*2+(tier>>8&255))/3<<8)|((base&255)*2+(tier&255))/3;
+ }
 }
