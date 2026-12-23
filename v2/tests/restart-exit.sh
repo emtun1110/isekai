@@ -10,6 +10,7 @@ touch probe.jar
 printf 'server-ip=127.0.0.1\nlevel-name=qa-341-only\n' >server/server.properties
 cat >server/run.sh <<'MOCK'
 echo 'RESTART021 DISK PASS'
+echo 'MOB LEVEL FORGE PASS'
 read -r cmd
 [[ $cmd == stop ]] || exit 3
 case $MODE in

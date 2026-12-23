@@ -146,6 +146,7 @@ public final class PactPantheon {
     m.visual=1+form;
     if(!crown(l,r,form))m.visual=0;
     r.chief.m_6593_(Component.m_237113_(name(f)+" • "+(f%500==0?PactChapters.FORMS[f/500-1][form]:new String[]{"Thức tỉnh","Bộc phát","Siêu việt"}[form])));
+    PactWild.label(r.chief,r.plan.depth.toString(),0,net.minecraft.ChatFormatting.AQUA);
     Isekai.at(l,r,"execute at "+Isekai.id(r.chief)+" run particle minecraft:totem_of_undying ~ ~1 ~ 1 1 1 0.2 48");
    }
    int e=element(f,ph);

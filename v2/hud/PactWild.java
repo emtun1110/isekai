@@ -9,6 +9,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.*;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.ChatFormatting;
+import com.rpgleveling.config.MobConfig;
+import com.rpgleveling.config.ScalingRules;
+import com.rpgleveling.data.MobRulesManager;
 import net.minecraftforge.eventbus.api.*;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -122,6 +130,55 @@ public final class PactWild {
    var preset=new CompoundTag();preset.m_128405_("tier",stars);d.m_128365_("ChampionsData",preset);
   }
  }
+ // The new spawn path owns level and tier before MobScaler runs. Restore just
+ // the level modifier and label parts of that scaler, without rerolling rarity or XP.
+ static final UUID[] RPG_STAT_IDS={
+  UUID.fromString("8f7a2b34-0d11-4e2a-9b3c-aa0102030401"),
+  UUID.fromString("8f7a2b34-0d11-4e2a-9b3c-aa0102030402"),
+  UUID.fromString("8f7a2b34-0d11-4e2a-9b3c-aa0102030403"),
+  UUID.fromString("8f7a2b34-0d11-4e2a-9b3c-aa0102030404")};
+ static void label(LivingEntity mob,String level,int stars,ChatFormatting color){
+  String head="[Lv."+level+"] ";
+  String prefix=head+(stars>0?"★".repeat(stars)+" ":"");
+  Component old=mob.m_7755_();
+  if(old.getString().startsWith(prefix))return;
+  if(old.getString().matches("(?s)^\\[Lv\\.\\d+\\] .*")){
+   old=Component.m_237113_(old.getString().replaceFirst("^\\[Lv\\.\\d+\\] (?:★+ )?",""));
+  }
+  var text=Component.m_237113_(head).m_130940_(color);
+  if(stars>0)text.m_7220_(Component.m_237113_("★".repeat(stars)+" ").m_130940_(ChatFormatting.GOLD));
+  text.m_7220_(old);
+  mob.m_6593_(text);
+ }
+ static void modifier(Mob mob,Attribute attribute,int i,String key,double amount,AttributeModifier.Operation operation){
+  var instance=mob.m_21204_().m_22146_(attribute);
+  if(instance==null||amount==0||!Double.isFinite(amount)||instance.m_22111_(RPG_STAT_IDS[i])!=null)return;
+  instance.m_22125_(new AttributeModifier(RPG_STAT_IDS[i],"rpgleveling:mob_"+key,amount,operation));
+ }
+ @SubscribeEvent(priority=EventPriority.LOWEST)
+ public static void repairLevel(EntityJoinLevelEvent event){
+  if(!(event.getLevel() instanceof ServerLevel l)||l!=l.m_7654_().m_129783_()||
+     !(event.getEntity() instanceof Mob mob)||!managed(mob))return;
+  var data=mob.getPersistentData();
+  if(!data.m_128441_("rpgleveling_level")||data.m_128471_("rpgleveling_no_scale"))return;
+  int level=Math.max(1,data.m_128451_("rpgleveling_level"));
+  int stars=Math.max(0,Math.min(5,data.m_128451_(STAR)));
+  var rules=ScalingRules.get();
+  if(MobConfig.SHOW_LEVEL_IN_NAME.get())label(mob,Integer.toString(level),stars,rules.colorForLevel(level));
+  if(!MobConfig.ENABLED.get()||data.m_128471_("ikWildScaleV1"))return;
+  var id=ForgeRegistries.ENTITY_TYPES.getKey(mob.m_6095_());
+  if(id==null||rules.isBlacklisted(id)||MobRulesManager.isBlacklisted(mob.m_6095_(),id))return;
+  double bonus=(level-1d)*MobConfig.GLOBAL_INTENSITY.get()*rules.multiplierFor(id)*
+      MobRulesManager.multiplier(mob.m_6095_(),id)*rules.dimensionIntensity(l.m_46472_().m_135782_());
+  if(!Double.isFinite(bonus)||bonus<0)return;
+  float before=mob.m_21233_(), hp=mob.m_21223_();
+  modifier(mob,Attributes.f_22276_,0,"health",MobConfig.HEALTH_PER_LEVEL.get()*bonus,AttributeModifier.Operation.MULTIPLY_TOTAL);
+  modifier(mob,Attributes.f_22281_,1,"damage",MobConfig.DAMAGE_PER_LEVEL.get()*bonus,AttributeModifier.Operation.MULTIPLY_TOTAL);
+  modifier(mob,Attributes.f_22284_,2,"armor",MobConfig.ARMOR_PER_LEVEL.get()*bonus,AttributeModifier.Operation.ADDITION);
+  modifier(mob,Attributes.f_22278_,3,"kb",MobConfig.KNOCKBACK_RESIST_PER_LEVEL.get()*bonus,AttributeModifier.Operation.ADDITION);
+  if(before>0&&mob.m_21233_()!=before)mob.m_21153_(mob.m_21233_()*Math.min(1,hp/before));
+  data.m_128379_("ikWildScaleV1",true);
+ }
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void damage(LivingDamageEvent e){
   var m=e.getEntity();
@@ -130,7 +187,8 @@ public final class PactWild {
    if(!weights.containsKey(p.m_20148_())){
     var data=m.getPersistentData();
     int stars=Math.min(5,Math.max(0,data.m_128451_(STAR)));
-    p.m_5661_(Component.m_237113_(m.m_7755_().getString()+" • Cấp "+data.m_128451_("rpgleveling_level")+
+    String name=m.m_7755_().getString();
+    p.m_5661_(Component.m_237113_(name.startsWith("[Lv.")?name:name+" • Cấp "+data.m_128451_("rpgleveling_level")+
        (stars>0?" • "+"★".repeat(stars):"")),true);
    }
    weights.hit(p.m_20148_(),Math.min(e.getAmount(),m.m_21223_()));

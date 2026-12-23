@@ -36,7 +36,16 @@ final class PactTowerVariety {
    return level.m_6443_(LivingEntity.class,box,e->e.m_6084_()&&e.m_19880_().contains("ik_room_"+room.id)
      &&e.m_19880_().contains("ik_foe"));
  }
+ static void labelFoes(ServerLevel level,Isekai.Room room){
+   if(!tower(level))return;
+   for(var foe:foes(level,room))PactWild.label(foe,room.plan.depth.toString(),0,net.minecraft.ChatFormatting.AQUA);
+ }
  static int summon(ServerLevel level,Isekai.Room room,String command,boolean boss,int slot){
+   int result=summonProfile(level,room,command,boss,slot);
+   if(result>0)labelFoes(level,room);
+   return result;
+ }
+ private static int summonProfile(ServerLevel level,Isekai.Room room,String command,boolean boss,int slot){
    if(PactTerrain.hi(room)<8){
      command=command.replace(" ~-8 ~ ~2 "," ~-5 ~ ~0 ").replace(" ~8 ~ ~2 "," ~5 ~ ~0 ")
        .replace(" ~0 ~ ~-7 "," ~0 ~ ~-6 ");
@@ -101,6 +110,7 @@ final class PactTowerVariety {
 
  // This hook wraps only Isekai's existing once-per-second tower call, not Forge global combat.
  static void tick(ServerLevel level,Isekai.Room room,List<ServerPlayer> players){
+   labelFoes(level,room);
    var owner=masks.get(room);
    if(owner!=null&&!marked(room,owner.get())){
      masks.remove(room);
