@@ -29,6 +29,14 @@ public final class EquipmentDetailCheck {
   check(PactGearDetail.detail(details,2).lines().contains("Phù phép: Bảo vệ IV"),"additional gear signatures must not displace enchantments");
   String oversized=PactGearDetail.encode(2,"A".repeat(300),java.util.Collections.nCopies(100,"B".repeat(200)));
   check(oversized.length()*6+5<=12000,"six maximally packed gear records stay inside decoder bound");
+  check(PactGearDetail.durability(100,80,false).equals("20/100 (20%)"),"exact ratio and percentage");
+  check(PactGearDetail.durability(100,150,false).equals("0/100 (0%)"),"damaged past cap clamps");
+  check(PactGearDetail.durability(100,-10,false).equals("100/100 (100%)"),"negative damage clamps");
+  check(PactGearDetail.durability(100,99,true).equals("Vĩnh cửu"),"unbreakable label");
+  check(PactGearDetail.durability(0,0,false).equals("Không hao mòn"),"non-damageable label");
+  check(PactGearDetail.durabilityColor("Độ bền: 20/100 (20%)")==0xffff655e&&PactGearDetail.durabilityColor("Độ bền: 21/100 (21%)")==0xffffd387,"warning thresholds");
+  newLines.add(0,"Độ bền: 42/100 (42%)");details[29]=PactGearDetail.encode(2,longName,newLines);
+  var rich=PactGearDetail.detail(details,2);check(rich.lines().contains("Phù phép: Bảo vệ IV")&&rich.lines().contains("Độ bền: 42/100 (42%)"),"durability + 24 gear stats + enchantment remain in packet budget");
   System.out.println("EQUIPMENT DETAIL PASS");
  }
 }

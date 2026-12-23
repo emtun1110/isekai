@@ -28,12 +28,14 @@ public final class PactGearAffixes{
   if(tower(x)>0){
    int f=x.m_41783_().m_128451_("vtGear");
    if(f<=9)return f;
-   if(f>=16&&f<=24)return f+10;
+   if(f>=16&&f<=32)return f+10;
    return switch(f){case 10->21;case 11->22;case 12->23;case 13->24;case 14->12;case 15->25;default->0;};
   }
   var item=x.m_41720_();
-  if(item instanceof ArmorItem a)return switch(a.m_40402_()){
-   case HEAD->13;case CHEST->14;case LEGS->15;case FEET->16;default->0;};
+  if(item instanceof ArmorItem a){
+   int base=switch(a.m_40402_()){case HEAD->13;case CHEST->14;case LEGS->15;case FEET->16;default->0;};
+   return base>0&&x.m_41783_()!=null&&x.m_41783_().m_128451_("ikGearArmor313")==base+30&&Relics.tier(x)>=5?base+30:base;
+  }
   if(item instanceof ShieldItem)return 12;
   if(item instanceof BowItem||item instanceof CrossbowItem)return 18;
   String k=id(x);
@@ -64,7 +66,14 @@ public final class PactGearAffixes{
   if(family(x)==0)return false;
   var tag=x.m_41784_();
   if(tag.m_128441_(SEED)&&tag.m_128441_(LINES))return false;
-  if(!tag.m_128441_(SEED))tag.m_128356_(SEED,ThreadLocalRandom.current().nextLong());
+  if(!tag.m_128441_(SEED)){
+   tag.m_128356_(SEED,ThreadLocalRandom.current().nextLong());
+   int oldFamily=family(x);
+   if(tag.m_128451_("ikGearNew313")==1&&oldFamily>=13&&oldFamily<=16&&grade(x)>=5&&(tag.m_128454_(SEED)&1L)==0){
+    tag.m_128405_("ikGearArmor313",oldFamily+30);
+    x.m_41714_(coloredName(PactGearCatalog.family(oldFamily+30).name(),grade(x)));
+   }
+  }
   var rolled=PactGearCatalog.roll(family(x),grade(x),tag.m_128454_(SEED));int[] saved=new int[rolled.size()*2];
   for(int i=0;i<rolled.size();i++){saved[i*2]=rolled.get(i).stat().ordinal();saved[i*2+1]=rolled.get(i).value();}
   tag.m_128385_(LINES,saved);
@@ -123,7 +132,7 @@ public final class PactGearAffixes{
   return out;
  }
  static int[] totals(ServerPlayer p,ItemStack main){
-  var sum=new int[Stat.values().length];var items=new ArrayList<ItemStack>();int mainFamily=family(main);if(mainFamily!=0&&(mainFamily<=12||mainFamily>=18&&mainFamily<=20||mainFamily>=26))items.add(main);
+  var sum=new int[Stat.values().length];var items=new ArrayList<ItemStack>();int mainFamily=family(main);if(mainFamily!=0&&(mainFamily<=12||mainFamily>=18&&mainFamily<=20||mainFamily>=26&&mainFamily<=42))items.add(main);
   var off=p.m_21206_();if(family(off)==12&&mainFamily!=12)items.add(off);
   for(var x:p.m_6168_())items.add(x);for(var x:curios(p))items.add(x);
   for(var x:items)if(x!=null){ensure(x);var c=contribution(x);for(int i=0;i<sum.length;i++)sum[i]+=c[i];}
@@ -242,7 +251,7 @@ public final class PactGearAffixes{
    if(item==null&&(magic||PactTreeEffects.originalPactStrike()))item=p.m_21205_();
    if(item==null)return;ensure(item);int f=family(item),g=grade(item);var sum=totals(p,item);
    if(f==0)return;
-   if(PactTreeEffects.originalPactStrike()){magic=f==8||f==9||f==19;ranged=f==7||f==18;}
+   if(PactTreeEffects.originalPactStrike()){magic=PactGearCatalog.family(f).base()==Stat.MAGIC;ranged=PactGearCatalog.family(f).base()==Stat.RANGED;}
    int attack=val(sum,magic?Stat.MAGIC:ranged?Stat.RANGED:Stat.ATTACK);
    float value=e.getAmount()*(1+attack/100f);
    if(ThreadLocalRandom.current().nextInt(100)<val(sum,Stat.CRIT))value*=1.25f+val(sum,Stat.CRIT_POWER)/100f;
@@ -289,6 +298,7 @@ public final class PactGearAffixes{
   int hits=charge(p,m,item);
   var proc=career?new PactGearCatalog.Proc(0,0,0,0):PactGearCatalog.evaluate(f,g,context(p,m,hits,ranged,magic));
   int leech=val(totals(p,item),Stat.LEECH)+(career&&(f==6||f==9)?Math.min(5,g):proc.leech());
+  if(!career&&PactGearCatalog.suited(f,ranged,magic))PactGearVisualFx.ordinary(p,f,g,m.m_20182_(),magic,ranged);
   if(!career&&PactGearCatalog.suited(f,ranged,magic))PactGearCombat.trace(p,f,g,m.m_20182_(),proc.triggered()||PactGearCatalog.signaturePower(f,g,PactAwake.tier(item),hits)>0||PactGearCatalog.charged(f,g,hits));
   if(leech>0&&Pact.n(p,"gearMend37")<=Star.now()){
    Pact.set(p,"gearMend37",Star.now()+3);p.m_5634_(Math.min(p.m_21233_()*.03f,e.getAmount()*Math.min(12,leech)/100f));

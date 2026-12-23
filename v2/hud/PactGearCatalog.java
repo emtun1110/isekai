@@ -59,7 +59,19 @@ final class PactGearCatalog{
  f("Song nguyệt đao","Nguyệt vòng","Đòn liên tục tăng chí mạng.",AT,90,null,AT,CR,CP,HA,MV,LE),
  f("Song đao Xích Ảnh","Xích liên","Đòn dồn liên tục.",AT,82,a("Xích Ảnh Liên Kích","Hai nhịp nhanh, bậc cao ba nhịp.",Shape.FOCUS,5,1,-5,-3,95),AT,HA,CR,CP,LE,MV),
  f("Song sai Băng Tâm","Băng khóa","Định kỳ làm chậm quái thường.",AT,85,null,AT,PI,CR,HA,GU,MV),
- f("Luân Tinh Vân","Tinh vòng","Đánh xa tăng sát thương.",AT,90,a("Tinh Vân Bạo","Luân đao nổ quanh điểm trúng.",Shape.BURST,12,3,5,3,90),AT,CR,CP,PI,MV,HA)
+ f("Luân Tinh Vân","Tinh vòng","Đánh xa tăng sát thương.",AT,90,a("Tinh Vân Bạo","Luân đao nổ quanh điểm trúng.",Shape.BURST,12,3,5,3,90),AT,CR,CP,PI,MV,HA),
+ f("Cung Tuyết Linh","Hàn Tiễn","Mỗi ba mũi tên khóa băng.",RA,98,null,RA,PI,MV,CR,HA,GU),
+ f("Cung Lôi Vũ","Lôi Ảnh","Liên xạ tích điện.",RA,100,a("Thiên Lôi Tiễn","Sét dồn quanh mục tiêu.",Shape.BURST,15,3,0,2,96),RA,CR,CP,PI,HA,MV),
+ f("Cung U Minh","Ảnh Săn","Đòn mở và kết liễu.",RA,105,null,RA,CR,CP,PI,MV,LE),
+ f("Kiếm Nhật Thực","Hoàng Hôn","Đòn chí mạng khi địch yếu.",AT,110,a("Nhật Thực Trảm","Chém vòng nhật thực.",Shape.ARC,6,3,0,3,105),AT,CP,PI,GU,HP,CR),
+ f("Kiếm Tinh Hà","Tinh Hạch","Nhịp chém xen phá giáp.",AT,94,null,AT,PI,HA,CP,CR,MV),
+ f("Trượng Phượng Viêm","Hỏa Tâm","Liên phép dồn hỏa lực.",MA,105,a("Phượng Viêm","Bùng lửa tại mục tiêu.",Shape.BURST,9,3,0,4,103),MA,SP,CR,MP,RE,HP),
+ f("Trượng Lôi Vực","Lôi Ấn","Phép mở dồn lực và khóa chậm.",MA,96,null,MA,SP,MP,RE,CR,HE),
+ f("Nỏ Hắc Tinh","Vực Tiễn","Xuyên giáp và hạ mục tiêu yếu.",RA,108,null,RA,PI,CP,CR,ST,LE),
+ f("Mũ Tinh Vệ","Tinh Mạch","Tăng dự trữ mana nghề.",MP,30,null,MP,RE,RS,HP,GU,AR),
+ f("Giáp Huyền Vũ","Bích Lũy","Tăng sinh lực bảo hộ.",HP,32,null,HP,AR,GU,RS,ST,RF),
+ f("Quần Long Giáp","Long Trụ","Kháng đẩy lùi kiên định.",ST,29,null,ST,AR,GU,HP,MV,RS),
+ f("Giày Vân Hành","Vân Bộ","Tốc chạy và hồi phục.",MV,23,null,MV,HE,HP,GU,ST,RS)
  };
  static final int FAMILIES=F.length-1;
  static final Palette[] COLORS={null,
@@ -111,10 +123,10 @@ final class PactGearCatalog{
  static int base(int f,int g,int u){return family(f)==null||g<1||g>12?0:enhanced(Math.max(1,Math.round(BASE[g-1]*family(f).scale()/100f)),u);}
  // Optional G is a property of the current family/grade, not a persisted item roll.
  // Old items therefore retain their ID, quality, upgrade and every saved affix.
- static boolean weapon(int f){return f>=1&&f<=11||f>=18&&f<=19||f>=26&&f<=34;}
+ static boolean weapon(int f){return f>=1&&f<=11||f>=18&&f<=19||f>=26&&f<=42;}
  static boolean valid(int f,int g){return family(f)!=null&&g>=1&&g<=12;}
  static boolean hasG(int f,int g){
-  return valid(f,g)&&g>=5&&switch(f){case 1,2,5,7,8,19,26,29,32,34->true;default->false;};
+  return valid(f,g)&&g>=5&&switch(f){case 1,2,5,7,8,19,26,29,32,34,36,38,40->true;default->false;};
  }
  static Active active(int f,int g){return hasG(f,g)?family(f).active():null;}
  static int power(int f,int g,int u){var a=active(f,g);return a==null?0:enhanced(Math.round(POWER[g-1]*a.powerWeight()/100f),u);}
@@ -131,17 +143,17 @@ final class PactGearCatalog{
   case 1->Trigger.THIRD;case 2,30,32->Trigger.CHAIN;case 3,28->Trigger.PIERCE;
   case 4,33->Trigger.SLOW;case 5,29,34->Trigger.LONG_MELEE;case 6,9->Trigger.DRAIN;
   case 7,18->Trigger.RANGED;case 8->Trigger.FROST;case 10,27->Trigger.OPEN;
-  case 11,31->Trigger.SECOND;case 19->Trigger.THIRD;case 26->Trigger.EXECUTE;default->null;
+  case 11,31->Trigger.SECOND;case 19->Trigger.THIRD;case 26,38->Trigger.EXECUTE;case 35->Trigger.FROST;case 36,40->Trigger.CHAIN;case 37,41->Trigger.OPEN;case 39,42->Trigger.PIERCE;default->null;
  };}
  static Trigger secondary(int f){return switch(f){
   case 4,11->Trigger.PIERCE;case 6->Trigger.EXECUTE;case 9->Trigger.LOW_HP;
   case 18->Trigger.OPEN;case 28->Trigger.SECOND;case 30->Trigger.DRAIN;
-  case 31->Trigger.CHAIN;case 33->Trigger.OPEN;default->null;
+  case 31->Trigger.CHAIN;case 33->Trigger.OPEN;case 35->Trigger.RANGED;case 37,42->Trigger.EXECUTE;case 39->Trigger.SECOND;case 41->Trigger.FROST;default->null;
  };}
  static String secondName(int f){return switch(f){
   case 4->"Toái Giáp";case 6->"Tàn Hồn";case 9->"Huyết Hộ";case 11->"Trọng Phá";
   case 18->"Khai Viễn";case 28->"Sơn Liệt";case 30->"Hoa Sinh";case 31->"Nguyệt Khắc";
-  case 33->"Băng Phong";default->"";
+  case 33->"Băng Phong";case 35->"Tuyết Vũ";case 37->"Tàn Ảnh";case 39->"Tinh Nhịp";case 41->"Lôi Tỏa";case 42->"Vực Săn";default->"";
  };}
  static List<Passive> passives(int f,int g){
   if(!valid(f,g)||primary(f)==null)return List.of();
@@ -153,7 +165,7 @@ final class PactGearCatalog{
  }
  // A separate, modest progression term avoids plateau when affix caps have been reached.
  // It affects only compatible ordinary weapon attacks, never profession or G casts.
- private static final int[] SIGNATURE={0,0,0,2,7,12,18,24,31,39,48,58};
+ private static final int[] SIGNATURE={0,0,0,2,7,12,18,25,33,42,52,64};
  static int normalBonus(int f,int g){
   if(!valid(f,g)||!weapon(f))return 0;
   return SIGNATURE[g-1]+(g>=5&&!hasG(f,g)?2+(g-5):0);
@@ -184,7 +196,7 @@ final class PactGearCatalog{
  static String awakeningName(int f){return switch(f){case 7->"Tinh Vũ";case 26->"Long Viêm";case 12->"Hộ Giới";default->family(f).passive()+" Thức tỉnh";};}
  static boolean suited(int f,boolean ranged,boolean magic){
   if(!weapon(f))return false;
-  return switch(f){case 7,18->ranged;case 8,9,19->magic;default->!ranged&&!magic;};
+  return switch(f){case 7,18,35,36,37,42->ranged&&!magic;case 8,9,19,40,41->magic&&!ranged;default->!ranged&&!magic;};
  }
  static Proc evaluate(int f,int g,AttackContext c){
   if(!valid(f,g)||!suited(f,c.ranged(),c.magic()))return new Proc(0,0,0,0);
@@ -231,7 +243,7 @@ final class PactGearCatalog{
  static Line supportSignature(int f,int g){
   if(!valid(f,g)||g<5)return null;
   Stat stat=switch(f){case 13->RE;case 14->GU;case 15->ST;case 16->MV;case 17,21->RE;
-   case 20,24->HP;case 22->HA;case 23->RS;case 25->MV;default->null;};
+   case 20,24,44->HP;case 22->HA;case 23->RS;case 25->MV;case 43->MP;case 45->ST;case 46->HE;default->null;};
   if(stat==null)return null;
   int amount=2+(g-5)/2;if(stat==HP)amount*=3;
   return new Line(stat,amount);
@@ -245,12 +257,12 @@ final class PactGearCatalog{
   if(!valid(f,g)||n<2||i<0||i>=n||!Double.isFinite(phase))return new Fx(0,0,0,0);
   double t=i/(double)(n-1),a=2*Math.PI*t+phase+f*.19,r=.24+.018*(g-5),x,y,z;
   switch(f){
-   case 1,2,3,10,26,27,30,31,32,33->{x=r*Math.cos(a);y=r*.35*Math.sin(a)+(t-.5)*.55;z=r*.45*Math.sin(a*2);}
+   case 1,2,3,10,26,27,30,31,32,33,38,39->{x=r*Math.cos(a);y=r*.35*Math.sin(a)+(t-.5)*.55;z=r*.45*Math.sin(a*2);}
    case 4,11,28->{x=r*Math.cos(a);y=r*.28*(i%2==0?1:-1);z=r*Math.sin(a);}
    case 5,29->{x=r*.36*Math.cos(a);y=(t-.5)*.66;z=r*.36*Math.sin(a);}
    case 6,34->{x=r*Math.cos(a*.65);y=r*.8*Math.sin(a*.65);z=r*.35*Math.sin(a*2);}
-   case 7,18->{double star=1+.23*Math.cos(a*(f==7?5:3));x=r*star*Math.cos(a);y=r*star*Math.sin(a);z=.08*Math.sin(a*2);}
-   case 8,9,19->{x=r*.69*Math.cos(a*1.7);y=(t-.5)*.65;z=r*.69*Math.sin(a*1.7);}
+   case 7,18,35,36,37,42->{double star=1+.23*Math.cos(a*(f==7?5:3));x=r*star*Math.cos(a);y=r*star*Math.sin(a);z=.08*Math.sin(a*2);}
+   case 8,9,19,40,41->{x=r*.69*Math.cos(a*1.7);y=(t-.5)*.65;z=r*.69*Math.sin(a*1.7);}
    case 12->{x=r*Math.cos(a);y=r*Math.sin(a);z=.04*Math.cos(a*4);}
    default->{x=r*Math.cos(a);y=r*.55*Math.sin(a*2);z=r*Math.sin(a);}
   }
@@ -262,7 +274,7 @@ final class PactGearCatalog{
  static int signatureColor(int f,int g){
   int base=switch(f){case 1->0xffd176;case 2,31->0xa89bff;case 3->0xb0ffff;case 4,11,28->0xff8148;
    case 5,29->0x40d8c7;case 6->0xd06bff;case 7,8,33->0x65ceff;case 9,32->0xff516b;case 12->0x73ddff;
-   case 18,34->0xffea79;case 26->0xff6a2b;case 27->0xf4fafa;case 30->0xffa6d9;default->palette(g).name();};
+   case 18,34->0xffea79;case 35->0x9cfaff;case 36,41->0xb89aff;case 37,42->0x8842c4;case 38->0xff9352;case 39->0x79e8ff;case 40->0xff572d;case 43->0x71c8ff;case 44->0x6dffcf;case 45->0xeba84b;case 46->0xeee7ff;case 26->0xff6a2b;case 27->0xf4fafa;case 30->0xffa6d9;default->palette(g).name();};
   int tier=palette(g).glow();
   return (((base>>16&255)*2+(tier>>16&255))/3<<16)|(((base>>8&255)*2+(tier>>8&255))/3<<8)|((base&255)*2+(tier&255))/3;
  }

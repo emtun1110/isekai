@@ -26,7 +26,7 @@ public final class EquipmentForgeCheck {
    int expected=Math.max(0,x.m_41776_()-13);
    if(detail==null||!detail.name().equals(x.m_41786_().getString())||
     detail.lines().stream().noneMatch(s->s.equals("Độ hiếm: Tinh xảo (2/10)"))||
-    detail.lines().stream().noneMatch(s->s.equals("Độ bền: "+expected+"/"+x.m_41776_()))||
+    detail.lines().stream().noneMatch(s->s.equals("Độ bền: "+expected+"/"+x.m_41776_()+" ("+(100L*expected/x.m_41776_())+"%)"))||
     detail.lines().stream().noneMatch(s->s.equals("Giáp: +3")))
     throw new AssertionError("invalid equipped item metadata "+detail);
    System.out.println("EQUIPMENT DETAIL FORGE PASS");

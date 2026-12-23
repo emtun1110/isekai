@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib, json, os, re, subprocess, sys
 from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.3.12'
+NEW='0.3.13'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
@@ -40,12 +40,16 @@ keep.update(("PactPartyJobs","PactPartyJobRules"))
 keep.update(("PactTerrain","TowerLayout"))
 keep.update(('Titan','PactBossScale','PactBossFocus','PactBossMotionPlan','PactBossFxPlan','PactBossFxClient'))
 keep.update(('PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearLoot','PactGearClient','PactAppraisal','PactAppraisalMath','PactAppraisalScreen','PactOrbit'))
+keep.update(('PactGearCooldown','PactGearDurability','PactGearDurabilityClient'))
+keep.update(('PactAppraisalShop','PactAppraisalLayout'))
+keep.update(('PactGearVisualProfile','PactGearArrowState','PactGearVisualFx','PactGearModelClient'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
 # Compile the pure profile API for the boss scene plan; the tower patch installs its class later.
 src.append(Path('v2/hud/TowerProfiles.java'))
 subprocess.run([sys.executable,'v2/build.py','--features'],check=True)
 src.extend(sorted(Path('v2/hud').glob('Shadow*Mixin.java')))
 src.extend(sorted(Path('v2/hud').glob('Champions*Mixin.java')))
+src.extend(sorted(Path('v2/hud').glob('PactGear*Mixin.java')))
 src.extend([Path('v2/hud/PactKeyDefaultAccessor.java'),Path('v2/hud/PactOptionsKeyProfileMixin.java')])
 src.append(classes/'PactIndex.java')
 keep.add('PactIndex')
@@ -60,10 +64,10 @@ mixins=json.loads(data['isekai.structures.mixins.json'])
 assert mixins['package']=='vn.isekai.mixin'
 mixins.setdefault('mixins',[]).extend(['ShadowVeilMotionMixin','ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin'])
 mixins.setdefault('client',[]).extend(['ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'])
-mixins['client'].extend(['PactKeyDefaultAccessor','PactOptionsKeyProfileMixin'])
+mixins['client'].extend(['PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin'])
 data['isekai.structures.mixins.json']=json.dumps(mixins).encode()
 data['assets/isekai/key-profile.tsv']=Path('v2/key-profile.tsv').read_bytes()
-for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin','PactKeyDefaultAccessor','PactOptionsKeyProfileMixin'):
+for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin','PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin'):
     relative='vn/isekai/mixin/'+name+'.class'
     data[relative]=(classes/relative).read_bytes()
 # Redirect only the old proximity chatter/motion pulse; quest/visit entry points stay intact.
@@ -109,7 +113,7 @@ data['vn/isekai/ClientHud.class']=legacy_key.read_bytes()
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.12"')
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.13"')
 subprocess.run([sys.executable,'v2/tests/champions_pack.py','work/champions.jar',str(out)],check=True)
 with ZipFile(out/'generated/champions-data.zip') as pack:
     for path in pack.namelist():
@@ -141,15 +145,20 @@ assert count>100 and not any(b'/trigger i2' in v for k,v in data.items() if k.en
 # Remove one legacy weapon-only term; all other set/jewel benefits stay intact.
 weapon=classes/'vn/isekai/TowerKit.class'
 weapon.write_bytes(data['vn/isekai/TowerKit.class'])
+new_relic=classes/'vn/isekai/Rarity.class'
+new_relic.write_bytes(data['vn/isekai/Rarity.class'])
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchGearWeapon.java'],check=True)
-subprocess.run(['java','-cp',patch_cp,'PatchGearWeapon',str(weapon)],check=True)
+subprocess.run(['java','-cp',patch_cp,'PatchGearWeapon',str(weapon),str(new_relic)],check=True)
 data['vn/isekai/TowerKit.class']=weapon.read_bytes()
+data['vn/isekai/Rarity.class']=new_relic.read_bytes()
 # Candidate output is only replaced after the tower transform has passed its
 # exact call-site checks. A failed transform cannot publish a shop-only jar.
 import boss_models
 boss_models.install(data)
 import tower_masks
 tower_masks.install(data)
+import gear_models
+gear_models.install(data)
 with TemporaryDirectory(dir=out) as scratch:
     stage=Path(scratch)
     prototype=stage/'combined-input.jar'

@@ -26,5 +26,17 @@ public final class PatchGearWeapon implements Opcodes{
   if(items!=1||pools!=1||stat!=1||page!=1)throw new IllegalStateException("loot expansion patch sites "+items+"/"+pools+"/"+stat);
   if(sites!=1)throw new IllegalStateException("weapon attack patch sites "+sites);
   var out=new ClassWriter(ClassWriter.COMPUTE_MAXS);c.accept(out);Files.write(p,out.toByteArray());System.out.println("LEGACY WEAPON ATTACK PATCH PASS");
+  if(args.length>1){
+   var rarity=Path.of(args[1]);var rc=new ClassNode();new ClassReader(Files.readAllBytes(rarity)).accept(rc,0);
+   int markers=0;
+   for(var m:rc.methods)if(m.name.equals("item")&&m.desc.equals("(Lvn/isekai/Stage;I)Ljava/lang/String;"))
+    for(var ins:m.instructions.toArray())if(ins.getOpcode()==ARETURN){
+     m.instructions.insertBefore(ins,new VarInsnNode(ILOAD,1));
+     m.instructions.insertBefore(ins,new MethodInsnNode(INVOKESTATIC,"vn/isekai/PactGearLoot","markRelic","(Ljava/lang/String;I)Ljava/lang/String;",false));markers++;
+    }
+   if(markers!=1)throw new IllegalStateException("new relic marker patch sites "+markers);
+   var rw=new ClassWriter(ClassWriter.COMPUTE_MAXS);rc.accept(rw);Files.write(rarity,rw.toByteArray());
+   System.out.println("NEW RELIC LOOT MARKER PATCH PASS");
+  }
  }
 }

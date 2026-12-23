@@ -44,17 +44,17 @@ public final class AppraisalForgeCheck {
    inv.m_6836_(3,quest);check(PactAppraisal.action(p,"appraisal quote 3:4")==0,"quest excluded");
    inv.m_6836_(0,new ItemStack(Economy.item("minecraft:iron_ingot"),8));
    check(PactAppraisal.action(p,"appraisal quote 0:2")==0,"main-hand excluded");
-   var relic=new ItemStack(Economy.item(TowerKit.key(1,7).toString()));
-   relic.m_41784_().m_128405_("vtGear",1);relic.m_41784_().m_128405_("vtGrade",7);
+   var relic=new ItemStack(Economy.item(TowerKit.key(1,5).toString()));
+   relic.m_41784_().m_128405_("vtGear",1);relic.m_41784_().m_128405_("vtGrade",5);
    inv.m_6836_(4,relic);
-   check(PactAppraisal.action(p,"appraisal quote 4:1")==1,"B7 legendary quote");
+   check(PactAppraisal.action(p,"appraisal quote 4:1")==1,"B5 rare quote");
    var legendary=quote(p);
    check(legendary.divine()&&PactAppraisal.action(p,"appraisal accept "+legendary.token()+" 0")==1,
-     "legendary first click only opens second confirmation");
+     "B5 first click only opens second confirmation");
    var warning=quote(p);
    check(warning.warned()&&warning.token()!=legendary.token()&&!relic.m_41619_(),"new token and item retained");
-   check(PactAppraisal.action(p,"appraisal accept "+legendary.token()+" 0")==0&&!relic.m_41619_(),"B7 replay not second click");
-   check(PactAppraisal.action(p,"appraisal accept "+warning.token()+" 0")==1&&relic.m_41619_(),"fresh confirmation completes B7 sale");
+   check(PactAppraisal.action(p,"appraisal accept "+legendary.token()+" 0")==0&&!relic.m_41619_(),"B5 replay not second click");
+   check(PactAppraisal.action(p,"appraisal accept "+warning.token()+" 0")==1&&relic.m_41619_(),"fresh confirmation completes B5 sale");
    var armor=new ItemStack(Economy.item("minecraft:iron_chestplate"));
    inv.m_6836_(5,armor);check(PactAppraisal.rank(armor)==0,"regular armor does not get rarity premium");
    int plain=PactAppraisal.price(armor,1);

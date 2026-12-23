@@ -1,6 +1,8 @@
 package net.minecraft.client.gui;
 public class GuiGraphics {
  public com.mojang.blaze3d.vertex.PoseStack m_280168_(){return new com.mojang.blaze3d.vertex.PoseStack();}
+ public void m_280302_(Font font,net.minecraft.world.item.ItemStack stack,int x,int y,String text){}
+ public void m_280153_(Font font,net.minecraft.world.item.ItemStack stack,int x,int y){}
  public void m_280480_(net.minecraft.world.item.ItemStack stack,int x,int y){}
  public int m_280182_(){return 0;}
  public int m_280206_(){return 0;}

@@ -14,7 +14,7 @@ public final class GearAffixForgeCheck{
  @SubscribeEvent public static void run(ServerStartedEvent e){
   try{
    var stage=new Stage(BigInteger.valueOf(500),false,false);
-   for(int f=1;f<=24;f++)for(int g=1;g<=12;g++){
+   for(int f=1;f<=32;f++)for(int g=1;g<=12;g++){
     var item=TowerKit.make(stage,f,g);
     check(!item.m_41619_(),"existing item missing");
     PactAwake.put(item,"L",7);PactAwake.put(item,"G",2);PactAwake.put(item,"Q",3);
@@ -39,6 +39,20 @@ public final class GearAffixForgeCheck{
     check(PactGearAffixes.grade(gear)==tier&&PactGearAffixes.ensure(gear)&&!PactGearAffixes.lines(gear).isEmpty(),"armor grade "+tier+"/"+part);armors++;
    }
    check(armors==40,"armor coverage");
+   check(Rarity.item(stage,10).contains("ikGearNew313:1")&&!Rarity.item(stage,4).contains("ikGearNew313"),"real newly generated high relic marker");
+   var legacyArmor=new ItemStack(Economy.item("minecraft:diamond_helmet"));legacyArmor.m_41784_().m_128405_("ikRelic",1);legacyArmor.m_41784_().m_128405_("ikTier",10);
+   PactGearAffixes.ensure(legacyArmor);check(PactGearAffixes.family(legacyArmor)==13,"legacy unassessed armor keeps identity");
+   for(String part:new String[]{"helmet","chestplate","leggings","boots"}){
+    boolean named=false,standard=false;
+    for(int tries=0;tries<80;tries++){
+     var gear=new ItemStack(Economy.item("minecraft:diamond_"+part));gear.m_41784_().m_128405_("ikRelic",1);gear.m_41784_().m_128405_("ikTier",10);gear.m_41784_().m_128405_("ikGearNew313",1);
+     PactGearAffixes.ensure(gear);int family=PactGearAffixes.family(gear);
+     named|=family>=43;standard|=family>=13&&family<=16;
+     var loaded=ItemStack.m_41712_(gear.m_41739_(new net.minecraft.nbt.CompoundTag()));
+     check(PactGearAffixes.family(loaded)==family&&PactGearAffixes.lines(loaded).equals(PactGearAffixes.lines(gear)),"named relic saved variant");
+    }
+    check(named&&standard,"new high-grade armor variant "+part);
+   }
    var p=new ServerPlayer(e.getServer(),e.getServer().m_129783_(),new GameProfile(UUID.randomUUID(),"GearCheck")){
     @Override public void m_213846_(net.minecraft.network.chat.Component message){}
    };
@@ -50,13 +64,13 @@ public final class GearAffixForgeCheck{
    PactGearAffixes.damage(dmg);check(dmg.getAmount()>10,"normal PvE gear damage");
    Pact.set(p,"mana",100);int manaBefore=Pact.n(p,"mana");
    check(!PactGearCombat.cast(p)&&Pact.n(p,"mana")==manaBefore&&PactGearCombat.ready(p)==0,"no target no payment");
-   check(TowerKit.ITEMS.length==25&&TowerKit.POOLS.length==8&&PactOrbit.pools[0].length==18,"expanded rewards preserve eight-group cycle");
-   for(int tier=1;tier<=12;tier++)for(int f=16;f<=24;f++)check(!Bazaar.item(f,tier).m_41619_(),"VQMM variant "+f+"/"+tier);
+   check(TowerKit.ITEMS.length==33&&TowerKit.POOLS.length==8&&PactOrbit.pools[0].length==26&&PactOrbit.oldPools[0].length==18,"expanded rewards preserve eight-group cycle");
+   for(int tier=1;tier<=12;tier++)for(int f=16;f<=32;f++)check(!Bazaar.item(f,tier).m_41619_(),"VQMM variant "+f+"/"+tier);
    p.m_8061_(EquipmentSlot.MAINHAND,ItemStack.f_41583_);
    check(PactGearAffixes.total(p,PactGearCatalog.Stat.ATTACK)==0,"unequip");
    var armor=new ItemStack(Economy.item("minecraft:iron_chestplate"));
    armor.m_41784_().m_128405_("ikRelic",1);armor.m_41784_().m_128405_("ikTier",8);
-   PactGearAffixes.ensure(armor);check(PactGearAffixes.grade(armor)==8,"armor old rarity");
+   armor.m_41784_().m_128356_(PactGearAffixes.SEED,235L);PactGearAffixes.ensure(armor);check(PactGearAffixes.grade(armor)==8,"armor old rarity");
    var oldArmor=p.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22284_);
    p.m_8061_(EquipmentSlot.CHEST,armor);PactGearAffixes.applyAttributes(p);
    check(p.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22284_)>oldArmor,"real armor modifier");
@@ -80,6 +94,9 @@ public final class GearAffixForgeCheck{
     bowActor.m_8061_(EquipmentSlot.MAINHAND,bow);
     var arrow=new net.minecraft.world.entity.projectile.Arrow(bowActor.m_284548_(),bowActor);
     PactSaga.launched(new net.minecraftforge.event.entity.EntityJoinLevelEvent(arrow,bowActor.m_284548_()));
+    var visual=PactGearVisualFx.mark(arrow);
+    check(index==0?visual==null:visual!=null&&visual.family()==7&&visual.grade()==7,"real arrow visual identity same saved launch weapon");
+
     bowTarget.m_7678_(0,309,10,0,0);
     var shot=new net.minecraftforge.event.entity.living.LivingHurtEvent(bowTarget,bowActor.m_269291_().m_269418_(arrow,bowActor),10);
     PactGearAffixes.damage(shot);rangedDamage[index]=shot.getAmount();
@@ -123,7 +140,7 @@ public final class GearAffixForgeCheck{
    // Actual casts and rejected passive/low-grade attempts, original unique weapons plus shield.
    var w=e.getServer().m_129783_();double x=w.m_220360_().m_123341_()+.5,z=w.m_220360_().m_123343_()+.5;
    int casts=0,rejected=0;
-   for(int f:new int[]{1,2,3,4,5,6,7,8,9,14,16,17,18,19,20,21,22,23,24})for(int rarity:new int[]{1,7,12}){
+   for(int f:new int[]{1,2,3,4,5,6,7,8,9,14,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32})for(int rarity:new int[]{1,7,12}){
     var actor=new ServerPlayer(e.getServer(),w,new GameProfile(UUID.randomUUID(),"GearCast")){
      @Override public void m_213846_(net.minecraft.network.chat.Component m){}
      @Override public void m_5661_(net.minecraft.network.chat.Component m,boolean overlay){}
@@ -192,8 +209,8 @@ public final class GearAffixForgeCheck{
      casts++;
     }finally{mob.m_146870_();ally.m_146870_();other.m_146870_();if(chargedFixture)secondary.m_146870_();}
    }
-   check(casts==18&&rejected==39,"coverage "+casts+"/"+rejected);
-   System.out.println("GEAR AFFIX FORGE PASS 288 RARITY ITEMS 40 ARMOR ITEMS "+casts+" REAL CASTS "+rejected+" PASSIVE REJECTIONS BOW SHIELD");
+   check(casts==24&&rejected==57,"coverage "+casts+"/"+rejected);
+   System.out.println("GEAR AFFIX FORGE PASS 384 RARITY ITEMS 40 ARMOR ITEMS "+casts+" REAL CASTS "+rejected+" PASSIVE REJECTIONS BOW SHIELD");
   }catch(Throwable t){System.out.println("GEAR AFFIX FORGE FAIL"); t.printStackTrace();}
  }
 }

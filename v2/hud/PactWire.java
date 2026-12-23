@@ -201,10 +201,22 @@ public class PactWire {
  static volatile String[] lines={};
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
+ record GearArrow(UUID arrow,int family,int grade){}
+ record GearImpact(int family,int grade,boolean magic,double x,double y,double z,double yaw){}
  record WeaponPress(){}
  static void requestWeapon(){if(channel!=null)channel.sendToServer(new WeaponPress());}
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"202","202"::equals,"202"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"203","203"::equals,"203"::equals);
+  channel.registerMessage(10,GearImpact.class,(f,b)->{b.m_130130_(f.family);b.m_130130_(f.grade);b.writeBoolean(f.magic);b.writeDouble(f.x);b.writeDouble(f.y);b.writeDouble(f.z);b.writeDouble(f.yaw);},
+   b->new GearImpact(b.m_130242_(),b.m_130242_(),b.readBoolean(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble()),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->PactGearArrowState.impact(new PactGearArrowState.Impact(f.family,f.grade,f.magic,f.x,f.y,f.z,f.yaw)));ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+  channel.registerMessage(9,GearArrow.class,(f,b)->{b.m_130077_(f.arrow);b.m_130130_(f.family);b.m_130130_(f.grade);},b->new GearArrow(b.m_130259_(),b.m_130242_(),b.m_130242_()),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->PactGearArrowState.receive(f.arrow,f.family,f.grade));ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+  channel.registerMessage(11,PactAppraisalShop.Frame.class,PactAppraisalShop::encode,PactAppraisalShop::decode,(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->PactAppraisalScreen.receive(f));ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
   channel.registerMessage(8,WeaponPress.class,(f,b)->{},b->new WeaponPress(),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->{var p=ctx.getSender();if(p!=null&&PactGearCombat.cast(p))send(p);});ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_SERVER));
@@ -269,7 +281,8 @@ public class PactWire {
   var r=runs.get(id(p));int m=n(p,"mission")-1;
   String rhythm=PactSaga.rhythm(p);
   String notice=!rhythm.isEmpty()?rhythm:n(p,"pin33")>0?PactAwake.goal(p):m>=0&&n(p,"due")>now()?PactField.title(m)+" "+n(p,"progress")+"/"+(goals[m%10]*(1+m/10))+" · "+(n(p,"due")-now())+"s":"";
-  if(PactGearAffixes.family(PactGearCombat.selected(p))>0){long cd=(PactGearCombat.ready(p)+999)/1000;notice="G "+(cd==0?"✓":cd+"s")+(notice.isBlank()?"":" • "+notice);}
+  long weaponCd=(PactGearCombat.ready(p)+999)/1000;
+  if(weaponCd>0||PactGearAffixes.family(PactGearCombat.selected(p))>0){long cd=weaponCd;notice="G "+(cd==0?"✓":cd+"s")+(notice.isBlank()?"":" • "+notice);}
   s.add(notice);
   var tower=PactEncounter.room(p);
   if(tower!=null){

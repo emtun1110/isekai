@@ -10,12 +10,15 @@ public final class EquipmentAtlasCheck {
  public static void main(String[] args){
   for(int width:new int[]{320,599,600,854}){
    boolean wide=width>=600;
-   var g=new HudCheck(width,180+(wide?50:0));var p=new PactOverlay(g,new Font(){
+   var colors=new java.util.HashMap<String,Integer>();
+   var g=new HudCheck(width,180+(wide?50:0)){
+    @Override public int m_280056_(Font f,String s,int x,int y,int color,boolean shadow){colors.put(s,color);return super.m_280056_(f,s,x,y,color,shadow);}
+   };var p=new PactOverlay(g,new Font(){
     public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}
    });
    var atlas=new PactAtlas(null);atlas.select(8);
-   var info=new String[30];Arrays.fill(info,"");info[10]="Chân • Giày Mầm xanh • Bền 65/100";
-   var details=new ArrayList<>(List.of("Độ hiếm: Tinh xảo (2/10)","Độ bền: 65/100","Giáp: +3"));
+   var info=new String[30];Arrays.fill(info,"");info[10]="Chân • Giày Mầm xanh • Bền 12/100 (12%)";
+   var details=new ArrayList<>(List.of("Độ hiếm: Tinh xảo (2/10)","Độ bền: 12/100 (12%)","Giáp: +3"));
    for(int i=1;i<=8;i++) details.add("Hiệu ứng "+i+" trong tháp");
    info[29]=PactGearDetail.encode(2,"Giày Mầm xanh",details);
    PactWire.profile=info;PactWire.updated=System.nanoTime();
@@ -28,9 +31,10 @@ public final class EquipmentAtlasCheck {
    g.text.clear();atlas.paint(p,x,y);
    String hover=String.join(" ",g.text);
    require(!hover.contains("Dữ liệu từ máy chủ"),"placeholder removed");
-   require(wide?hover.contains("65/100")&&hover.contains("Giáp: +3"):hover.contains("Bấm để xem độ bền"),"hover panel or narrow hint");
+   require(wide?hover.contains("12/100")&&hover.contains("Giáp: +3"):hover.contains("Bấm để xem độ bền"),"hover panel or narrow hint");
    atlas.m_6375_(x,y,0);g.text.clear();atlas.paint(p,x,y);
-   require(atlas.gearSlot==2&&g.text.contains("Giày Mầm xanh")&&g.text.contains("Độ bền: 65/100"),"open full details at "+width);
+   require(atlas.gearSlot==2&&g.text.contains("Giày Mầm xanh")&&g.text.contains("Độ bền: 12/100 (12%)"),"open full details at "+width);
+   require(Integer.valueOf(0xffff655e).equals(colors.get("Độ bền: 12/100 (12%)")),"low durability must be highlighted at "+width);
    if(atlas.gearMaxScroll>0){
     for(int i=0;i<8;i++)atlas.m_6050_(x,y,-1);
     g.text.clear();atlas.paint(p,x,y);

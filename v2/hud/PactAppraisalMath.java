@@ -1,6 +1,6 @@
 package vn.isekai;
 final class PactAppraisalMath {
- private static final int[] SALVAGE={0,35,55,90,145,240,390,620,1000,1600,2500,3950,6200};
+ private static final int[] SALVAGE={0,42,70,120,200,360,590,980,1650,2800,4500,7600,12500};
  static int rarityValue(int rank){return SALVAGE[Math.max(0,Math.min(12,rank))];}
  static int price(String key,int base,int rarity,int quality,int enchant,int condition,int cap100,int count){
   if(count<1||count>64)return 0;

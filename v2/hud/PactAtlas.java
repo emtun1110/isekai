@@ -155,7 +155,7 @@ final class PactAtlas extends Screen {
  String query="",status="",value="",pending="",error="";
  Entry choice;
  int gearSlot=-1,gearScroll,gearMaxScroll;
- record GearLayout(String[] source,int pixelWidth,int slot,net.minecraft.client.gui.Font font,List<String> rows,int titleRows){}
+ record GearLayout(String[] source,int pixelWidth,int slot,net.minecraft.client.gui.Font font,List<String> rows,List<Integer> rowColors,int titleRows){}
  GearLayout gearLayout;
  long noticeUntil;
  int lastMouseX=Integer.MIN_VALUE,lastMouseY=Integer.MIN_VALUE;
@@ -664,7 +664,7 @@ final class PactAtlas extends Screen {
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
   else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.12":status):switch(tab){
+  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.13":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40,42->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -804,7 +804,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.3.12 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 0.3.13 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):PactKeys.menuBinding()+" • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){
@@ -1316,15 +1316,18 @@ final class PactAtlas extends Screen {
   p.label(PactGearDetail.SLOTS[slot]+" • Đang trang bị",x+9,y+23,w-18,ice);
   if(gearLayout==null||gearLayout.source()!=source||gearLayout.pixelWidth()!=w||gearLayout.slot()!=slot||gearLayout.font()!=p.font){
    var gear=PactGearDetail.detail(source,slot);
-   var lines=new ArrayList<String>();int titleRows=0;
-   if(gear==null)lines.add("Chưa có dữ liệu cho vị trí này.");
+   var lines=new ArrayList<String>();var colors=new ArrayList<Integer>();int titleRows=0;
+   if(gear==null){lines.add("Chưa có dữ liệu cho vị trí này.");colors.add(0);}
    else{
     lines.addAll(PactGearDetail.wrap(gear.name(),w-20,p.font::m_92895_));
-    titleRows=lines.size();
-    for(String line:gear.lines())lines.addAll(PactGearDetail.wrap(line,w-20,p.font::m_92895_));
-    if(gear.lines().isEmpty())lines.add("Chưa có chỉ số chi tiết.");
+    titleRows=lines.size();for(int i=0;i<titleRows;i++)colors.add(0);
+    for(String line:gear.lines()){
+     var wrapped=PactGearDetail.wrap(line,w-20,p.font::m_92895_);int color=PactGearDetail.durabilityColor(line);
+     lines.addAll(wrapped);for(int i=0;i<wrapped.size();i++)colors.add(color);
+    }
+    if(gear.lines().isEmpty()){lines.add("Chưa có chỉ số chi tiết.");colors.add(0);}
    }
-   gearLayout=new GearLayout(source,w,slot,p.font,List.copyOf(lines),titleRows);
+   gearLayout=new GearLayout(source,w,slot,p.font,List.copyOf(lines),List.copyOf(colors),titleRows);
   }
   var rows=gearLayout.rows();int titleRows=gearLayout.titleRows();
   int visible=Math.max(0,(h-59)/12),offset=0;
@@ -1338,7 +1341,7 @@ final class PactAtlas extends Screen {
     int xx=x+9,index=0;for(int pos=0;pos<row.length();){int cp=row.codePointAt(pos);pos+=Character.charCount(cp);String letter=new String(Character.toChars(cp));int width=p.font.m_92895_(letter);
      if(xx+width>x+w-9)break;p.label(letter,xx,yy,width+1,0xff000000|PactGearCatalog.nameColor(12,index++));xx+=width;
     }
-   }else p.label(row,x+9,yy,w-18,i+offset<titleRows?(style==null?gold:0xff000000|style.name()):paper);
+   }else {int color=gearLayout.rowColors().get(i+offset);p.label(row,x+9,yy,w-18,i+offset<titleRows?(style==null?gold:0xff000000|style.name()):color==0?paper:color);}
   }
   if(expanded){
    p.label("‹ Quay lại",x+9,y+h-15,80,ice);

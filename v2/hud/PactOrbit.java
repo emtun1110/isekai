@@ -21,7 +21,12 @@ final class PactOrbit {
   if(t<2)return regularRarity[index];
   return Math.min(5,(floor(t)+index-1)/2);
  }
- static final int[][] pools={{1,2,3,4,5,6,7,8,9,16,17,18,19,20,21,22,23,24},{10,11,12,13},{1,2,3,4,5,6,16,17,18,19,20,21,22,23},{7,8,9,24},{10,11,12,13},{1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24}};
+ static final int[][] oldPools={{1,2,3,4,5,6,7,8,9,16,17,18,19,20,21,22,23,24},{10,11,12,13},{1,2,3,4,5,6,16,17,18,19,20,21,22,23},{7,8,9,24},{10,11,12,13},{1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24}};
+ static final int[][] pools={
+  {1,2,3,4,5,6,7,8,9,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32},
+  {10,11,12,13},{1,2,3,4,5,6,16,17,18,19,20,21,22,23,28,29},
+  {7,8,9,24,25,26,27,30,31,32},{10,11,12,13},
+  {1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32}};
  static int slot(int now){return (now+25200)/21600;}
  static int offset(int s){return new Random(0x8fac1171L*s).nextInt(7)*900;}
  static int event(int now){
@@ -51,7 +56,7 @@ final class PactOrbit {
    add(b,key,-count*tickets(t));
   }
   for(int i=0;i<count;i++)put(b,"orbitR"+i,Luck.rng.nextInt(t<2?100:10000));
-  put(b,"orbitVersion",371);put(b,"orbitBase",floor(t));put(b,"orbitT",t);put(b,"orbitN",count);put(b,"orbitEnd",now+5);put(b,"orbitShow",0);
+  put(b,"orbitVersion",372);put(b,"orbitBase",floor(t));put(b,"orbitT",t);put(b,"orbitN",count);put(b,"orbitEnd",now+5);put(b,"orbitShow",0);
   PactStatus.send(p,true);
   Isekai.say(p,"§b✦ "+names[t]+" ×"+count+" • Đang quay…");
   return 1;
@@ -95,9 +100,9 @@ final class PactOrbit {
     label=Luck.wheel[hit];
    }else{
     // Finish already paid 3.7.0 orders with the original base probabilities.
-    boolean legacy=get(b,"orbitVersion")!=371;
+    boolean legacy=get(b,"orbitVersion")<371;
     hit=legacy?Luck.pick(t>=6?new int[]{20,24,20,15,11,6,3,1}:new int[]{30,25,18,12,8,4,2,1},roll):draw(t,roll);
-    int[] pool=pools[t-4];int id=pool[Luck.rng.nextInt(pool.length)];
+    int[] pool=(get(b,"orbitVersion")>=372?pools:oldPools)[t-4];int id=pool[Luck.rng.nextInt(pool.length)];
     int tier=hit+Math.max(1,get(b,"orbitBase"));
     add(b,"stash",1);put(b,"drop36"+get(b,"stash"),1000+id*16+tier);
     label=TowerKit.ITEMS[id].name()+" B"+tier;

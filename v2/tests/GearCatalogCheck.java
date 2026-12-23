@@ -3,6 +3,9 @@ import java.util.*;
 public final class GearCatalogCheck {
  static void require(boolean ok,String s){if(!ok)throw new AssertionError(s);}
  public static void main(String[] args){
+  require(PactGearCatalog.FAMILIES==46,"8 new weapon + 4 armor families");
+  for(int f=35;f<=42;f++){require(PactGearCatalog.weapon(f),"new weapon family "+f);require(PactGearCatalog.passives(f,12).size()>0,"distinct new passive");}
+  for(int f=43;f<=46;f++){require(!PactGearCatalog.weapon(f)&&PactGearCatalog.supportSignature(f,10)!=null,"new armor passive "+f);}
   for(int g=1;g<=12;g++)require(PactGearCatalog.power(12,g,20)==0,"shield may never have G");
   for(int f=1;f<=PactGearCatalog.FAMILIES;f++)for(int g=1;g<=4;g++)require(PactGearCatalog.power(f,g,0)==0,"low grade has no G");
   require(PactGearCatalog.power(3,12,20)==0,"single passive weapon may never cast");
@@ -87,6 +90,6 @@ public final class GearCatalogCheck {
   require(PactGearCatalog.cap(PactGearCatalog.Stat.CRIT,10000)==35,"crit cap");
   require(PactGearCatalog.enhanced(20,20)==24,"20% enhancement");
   System.out.println("EQUIPMENT FAMILIES 12 GRADES AFFIX ROLL PASS");
-  System.out.println("GEAR SIGNATURE PROFILE PASS "+actives+" ACTIVE / "+single+" SINGLE / "+dual+" DUAL • 34 FAMILIES");
+  System.out.println("GEAR SIGNATURE PROFILE PASS "+actives+" ACTIVE / "+single+" SINGLE / "+dual+" DUAL • 46 FAMILIES");
  }
 }

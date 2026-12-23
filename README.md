@@ -1,3 +1,7 @@
+# ISEKAI 0.3.13 • Vũ khí, chiến đấu và Thu mua
+
+[Chi tiết 0.3.13](v2/RELEASE-0313.md)
+
 # ISEKAI 0.3.12 • Trang bị và hồi Mana
 
 [Chi tiết 0.3.12](v2/RELEASE-0312.md)

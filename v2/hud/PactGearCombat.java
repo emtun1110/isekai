@@ -17,7 +17,7 @@ final class PactGearCombat{
   return PactGearCatalog.hasG(f,PactGearAffixes.grade(main))?main:ItemStack.f_41583_;
  }
  static boolean busy(ServerPlayer p){return PactJobCombat.busyForWeapon(p)||PactShadowVeil.active(p)||PactShadowDash.pending(p)||PactShadowMark.pending(p)||PactShadowUltimate.active(p)||PactCareerRuntime.bursting(p)||CHAINS.containsKey(p);}
- static long ready(ServerPlayer p){return Math.max(0,Pact.d(p).m_128454_(READY)-System.currentTimeMillis());}
+ static long ready(ServerPlayer p){return PactGearCooldown.ready(p);}
  static List<Mob> targets(ServerPlayer p,int f,int g){
   int range=PactGearCatalog.range(f,g);var ac=PactGearCatalog.active(f,g);if(ac==null)return List.of();
   Vec3 eye=p.m_146892_(),look=p.m_20154_();double dx=look.f_82479_,dy=look.f_82480_,dz=look.f_82481_;
@@ -37,11 +37,15 @@ final class PactGearCombat{
   return valid.stream().limit(ac.targets()).map(Target::m).toList();
  }
  static boolean cast(ServerPlayer p){
-  if(p==null||!PactJobCombat.canCast(p)||p.m_5833_()||busy(p))return fail(p,"Không thể dùng kỹ năng trang bị lúc này.");
+  if(p==null)return false;
+  // Observe even rejected attempts, including a transient passive/empty selection
+  // between player ticks, without ever starting a cooldown for an unready cast.
+  long remaining=ready(p);
+  if(!PactJobCombat.canCast(p)||p.m_5833_()||busy(p))return fail(p,"Không thể dùng kỹ năng trang bị lúc này.");
   var item=selected(p);int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
   if(f==0||g==0)return fail(p,"Cần vũ khí tay chính có chiêu G.");
   var ac=PactGearCatalog.active(f,g);if(ac==null)return false;
-  if(ready(p)>0)return fail(p,"Kỹ năng G còn "+((ready(p)+999)/1000)+" giây.");
+  if(remaining>0)return fail(p,"Kỹ năng G còn "+((remaining+999)/1000)+" giây.");
   int cd=PactGearCatalog.cd(f,g);
   var targets=targets(p,f,g);
   if(targets.isEmpty())return fail(p,"Chưa có mục tiêu hợp lệ.");
@@ -57,7 +61,7 @@ final class PactGearCombat{
     targets=List.copyOf(burst);
    }
   }
-  Pact.d(p).m_128356_(READY,System.currentTimeMillis()+cd*1000L);
+  PactGearCooldown.start(p,item,cd);
   Pact.combat(p);if(p.f_8906_!=null)Isekai.bar(p,"§dG • "+(charged?(f==7?"Mưa Sao Băng":"Long Viêm"):ac.name())+" • "+cd+"s");
   effect(p,f,g,targets.get(0).m_20182_());
   if(charged)signatureBurst(p,f,g,targets.get(0).m_20182_());
@@ -85,6 +89,7 @@ final class PactGearCombat{
   return life!=null?life.hp<prior:m.m_21223_()<hp||!m.m_6084_();
  }
  static void tick(ServerPlayer p){
+  ready(p); // catch hotbar, item replacement and unequip even when G is not pressed
   var c=CHAINS.get(p);if(c==null)return;
   if(!PactJobCombat.canCast(p)||PactShadowVeil.active(p)||selected(p)!=c.item||p.m_284548_()!=c.level||PactEncounter.room(p)!=c.room||c.room!=null&&c.room.phase!=c.phase||
     !PactGearAffixes.hostile(p,c.target)||!p.m_142582_(c.target)||p.m_20280_(c.target)>64){CHAINS.remove(p);return;}

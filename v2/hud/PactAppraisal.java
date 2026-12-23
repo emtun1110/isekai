@@ -13,7 +13,7 @@ final class PactAppraisal {
  record Row(int slot,int qty,ItemStack ref,ItemStack saved,int coins,int gem,int grade,boolean divine){}
  record Quote(int token,long expiry,List<Row> rows,int coins,int resource,int resourceSlot,String resourceKey,boolean divine,boolean warned){}
  private static int nonce;
- private static int nextToken(){return nonce=nonce==Integer.MAX_VALUE?1:nonce+1;}
+ static int nextToken(){return nonce=nonce==Integer.MAX_VALUE?1:nonce+1;}
  static long now(ServerPlayer p){return p.m_20194_().m_129783_().m_46467_();}
  static int rank(ItemStack s){
   var tag=s.m_41783_();if(tag==null)return 0;
@@ -27,18 +27,19 @@ final class PactAppraisal {
  static String reason(ServerPlayer p,int slot,ItemStack s){
   if(slot<0||slot>=36)return "Đang trang bị";
   if(s.m_41619_())return "Ô trống";
-  if(s==p.m_21205_())return "Đang cầm trên tay";
+  if(slot==p.m_150109_().f_35977_||s==p.m_21205_()||s==p.m_21206_())return "Đang cầm trên tay";
   if(Pact.locked(s))return "Món đã khóa";
   if(s.m_41613_()>64)return "Số lượng vượt giới hạn";
   String key=id(s).toLowerCase(Locale.ROOT);
   if(key.matches(".*(?:quest|soulbound|bound_key|portal_key|creative|debug|command_block|barrier|structure_block|knowledge_book).*"))return "Vật phẩm không giao dịch";
+  if(key.matches(".*(?:backpack|shulker_box|bundle|storage_box|portable_chest).*"))return "Vật phẩm chứa đồ cần giữ lại";
   var tag=s.m_41783_();
-  return tag==null||tag.m_128431_().stream().map(k->k.toLowerCase(Locale.ROOT)).noneMatch(k->k.contains("quest")||k.contains("soulbound")||k.equals("bound")||k.contains("blockentitytag"))?"":"Nhiệm vụ hoặc dữ liệu đặc biệt";
+  return tag==null||tag.m_128431_().stream().map(k->k.toLowerCase(Locale.ROOT)).noneMatch(k->k.contains("quest")||k.contains("soulbound")||k.equals("bound")||k.contains("blockentitytag")||k.equals("items")||k.contains("inventory"))?"":"Nhiệm vụ hoặc dữ liệu đặc biệt";
  }
  private static int enchant(ItemStack s){
   return EnchantmentHelper.m_44831_(s).values().stream().mapToInt(n->Math.max(0,Math.min(20,n))).sum();
  }
- private static String details(ItemStack s){
+ static String details(ItemStack s){
   int rank=rank(s),upgrade=PactAwake.tier(s)+Economy.plus(s),max=s.m_41776_();
   return (rank>0?"B"+rank+" • ":"Thường • ")+"bền "+(max>0?Math.max(0,max-s.m_41773_())+"/"+max:"—")+
    " • nâng +"+upgrade+" • phù phép "+enchant(s)+" • phẩm "+PactGearAffixes.saleValue(s);
@@ -58,7 +59,7 @@ final class PactAppraisal {
   }
   for(var row:Catalog.ALL)if(id.equals(row.key()))cap=Math.min(cap,row.price()*(row.id()<36?60:63)/row.count());
   for(var row:Economy.STORE)if(id.equals(row.key()))cap=Math.min(cap,row.price()*60/row.qty());
-  int hp=max==0?100:Math.max(0,(max-s.m_41773_())*100/max);
+  int hp=max==0||!s.m_41763_()?100:(int)Math.max(0,100L*(max-s.m_41773_())/max);
   int base=material>0?material:max>0?18:s.m_41720_() instanceof BlockItem?3:5;
   int affix=PactGearAffixes.saleValue(s)+PactAwake.tier(s)*3+Economy.plus(s)*2+PactAwake.value(s,"V");
   int ench=enchant(s);
@@ -85,8 +86,10 @@ final class PactAppraisal {
   PactWire.channel.send(PacketDistributor.PLAYER.with(()->p),new PactWire.Book(b.toString()));
  }
  static int action(ServerPlayer p,String raw){
-  if(Star.deals.containsKey(Star.id(p))){quotes.remove(p);send(p,"Hãy kết thúc giao dịch đang mở trước.");return 0;}
+  if(Star.deals.containsKey(Star.id(p))){PactAppraisalShop.close(p);quotes.remove(p);send(p,"Hãy kết thúc giao dịch đang mở trước.");return 0;}
   String[] f=raw.trim().split(" +");
+  if(f.length>1&&PactAppraisalShop.modern(f[1])){quotes.remove(p);return PactAppraisalShop.action(p,f);}
+  PactAppraisalShop.close(p);
   if(f.length==1){quotes.remove(p);send(p,"Chọn tối đa 12 ô; ô cầm tay, khóa và nhiệm vụ không được bán.");return 1;}
   if(f[1].equals("quote")&&f.length>=3&&f.length<=LIMIT+2){
    quotes.remove(p);var rows=new ArrayList<Row>();var seen=new HashSet<Integer>();int coins=0,place=-1;boolean divine=false;
@@ -99,12 +102,12 @@ final class PactAppraisal {
     int value=price(s,n);if(value<=0)return reject(p);
     int gem=PactAwake.value(s,"G"),grade=PactAwake.value(s,"Q");
     if(gem!=0&&(gem>3||grade<1||grade>3||s.m_41613_()!=1))return reject(p);
-    boolean rare=rank(s)>=7;
+    boolean rare=rank(s)>=5;
     if(n==s.m_41613_()&&place<0)place=slot;
     coins+=value;divine|=rare;rows.add(new Row(slot,n,s,s.m_41777_(),value,gem,grade,rare));
    }
-   // Optional in-kind settlement based on selected class; B7+ only currency.
-   boolean gear=rows.stream().allMatch(r->PactGearAffixes.family(r.saved)>0),magic=gear&&rows.stream().allMatch(r->{int family=PactGearAffixes.family(r.saved);return family==8||family==9||family==19||family>=21&&family<=24;});
+   // Optional in-kind settlement based on selected class; B5+ only currency.
+   boolean gear=rows.stream().allMatch(r->PactGearAffixes.family(r.saved)>0),magic=gear&&rows.stream().allMatch(r->{int family=PactGearAffixes.family(r.saved);return PactGearVisualProfile.staff(family)||family>=21&&family<=24;});
    String resourceKey=magic?"minecraft:amethyst_shard":gear?"minecraft:iron_ingot":"minecraft:coal";
    int resource=!divine&&place>=0&&coins>=20?Math.min(16,coins/20):0;
    int token=nextToken();
@@ -126,7 +129,7 @@ final class PactAppraisal {
    for(var g:gems.entrySet())if(Pact.n(p,g.getKey())>Integer.MAX_VALUE-g.getValue())return reject(p);
    if(q.divine&&!q.warned){
     quotes.put(p,new Quote(nextToken(),q.expiry,q.rows,q.coins,q.resource,q.resourceSlot,q.resourceKey,true,true));
-    send(p,"Có Thần khí B7+. Bấm xác nhận lần nữa nếu thật sự muốn bán.");return 1;
+    send(p,"Có Thần khí B5+. Bấm xác nhận lần nữa nếu thật sự muốn bán.");return 1;
    }
    for(var r:q.rows)r.ref.m_41774_(r.qty);
    if(exchange)inv.m_6836_(q.resourceSlot,new ItemStack(Economy.item(q.resourceKey),q.resource));

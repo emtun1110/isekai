@@ -10,7 +10,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 
-// Inject only into the disposable 0.3.11 and candidate QA jars.
+// Inject only into the disposable 0.3.12 and candidate QA jars.
 @Mod.EventBusSubscriber(modid="isekai")
 public class Legacy033 {
  @SubscribeEvent public static void verify(ServerStartedEvent event){
@@ -34,8 +34,11 @@ public class Legacy033 {
     Pact.d(p).m_128359_("endless/paid","1075");
     Shop14.bag(p).m_128405_("ticket",7);
     Realm.child(Isekai.data(p),"giftcode1").m_128379_("QA033",true);
+    long previousG=System.currentTimeMillis()+600_000L;
+    Pact.d(p).m_128356_("gearReady37",previousG);
+    world.m_128356_("qaLegacyGReady",previousG);
     p.m_21008_(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(Economy.item("minecraft:diamond"),3));
-    // Persist real 0.3.11 gear NBT (including generated affixes, upgrade, gems)
+    // Persist real 0.3.12 gear NBT (including generated affixes, upgrade, gems)
     // in the same synthetic character as the tower and RPG state.
     for(int i=1;i<=5;i++){
      var gear=i==4?new ItemStack(Economy.item("minecraft:diamond_chestplate")):TowerKit.make(new Stage(floor,false,false),i==5?14:i,i==1?5:i==2?10:12);
@@ -48,11 +51,19 @@ public class Legacy033 {
       gear.m_41784_().m_128365_("Enchantments",ench);
      }
      if(i==4){gear.m_41784_().m_128405_("ikRelic",1);gear.m_41784_().m_128405_("ikTier",8);}
+     if(i==1||i==3||i==4||i==5)gear.m_41784_().m_128405_("Damage",i*7);
+     if(i==2)gear.m_41784_().m_128379_("Unbreakable",true);
+     if(i==3)Dawn.put(gear,"Lock",1);
      PactAwake.put(gear,"L",7);PactAwake.put(gear,"G",2);PactAwake.put(gear,"Q",3);
      if(!PactGearAffixes.ensure(gear)||PactGearAffixes.lines(gear).isEmpty())throw new AssertionError("old gear roll "+i);
      if(i==5)p.m_8061_(net.minecraft.world.entity.EquipmentSlot.OFFHAND,gear);else p.m_150109_().m_6836_(i,gear);
      world.m_128365_("qaLegacyGear"+i,gear.m_41739_(new CompoundTag()));
     }
+    // An old unappraised relic without an affix seed is not newly generated loot.
+    var oldHelmet=new ItemStack(Economy.item("minecraft:diamond_helmet"));
+    oldHelmet.m_41784_().m_128405_("ikRelic",1);oldHelmet.m_41784_().m_128405_("ikTier",8);
+    oldHelmet.m_41714_(net.minecraft.network.chat.Component.m_237113_("Old unassessed helmet"));
+    p.m_150109_().m_6836_(6,oldHelmet);
     world.m_128365_("qaLegacy033",p.m_20240_(new CompoundTag()));
    }else{
     if(!world.m_128441_("qaLegacy033"))throw new AssertionError("missing marker");
@@ -76,10 +87,24 @@ public class Legacy033 {
       ||PactGearAffixes.seed(gear)!=PactGearAffixes.seed(expected)
       ||!Arrays.equals(gear.m_41783_().m_128465_("ikGearLines37"),expected.m_41783_().m_128465_("ikGearLines37"))
       ||!gear.m_41783_().m_128437_("Enchantments",10).equals(expected.m_41783_().m_128437_("Enchantments",10))
+      ||Pact.locked(gear)!=Pact.locked(expected)
+      ||gear.m_41773_()!=expected.m_41773_()||gear.m_41776_()!=expected.m_41776_()
+      ||gear.m_41783_().m_128471_("Unbreakable")!=expected.m_41783_().m_128471_("Unbreakable")
       ||PactGearAffixes.lines(gear).isEmpty())
-     throw new AssertionError("old gear affix/upgrade/gem/rarity changed "+i);
+     throw new AssertionError("old gear affix/upgrade/gem/rarity/durability changed "+i);
    }
+   var helmet=p.m_150109_().m_8020_(6);
+   if(helmet.m_41619_()||!helmet.m_41786_().getString().equals("Old unassessed helmet")||PactGearAffixes.grade(helmet)!=8)
+    throw new AssertionError("old unappraised relic missing");
+   if(!write)PactGearAffixes.ensure(helmet);
+   if(PactGearAffixes.family(helmet)!=13||helmet.m_41784_().m_128451_("ikGearArmor313")!=0
+     ||!helmet.m_41786_().getString().equals("Old unassessed helmet"))
+    throw new AssertionError("old unappraised relic changed named family");
+   System.out.println("LEGACY033 UNASSESSED RELIC "+System.getenv("ISEKAI_LEGACY_QA")+" PASS");
+   if(Pact.d(p).m_128454_("gearReady37")<world.m_128454_("qaLegacyGReady"))
+    throw new AssertionError("legacy G cooldown shortened");
    if(!write)world.m_128365_("qaLegacy033",p.m_20240_(new CompoundTag()));
+   System.out.println("LEGACY033 DURABILITY G "+System.getenv("ISEKAI_LEGACY_QA")+" PASS");
    System.out.println("LEGACY033 GEAR "+System.getenv("ISEKAI_LEGACY_QA")+" 5 ITEMS PASS");
    System.out.println("LEGACY033 "+System.getenv("ISEKAI_LEGACY_QA")+" FLOOR 1075 LEVEL 85 PASS");
   }catch(Throwable t){System.out.println("LEGACY033 FAIL "+t);t.printStackTrace();}

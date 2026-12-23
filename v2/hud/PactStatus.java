@@ -81,6 +81,7 @@ final class PactStatus {
  }
  static String gearDetails(int slot,ItemStack item,String recipe){
   var out=new LinkedHashSet<String>();
+  out.add(PactGearDurability.line(item));
   var tag=item.m_41783_();
   int tier=Relics.tier(item), tower=tag==null?0:tag.m_128451_("vtGrade");
   if(PactGearAffixes.family(item)>0){PactGearAffixes.ensure(item);out.addAll(PactGearAffixes.details(item));}
@@ -90,8 +91,6 @@ final class PactStatus {
    case "COMMON"->"Thường";case "UNCOMMON"->"Không phổ biến";case "RARE"->"Hiếm";case "EPIC"->"Sử thi";
    default->item.m_41791_().name();
   });
-  if(tag!=null&&tag.m_128471_("Unbreakable"))out.add("Độ bền: Không thể phá hỏng");
-  else if(item.m_41776_()>0)out.add("Độ bền: "+Math.max(0,item.m_41776_()-item.m_41773_())+"/"+item.m_41776_());
   var stats=new TreeSet<String>();
   for(var entry:item.m_41638_(EQUIPPED[slot]).entries()){
    var modifier=entry.getValue();double amount=modifier.m_22218_();
@@ -155,8 +154,7 @@ final class PactStatus {
    var item=worn.get(i);
    if(item.m_41619_())continue;
    String text=PactGearDetail.clean(item.m_41786_().getString(),80).replace('|',' ');
-   int max=item.m_41776_();
-   gear.add(slots[i]+" • "+text+(max>0?" • Bền "+(max-item.m_41773_())+"/"+max:""));
+   gear.add(slots[i]+" • "+text+" • Bền "+PactGearDurability.value(item));
    String baseStats="";
    if(item.m_41783_()!=null){
     int id=item.m_41783_().m_128451_("ik300");

@@ -29,10 +29,15 @@ public final class PactGearClient{
   e.setBackgroundStart(c.background());e.setBackgroundEnd(c.bottom());e.setBorderStart(c.border());e.setBorderEnd(grade==12?PactGearCatalog.nameColor(grade,4)|0xff000000:c.border());
  }
  static long tick;
+ static Level trailWorld;
  @SubscribeEvent public static void ground(TickEvent.ClientTickEvent e){
-  if(e.phase!=TickEvent.Phase.END||++tick%5!=0)return;
-  var mc=Minecraft.m_91087_();if(mc.f_91073_==null||mc.f_91074_==null)return;
+  if(e.phase!=TickEvent.Phase.END)return;tick++;
+  var mc=Minecraft.m_91087_();if(mc.f_91073_==null||mc.f_91074_==null){if(trailWorld!=null){trailWorld=null;PactGearArrowState.clear();}return;}
   var level=(Level)(Object)mc.f_91073_;var player=(Player)(Object)mc.f_91074_;
+  if(trailWorld!=level){if(trailWorld!=null)PactGearArrowState.clear();trailWorld=level;}
+  ordinary(level,player);
+  if(tick%2==0)arrows(level,player);
+  if(tick%5!=0)return;
   // Keep held visuals observable both in first person and for nearby players.
   // Never leak a concealed Ảnh Bộ player, and share the existing client budget.
   held(level,player);
@@ -49,6 +54,41 @@ public final class PactGearClient{
     var at=PactGearCatalog.revealPoint(g,i,n,tick*.05);int c=at.color();
     var dust=new DustParticleOptions(new Vector3f((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f),g>=10?1.2f:.75f);
     level.m_7106_(dust,d.m_20185_()+.40*at.x(),d.m_20186_()+.12+.45*at.y(),d.m_20189_()+.40*at.z(),0,.01,0);
+   }
+  }
+ }
+ private static void ordinary(Level level,Player player){
+  for(int k=0;k<8;k++){
+   var fx=PactGearArrowState.nextImpact();if(fx==null)return;
+   double dx=fx.x()-player.m_20185_(),dy=fx.y()-player.m_20186_(),dz=fx.z()-player.m_20189_();
+   if(dx*dx+dy*dy+dz*dz>48*48)continue;
+   int f=fx.family(),g=fx.grade(),n=PactGearVisualProfile.slashPoints(g);
+   for(int i=0;i<n;i++){
+    if(!PactClientFxBudget.claim(level,level.m_46467_(),false))return;
+    PactGearCatalog.Fx pt;
+    if(fx.magic()){
+     double a=i*Math.PI*2/n,rad=.6+(g-5)*.09;
+     pt=new PactGearCatalog.Fx(rad*Math.cos(a),.3+1.45*i/(n-1.),rad*Math.sin(a),i%3==0?PactGearCatalog.palette(g).glow():PactGearCatalog.signatureColor(f,g));
+    }else pt=PactGearVisualProfile.slash(f,g,i,n,fx.yaw());
+    int col=pt.color();var dust=new DustParticleOptions(new Vector3f((col>>16&255)/255f,(col>>8&255)/255f,(col&255)/255f),g>=9?1.5f:1.1f);
+    level.m_7106_(dust,fx.x()+pt.x(),fx.y()+pt.y(),fx.z()+pt.z(),0,0,0);
+   }
+  }
+ }
+ private static void arrows(Level level,Player player){
+  var arrows=level.m_6443_(net.minecraft.world.entity.projectile.AbstractArrow.class,player.m_20191_().m_82400_(32),a->PactGearArrowState.get(a.m_20148_())!=null&&a.m_20184_().m_82556_()>.03);
+  arrows.sort(Comparator.comparingDouble(player::m_20280_));
+  for(var arrow:arrows.stream().limit(8).toList()){
+   var mark=PactGearArrowState.get(arrow.m_20148_());if(mark==null)continue;
+   var velocity=arrow.m_20184_();double speed=Math.sqrt(velocity.m_82556_());if(speed<.17)continue;
+   int f=mark.family(),g=mark.grade(),n=PactGearVisualProfile.trailPoints(g);
+   for(int i=0;i<n;i++){
+    if(!PactClientFxBudget.claim(level,level.m_46467_(),false))return;
+    double t=i/(double)Math.max(1,n-1),dist=t*Math.min(2.5,speed*1.4),a=t*6.283+tick*.4+f;
+    int col=i%3==0?PactGearCatalog.palette(g).glow():PactGearCatalog.signatureColor(f,g);
+    double ring=g>=9?.10+.13*t:.06;
+    var dust=new DustParticleOptions(new Vector3f((col>>16&255)/255f,(col>>8&255)/255f,(col&255)/255f),g>=9?1.1f:.75f);
+    level.m_7106_(dust,arrow.m_20185_()-velocity.f_82479_/speed*dist+ring*Math.cos(a),arrow.m_20186_()-velocity.f_82480_/speed*dist+ring*Math.sin(a),arrow.m_20189_()-velocity.f_82481_/speed*dist+ring*Math.sin(a*2),0,0,0);
    }
   }
  }

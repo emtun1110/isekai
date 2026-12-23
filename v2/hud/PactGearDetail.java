@@ -13,7 +13,27 @@ final class PactGearDetail {
  static final String[] SLOTS={"Tay chính","Tay phụ","Chân","Quần","Ngực","Đầu"};
  static final Pattern COLORS=Pattern.compile("(?i)§[0-9a-fk-or]");
  static final Pattern CONTROLS=Pattern.compile("[\\p{Cntrl}§]");
- static final Pattern DURABILITY=Pattern.compile("[0-9]{1,9}/[0-9]{1,9}");
+ static final Pattern DURABILITY=Pattern.compile("([0-9]{1,10})/([0-9]{1,10})(?: \\([0-9]{1,3}%\\))?");
+ static final String DURABILITY_PREFIX="Độ bền: ", ETERNAL="Vĩnh cửu", NO_WEAR="Không hao mòn";
+ static int durabilityPercent(int remaining,int max){return max<=0?100:(int)(100L*Math.max(0,Math.min(max,remaining))/max);}
+ static String durability(int max,int damage,boolean eternal){
+  if(eternal)return ETERNAL;
+  if(max<=0)return NO_WEAR;
+  int remaining=(int)Math.max(0L,Math.min((long)max,(long)max-damage));
+  return remaining+"/"+max+" ("+durabilityPercent(remaining,max)+"%)";
+ }
+ static int durabilityColor(String line){
+  if(!line.startsWith(DURABILITY_PREFIX))return 0;
+  String value=line.substring(DURABILITY_PREFIX.length());
+  if(value.equals(ETERNAL)||value.equals(NO_WEAR))return 0xff79e2da;
+  var match=DURABILITY.matcher(value);
+  if(!match.matches())return 0;
+  long rem=Long.parseLong(match.group(1)),max=Long.parseLong(match.group(2));
+  if(max<=0)return 0;
+  long pct=100L*Math.min(rem,max)/max;
+  return pct<=20?0xffff655e:pct<=40?0xffffd387:0;
+ }
+ static boolean durabilityText(String text){return DURABILITY.matcher(text).matches()||text.equals(ETERNAL)||text.equals(NO_WEAR);}
  static final String DIVIDER=" • ";
  record Detail(int slot,String name,List<String> lines) {}
  static String clean(String value,int limit){
@@ -63,7 +83,7 @@ final class PactGearDetail {
    String name=rows[i].substring(SLOTS[selected].length()+DIVIDER.length());
    var lines=new ArrayList<String>();
    int at=name.lastIndexOf(" • Bền ");
-   if(at>=0&&DURABILITY.matcher(name.substring(at+" • Bền ".length())).matches()){
+   if(at>=0&&durabilityText(name.substring(at+" • Bền ".length()))){
     lines.add("Độ bền: "+name.substring(at+" • Bền ".length()));
     name=name.substring(0,at);
    }
