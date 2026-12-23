@@ -20,7 +20,19 @@ public final class PactWild {
  static final String STAR="ikWildStars", PAID="ikWildPaid", EXTRA="ikWildUntil";
  static final Set<String> TYPES=Set.of("zombie","skeleton","spider","husk","stray","drowned","witch","pillager","vindicator");
  static final double[] BONUS={1,1.15,1.35,1.6,2,2.5};
- static final Map<LivingEntity,Map<UUID,Double>> hits=new WeakHashMap<>();
+ static final class Contributions extends HashMap<UUID,Double>{
+  final Set<UUID> attackers=new HashSet<>();
+  void hit(UUID id,double amount){
+   if(amount<=0||!Double.isFinite(amount))return;
+   attackers.add(id);
+   merge(id,amount,Double::sum);
+  }
+  void heal(UUID healer,UUID target,double amount){
+   if(!healer.equals(target)&&attackers.contains(target)&&amount>0&&Double.isFinite(amount))
+    merge(healer,amount*.5,Double::sum);
+  }
+ }
+ static final Map<LivingEntity,Contributions> hits=new WeakHashMap<>();
  static final Map<Source,Farm> farms=new HashMap<>();
  record Source(UUID player,String type,int x,int z){}
  record Farm(long tick,int count){}
@@ -40,7 +52,7 @@ public final class PactWild {
   return n<95000?0:n<98000?1:n<99250?2:n<99750?3:n<99950?4:5;
  }
  static int xp(double base,int level,int stars,int floor,double repeat){
-  return (int)Math.round(base*(1+Math.min(0.5,level/500.0))*BONUS[stars]*(1+floor/5000.0)*repeat);
+  return (int)Math.min(Integer.MAX_VALUE,Math.max(0L,Math.round(base*(1+Math.min(0.5,level/500.0))*BONUS[stars]*(1+floor/5000.0)*repeat)));
  }
  static int median(int[] levels,int low,int high,int percent){
   if(levels.length==0)return low;
@@ -114,21 +126,21 @@ public final class PactWild {
  public static void damage(LivingDamageEvent e){
   var m=e.getEntity();
   if(e.getSource().m_7639_() instanceof ServerPlayer p&&managed(m)&&e.getAmount()>0){
-   var weights=hits.computeIfAbsent(m,k->new HashMap<>());
+   var weights=hits.computeIfAbsent(m,k->new Contributions());
    if(!weights.containsKey(p.m_20148_())){
     var data=m.getPersistentData();
     int stars=Math.min(5,Math.max(0,data.m_128451_(STAR)));
     p.m_5661_(Component.m_237113_(m.m_7755_().getString()+" • Cấp "+data.m_128451_("rpgleveling_level")+
        (stars>0?" • "+"★".repeat(stars):"")),true);
    }
-   weights.merge(p.m_20148_(),(double)Math.min(e.getAmount(),m.m_21223_()),Double::sum);
+   weights.hit(p.m_20148_(),Math.min(e.getAmount(),m.m_21223_()));
   }
  }
  static void support(ServerPlayer healer,ServerPlayer target,float actual){
   if(actual<=0||healer==target||hits.isEmpty())return;
   for(var m:target.m_284548_().m_6443_(Mob.class,target.m_20191_().m_82400_(32),PactWild::managed)){
    var map=hits.get(m);
-   if(map!=null&&map.containsKey(target.m_20148_()))map.merge(healer.m_20148_(),actual*.5,Double::sum);
+   if(map!=null)map.heal(healer.m_20148_(),target.m_20148_(),actual);
   }
  }
  static Map<UUID,Integer> split(int pool,Map<UUID,Double> weights){
@@ -163,7 +175,7 @@ public final class PactWild {
  public static void death(LivingDeathEvent e){
   var m=e.getEntity();var d=m.getPersistentData();
   if(!(m.m_9236_() instanceof ServerLevel l)||!managed(m)||d.m_128471_(PAID))return;
-  var map=hits.remove(m);
+  Map<UUID,Double> map=hits.remove(m);
   if(map==null)map=new HashMap<>();
   if(e.getSource().m_7639_() instanceof ServerPlayer killer)map.putIfAbsent(killer.m_20148_(),1d);
   var players=new HashMap<UUID,ServerPlayer>();

@@ -215,6 +215,19 @@ public class Upgrade222 {
    var high=new UUID(0,2);
    if(PactWild.reward(6,2.5,10,0,1,1)!=31||PactWild.split(5,java.util.Map.of(low,.001,high,100d)).get(low)!=1)
     throw new AssertionError("wild XP minimum or level");
+   var credit=new PactWild.Contributions();
+   var third=new UUID(0,3);
+   credit.hit(low,10);
+   credit.heal(high,low,6);
+   credit.heal(third,high,6);
+   credit.heal(low,low,6);
+   credit.heal(third,low,Double.NaN);
+   if(!credit.equals(java.util.Map.of(low,10d,high,3d)))throw new AssertionError("indirect healing");
+   credit.hit(high,1);
+   credit.heal(third,high,4);
+   if(credit.get(third)!=2d||PactWild.xp(1e10,100,5,0,1)!=Integer.MAX_VALUE||
+      PactWild.xp(-1,0,0,0,1)!=0)throw new AssertionError("XP limits");
+   System.out.println("DIRECT SUPPORT AND XP LIMITS PASS");
    var source=new PactWild.Source(low,"zombie",0,0);
    for(int i=1;i<=26;i++){
     PactWild.repeat(new PactWild.Source(low,"spider",0,0),i);
