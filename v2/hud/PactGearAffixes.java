@@ -17,11 +17,7 @@ import vn.isekai.PactGearCatalog.Stat;
 @Mod.EventBusSubscriber(modid="isekai")
 public final class PactGearAffixes{
  static final String SEED="ikGearSeed37",LINES="ikGearLines37";
- static int tower(ItemStack x){
-  if(x==null||x.m_41619_()||x.m_41783_()==null)return 0;var t=x.m_41783_();
-  int f=t.m_128451_("vtGear"),g=t.m_128451_("vtGrade");
-  return TowerKit.valid(f,g)&&id(x).equals(TowerKit.key(f,g).toString())?g:0;
- }
+ static int tower(ItemStack x){return PactGearIdentity.tower(x);}
  static String id(ItemStack x){var k=ForgeRegistries.ITEMS.getKey(x.m_41720_());return k==null?"":k.toString();}
  static int family(ItemStack x){
   if(x==null||x.m_41619_()||x.m_41613_()!=1)return 0;

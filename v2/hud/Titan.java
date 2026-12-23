@@ -45,7 +45,7 @@ public final class Titan {
 
    // Preserve the endless tower outside the campaign.
    static int solo(Stage stage) {
-      if(stage.n>=5 && stage.n<=2500 && stage.n%5==0) return PactBossScale.solo(stage.n);
+      if(stage.n>2500 || stage.n>=5 && stage.n%5==0) return PactBossScale.solo(stage.n);
       if(stage.n<500)return PactBossScale.solo(Math.max(5,stage.n/5*5));
       return 3600000+(int)Math.round(1200000*(1-Math.exp(-(stage.n-500)/650.0)));
    }
@@ -53,7 +53,7 @@ public final class Titan {
    static long pool(Stage stage,int count) {
       int difficulty = stage.risk ? 114 : stage.red ? 108 : 100;
       count=Math.max(1,Math.min(5,count));
-      if(stage.n>=5 && stage.n<=2500 && stage.n%5==0)
+      if(stage.n>2500 || stage.n>=5 && stage.n%5==0)
          return PactBossScale.total(stage.n,count,difficulty);
       return Math.round(solo(stage)*(1+.48*(count-1))*difficulty/100.0);
    }

@@ -798,6 +798,7 @@ public class Pact extends SavedData {
   if(op.equals("nhando36"))return PactOrbit.collect(p);
   if(op.equals("album372")){PactAlbum.menu(p,i==1?"zalbumadd":"zalbum");return 1;}
   if(op.equals("tinh33"))return PactAwake.act(p,i,j);
+  if(op.equals("khoiphucdo"))return PactGearIdentity.action(p,raw.trim());
   if(op.equals("anthu")){Saga.route(p,"tenfollow");return 1;}
   if(op.equals("diemdanh")&&raw.trim().matches("diemdanh [0-9]{1,8}"))return PactAttendance.claimToday(p,i);
   if(op.equals("ruongngay"))return PactAttendance.open(p,i,j);

@@ -1,16 +1,18 @@
 """Upgrade the verified 0.1.1 release, including its generated index and Maya views."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
-import hashlib, json, os, re, subprocess, sys
+import hashlib, json, os, re, shutil, subprocess, sys
 from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.3.14'
+NEW='0.3.15'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
 os.chdir(ROOT)
 out=Path('output/V2')
 classes=out/'classes341'
+# Never retain stale generated nested classes across candidate builds.
+if classes.exists(): shutil.rmtree(classes)
 classes.mkdir(parents=True,exist_ok=True)
 lib=server/'libraries'
 forge=list(lib.glob('net/minecraftforge/forge/*/*-server.jar'))
@@ -23,7 +25,7 @@ cp+=os.pathsep+os.pathsep.join(map(str,xaero_jars))+os.pathsep+str(Path('work/ch
 ecj=Path('work/ecj.jar')
 assert hashlib.sha256(ecj.read_bytes()).hexdigest()=='97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e'
 stubs=sorted(Path('work/v65/stubs').glob('*.java'))
-keep={"PactCheckpoint",'PactSafe','PactStatus','PactFrontier','PactSaga','PactAscent','PactEncounter','PactSummit','PactHarbor','PactHarborScreen','PactIsles','PactEstate','PactBloom','PactWire','PactAtlas','PactAwake','PactFeature','PactChallenge','PactTowerMenu','PactInspect','PactMayDao','PactMayaViews','PactMenuHub','Pact','PactKeys','PactOverlay','PactSkillPulse','PactMenuFlow','PactNpcActors','PactNpcRoutine','PactTreeBalance','PactTreeMap','PactTreeReset','PactTreeReply','PactTreeServer','PactTreeScreen','PactTreeTxn','PactTreeImpact','PactTreeEffects','PactTreeOffense','PactTreeOffenseMath','PactTreeRange','PactTreeProtection','PactTreeAid','PactRescue','PactTreeCadence','PactTreeCadenceMath','PactTreeTechnique','PactTreeTechniqueMath','PactTreeCooldown','PactTreeCharge','PactTreeRemaining','PactTreeRemainingMath','PactHomeReturn','PactSkillSlots'}
+keep={"PactVictory","PactCheckpoint",'PactSafe','PactStatus','PactFrontier','PactSaga','PactAscent','PactEncounter','PactSummit','PactHarbor','PactHarborScreen','PactIsles','PactEstate','PactBloom','PactWire','PactAtlas','PactAwake','PactFeature','PactChallenge','PactTowerMenu','PactInspect','PactMayDao','PactMayaViews','PactMenuHub','Pact','PactKeys','PactOverlay','PactSkillPulse','PactMenuFlow','PactNpcActors','PactNpcRoutine','PactTreeBalance','PactTreeMap','PactTreeReset','PactTreeReply','PactTreeServer','PactTreeScreen','PactTreeTxn','PactTreeImpact','PactTreeEffects','PactTreeOffense','PactTreeOffenseMath','PactTreeRange','PactTreeProtection','PactTreeAid','PactRescue','PactTreeCadence','PactTreeCadenceMath','PactTreeTechnique','PactTreeTechniqueMath','PactTreeCooldown','PactTreeCharge','PactTreeRemaining','PactTreeRemainingMath','PactHomeReturn','PactSkillSlots'}
 keep.update(("PactKeyProfile","PactKeyProfileClient"))
 keep.update(("PactGift",'PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent','PactStore','PactAtlasIcons','PactJobSkills','PactJobCombat'))
 keep.add("PactHeritage")
@@ -40,9 +42,9 @@ keep.update(("PactPartyJobs","PactPartyJobRules"))
 keep.update(("PactTerrain","TowerLayout"))
 keep.update(('Titan','PactBossScale','PactBossFocus','PactBossMotionPlan','PactBossFxPlan','PactBossFxClient'))
 keep.update(('PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearLoot','PactGearClient','PactAppraisal','PactAppraisalMath','PactAppraisalScreen','PactOrbit'))
-keep.update(('PactGearCooldown','PactGearDurability','PactGearDurabilityClient'))
+keep.update(('PactGearCooldown','PactGearDurability','PactGearDurabilityClient','PactGearIdentity'))
 keep.update(('PactAppraisalShop','PactAppraisalLayout'))
-keep.update(('PactDailyMarket','PactDailyShop'))
+keep.update(('PactDailyMarket','PactDailyShop','PactConversionMath','PactConversionCap'))
 keep.update(('PactGearVisualProfile','PactGearArrowState','PactGearVisualFx','PactGearModelClient'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
 # Compile the pure profile API for the boss scene plan; the tower patch installs its class later.
@@ -51,7 +53,7 @@ subprocess.run([sys.executable,'v2/build.py','--features'],check=True)
 src.extend(sorted(Path('v2/hud').glob('Shadow*Mixin.java')))
 src.extend(sorted(Path('v2/hud').glob('Champions*Mixin.java')))
 src.extend(sorted(Path('v2/hud').glob('PactGear*Mixin.java')))
-src.extend([Path('v2/hud/PactKeyDefaultAccessor.java'),Path('v2/hud/PactOptionsKeyProfileMixin.java')])
+src.extend([Path('v2/hud/PactKeyDefaultAccessor.java'),Path('v2/hud/PactOptionsKeyProfileMixin.java'),Path('v2/hud/PactWildConversionMixin.java')])
 src.append(classes/'PactIndex.java')
 keep.add('PactIndex')
 subprocess.run(['java' ,'-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),'v2/hud/InventoryScreen.java',*map(str,src+stubs)],check=True)
@@ -63,14 +65,27 @@ for p in (classes/'vn/isekai').glob('*.class'):
         data[p.relative_to(classes).as_posix()]=p.read_bytes()
 mixins=json.loads(data['isekai.structures.mixins.json'])
 assert mixins['package']=='vn.isekai.mixin'
-mixins.setdefault('mixins',[]).extend(['ShadowVeilMotionMixin','ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin'])
+mixins.setdefault('mixins',[]).extend(['ShadowVeilMotionMixin','ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','PactGearSmithingMixin','PactGearRepairMixin'])
 mixins.setdefault('client',[]).extend(['ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'])
 mixins['client'].extend(['PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin'])
 data['isekai.structures.mixins.json']=json.dumps(mixins).encode()
 data['assets/isekai/key-profile.tsv']=Path('v2/key-profile.tsv').read_bytes()
-for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin','PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin'):
+for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin','PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin','PactGearSmithingMixin','PactGearRepairMixin'):
     relative='vn/isekai/mixin/'+name+'.class'
     data[relative]=(classes/relative).read_bytes()
+# Patch the pinned legacy bytecode once, after compiling the new payout helper.
+victory_cp=os.pathsep.join(map(str,[classes,*sorted(lib.rglob('asm-*.jar'))]))
+with TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    targets=('Isekai','Guild','Cycle','Economy','Spire','Routes','Dawn','Agenda','Season','Constellation','Village')
+    for name in targets:
+        path=root/'vn/isekai'/f'{name}.class'
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes(data[f'vn/isekai/{name}.class'])
+    subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',victory_cp,'-d',tmp,'v2/Patch300.java','v2/PatchMayDao.java','v2/PatchDailyShop.java'],check=True)
+    subprocess.run(['java','-cp',tmp+os.pathsep+victory_cp,'Patch300',tmp,'victory'],check=True)
+    for name in targets:
+        data[f'vn/isekai/{name}.class']=(root/'vn/isekai'/f'{name}.class').read_bytes()
 # Redirect only the old proximity chatter/motion pulse; quest/visit entry points stay intact.
 patch_cp=os.pathsep.join(map(str,[classes,*sorted(lib.rglob('asm-*.jar'))]))
 with TemporaryDirectory() as tmp:
@@ -114,7 +129,7 @@ data['vn/isekai/ClientHud.class']=legacy_key.read_bytes()
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.14"')
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.15"').replace("M mở Mây Đào".encode(),"N mở Sổ Dị Giới".encode())
 subprocess.run([sys.executable,'v2/tests/champions_pack.py','work/champions.jar',str(out)],check=True)
 with ZipFile(out/'generated/champions-data.zip') as pack:
     for path in pack.namelist():
@@ -150,8 +165,19 @@ new_relic=classes/'vn/isekai/Rarity.class'
 new_relic.write_bytes(data['vn/isekai/Rarity.class'])
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchGearWeapon.java'],check=True)
 subprocess.run(['java','-cp',patch_cp,'PatchGearWeapon',str(weapon),str(new_relic)],check=True)
+dawn_gear=classes/'vn/isekai/Dawn.class'
+dawn_gear.write_bytes(data['vn/isekai/Dawn.class'])
+subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchGearIdentity.java'],check=True)
+subprocess.run(['java','-cp',patch_cp,'PatchGearIdentity',str(weapon),str(dawn_gear)],check=True)
+data['vn/isekai/Dawn.class']=dawn_gear.read_bytes()
 data['vn/isekai/TowerKit.class']=weapon.read_bytes()
 data['vn/isekai/Rarity.class']=new_relic.read_bytes()
+# Legacy Catalog buyback display, quote and authoritative sale use the same certified cap.
+shop_conversion=classes/'vn/isekai/Shop14.class'
+shop_conversion.write_bytes(data['vn/isekai/Shop14.class'])
+subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchConversionShop.java'],check=True)
+subprocess.run(['java','-cp',patch_cp+os.pathsep+str(classes),'PatchConversionShop',str(shop_conversion)],check=True)
+data['vn/isekai/Shop14.class']=shop_conversion.read_bytes()
 # Candidate output is only replaced after the tower transform has passed its
 # exact call-site checks. A failed transform cannot publish a shop-only jar.
 import boss_models

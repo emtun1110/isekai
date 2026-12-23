@@ -63,7 +63,7 @@ public final class PactOverlay {
   label(status,x+4,y+2,width-8,status.endsWith("✓")?ice:gold);
  }
  boolean compactVisible;
- void compactBar(String[] frame,int x,int y,int limit){
+ int compactBar(String[] frame,int x,int y,int limit,int screenW){
   String[] labels=new String[6];
   labels[0]="✦ "+frame[1];
   int[] widths=new int[6],colors=new int[6];
@@ -83,25 +83,37 @@ public final class PactOverlay {
    labels[count]=key+" "+state;
    colors[count++]=active>0?PactSkillActiveHud.COLOR:t==0?ice:gold;
   }
-  int width=1;
-  for(int i=0;i<count;i++){
-   widths[i]=font.m_92895_(labels[i])+6+size*2;
-   width+=widths[i];
+  // Use the actual rendered font widths, not a fixed nominal HUD width.
+  // Prefer the familiar cell spacing, then trim padding (not the Mana text).
+  int width=1,padding=6+size*2,maxWidth=screenW-12;
+  for(int i=0;i<count;i++){widths[i]=font.m_92895_(labels[i])+padding;width+=widths[i];}
+  while(width>maxWidth&&padding>3){
+   padding--;for(int i=0;i<count;i++)widths[i]--;width-=count;
   }
-  // Squeeze mana first on narrow windows; keep useful cooldowns readable.
-  for(int i=0;i<count&&width>limit;i++){
-   int floor=i==0?24:20;
-   int reduce=Math.min(width-limit,Math.max(widths[i]-floor,0));
-   widths[i]-=reduce;width-=reduce;
+  // At very high Mana or unusually long cooldowns remove optional key/state
+  // spaces before truncating anything; the full numeric Mana remains reserved.
+  if(width>maxWidth)for(int i=1;i<count&&width>maxWidth;i++){
+   int sep=labels[i].lastIndexOf(' ');if(sep<0)continue;
+   labels[i]=labels[i].substring(0,sep)+labels[i].substring(sep+1);
+   int next=font.m_92895_(labels[i])+padding;width+=next-widths[i];widths[i]=next;
   }
-  int left=x+(limit-width)/2;
+  // Pathological custom font/binding values may exceed even the screen.
+  // Keep Mana whole where physically possible; shrink skill cells first.
+  for(int i=count-1;i>0&&width>maxWidth;i--){
+   int floor=Math.min(widths[i],Math.max(12,font.m_92895_("…")+3));
+   int reduce=Math.min(width-maxWidth,widths[i]-floor);widths[i]-=reduce;width-=reduce;
+  }
+  if(width>maxWidth){widths[0]-=width-maxWidth;width=maxWidth;}
+  int center=Math.max(width/2,Math.min(screenW-(width+1)/2,x+limit/2));
+  int left=center-width/2,offset=Math.max(1,padding/2-1);
   rect(left,y,width,PactLayout.COMPACT_H,bg);
   rect(left,y,width,1,mode==0?0xff61798c:0xffbf945a);
   for(int i=0;i<count;i++){
    if(i>0&&mode>0)rect(left,y+3,1,7,mode==2&&colors[i]==ice?ice:0xff566981);
-   label(labels[i],left+3,y+3,widths[i]-5,colors[i]);
+   label(labels[i],left+offset,y+3,Math.max(1,widths[i]-offset-1),colors[i]);
    left+=widths[i];
   }
+  return center;
  }
  void draw(String[] f){
   compactVisible=false;
@@ -117,8 +129,8 @@ public final class PactOverlay {
    // At the normal position the extra row sits just below mana; a strip
    // dragged near the screen edge is moved up only for this render.
    if(!weapon.isEmpty())y=Math.min(y,h-HOTBAR_CLEARANCE-COMPACT_H-WEAPON_GAP-WEAPON_H);
-   compactBar(f,x,y,bounds[0][2]);
-   if(!weapon.isEmpty())weaponBar(weapon,x+bounds[0][2]/2,y+COMPACT_H+WEAPON_GAP,w);
+   int center=compactBar(f,x,y,bounds[0][2],w);
+   if(!weapon.isEmpty())weaponBar(weapon,center,y+COMPACT_H+WEAPON_GAP,w);
    compactVisible=true;
   }
   x=bounds[1][0];y=bounds[1][1]+12;

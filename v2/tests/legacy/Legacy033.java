@@ -10,9 +10,47 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 
-// Inject only into the disposable 0.3.13 and candidate QA jars.
+// Inject only into the disposable 0.3.14 and candidate QA jars.
 @Mod.EventBusSubscriber(modid="isekai")
 public class Legacy033 {
+ static net.minecraft.world.level.storage.PlayerDataStorage playerStore(net.minecraft.server.MinecraftServer server)throws ReflectiveOperationException{
+  var f=net.minecraft.server.players.PlayerList.class.getDeclaredField("f_11204_");f.setAccessible(true);
+  return (net.minecraft.world.level.storage.PlayerDataStorage)f.get(server.m_6846_());
+ }
+ static final java.time.LocalDate QA_DATE=java.time.LocalDate.of(2027,1,1);
+ static ItemStack transformed(net.minecraft.server.MinecraftServer server,Stage stage,int grade){
+  var source=TowerKit.make(stage,1,grade);PactGearAffixes.ensure(source);PactAwake.put(source,"L",7);PactAwake.put(source,"G",2);PactAwake.put(source,"Q",3);
+  var recipe=(net.minecraft.world.item.crafting.SmithingRecipe)server.m_129783_().m_7465_().m_44043_(new net.minecraft.resources.ResourceLocation(grade<=5?"simplyswords:netherite_longsword":"simplyswords:runic_longsword")).orElseThrow();
+  var inv=new net.minecraft.world.SimpleContainer(new ItemStack(Economy.item(grade<=5?"minecraft:netherite_upgrade_smithing_template":"simplyswords:runic_tablet")),source,new ItemStack(Economy.item(grade<=5?"minecraft:netherite_ingot":"minecraft:diamond")));
+  if(!recipe.m_5818_(inv,server.m_129783_()))throw new AssertionError("old native transformation match");
+  var out=recipe.m_5874_(inv,server.m_129783_().m_9598_());if(out.m_41619_()||!out.m_41783_().equals(source.m_41783_()))throw new AssertionError("old transformation NBT");
+  return out;
+ }
+ static void legacyReceipt(net.minecraft.server.MinecraftServer server,CompoundTag world,boolean write,String mode)throws Exception{
+  var q=new ServerPlayer(server,server.m_129783_(),new com.mojang.authlib.GameProfile(new UUID(33,1076),"LegacyReceipt")){
+   @Override public void m_213846_(net.minecraft.network.chat.Component c){}
+   @Override public void m_5661_(net.minecraft.network.chat.Component c,boolean overlay){}
+  };
+  // Supply a normal test packet listener; the RPG XP sync path sends to the player.
+  q.f_8906_=new net.minecraft.server.network.ServerGamePacketListenerImpl(server,new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND){
+   @Override public void m_129512_(net.minecraft.network.protocol.Packet<?> packet){}
+  },q);
+  var uid=Isekai.id(q);String ticket="qa-old-receipt-0314";
+  if(write){
+   Isekai.book(q).save("floor",BigInteger.valueOf(34));Isekai.book(q).save("best",BigInteger.valueOf(34));Isekai.book(q).save("coin",BigInteger.valueOf(100));
+   var r=new Isekai.Room(77,new Stage(BigInteger.valueOf(35),true,false),false);r.party.add(uid);PactCheckpoint.mail(q,uid,r,ticket);
+   if(!ticket.equals(world.m_128469_(PactCheckpoint.owner(uid)).m_128461_("ticket")))throw new AssertionError("old pending receipt");
+  }else{
+   if(playerStore(server).m_78435_(q)==null)throw new AssertionError("missing actual old receipt player.dat");
+   if(mode.equals("upgrade")&&!ticket.equals(world.m_128469_(PactCheckpoint.owner(uid)).m_128461_("ticket")))throw new AssertionError("old receipt missing after migration");
+   PactCheckpoint.claim(q);BigInteger actual=Isekai.book(q).coin();PactCheckpoint.claim(q);
+   if(!Isekai.book(q).depth().equals(BigInteger.valueOf(35))||actual.compareTo(BigInteger.valueOf(100))<=0||!actual.equals(Isekai.book(q).coin())||!world.m_128469_(PactCheckpoint.owner(uid)).m_128461_("ticket").isEmpty())throw new AssertionError("old receipt core payout once");
+   if(mode.equals("restart")&&!actual.toString().equals(world.m_128461_("qaLegacyReceiptCoin")))throw new AssertionError("legacy receipt replay on restart");
+   world.m_128359_("qaLegacyReceiptCoin",actual.toString());
+  }
+  world.m_128365_("qaLegacyReceiptPlayer",q.m_20240_(new CompoundTag()));playerStore(server).m_78433_(q);
+  System.out.println("LEGACY0315 RECEIPT "+mode+" PASS");
+ }
  @SubscribeEvent public static void verify(ServerStartedEvent event){
   try{
    var server=event.getServer();
@@ -38,7 +76,7 @@ public class Legacy033 {
     Pact.d(p).m_128356_("gearReady37",previousG);
     world.m_128356_("qaLegacyGReady",previousG);
     p.m_21008_(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(Economy.item("minecraft:diamond"),3));
-    // Persist real 0.3.13 gear NBT (including generated affixes, upgrade, gems)
+    // Persist real 0.3.14 gear NBT (including generated affixes, upgrade, gems)
     // in the same synthetic character as the tower and RPG state.
     for(int i=1;i<=5;i++){
      var gear=i==4?new ItemStack(Economy.item("minecraft:diamond_chestplate")):TowerKit.make(new Stage(floor,false,false),i==5?14:i,i==1?5:i==2?10:12);
@@ -82,10 +120,26 @@ public class Legacy033 {
     p.m_150109_().m_6836_(8,newArmor);
     world.m_128365_("qaLegacyNamedArmor",newArmor.m_41739_(new CompoundTag()));
 
+    var legacyDiamond=transformed(server,new Stage(floor,false,false),5);
+    var legacyRunic=transformed(server,new Stage(floor,false,false),12);
+    p.m_150109_().m_6836_(9,legacyDiamond);p.m_150109_().m_6836_(10,legacyRunic);
+    world.m_128365_("qaLegacyTransformed9",legacyDiamond.m_41739_(new CompoundTag()));
+    world.m_128365_("qaLegacyTransformed10",legacyRunic.m_41739_(new CompoundTag()));
+    var agenda=new Agenda(Isekai.data(p),QA_DATE);
+    for(int period=0;period<3;period++){
+     var page=agenda.page[period];
+     int chosen=-1;for(int n=0;n<page.count;n++){int type=page.at(n);if(Agenda.need(period,type)>1){chosen=type;break;}}
+     if(chosen<0)throw new AssertionError("no partial task fixture");
+     if(page.hit(chosen,1,"minecraft:plains"))throw new AssertionError("partial task unexpectedly completes");
+     if(page.progress(chosen)!=1)throw new AssertionError("old partial task not credited");
+     world.m_128365_("qaLegacyAgenda"+period,page.n.m_6426_());
+    }
+    Isekai.book(p).select(0);Isekai.book(p).record(new Stage(floor,false,false),60);Isekai.book(p).save("coin",coins);
+    world.m_128405_("qaLegacyContract",Isekai.book(p).progress());
     world.m_128365_("qaLegacy033",p.m_20240_(new CompoundTag()));
    }else{
     if(!world.m_128441_("qaLegacy033"))throw new AssertionError("missing marker");
-    p.m_20258_(world.m_128469_("qaLegacy033"));
+    if(playerStore(server).m_78435_(p)==null)throw new AssertionError("missing actual old player.dat");
     PactFrontier.migrate(p);
    }
    if(!Isekai.book(p).depth().equals(floor)||!Isekai.book(p).best().equals(floor)
@@ -128,9 +182,22 @@ public class Legacy033 {
    }
    System.out.println("LEGACY033 NAMED GEAR "+System.getenv("ISEKAI_LEGACY_QA")+" PASS");
 
+   for(int slot=9;slot<=10;slot++){
+    var old=p.m_150109_().m_8020_(slot);var expected=ItemStack.m_41712_(world.m_128469_("qaLegacyTransformed"+slot));
+    if(!ItemStack.m_41728_(old,expected))throw new AssertionError("legacy transformed raw NBT changed "+slot);
+    if(!write&&slot==9&&(PactGearAffixes.grade(old)!=5||PactAppraisal.rank(old)!=5))throw new AssertionError("old material-compatible B5 identity not recovered");
+    if(!write&&slot==10&&PactAppraisal.reason(p,slot,old).isEmpty())throw new AssertionError("old Runic must be protected before explicit recovery");
+   }
+   var agenda=new Agenda(Isekai.data(p),QA_DATE);
+   for(int i=0;i<3;i++)if(!agenda.page[i].n.equals(world.m_128469_("qaLegacyAgenda"+i)))throw new AssertionError("persisted quest page changed "+i);
+   if(Isekai.book(p).progress()!=world.m_128451_("qaLegacyContract")||Isekai.book(p).progress()<=0)throw new AssertionError("persisted contract changed");
+   System.out.println("LEGACY0315 TRANSFORMED GEAR AND QUESTS "+System.getenv("ISEKAI_LEGACY_QA")+" PASS");
+   legacyReceipt(server,world,write,System.getenv("ISEKAI_LEGACY_QA"));
+
    if(Pact.d(p).m_128454_("gearReady37")<world.m_128454_("qaLegacyGReady"))
     throw new AssertionError("legacy G cooldown shortened");
    if(!write)world.m_128365_("qaLegacy033",p.m_20240_(new CompoundTag()));
+   playerStore(server).m_78433_(p);
    System.out.println("LEGACY033 DURABILITY G "+System.getenv("ISEKAI_LEGACY_QA")+" PASS");
    System.out.println("LEGACY033 GEAR "+System.getenv("ISEKAI_LEGACY_QA")+" 5 ITEMS PASS");
    System.out.println("LEGACY033 "+System.getenv("ISEKAI_LEGACY_QA")+" FLOOR 1075 LEVEL 85 PASS");

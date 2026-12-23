@@ -2,9 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 lib=work/run/Server/libraries
-jar=output/V2/Isekai-0.3.14.jar
+jar=output/V2/Isekai-0.3.15.jar
 cp="$(echo work/run/Server/mods/rpgleveling-*.jar):$(echo work/run/Server/mods/irons_spellbooks-*.jar):$jar:output/V2/classes341:$(echo "$lib"/net/minecraftforge/forge/*/*-server.jar):$(find -L "$lib" -name '*.jar'|paste -sd:)"
 classes=output/skill-tree-release
+rm -rf "$classes"
 mkdir -p "$classes"
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$cp" -d "$classes" v2/tests/tree/SkillTree*.java v2/tests/SkillTree*ForgeCheck.java
 for case in Balance Cadence Effect Icons Map OffenseMath Protection Remaining Reply Reset ServerTxn Slots Technique Wide; do
@@ -26,7 +27,7 @@ with zipfile.ZipFile('output/probe.jar','a') as probe:
         assert target not in prior, target
         probe.write(cls,target)
     assert probe.testzip() is None
-with zipfile.ZipFile('output/V2/Isekai-0.3.14.jar') as release:
+with zipfile.ZipFile('output/V2/Isekai-0.3.15.jar') as release:
     assert not any(re.search(r'/SkillTree\w*(?:Check|Gate)(?:\$[^.]+)?\.class$', p) for p in release.namelist())
     assert {'vn/isekai/PactTreeScreen.class', 'vn/isekai/PactTreeServer.class',
             'vn/isekai/PactTreeTxn.class', 'vn/isekai/PactWire.class'} <= set(release.namelist())

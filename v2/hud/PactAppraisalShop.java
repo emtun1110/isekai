@@ -25,7 +25,7 @@ public final class PactAppraisalShop {
   Session(int client,int id,long expiry,Capture inventory,net.minecraft.server.level.ServerLevel level){this.client=client;this.id=id;this.expiry=expiry;this.inventory=inventory;this.level=level;}
  }
  private static final Map<ServerPlayer,Session> sessions=new WeakHashMap<>();
- static boolean modern(String s){return Set.of("open","pick","sell","confirm","cancel","close","refresh","lock").contains(s);}
+ static boolean modern(String s){return Set.of("open","pick","sell","confirm","cancel","close","abandon","refresh","lock").contains(s);}
  static boolean modernCommand(String raw){
   var f=raw.trim().split(" +");return f.length>1&&f[0].equals("appraisal")&&modern(f[1]);
  }
@@ -124,6 +124,13 @@ public final class PactAppraisalShop {
    int client=positive(f[2]);
    if(!safe(p)){close(p);terminal(p,client,0,0,deniedReason(p));return 0;}
    var s=new Session(client,PactAppraisal.nextToken(),now(p)+SESSION_TTL,capture(p),p.m_284548_());sessions.put(p,s);send(p,s);return 1;
+  }
+  // An open can be abandoned before the client learns the server session ID.
+  // Ordered commands on this authenticated player connection correlate using
+  // the exact open nonce; an old or another player's nonce cannot close a new session.
+  if(f[1].equals("abandon")){
+   if(f.length!=3||positive(f[2])<=0)return 0;
+   var s=sessions.get(p);if(s!=null&&s.client==positive(f[2])){close(p);return 1;}return 0;
   }
   if(f.length<4||positive(f[2])<=0||positive(f[3])<=0)return 0;
   int requested=positive(f[2]),revision=positive(f[3]);var s=sessions.get(p);

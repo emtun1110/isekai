@@ -56,8 +56,14 @@ final class PactBossScale {
       883000000, 891000000, 899000000, 907000000, 915000000, 923333333, 931666667, 940000000, 950000000, 1000000000
    };
    static int solo(int floor) {
-      if(floor<5 || floor>2500 || floor%5!=0) throw new IllegalArgumentException("boss floor "+floor);
+      if(floor>2500)return endless(floor);
+      if(floor<5 || floor%5!=0) throw new IllegalArgumentException("boss floor "+floor);
       return SOLO[floor/5-1];
+   }
+   // Bounded curve: preserve T2500, approach 2B without int overflow.
+   static int endless(int floor) {
+      long delta=Math.max(0L,(long)floor-2500);
+      return 1_000_000_000+(int)(1_000_000_000L*delta/(10_000L+delta));
    }
    static long total(int floor,int count,int percent) {
       if(count<1 || count>5) throw new IllegalArgumentException("party "+count);

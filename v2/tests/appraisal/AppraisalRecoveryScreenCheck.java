@@ -4,7 +4,20 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.world.item.ItemStack;
 final class AppraisalRecoveryScreenCheck {
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
+ static void pendingClose(){
+  var mc=net.minecraft.client.Minecraft.m_91087_();var wire=mc.m_91403_();wire.commands.clear();
+  PactAppraisalScreen.open(null);var screen=(PactAppraisalScreen)mc.f_91080_;int pending=screen.client;
+  screen.m_7379_();check(wire.commands.equals(List.of("khue appraisal open "+pending,"khue appraisal abandon "+pending)),"close before first ACK sends exact pending nonce");
+  wire.commands.clear();PactAppraisalScreen.open(null);screen=(PactAppraisalScreen)mc.f_91080_;int old=screen.client;
+  screen.recover("timeout");screen.retry();int next=screen.client;screen.m_7379_();
+  check(wire.commands.equals(List.of("khue appraisal open "+old,"khue appraisal abandon "+old,"khue appraisal open "+next,"khue appraisal abandon "+next)),"retry/close abandon each exact pending nonce once");
+  wire.commands.clear();PactAppraisalScreen.open(null);screen=(PactAppraisalScreen)mc.f_91080_;var other=new net.minecraft.client.multiplayer.ClientPacketListener();mc.connection=other;screen.m_7379_();
+  check(other.commands.isEmpty(),"never send cancellation across replacement connection");mc.connection=wire;
+  PactAppraisalScreen.open(null);screen=(PactAppraisalScreen)mc.f_91080_;mc.connection=other;screen.connectionChanged(other);screen.m_7379_();
+  check(other.commands.isEmpty(),"connection recovery followed by ESC never abandons on new connection");mc.connection=wire;
+ }
  public static void main(String[] args){
+  pendingClose();
   var labels=new ArrayList<String>();var g=new net.minecraft.client.gui.GuiGraphics(){public int m_280182_(){return 480;}public int m_280206_(){return 300;}public int m_280056_(Font f,String s,int x,int y,int c,boolean shadow){labels.add(s);return 0;}};var font=new Font(){public int m_92895_(String s){return s.length()*5;}};
   var screen=new PactAppraisalScreen(null);screen.awaiting=System.nanoTime()-10_000_000_000L;screen.render(new PactOverlay(g,font),0,0);
   check(screen.frame==null&&screen.partial==null&&screen.hits.size()>=2&&!screen.local.equals("Đang lấy túi đồ…"),"open timeout must provide clear retry and back, not stuck loading");

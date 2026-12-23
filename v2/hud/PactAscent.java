@@ -86,7 +86,7 @@ public final class PactAscent {
  static String key(Room r){return (r.plan.n>500?"sky2/":"")+r.plan.depth+"/"+r.plan.red+"/"+r.plan.risk;}
  static int elapsed(Room r){
   var a=runs.get(r);
-  return r.seconds+(a==null?0:a.prior);
+  return PactVictory.elapsed(r,r.seconds+(a==null?0:a.prior));
  }
  static int saved(ServerPlayer p,Room r){
   int n=PactCheckpoint.value(p,r,"round");

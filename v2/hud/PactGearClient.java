@@ -18,10 +18,15 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class PactGearClient{
  @SubscribeEvent public static void tooltip(ItemTooltipEvent e){
-  var item=e.getItemStack();int grade=PactGearAffixes.grade(item);if(grade==0)return;
+  var item=e.getItemStack();int grade=PactGearAffixes.grade(item);
   var out=e.getToolTip();if(out.isEmpty())return;
+  if(grade==0){if(PactGearIdentity.invalidTower(item))out.add(1,Component.m_237113_("§cDữ liệu Vọng Tinh không khớp; giữ lại kiểm tra."));return;}
   if(grade>=5)out.set(0,PactGearAffixes.coloredName(item.m_41786_().getString(),grade));
   int i=1;for(String s:PactGearAffixes.details(item))out.add(i++,Component.m_237113_(s));
+  if(PactGearIdentity.oldRunic(item))out.add(i++,Component.m_237113_("§cĐồ Vọng Tinh cũ: /khue khoiphucdo để khôi phục bậc và nội tại."));
+  else if(PactGearIdentity.invalidTower(item))out.add(i++,Component.m_237113_("§cDữ liệu Vọng Tinh không khớp; giữ lại kiểm tra."));
+  if(PactGearIdentity.tower(item)>0&&PactGearIdentity.key(item).startsWith("simplyswords:"))out.add(i++,Component.m_237113_("§eKhông chuyển Runic: giữ bậc Vọng Tinh, rèn tại Hội."));
+  if(PactGearIdentity.protectRepair(item))out.add(i,Component.m_237113_("§eBảo vệ đồ quý: sửa bằng vật liệu trên đe/Mending, không ghép bàn chế tạo."));
  }
  @SubscribeEvent public static void colors(RenderTooltipEvent.Color e){
   int grade=PactGearAffixes.grade(e.getItemStack());if(grade<1)return;

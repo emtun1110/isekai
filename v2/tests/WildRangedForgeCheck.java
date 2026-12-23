@@ -181,7 +181,200 @@ final class WildRangedForgeCheck{
   var towerArrow=new Arrow(tower,towerOwner);MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(towerArrow,tower));
   require(!towerArrow.getPersistentData().m_128441_(PactWildRanged.MARK),"Tower projectile untouched");
   eventGuards(server,l);
+  conversions(server,l);
+  fixedSpellDamage(server,l);
   System.out.println("WILD RANGED AND EVENT GUARDS FORGE PASS");
+ }
+ // Execute the native conversion methods; testing only the Forge post event
+ // would miss Skeleton -> Stray (its vanilla conversion fires no post event).
+ static Mob convert(ServerLevel l,Mob source,String expected) throws ReflectiveOperationException{
+  var area=source.m_20191_().m_82400_(3);
+  var known=new HashSet<UUID>();
+  for(var mob:l.m_6443_(Mob.class,area,m->true))known.add(mob.m_20148_());
+  String method=source instanceof Skeleton?"m_149840_":"m_7595_";
+  java.lang.reflect.Method nativeMethod=null;
+  for(Class<?> cls=source.getClass();cls!=null&&nativeMethod==null;cls=cls.getSuperclass())
+   try{nativeMethod=cls.getDeclaredMethod(method);}catch(NoSuchMethodException ignored){}
+  require(nativeMethod!=null,"native conversion method "+method);
+  nativeMethod.setAccessible(true);nativeMethod.invoke(source);
+  var converted=l.m_6443_(Mob.class,area,m->!known.contains(m.m_20148_())&&
+    new ResourceLocation("minecraft",expected).equals(ForgeRegistries.ENTITY_TYPES.getKey(m.m_6095_())));
+  require(converted.size()==1,"native conversion spawns exactly one "+expected+" got "+converted.size());
+  return converted.get(0);
+ }
+ static void conversions(net.minecraft.server.MinecraftServer server,ServerLevel l) throws ReflectiveOperationException{
+  var spawn=l.m_220360_();
+  int x=spawn.m_123341_()+10,z=spawn.m_123343_()+10;
+  l.m_6325_(x>>4,z>>4);
+  for(String kind:List.of("zombie","husk","skeleton")){
+   String next=switch(kind){case "zombie"->"drowned";case "husk"->"zombie";default->"stray";};
+   for(int stars:new int[]{5,0}){
+    var old=mob(l,kind);
+    old.m_7678_(x+.5,309,z+.5,0,0);
+    old.getPersistentData().m_128405_("rpgleveling_level",500);
+    old.getPersistentData().m_128405_(PactWild.STAR,stars);
+    old.getPersistentData().m_128379_(PactWild.LEVEL_FINAL,true);
+    ChampionCapability.getCapability(old).ifPresent(c->{
+     // Pin the rank: the new mob must inherit this decision, not roll again.
+     c.getServer().setRank(stars==0?RankManager.getRank(1):RankManager.getEmptyRank());
+     if(stars==0)top.theillusivec4.champions.common.util.ChampionBuilder.applyGrowth(c,RankManager.getRank(1).getGrowthFactor());
+    });
+    if(kind.equals("husk")&&stars==5){
+     old.m_6593_(net.minecraft.network.chat.Component.m_237113_("Phân thân kiểm thử"));
+     old.m_19880_().add(PactWildEvents.BOSS);
+     old.getPersistentData().m_128356_(PactWild.EXTRA,l.m_46467_()+2400);
+     old.getPersistentData().m_128379_(PactWild.PAID,true);
+    }
+    require(l.m_7967_(old),"old managed spawn "+kind);
+    old.m_21153_(old.m_21233_()*.375f);
+    var weights=new PactWild.Contributions();
+    var attacker=UUID.randomUUID();var healer=UUID.randomUUID();
+    weights.hit(attacker,15);weights.heal(healer,attacker,4);
+    PactWild.hits.put(old,weights);
+    float ratio=old.m_21223_()/old.m_21233_();
+    var result=convert(l,old,next);
+    try{
+     var d=result.getPersistentData();
+     require(!old.m_6084_()&&PactWild.managed(result)&&d.m_128451_("rpgleveling_level")==500&&
+        d.m_128451_(PactWild.STAR)==stars&&d.m_128471_(PactWild.LEVEL_FINAL),"native conversion authoritative identity "+kind+" stars="+stars+" actual="+d);
+     require(result.m_21233_()>100&&result.m_21133_(Attributes.f_22281_)>10&&
+        Math.abs(result.m_21223_()/result.m_21233_()-ratio)<.01,"native conversion actual stats and remaining health "+kind+" HP="+result.m_21223_()+"/"+result.m_21233_());
+     var label=result.m_7755_().getString();
+     String expectedName=kind.equals("husk")&&stars==5?"Phân thân kiểm thử":result.m_6095_().m_20676_().getString();
+     require(label.equals("[Lv.500] "+(stars>0?"★".repeat(stars)+" ":"")+expectedName),"native conversion truthful label "+label);
+     require(PactWild.hits.get(result)==weights&&!PactWild.hits.containsKey(old)&&weights.get(attacker)==15&&weights.get(healer)==2,
+         "participant weights transferred once");
+     int rank=ChampionCapability.getCapability(result).resolve().flatMap(c->c.getServer().getRank()).map(r->r.getTier()).orElse(-1);
+     require(rank==(stars==0?1:0),"no Champion reroll/stack "+rank);
+     if(kind.equals("husk")&&stars==5)require(result.m_19880_().contains(PactWildEvents.BOSS)&&
+       d.m_128454_(PactWild.EXTRA)==old.getPersistentData().m_128454_(PactWild.EXTRA)&&d.m_128471_(PactWild.PAID),
+       "event expiry/role and paid marker retained");
+     if(result instanceof Stray)require(launch(l,result).getPersistentData().m_128469_(PactWildRanged.MARK).m_128459_("factor")>1,
+       "converted shooter has full inherited ranged damage");
+     var save=result.m_20240_(new CompoundTag());var loaded=mob(l,next);loaded.m_20258_(save);
+     MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(loaded,l,true));
+     require(loaded.getPersistentData().m_128451_(PactWild.STAR)==stars&&loaded.getPersistentData().m_128451_("rpgleveling_level")==500&&
+       Math.abs(loaded.m_21233_()-result.m_21233_())<.01&&Math.abs(loaded.m_21133_(Attributes.f_22281_)-result.m_21133_(Attributes.f_22281_))<.01,
+       "converted NBT stable after reload");
+     System.out.printf(Locale.ROOT,"WILD CONVERSION REAL %s->%s level=500 stars=%d champion=%d HP=%.2f/%.2f%n",kind,next,stars,rank,result.m_21223_(),result.m_21233_());
+    }finally{PactWild.hits.remove(result);PactWild.hits.remove(old);result.m_146870_();}
+   }
+  }
+  var low=mob(l,"skeleton");low.m_7678_(x+.5,309,z+.5,0,0);
+  low.getPersistentData().m_128405_("rpgleveling_level",1);
+  low.getPersistentData().m_128405_(PactWild.STAR,0);
+  low.getPersistentData().m_128379_(PactWild.LEVEL_FINAL,true);
+  ChampionCapability.getCapability(low).ifPresent(c->c.getServer().setRank(RankManager.getEmptyRank()));
+  require(l.m_7967_(low),"starter managed spawn");
+  var lowNext=convert(l,low,"stray");
+  try {
+   require(PactWild.managed(lowNext)&&lowNext.getPersistentData().m_128451_("rpgleveling_level")==1&&
+    lowNext.getPersistentData().m_128451_(PactWild.STAR)==0&&Math.abs(lowNext.m_21233_()-20)<.01,
+    "starter managed conversion stays Lv1 zero-star and vanilla HP");
+  }finally{lowNext.m_146870_();}
+  // Untagged RPG mobs retain the ordinary mod's reroll policy, not an
+  // independent ISEKAI star roll. Excluded/protected paths never gain stars.
+  var ordinary=mob(l,"zombie");ordinary.m_7678_(x+.5,309,z+.5,0,0);
+  unmanaged(l,ordinary,100);
+  ordinary.m_6593_(net.minecraft.network.chat.Component.m_237113_("[Lv.100] "+ordinary.m_6095_().m_20676_().getString()));
+  require(l.m_7967_(ordinary),"ordinary conversion source");
+  var ordinaryNew=convert(l,ordinary,"drowned");
+  try{
+   require(!PactWild.managed(ordinaryNew)&&!ordinaryNew.m_7755_().getString().equals(ordinary.m_7755_().getString()),
+     "unmanaged conversion no stars and no stale default label");
+  }finally{ordinaryNew.m_146870_();}
+  var protectedMob=mob(l,"skeleton");protectedMob.m_7678_(x+.5,309,z+.5,0,0);
+  protectedMob.getPersistentData().m_128405_("rpgleveling_level",500);protectedMob.getPersistentData().m_128405_(PactWild.STAR,5);
+  protectedMob.m_19880_().add("ik_foe");require(l.m_7967_(protectedMob),"protected conversion source");
+  var excluded=convert(l,protectedMob,"stray");
+  try{require(!excluded.getPersistentData().m_128441_(PactWild.STAR),"protected conversion does not inherit wild identity");}
+  finally{excluded.m_146870_();}
+  System.out.println("WILD NATIVE CONVERSION FORGE PASS");
+ }
+ // Let the actual RPG scaler install its normal unmanaged mob modifiers,
+ // not synthetic attack attributes. This matches default natural max Lv100.
+ static void unmanaged(ServerLevel level,Mob mob,int lv)throws ReflectiveOperationException{
+  mob.getPersistentData().m_128405_("rpgleveling_level",lv);
+  var key=ForgeRegistries.ENTITY_TYPES.getKey(mob.m_6095_());var rules=com.rpgleveling.config.ScalingRules.get();
+  double intensity=com.rpgleveling.config.MobConfig.GLOBAL_INTENSITY.get()*rules.multiplierFor(key)*
+   com.rpgleveling.data.MobRulesManager.multiplier(mob.m_6095_(),key)*rules.dimensionIntensity(level.m_46472_().m_135782_());
+  var function=com.rpgleveling.mob.MobScaler.class.getDeclaredMethod("applyModifiers",Mob.class,int.class,double.class);
+  function.setAccessible(true);function.invoke(null,mob,lv,intensity);
+  crit(mob,0,1);
+ }
+ static float fireball(ServerLevel level,Mob owner,SmallFireball shot)throws ReflectiveOperationException{
+  var cow=target(level);float hp=cow.m_21223_();
+  var hit=SmallFireball.class.getDeclaredMethod("m_5790_",net.minecraft.world.phys.EntityHitResult.class);
+  hit.setAccessible(true);hit.invoke(shot,new net.minecraft.world.phys.EntityHitResult(cow));
+  return hp-cow.m_21223_();
+ }
+ static io.redspace.ironsspellbooks.entity.spells.ExtendedEvokerFang spellFang(ServerLevel l,Mob owner)throws ReflectiveOperationException{
+  var spell=io.redspace.ironsspellbooks.api.registry.SpellRegistry.FANG_STRIKE_SPELL.get();
+  var function=spell.getClass().getDeclaredMethod("getDamage",int.class,LivingEntity.class);
+  function.setAccessible(true);
+  float damage=(float)function.invoke(spell,3,owner);
+  return new io.redspace.ironsspellbooks.entity.spells.ExtendedEvokerFang(l,0,0,0,0,0,owner,damage);
+ }
+ static float fang(ServerLevel level,EvokerFangs shot)throws ReflectiveOperationException{
+  var cow=target(level);float hp=cow.m_21223_();
+  var hit=shot.getClass().getDeclaredMethod("m_36944_",LivingEntity.class);hit.setAccessible(true);hit.invoke(shot,cow);
+  return hp-cow.m_21223_();
+ }
+ static void fixedSpellDamage(net.minecraft.server.MinecraftServer server,ServerLevel l)throws ReflectiveOperationException{
+  float[] fire=new float[3],magic=new float[3],nativeFang=new float[3];
+  int i=0;
+  for(int lv:new int[]{1,20,100}){
+   var blaze=mob(l,"blaze");unmanaged(l,blaze,lv);
+   var ball=new SmallFireball(l,blaze,1,0,0);MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(ball,l));
+   fire[i]=fireball(l,blaze,ball);
+   var archevoker=(Mob)ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("irons_spellbooks:archevoker")).m_20615_(l);
+   unmanaged(l,archevoker,lv);
+   var fang=spellFang(l,archevoker);MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(fang,l));
+   magic[i]=fang(l,fang);
+   var evoker=mob(l,"evoker");unmanaged(l,evoker,lv);
+   var nativeSpell=new EvokerFangs(l,0,0,0,0,0,evoker);
+   MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(nativeSpell,l));
+   nativeFang[i]=fang(l,nativeSpell);
+   if(lv==100){
+    var fireSnap=ball.getPersistentData().m_128469_(PactWildRanged.MARK).m_6426_();
+    var fangSnap=fang.getPersistentData().m_128469_(PactWildRanged.MARK).m_6426_();
+    require(fireSnap.m_128459_("factor")>1&&fangSnap.m_128459_("factor")>1,"fixed native source persisted launch scaling");
+    blaze.getPersistentData().m_128405_("rpgleveling_level",1);
+    archevoker.getPersistentData().m_128405_("rpgleveling_level",1);
+    MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(ball,l));MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(fang,l));
+    require(ball.getPersistentData().m_128469_(PactWildRanged.MARK).equals(fireSnap)&&fang.getPersistentData().m_128469_(PactWildRanged.MARK).equals(fangSnap),
+      "fixed spell launch snapshots immutable");
+    var savedBall=ball.m_20240_(new CompoundTag());var loadedBall=new SmallFireball(l,blaze,1,0,0);loadedBall.m_20258_(savedBall);
+    MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(loadedBall,l,true));
+    require(loadedBall.getPersistentData().m_128469_(PactWildRanged.MARK).equals(fireSnap),"fireball reload persisted mark");
+    var player=new ServerPlayer(server,l,new GameProfile(UUID.randomUUID(),"FixedSpellPlayer"));
+    var playerBall=new SmallFireball(l,player,1,0,0);MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(playerBall,l));
+    require(!playerBall.getPersistentData().m_128441_(PactWildRanged.MARK),"player fireball unchanged");
+    ball.m_5602_(player);require(isolated(player.m_269291_().m_269453_(ball,player),target(l))==6,"changed fireball owner not amplified");
+    var protectedTarget=target(l);protectedTarget.m_19880_().add("ik_pet");
+    var spell=io.redspace.ironsspellbooks.api.registry.SpellRegistry.FANG_STRIKE_SPELL.get();
+    require(isolated(spell.getDamageSource(fang,archevoker),protectedTarget)==6,"protected fang target not amplified");
+    require(isolated(archevoker.m_269291_().m_269333_(archevoker),target(l))==6,"spell source never changes melee");
+    // Prior supported kind saved before 0.3.15 lacked a discriminator.
+    var oldArrow=new Arrow(l,blaze);oldArrow.m_36781_(2);
+    MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(oldArrow,l));
+    oldArrow.getPersistentData().m_128469_(PactWildRanged.MARK).m_128473_("kind");
+    require(isolated(blaze.m_269291_().m_269418_(oldArrow,blaze),target(l))>6,"old saved arrow snapshot still works");
+    var tower=Isekai.tower(server);var towerBlaze=mob(tower,"blaze");unmanaged(tower,towerBlaze,100);
+    var towerBall=new SmallFireball(tower,towerBlaze,1,0,0);MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(towerBall,tower));
+    require(!towerBall.getPersistentData().m_128441_(PactWildRanged.MARK),"Tower fireball remains scripted vanilla");
+    var unmarkedBlaze=mob(l,"blaze");
+    var unscaled=new SmallFireball(l,unmarkedBlaze,1,0,0);MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(unscaled,l));
+    require(!unscaled.getPersistentData().m_128441_(PactWildRanged.MARK),"no RPG tag no amplification");
+   }
+   i++;
+  }
+  require(Math.abs(fire[0]-5)<.01&&fire[1]>fire[0]&&fire[2]>fire[1]&&fire[2]<=96,"actual fixed Blaze fireball "+Arrays.toString(fire));
+  require(Math.abs(magic[0]-8)<.01&&magic[1]>magic[0]&&magic[2]>magic[1]&&magic[2]<=96,"actual Archevoker Fang Strike "+Arrays.toString(magic));
+  require(Math.abs(nativeFang[0]-6)<.01&&nativeFang[1]>nativeFang[0]&&nativeFang[2]>nativeFang[1]&&nativeFang[2]<=96,
+    "actual vanilla Evoker fang "+Arrays.toString(nativeFang));
+  System.out.printf(Locale.ROOT,"WILD FIXED SPELL REAL Blaze=%s Archevoker=%s vanillaEvoker=%s%n",Arrays.toString(fire),Arrays.toString(magic),Arrays.toString(nativeFang));
+  System.out.println("WILD FIXED SPELL DAMAGE FORGE PASS");
  }
  public static final class ShotCapture {
   final Mob owner;final List<AbstractArrow> arrows=new ArrayList<>();

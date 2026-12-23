@@ -22,7 +22,7 @@ final class PactChapters {
   return (f%50==0?"Bá chủ ":f%10==0?"Vương vệ ":"Kẻ săn ")+area(f);
  }
  static int phases(int f){
-  if(f>2500)return 15;
+  if(f>2500)return 40+Math.min(8,(f-2500)/5000);
   if(f%500==0)return f==2500?40:f/100+10;
   if(f>=2495)return 35;
   if(f>=2490)return 34;

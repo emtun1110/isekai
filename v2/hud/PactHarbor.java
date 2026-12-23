@@ -386,7 +386,7 @@ final class PactHarbor {
  static final String[] TRAIT=list("Điềm đạm|Tò mò|Hào sảng|Kỹ tính|Mơ mộng|Bộc trực|Hóm hỉnh|Trầm tư|Gan dạ|Ân cần");
  void recycle(){
   int limit=g("limit11")%6;
-  row("Lọc • rèn ≤ "+limit,"Đổi ngưỡng 0–5",()->{put("limit11",(limit+1)%6);return "";});
+  row("Lọc • rèn mọi hệ ≤ "+limit,"0–5 • B5+ / ngọc được bảo vệ",()->{put("limit11",(limit+1)%6);return "";});
   var x=p.m_21205_();
   row(stat(x,"scrap")==1?"Bỏ đánh dấu":"Đánh dấu tay chính","Chỉ vũ khí đã chọn",()->{
    if(x!=p.m_21205_()||x.m_41619_()||Pact.locked(x)||PactSaga.style(x.m_41720_())==4||Star.deals.containsKey(Star.id(p)))return "Cầm vũ khí chưa khóa";
@@ -409,7 +409,7 @@ final class PactHarbor {
  }
  Map<Integer,net.minecraft.world.item.ItemStack> confirm=Map.of();
  static boolean eligible(net.minecraft.world.item.ItemStack x,int limit){
-  if(x.m_41619_()||x.m_41613_()!=1||Pact.locked(x)||stat(x,"scrap")!=1||PactSaga.style(x.m_41720_())==4||stat(x,"rank")>limit)return false;
+  if(x.m_41619_()||x.m_41613_()!=1||Pact.locked(x)||stat(x,"scrap")!=1||PactSaga.style(x.m_41720_())==4||PactGearIdentity.harborProtected(x,limit))return false;
   for(int k=1;k<=3;k++)if(x.m_41783_().m_128441_("hands34_"+k))return false;
   return true;
  }

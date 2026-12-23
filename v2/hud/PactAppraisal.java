@@ -17,9 +17,7 @@ final class PactAppraisal {
  static long now(ServerPlayer p){return p.m_20194_().m_129783_().m_46467_();}
  static int rank(ItemStack s){
   var tag=s.m_41783_();if(tag==null)return 0;
-  int model=tag.m_128451_("vtGear"),grade=tag.m_128451_("vtGrade");
-  var expected=TowerKit.valid(model,grade)?TowerKit.key(model,grade):null;
-  int tower=expected!=null&&expected.equals(ForgeRegistries.ITEMS.getKey(s.m_41720_()))?grade:0;
+  int tower=PactGearIdentity.tower(s);
   return Math.max(tower,s.m_41720_() instanceof ArmorItem?Relics.tier(s):0);
  }
  static String id(ItemStack s){return String.valueOf(ForgeRegistries.ITEMS.getKey(s.m_41720_()));}
@@ -29,6 +27,7 @@ final class PactAppraisal {
   if(s.m_41619_())return "Ô trống";
   if(slot==p.m_150109_().f_35977_||s==p.m_21205_()||s==p.m_21206_())return "Đang cầm trên tay";
   if(Pact.locked(s))return "Món đã khóa";
+  if(PactGearIdentity.invalidTower(s))return PactGearIdentity.oldRunic(s)?"Đồ Vọng Tinh cần khôi phục trước khi bán":"Dữ liệu Vọng Tinh không khớp; giữ lại kiểm tra";
   if(s.m_41613_()>64)return "Số lượng vượt giới hạn";
   String key=id(s).toLowerCase(Locale.ROOT);
   if(key.matches(".*(?:quest|soulbound|bound_key|portal_key|creative|debug|command_block|barrier|structure_block|knowledge_book).*"))return "Vật phẩm không giao dịch";
@@ -78,7 +77,15 @@ final class PactAppraisal {
   // never exceeds 70% of that lower bound, even for an upgraded rare item.
   if(rarity>0)cap=rarity<=10?Bazaar.PRICE[rarity-1]*45*70/100:rarity==11?500000:800000;
   String seedKey=gear?id+"#"+PactGearAffixes.seed(s):id;
-  return PactAppraisalMath.unitCents(seedKey,base,rarity,affix,ench,hp,cap,fresh&&gear);
+  int original=PactAppraisalMath.unitCents(seedKey,base,rarity,affix,ench,hp,cap,fresh&&gear);
+  if(rarity>0||fresh)return original;
+  // Free randomized gear affixes are part of the acquisition value, not a
+  // paid upgrade. Preserve only the existing incremental appraisal premium
+  // of actual forging and enchantment investments.
+  int unmodifiedAffix=PactGearAffixes.saleValue(s)+PactAwake.value(s,"V");
+  int unmodified=PactAppraisalMath.unitCents(seedKey,base,0,unmodifiedAffix,0,hp,cap,false);
+  int premium=max>0?Math.max(0,original-unmodified):0;
+  return Math.min(original,PactConversionCap.cap(id,unmodified)+premium);
  }
  private static String clean(String s){return s.replace('\n',' ').replace('\r',' ').replace('\t',' ');}
  private static void send(ServerPlayer p,String message){

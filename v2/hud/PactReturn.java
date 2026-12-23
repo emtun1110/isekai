@@ -6,7 +6,8 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import vn.isekai.Isekai.Room;
 
 final class PactReturn {
- record Seat(Room room,long until,PactRescue.Down down,float hp,String name,int phase){
+ record Seat(Room room,long until,PactRescue.Down down,float hp,String name,int phase,String next,float ratio,int bag){
+  Seat(Room room,long until,PactRescue.Down down,float hp,String name,int phase){this(room,until,down,hp,name,phase,"",1,0);}
   Seat(Room room,long until,PactRescue.Down down,float hp){this(room,until,down,hp,"?",1);}
   int seconds(){return Math.max(0,(int)((until-now()+999999999L)/1000000000L));}
   void age(){
@@ -23,7 +24,7 @@ final class PactReturn {
  static void checkpoint(Room r,UUID id,int phase){
   var s=away.get(id);
   if(s!=null&&s.room==r&&phase>s.phase)
-   away.put(id,new Seat(r,s.until,s.down,s.hp,s.name,phase));
+   away.put(id,new Seat(r,s.until,s.down,s.hp,s.name,phase,s.next,s.ratio,s.bag));
  }
  static boolean fighter(Room r,UUID id){
   var s=away.get(id);return s!=null&&s.room==r&&s.down==null&&now()<s.until;
@@ -40,7 +41,7 @@ final class PactReturn {
   for(var other:PactRescue.down.values())if(id.equals(other.helper)){other.helper=null;other.held=0;}
   var d=PactRescue.down.remove(id);
   if(d!=null){d.helper=null;d.held=0;d.offline=0;}
-  away.put(id,new Seat(r,now()+300_000_000_000L,d,p.m_21223_(),Pact.name(p),PactEncounter.saved(p,r)));
+  away.put(id,new Seat(r,now()+300_000_000_000L,d,p.m_21223_(),Pact.name(p),PactEncounter.saved(p,r),Isekai.book(p).next().toString(),p.m_21223_()/Math.max(1f,p.m_21233_()),Isekai.data(p).m_128451_(TowerKit.BAG)));
  }
  static void drop(Room r,UUID id){
   Seat s=away.get(id);

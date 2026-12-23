@@ -81,20 +81,23 @@ public final class PactEncounter {
    PactAwake.loot(q,r.plan);
    PactPantheon.defeat(q,r.plan);
    var s=stats(r,q);
-   String group=PactChallenge.group(PactFrontier.startingSize(r));
+   earnedRecords(q,r,PactFrontier.startingSize(r),s.falls,s.rescues,s.given);
+  }
+  mailVictory(q,r);
+ }
+ static void earnedRecords(ServerPlayer q,Room r,int size,int falls,int rescues,double given){
+   String group=PactChallenge.group(size);
    int duration=Math.max(1,PactAscent.elapsed(r)-30);
    String key="best34/"+group+"/"+PactAscent.key(r);
    int best=Pact.n(q,key);
    if(best==0||duration<best)Pact.set(q,key,duration);
-   if(s.falls==0)Pact.inc(q,"clean34"+group,1);
-   Pact.inc(q,"rescues34",s.rescues);
+   if(falls==0)Pact.inc(q,"clean34"+group,1);
+   Pact.inc(q,"rescues34",rescues);
    var board=Realm.child(Pact.world(q),"records34/"+group);
-   record(board,q,"Cứu",s.rescues);
-   record(board,q,"Hồi",(int)Math.round(s.given));
+   record(board,q,"Cứu",rescues);
+   record(board,q,"Hồi",(int)Math.round(given));
    record(board,q,"Sạch",Pact.n(q,"clean34"+group));
    Isekai.say(q,"§6"+group+" • "+duration+"s • Tốt nhất "+Pact.n(q,key)+"s • Không gục "+Pact.n(q,"clean34"+group)+" • Cứu "+Pact.n(q,"rescues34"));
-  }
-  mailVictory(q,r);
  }
  static void mailVictory(ServerPlayer q,Room r){
   var a=PactAscent.runs.get(r);

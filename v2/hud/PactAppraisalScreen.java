@@ -13,7 +13,7 @@ final class PactAppraisalScreen extends Screen {
  PactAppraisalShop.Frame frame,partial;final List<PactAppraisalShop.View> assembling=new ArrayList<>();int page,equipPage,confirmPage,confirmToken;final BitSet reviewed=new BitSet();
  String local="Đang lấy túi đồ…";long awaiting,nextRefresh,partialDeadline,partialLimit;
  static final long RESPONSE_TIMEOUT=8_000_000_000L,CHUNK_LIMIT=20_000_000_000L;
- boolean retryable;Object connection;int abandonedSession,abandonedRevision;
+ boolean retryable;Object connection;int abandonedClient;
  static final int INK=0xff1a2035,ITEM=0xff27354a,GOLD=0xffffd387,ICE=0xff79e2da,PAPER=0xfff1f4fa,RED=0xffff655e;
  PactAppraisalScreen(Screen parent){super(Component.m_237113_("Thu mua & Giám định"));previous=parent;client=nextClient();}
  static int nextClient(){return sequence=sequence==Integer.MAX_VALUE?1:sequence+1;}
@@ -23,10 +23,9 @@ final class PactAppraisalScreen extends Screen {
  static void receive(String ignored){}
  PactAppraisalShop.Frame known(){return partial!=null?partial:frame;}
  void clearView(){
-  var old=known();if(old!=null){abandonedSession=old.session();abandonedRevision=old.revision();}
   frame=null;partial=null;assembling.clear();partialDeadline=partialLimit=0;reviewed.clear();confirmToken=confirmPage=page=equipPage=0;hits.clear();slotHits.clear();
  }
- void recover(String why){clearView();awaiting=0;nextRefresh=Long.MAX_VALUE;retryable=true;local=why;}
+ void recover(String why){abandon();clearView();awaiting=0;nextRefresh=Long.MAX_VALUE;retryable=true;local=why;}
  String resetForRetry(){
   clearView();client=nextClient();retryable=false;awaiting=0;nextRefresh=Long.MAX_VALUE;local="Đang lấy túi đồ…";return "appraisal open "+client;
  }
@@ -75,10 +74,16 @@ final class PactAppraisalScreen extends Screen {
  void select(int slot,boolean ctrl){action("pick"," "+slot+" "+(ctrl?1:0));}
  void sell(){if(frame!=null&&frame.quote()>0&&!frame.selected().isEmpty())action("sell"," "+frame.quote());}
  void button(PactOverlay p,String text,PactAppraisalLayout.Box b,boolean enabled,Runnable action){p.rect(b.x(),b.y(),b.w(),b.h(),enabled?0xff354e60:0xff293347);p.label(text,b.x()+3,b.y()+4,b.w()-6,enabled?GOLD:0xff8792a1);if(enabled)hits.add(new Hit(b,action));}
+ // Client nonce is known before the open ACK; only the same connection can
+ // abandon the matching session. No response is expected and no sale is sent.
+ void abandon(){
+  var con=Minecraft.m_91087_().m_91403_();
+  if(client==abandonedClient)return;
+  abandonedClient=client;
+  if(con!=null&&con==connection)con.m_246623_("khue appraisal abandon "+client);
+ }
  public void m_7379_(){
-  var old=known();int id=old==null?abandonedSession:old.session(),rev=old==null?abandonedRevision:old.revision();
-  var con=Minecraft.m_91087_().m_91403_();if(id>0&&rev>0&&con!=null&&con==connection)con.m_246623_("khue appraisal close "+id+" "+rev);
-  clearView();Minecraft.m_91087_().m_91152_(previous);
+  abandon();clearView();Minecraft.m_91087_().m_91152_(previous);
  }
  public boolean m_7043_(){return false;}
  PactAppraisalShop.View view(int slot){return frame!=null&&slot>=0&&slot<frame.views().size()?frame.views().get(slot):null;}
@@ -96,7 +101,11 @@ final class PactAppraisalScreen extends Screen {
  void render(PactOverlay p,int mx,int my){
   advance(System.nanoTime());int sw=p.g.m_280182_(),sh=p.g.m_280206_();hits.clear();slotHits.clear();p.rect(0,0,sw,sh,0xbb08091b);
   if(sw<200||sh<170){p.label("Tăng kích thước giao diện để xem túi đồ.",4,4,sw-8,GOLD);return;}
-  var l=new PactAppraisalLayout(sw,sh);p.rect(l.x,l.y,l.w,l.h,INK);p.rect(l.x,l.y,l.w,1,GOLD);
+  var l=new PactAppraisalLayout(sw,sh);
+  // Native icons/text have their own z-depth. Rendering the base inventory
+  // then drawing an opaque rectangle does not reliably cover them.
+  if(!retryable&&partial==null&&frame!=null&&frame.confirm()){confirmation(p,l,mx,my);return;}
+  p.rect(l.x,l.y,l.w,l.h,INK);p.rect(l.x,l.y,l.w,1,GOLD);
   button(p,"‹",l.back,true,this::m_7379_);p.label("THU MUA • GIÁM ĐỊNH",l.x+34,l.y+8,l.w-113,GOLD);
   button(p,"Bán",l.sell,!retryable&&frame!=null&&partial==null&&frame.quote()>0&&!frame.confirm()&&awaiting==0,this::sell);
   if(retryable){
@@ -124,7 +133,6 @@ final class PactAppraisalScreen extends Screen {
   int statusY=l.equipY-12;String text=awaiting>System.nanoTime()?"Đang xử lý…":frame.selected().isEmpty()&&local.startsWith("Chọn")?"Ctrl chọn nhiều • Chuột phải khóa/mở":local;
   if(hovered!=null&&!hovered.item().m_41619_())text=hovered.item().m_41786_().getString()+" • "+(hovered.sale()?hovered.price()+" xu":hovered.reason())+" • "+hovered.detail();
   p.label(text,l.x+8,statusY,l.w-16,hovered!=null&&!hovered.sale()?RED:PAPER);
-  if(frame.confirm())confirmation(p,l,mx,my);
  }
  void confirmation(PactOverlay p,PactAppraisalLayout l,int mx,int my){
   hits.clear();slotHits.clear();p.rect(l.x,l.y,l.w,l.h,0xff282439);p.rect(l.x,l.y,l.w,2,RED);
@@ -137,7 +145,7 @@ final class PactAppraisalScreen extends Screen {
   }
   int y=l.y+l.h-31;p.label("Tổng "+frame.coins()+" xu • "+(confirmPage+1)+"/"+pages,l.x+8,y,l.w-16,ICE);
   int row=l.y+l.h-17;button(p,"Hủy",new PactAppraisalLayout.Box(l.x+6,row,44,15),true,()->action("cancel",""));
-  if(pages>1){button(p,"‹",new PactAppraisalLayout.Box(l.x+54,row,18,15),confirmPage>0,()->confirmPage--);button(p,"›",new PactAppraisalLayout.Box(l.x+76,row,18,15),confirmPage+1<pages,()->confirmPage++);}
+  if(pages>1){button(p,"‹",new PactAppraisalLayout.Box(l.x+52,row,15,15),confirmPage>0,()->confirmPage--);button(p,"›",new PactAppraisalLayout.Box(l.x+69,row,15,15),confirmPage+1<pages,()->confirmPage++);}
   // Track actual rendered slots, not page numbers: changing GUI scale can
   // repartition pages, and must not mark an unseen rare item as reviewed.
   boolean allReviewed=valuable.stream().allMatch(v->reviewed.get(v.slot()));

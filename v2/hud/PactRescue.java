@@ -140,6 +140,7 @@ public final class PactRescue {
   if(r.phase>0&&r.plan.bossWave(r.phase))PactEncounter.trackPhase(r,team);
   if(r.phase>0&&r.plan.bossWave(r.phase)&&r.expected>0&&r.dead>=r.expected&&r.seconds<=Titan.limit(r)&&team.stream().anyMatch(p->!fallen(p)))PactEncounter.finish(r,team,true);
   if(r.training)PactChallenge.pulse(r,team);
+  if(!r.training&&r.phase==r.plan.waves&&r.expected>0&&r.dead>=r.expected&&team.stream().anyMatch(p->!fallen(p)))PactVictory.teamBonus(r,team);
   // The original win path also grants XP and coins before the ledger commit.
   // Apply the same participation gate to ordinary final waves and solo bosses.
   if(!enabled(r)&&!r.training&&r.phase==r.plan.waves&&r.expected>0&&r.dead>=r.expected){
@@ -170,8 +171,10 @@ public final class PactRescue {
    // No online recipient means the normal reward commit will never run.
    if(won&&!wipe){
     var run=PactAscent.runs.get(r);
-    if(run!=null&&team.stream().noneMatch(p->run.contributed(Isekai.id(p))))
+    if(run!=null&&team.stream().noneMatch(p->run.contributed(Isekai.id(p)))){
+     r.finishers=PactVictory.finishers(0,r);r.bonus=PactVictory.bonus(false,r);
      PactEncounter.mailVictory(team.get(0),r);
+    }
    }
    var state=PactAscent.runs.get(r);
    for(var p:new ArrayList<>(team)){

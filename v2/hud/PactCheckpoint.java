@@ -167,6 +167,9 @@ final class PactCheckpoint {
  }
  static void mail(ServerPlayer ref,UUID id,Room r,String ticket){
   var t=Realm.child(Pact.world(ref),owner(id));
+  if(ticket.equals(t.m_128461_("ticket")))return;
+  if(!t.m_128461_("ticket").isEmpty())return;
+  t.m_128365_("victory315",PactVictory.capture(ref,id,r));
   t.m_128405_("red",r.plan.red?1:0);
   t.m_128405_("risk",r.plan.risk?1:0);
   var map=PactFrontier.map(r);
@@ -177,12 +180,41 @@ final class PactCheckpoint {
   t.m_128405_("special012",map.visited.contains(id)?map.kind:0);
   t.m_128359_("ticket",ticket);t.m_128359_("depth",r.plan.depth.toString());
  }
+ static void receiptError(ServerPlayer p,CompoundTag t,RuntimeException failure){
+  if(t.m_128451_("state315")!=2){
+   t.m_128405_("state315",2);Pact.world(p);
+   var logger=com.mojang.logging.LogUtils.getLogger();
+   if(failure==null)logger.error("ISEKAI victory receipt retained for investigation: {}",t.m_128461_("ticket"));
+   else logger.error("ISEKAI victory receipt retained for investigation: "+t.m_128461_("ticket"),failure);
+  }
+  Isekai.say(p,"§cThư thắng tầng cần kiểm tra • Không tự trả trùng. Hãy liên hệ quản trị viên.");
+ }
  static void claim(ServerPlayer p){
   var t=Pact.db(p).root.m_128469_(owner(Isekai.id(p)));
   String ticket=t.m_128461_("ticket");
   if(ticket.isEmpty())return;
-  if(!ticket.equals(Pact.d(p).m_128461_("paid34"))){
-   var st=new Stage(new java.math.BigInteger(t.m_128461_("depth")),t.m_128451_("red")==1,t.m_128451_("risk")==1);
+  var history=Realm.child(Pact.d(p),"paidVictory315");
+  String previous=Pact.d(p).m_128461_("paid34");
+  if(!previous.isEmpty())history.m_128379_(previous,true);
+  if(!ticket.equals(Pact.d(p).m_128461_("paid34"))&&!history.m_128471_(ticket)){
+   var context=t.m_128469_("victory315");
+   // A malformed or interrupted new receipt is quarantined, never discarded or blindly paid again.
+   Stage st;
+   try{st=new Stage(new java.math.BigInteger(t.m_128461_("depth")),t.m_128451_("red")==1,t.m_128451_("risk")==1);}
+   catch(RuntimeException bad){receiptError(p,t,bad);return;}
+   if(t.m_128441_("victory315")){
+    if(t.m_128451_("state315")!=0||!PactVictory.validContext(context,st)){receiptError(p,t,null);return;}
+    t.m_128405_("state315",1);Pact.world(p);
+    try{
+    boolean earned=PactVictory.payout(p,st,t,context);
+    String guild=t.m_128461_("guild113");
+    if(earned&&st.boss&&!guild.isEmpty()&&guild.equals(Pact.team(p,true))&&t.m_128451_("season113")==PactSaga.season()){
+     PactSaga.guild(p);markGuild(p,t.m_128461_("party113").isEmpty()?java.util.List.of():java.util.Arrays.stream(t.m_128461_("party113").split(",")).map(UUID::fromString).toList(),ticket,guild);
+    }
+    history.m_128379_(ticket,true);Pact.d(p).m_128359_("paid34",ticket);
+    Isekai.say(p,"§bĐội đã thắng khi bạn mất kết nối • Đã nhận thưởng tầng.");
+    }catch(RuntimeException failure){receiptError(p,t,failure);return;}
+   }else{
    var book=Isekai.book(p);
    // A replay earns support rates and can never move a character past a missing floor.
    boolean next=book.next().equals(st.depth);
@@ -219,7 +251,9 @@ final class PactCheckpoint {
    Isekai.xp(p,xp);
    Isekai.say(p,"§a"+(next?"Vượt tầng ":"Hỗ trợ tầng ")+st.depth+" • +"+coins+" xu • +"+xp+" EXP");
    Isekai.say(p,"§bĐội đã thắng khi bạn mất kết nối • Đã nhận thưởng tầng.");
+   }
   }
-  Pact.world(p);t.m_128473_("guild113");t.m_128473_("season113");t.m_128473_("party113");t.m_128473_("special012");t.m_128473_("ticket");t.m_128473_("depth");t.m_128473_("red");t.m_128473_("risk");
+  history.m_128379_(ticket,true);
+  Pact.world(p);t.m_128473_("state315");t.m_128473_("victory315");t.m_128473_("guild113");t.m_128473_("season113");t.m_128473_("party113");t.m_128473_("special012");t.m_128473_("ticket");t.m_128473_("depth");t.m_128473_("red");t.m_128473_("risk");
  }
 }

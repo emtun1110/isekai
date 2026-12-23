@@ -175,6 +175,104 @@ public final class PactWild {
   text.m_7220_(old);
   mob.m_6593_(text);
  }
+ // Vanilla builds a different mob instance, copies only its visible name and
+ // equipment, and then joins it to the world. Preserve the authoritative wild
+ // state BEFORE the destination runs its RPG/Champion EntityJoinLevel events.
+ // The three native environmental conversions are deliberately allowlisted.
+ static boolean nativePair(Mob old,Mob next){
+  var before=ForgeRegistries.ENTITY_TYPES.getKey(old.m_6095_());
+  var after=ForgeRegistries.ENTITY_TYPES.getKey(next.m_6095_());
+  if(before==null||after==null||!before.m_135827_().equals("minecraft")||!after.m_135827_().equals("minecraft"))return false;
+  String a=before.m_135815_(),b=after.m_135815_();
+  return a.equals("zombie")&&b.equals("drowned")||a.equals("husk")&&b.equals("zombie")||a.equals("skeleton")&&b.equals("stray");
+ }
+ static boolean conversionAllowed(ServerLevel l,Mob old,Mob next){
+  return enabled()&&l==l.m_7654_().m_129783_()&&old.m_9236_()==l&&next.m_9236_()==l&&nativePair(old,next)&&
+   !protectedMob(old)&&!protectedMob(next)&&
+   old.m_19880_().stream().noneMatch(t->t.startsWith("ik_room_"))&&
+   next.m_19880_().stream().noneMatch(t->t.startsWith("ik_room_"))&&
+   !old.getPersistentData().m_128471_("rpgleveling_no_scale")&&
+   !next.getPersistentData().m_128471_("rpgleveling_no_scale");
+ }
+ static void conversionName(Mob old,Mob next,boolean managed){
+  var oldName=old.m_7770_();
+  if(oldName==null)return;
+  String text=oldName.getString();
+  // Clear only generated default-species names. Named event mobs and explicit
+  // player custom names are retained. Unmanaged RPG conversions keep their
+  // native reroll policy but must allow their fresh generated label.
+  String species=old.m_6095_().m_20676_().getString();
+  if(managed){
+   String tail=text.replaceFirst("^\\[Lv\\.\\d+\\] (?:★+ )?","");
+   if(tail.equals(species)&&!tail.equals(text))next.m_6593_(null);
+  }else if(old.getPersistentData().m_128441_("rpgleveling_level")&&
+    text.startsWith("[Lv.")&&text.endsWith(" "+species))next.m_6593_(null);
+ }
+ static void inheritChampion(Mob old,Mob next,int level,int stars){
+  // The destination has a fresh capability. Pin its already-decided outcome
+  // BEFORE joining: no new roll and, for a star mob, no affixes/growth.
+  top.theillusivec4.champions.common.capability.ChampionCapability.getCapability(next).ifPresent(c->{
+   var target=c.getServer();
+   target.setRank(top.theillusivec4.champions.common.rank.RankManager.getEmptyRank());
+   target.setAffixes(List.of());
+   if(stars!=0||level<10||!top.theillusivec4.champions.common.util.ChampionHelper.isValidChampionEntity(next))return;
+   top.theillusivec4.champions.common.capability.ChampionCapability.getCapability(old).ifPresent(source->{
+    var state=source.getServer();
+    var rank=state.getRank().orElse(top.theillusivec4.champions.common.rank.RankManager.getEmptyRank());
+    if(rank.getTier()<=0)return;
+    target.setRank(rank);
+    target.setAffixes(List.copyOf(state.getAffixes()));
+    top.theillusivec4.champions.common.util.ChampionBuilder.applyGrowth(c,rank.getGrowthFactor());
+    // Normal Champion join runs affix onSpawn once and refreshes rank effects.
+    // Preserve each affix's own persistent state without copying third-party NBT.
+    for(var affix:state.getAffixes()){
+     var key=affix.getIdentifier().toString();
+     var value=state.getData(key);if(value!=null)target.setData(key,value.m_6426_());
+    }
+   });
+  });
+ }
+ static float healthFraction(Mob old){
+  return old.m_21233_()>0?Math.max(0,Math.min(1,old.m_21223_()/old.m_21233_())):1;
+ }
+ static void applyFraction(Mob next,float fraction){
+  next.m_21153_(next.m_21233_()*fraction);
+ }
+ public static boolean conversionSpawn(Mob old,net.minecraft.world.level.Level level,Entity result){
+  if(!(level instanceof ServerLevel l)||!(result instanceof Mob next)||!conversionAllowed(l,old,next))
+   return level.m_7967_(result);
+  var source=old.getPersistentData();
+  boolean inherit=managed(old)&&source.m_128441_("rpgleveling_level");
+  conversionName(old,next,inherit);
+  if(!inherit)return level.m_7967_(result);
+  int lv=Math.max(1,source.m_128451_("rpgleveling_level")),stars=Math.max(0,Math.min(5,source.m_128451_(STAR)));
+  var data=next.getPersistentData();
+  data.m_128405_("rpgleveling_level",lv);data.m_128405_(STAR,stars);
+  data.m_128379_(LEVEL_FINAL,source.m_128471_(LEVEL_FINAL));
+  data.m_128473_(STATS_LEVEL); // recalculate stable RPG UUIDs for the new species
+  if(source.m_128441_(PAID))data.m_128379_(PAID,source.m_128471_(PAID));
+  if(source.m_128441_(EXTRA))data.m_128356_(EXTRA,source.m_128454_(EXTRA));
+  if(old.m_19880_().contains(PactWildEvents.BOSS))next.m_19880_().add(PactWildEvents.BOSS);
+  float fraction=healthFraction(old);
+  inheritChampion(old,next,lv,stars);
+  boolean added=level.m_7967_(result);
+  if(added){
+   applyFraction(next,fraction);
+   var contribution=hits.remove(old);
+   if(contribution!=null)hits.put(next,contribution);
+  }
+  return added;
+ }
+ @SubscribeEvent(priority=EventPriority.LOWEST)
+ public static void converted(LivingConversionEvent.Post e){
+  // Zombie conversion does native spawn-bonus initialization AFTER adding the
+  // entity; preserve the same remaining-health ratio once those bonuses settle.
+  // Skeleton's conversion lacks this Forge post hook, but the join wrapper
+  // above has already applied its ratio. No state is transferred twice.
+  if(e.getEntity() instanceof Mob old&&e.getOutcome() instanceof Mob next&&
+    old.m_9236_() instanceof ServerLevel l&&conversionAllowed(l,old,next)&&managed(old)&&managed(next))
+   applyFraction(next,healthFraction(old));
+ }
  static double cap(Attribute attribute,double fallback){
   return attribute instanceof RangedAttribute ranged?ranged.m_147362_():fallback;
  }

@@ -16,7 +16,7 @@ import static vn.isekai.Pact.*;
 public final class PactSaga {
  static final String[] chapters={"Dấu chân lữ khách","Người giữ tháp","Vương miện sao"};
  static final int[] goals={5,15,30};
- static int season(){return Star.now()/86400/28;}
+ static int season(){return PactVictory.season(Star.now()/86400/28); }
  static String seasonLabel(){
   int hours=672-Star.now()/3600%672;
   return Math.max(1,season()-742)+" • còn "+hours/24+"n "+hours%24+"h";
@@ -26,6 +26,7 @@ public final class PactSaga {
   set(p,"season010",season());set(p,"points010",0);set(p,"chapter010",0);
  }
  static void progress(ServerPlayer p,int points){
+  if(PactVictory.active.get()!=null&&n(p,"season010")>season())return;
   seasonCheck(p);
   int score=Math.min(30,n(p,"points010")+points);
   set(p,"points010",score);

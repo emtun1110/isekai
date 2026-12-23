@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import release_assets
 from key_profile import profile
 d=Path(sys.argv[1])
-files=release_assets.verify(d,'0.3.14')
+files=release_assets.verify(d,'0.3.15')
 assert len(files)==10
 print("10 verified files")
 mods=[];jars=[]
@@ -22,13 +22,20 @@ for file in files:
     data=z.read(n)
     with ZipFile(io.BytesIO(data)) as jar:
      assert jar.testzip() is None
-     if n.endswith('/Isekai-0.3.14.jar'):
-      assert b'version="0.3.14"' in jar.read('META-INF/mods.toml')
-      for c in ('PactWild','PactWildBalance','PactWildEvents','PactTerrain','TowerLayout','PactCheckpoint','TowerProfiles','PactAscent','PactPantheon','PactShadowDashPlan','PactShadowStarFx','PactShadowCatalog','PactShadowUltimateMath','PactCareerCatalog','PactCareerRuntime','PactCareerSignature','PactCareerFxPlan','PactShadowFxPlan','PactShadowFxClient','PactClientFxBudget','PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearClient','PactGearCooldown','PactGearDurability','PactGearDurabilityClient','PactGearVisualProfile','PactGearArrowState','PactGearVisualFx','PactGearModelClient','PactAppraisal','PactAppraisalScreen','PactAppraisalShop','PactAppraisalLayout','PactPartyJobs','PactPartyJobRules','PactBossMotionPlan','PactBossFxPlan','PactBossFxClient'):
+     if n.endswith('/Isekai-0.3.15.jar'):
+      assert jar.read('META-INF/mods.toml').count(b'version="0.3.15"')==2
+      assert 'N mở Sổ Dị Giới'.encode() in jar.read('META-INF/mods.toml')
+      for c in ('PactGearIdentity','PactVictory','PactConversionMath','PactConversionCap','PactWildRanged','PactWild','PactWildBalance','PactWildEvents','PactTerrain','TowerLayout','PactCheckpoint','TowerProfiles','PactAscent','PactPantheon','PactShadowDashPlan','PactShadowStarFx','PactShadowCatalog','PactShadowUltimateMath','PactCareerCatalog','PactCareerRuntime','PactCareerSignature','PactCareerFxPlan','PactShadowFxPlan','PactShadowFxClient','PactClientFxBudget','PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearClient','PactGearCooldown','PactGearDurability','PactGearDurabilityClient','PactGearVisualProfile','PactGearArrowState','PactGearVisualFx','PactGearModelClient','PactAppraisal','PactAppraisalScreen','PactAppraisalShop','PactAppraisalLayout','PactPartyJobs','PactPartyJobRules','PactBossMotionPlan','PactBossFxPlan','PactBossFxClient'):
        assert 'vn/isekai/'+c+'.class' in jar.namelist()
       assert b'recover' in jar.read('vn/isekai/PactTerrain.class')
       assert b'commonPhase' in jar.read('vn/isekai/PactAscent.class')
-      assert not any('Upgrade222' in name or 'CareerCombatForgeCheck' in name or 'MobLevelForgeCheck' in name or 'RoundRetryForgeCheck' in name or 'GearAffixForgeCheck' in name or 'AppraisalForgeCheck' in name or 'PartyJobForgeCheck' in name for name in jar.namelist())
+      config=json.loads(jar.read('isekai.structures.mixins.json'))
+      for mixin in ('PactGearSmithingMixin','PactGearRepairMixin','PactWildConversionMixin'):
+       assert mixin in config['mixins'] and 'vn/isekai/mixin/'+mixin+'.class' in jar.namelist()
+      assert b'PactVictory' in jar.read('vn/isekai/Isekai.class')
+      assert b'PactConversionCap' in jar.read('vn/isekai/Shop14.class')
+      assert b'PactVictory' in jar.read('vn/isekai/Dawn.class') and b'PactGearIdentity' in jar.read('vn/isekai/Dawn.class')
+      assert not any('ForgeCheck' in name or 'ConversionMathCheck' in name or 'Upgrade222' in name or 'CareerCombatForgeCheck' in name or 'MobLevelForgeCheck' in name or 'RoundRetryForgeCheck' in name or 'GearAffixForgeCheck' in name or 'AppraisalForgeCheck' in name or 'PartyJobForgeCheck' in name for name in jar.namelist())
       overrides=json.loads(jar.read('assets/minecraft/models/item/knowledge_book.json'))['overrides']
       models={o['predicate']['custom_model_data']:o['model'] for o in overrides if 731000<=o['predicate']['custom_model_data']<731100}
       assert len(models)==100 and len(set(models.values()))==100
@@ -39,7 +46,7 @@ for file in files:
       jars.append(sha256(data).hexdigest())
     mod[n.split('/')[-1]]=sha256(data).hexdigest()
   if p.suffix=='.mrpack':
-   assert json.loads(z.read('modrinth.index.json'))['versionId']=='0.3.14'
+   assert json.loads(z.read('modrinth.index.json'))['versionId']=='0.3.15'
    opts=dict(line.split(':',1) for line in z.read('overrides/options.txt').decode().splitlines() if ':' in line)
    assert all(opts.get('key_'+k)==v for k,v in profile().items())
   assert 'champions-forge-1.20.1-2.1.10.2.jar' in mod

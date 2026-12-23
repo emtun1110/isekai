@@ -210,6 +210,7 @@ public final class GearAffixForgeCheck{
     }finally{mob.m_146870_();ally.m_146870_();other.m_146870_();if(chargedFixture)secondary.m_146870_();}
    }
    check(casts==24&&rejected==57,"coverage "+casts+"/"+rejected);
+   GearPreservationForgeCheck.run(e.getServer());
    System.out.println("GEAR AFFIX FORGE PASS 384 RARITY ITEMS 40 ARMOR ITEMS "+casts+" REAL CASTS "+rejected+" PASSIVE REJECTIONS BOW SHIELD");
   }catch(Throwable t){System.out.println("GEAR AFFIX FORGE FAIL"); t.printStackTrace();}
  }

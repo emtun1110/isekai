@@ -33,6 +33,12 @@ final class WeaponHudCheck extends GuiGraphics {
   var font=new Font(){public int m_92895_(String s){return s.length()*6;}};
   new PactOverlay(this,font).draw(f);
  }
+ void drawFull(String mana){
+  boxes.clear();lines.clear();
+  String[] f=("27/29|"+mana+"|Sát thủ|Chiêu 1|16|Chiêu 2|20|Chiêu 3|24|Chiêu 4|28|Tuyệt kỹ|45|G 12s||0").split("[|]",-1);
+  var font=new Font(){public int m_92895_(String s){return s.length()*6;}};
+  new PactOverlay(this,font).draw(f);
+ }
  Line line(String text){return lines.stream().filter(l->l.text.equals(text)).findFirst().orElseThrow(()->new AssertionError("Missing "+text+": "+lines));}
  Box box(Line line){return boxes.stream().filter(b->b.wraps(line.x,line.y,line.width)).findFirst().orElseThrow(()->new AssertionError("No box for "+line));}
  void expectWeapon(String status){
@@ -61,6 +67,11 @@ final class WeaponHudCheck extends GuiGraphics {
     PactLayout.size=size;PactOverlay.lastW=0;
     for(int w:new int[]{240,320,480,854})for(int h:new int[]{170,220,410}){
      var view=new WeaponHudCheck(w,h);
+     view.drawFull("192/200");view.line("✦ 192/200");
+     for(String skill:new String[]{"Z 16s","X 20s","C 24s","V 28s","I 45s"})view.line(skill);
+     Box fullMana=view.box(view.line("✦ 192/200")),fullWeapon=view.box(view.line("G 12s"));
+     check(fullWeapon.y>=fullMana.y+fullMana.height&&fullWeapon.y+fullWeapon.height<=h-40,"full Mana/skills and compact G separated");
+     view.drawFull("19200/20000");view.line("✦ 19200/20000");
      view.draw("G ✓");view.expectWeapon("G ✓");view.line("Boss mẫu");
      view.draw("G 29s • Nhiệm vụ 2/3");
      view.expectWeapon("G 29s");

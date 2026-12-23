@@ -360,8 +360,47 @@ public class Patch300 implements Opcodes {
   },0);
   Files.write(path,writer.toByteArray());
  }
+ // Shared payout hooks: all ordinary calls retain their exact behavior.
+ static void victory(Path root)throws Exception{
+  String p="Lnet/minecraft/server/level/ServerPlayer;";
+  for(String cls:new String[]{"Isekai","Guild","Cycle","Economy","Spire","Routes","Dawn","Agenda","Season","Constellation","Village"}){
+   Path path=root.resolve(NS+cls+".class");
+   var node=new org.objectweb.asm.tree.ClassNode();
+   new ClassReader(Files.readAllBytes(path)).accept(node,0);
+   int changed=0;
+   for(var method:node.methods) for(var ins:method.instructions.toArray()){
+    if(cls.equals("Isekai")&&method.name.equals("tick")&&ins instanceof org.objectweb.asm.tree.FieldInsnNode field&&field.getOpcode()==PUTFIELD&&field.owner.equals(NS+"Isekai$Room")&&(field.name.equals("finishers")||field.name.equals("bonus"))){
+     var b=new org.objectweb.asm.tree.InsnList();b.add(new org.objectweb.asm.tree.InsnNode(DUP2));b.add(new org.objectweb.asm.tree.InsnNode(POP));
+     b.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC,NS+"PactVictory",field.name,"("+field.desc+"Lvn/isekai/Isekai$Room;)"+field.desc,false));method.instructions.insertBefore(field,b);changed++;
+    }
+    if(!(ins instanceof org.objectweb.asm.tree.MethodInsnNode call))continue;
+    String owner=call.owner,name=call.name;
+    String to=null,desc=call.desc;
+    if(cls.equals("Isekai")&&method.name.equals("win")&&owner.equals(NS+"Isekai")&&name.equals("leave")){to="leave";desc="(Lvn/isekai/Isekai;"+p+")V";}
+    if(cls.equals("Isekai")&&method.name.equals("win")&&owner.equals(NS+"Routes")&&name.equals("finish"))to="routes";
+    if(cls.equals("Isekai")&&method.name.equals("win")&&owner.equals(NS+"Journey")&&name.equals("advance")){to="advance";desc="(Lvn/isekai/Journey;Ljava/math/BigInteger;)Z";}
+    if(cls.equals("Isekai")&&method.name.equals("login")&&owner.equals(NS+"Guild")&&name.equals("resume")){
+     var before=new org.objectweb.asm.tree.InsnList();
+     before.add(new org.objectweb.asm.tree.InsnNode(DUP));
+     before.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC,NS+"PactCheckpoint","claim","("+p+")V",false));
+     method.instructions.insertBefore(call,before);changed++;
+    }
+    if(cls.equals("Agenda")&&method.name.equals("hit")&&owner.equals(NS+"Agenda$Page")&&name.equals("hit")){to="task";desc="(Lvn/isekai/Agenda$Page;IILjava/lang/String;)Z";}
+    if((cls.equals("Season")&&method.name.equals("state")||cls.equals("Constellation")&&method.name.equals("weekly"))&&owner.equals(NS+"Season")&&name.equals("progress"))to="week";
+    if(cls.equals("Village")&&method.name.equals("activity")&&owner.equals(NS+"Village")&&name.equals("task"))to="villageTask";
+    if(cls.equals("Dawn")&&method.name.equals("award")&&owner.equals(NS+"Stage")&&name.equals("award"))to="parcels";
+    if(cls.equals("Guild")&&method.name.equals("event")&&owner.equals(NS+"Guild")&&name.equals("valid"))to="valid";
+    if(owner.equals("java/time/LocalDate")&&name.equals("now")&&desc.equals("(Ljava/time/ZoneId;)Ljava/time/LocalDate;"))to="date";
+    if((cls.equals("Spire")&&method.name.equals("award")||cls.equals("Routes")&&method.name.equals("finish"))&&name.equals("m_21223_")&&desc.equals("()F")){to="health";desc="("+p+")F";}
+    if(to!=null){call.setOpcode(INVOKESTATIC);call.owner=NS+"PactVictory";call.name=to;call.desc=desc;call.itf=false;changed++;}
+   }
+   if(changed==0)throw new IllegalStateException("Victory hook absent: "+cls);
+   var out=new ClassWriter(ClassWriter.COMPUTE_MAXS);node.accept(out);Files.write(path,out.toByteArray());
+  }
+ }
  public static void main(String[] args)throws Exception{
   Path root=Path.of(args[0]);
+  if(args.length>1&&args[1].equals("victory")){victory(root);return;}
   wheels(root,"Luck");wheels(root,"TowerKit");
   album(root);
   for(String cls:new String[]{"Stage","Titan$Life","Titan","Isekai","Star","Zones","Keeper","Menagerie"})ascent(root,cls);

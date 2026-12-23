@@ -696,6 +696,7 @@ public class Upgrade222 {
     var boss=new Titan.Life(rr.plan,2);boss.phase=5;Titan.alive.put(rr.chief,boss);
     var team=new java.util.ArrayList<ServerPlayer>();team.add(x);
     Isekai.set(y,"inside",1);
+    Isekai.book(y).save("floor",java.math.BigInteger.valueOf(104));
     PactReturn.logout(rr,yid,new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(y));
     PactEncounter.track(rr,team);
     if(PactEncounter.saved(y,rr)!=1||!PactReturn.fighter(rr,yid))throw new AssertionError("offline phase");
