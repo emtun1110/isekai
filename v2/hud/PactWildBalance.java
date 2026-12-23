@@ -1,0 +1,51 @@
+package vn.isekai;
+/** Side-effect-free overworld balance, independent from Champions and tower stats. */
+public final class PactWildBalance {
+ private static final double[] HP={1,1.2,1.4,1.65,1.9,2.2};
+ private static final double[] DAMAGE={1,1.10,1.20,1.30,1.42,1.55};
+ private static final double[] ARMOR={0,1,2,3,4,5};
+ private PactWildBalance(){}
+ static int level(int reference,double distance,int roll){
+  if(roll<0||roll>=100)throw new IllegalArgumentException("roll");
+  int floor=distance<256?1:distance<1024?5:20;
+  if(reference<=0)return floor; // provisional until a real player approaches
+  double scale=roll<85?.90+.25*roll/84:1.20+.50*(roll-85)/14;
+  int result=(int)Math.min(10000,Math.max(floor,Math.round(reference*scale)));
+  return distance<256&&reference<=8?Math.min(10,result):result;
+ }
+ static int migrate(int saved,int candidate){return Math.max(Math.max(1,saved),candidate);}
+ static double healthBonus(int level,double levels,double rate,int stars){
+  double curve=1+Math.min(2,Math.max(0,level-25)/250d);
+  return (1+levels*rate*curve)*HP[stars]-1;
+ }
+ static double damageBonus(int level,double levels,double rate,int stars){
+  double curve=1+Math.min(.5,Math.max(0,level-25)/500d);
+  return (1+levels*rate*curve)*DAMAGE[stars]-1;
+ }
+ // Minecraft caps generic max_health at 1024. Smoothly approach different
+ // ceilings per star without letting all advanced mobs flatten at 1024.
+ static double boundedHealthBonus(int level,double levels,double rate,int stars,double base,double cap){
+  return soften(healthBonus(level,levels,rate,stars),base,cap*(.625+.07*stars));
+ }
+ static double boundedDamageBonus(int level,double levels,double rate,int stars,double base,double cap){
+  return soften(damageBonus(level,levels,rate,stars),base,cap*(.60+.07*stars));
+ }
+ static double soften(double raw,double base,double ceiling){
+  if(base<=0||!Double.isFinite(base)||!Double.isFinite(ceiling))return raw;
+  double room=Math.max(0,ceiling-base);
+  if(room==0)return 0;
+  return room*(-Math.expm1(-raw*base/room))/base;
+ }
+ // Soft ceilings also keep armor and knockback differentiated rather than
+ // immediately pinning every advanced mob at vanilla's 30 and 1.
+ static double armorBonus(double levels,double rate,int stars){return armorBonus(levels,rate,stars,0,30);}
+ static double armorBonus(double levels,double rate,int stars,double base,double cap){
+  double room=Math.max(0,cap*.73-base);
+  double growth=room==0?0:room*(-Math.expm1(-levels*rate/room));
+  return growth+ARMOR[stars]*Math.min(2,cap/30);
+ }
+ static double knockbackBonus(double levels,double rate,int stars,double cap){
+  double room=cap*.75;
+  return room*(-Math.expm1(-levels*rate/room))+.025*stars*cap;
+ }
+}

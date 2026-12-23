@@ -1,3 +1,9 @@
+# ISEKAI 0.3.10 • Cân bằng quái thế giới
+
+[Bản tải chính thức](https://github.com/emtun1110/isekai/releases/latest) · [Chi tiết 0.3.10](v2/RELEASE-0310.md)
+
+Cấp quái tự nhiên theo người chơi gần nhất; quái 1–5 sao có chỉ số riêng, quái thường đủ cấp có thể là Champions. Bảo toàn thế giới, thiết lập và dữ liệu nhân vật.
+
 # ISEKAI 0.3.9 • Chiến đấu sống động
 
 [Bản tải chính thức](https://github.com/emtun1110/isekai/releases/latest) · [Chi tiết 0.3.9](v2/RELEASE-039.md)

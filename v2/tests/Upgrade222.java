@@ -180,7 +180,8 @@ public class Upgrade222 {
    var join=handler.getClass().getMethod("onLivingJoinWorld",net.minecraftforge.event.entity.EntityJoinLevelEvent.class);
    for(String label:new String[]{"","ik_foe","ik_chief"}){
      var mob=new net.minecraft.world.entity.monster.Zombie(level);
-     mob.getPersistentData().m_128405_("ikWildStars",5);
+     mob.getPersistentData().m_128405_("ikWildStars",0);
+     mob.getPersistentData().m_128405_("rpgleveling_level",10);
      if(!label.isEmpty())mob.m_19880_().add(label);
      var preset=new net.minecraft.nbt.CompoundTag();
      preset.m_128405_("tier",5);

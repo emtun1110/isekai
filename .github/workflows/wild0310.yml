@@ -1,0 +1,190 @@
+name: ISEKAI 0.3.10
+on:
+  push:
+    branches: [qa-wild-0310]
+permissions:
+  contents: read
+concurrency:
+  group: isekai-release-0310
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/windows375.py
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install verified baseline and test dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          mkdir -p baseline staging work/run
+          gh release download v0.1.1 --dir baseline
+          (cd baseline; sha256sum -c SHA256.txt)
+          gh release download v0.3.9 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          unzip -jo old/ISEKAI-0.3.9-Client.mrpack 'overrides/mods/xaero*.jar' -d work/xaero
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q baseline/Isekai-0.1.1-Server.zip 'Server/*' -d work/run
+          cd work/run/Server
+          "$JAVA_HOME_17_X64/bin/java" -jar forge-1.20.1-47.4.28-installer.jar --installServer
+          printf '%s\n' 'eula=true' > eula.txt
+          sed -i '/^server-ip=/d; /^server-port=/d; /^level-name=/d; /^level-seed=/d' server.properties
+          printf '\n%s\n' 'server-ip=127.0.0.1' 'server-port=29641' 'level-name=qa-341-only' 'level-seed=19305' >> server.properties
+          printf '%s\n' '-Xms768M' '-Xmx4G' > user_jvm_args.txt
+      - name: Build, test, and package
+        run: |
+          set -euo pipefail
+          java -version
+          name=champions-forge-1.20.1-2.1.10.2.jar
+          curl --retry 3 -fsSL "https://cdn.modrinth.com/data/VJZc5cJx/versions/lC2uBBu2/$name" -o work/champions.jar
+          cp work/champions.jar "work/run/Server/mods/$name"
+          export ISEKAI_CHAMPIONS_QA=1 ISEKAI_REQUIRE_CHAPTERS=1
+          python3 v2/build_harbor.py work/run/Server/mods/Isekai-0.1.1.jar work/run/Server
+          mv work/run/Server/mods/Isekai-0.1.1.jar work/run/baseline-mod.jar
+          cp work/run/Server/libraries/net/minecraft/server/1.20.1/server-1.20.1.jar work/run/parser-1.20.1.jar
+          python3 v2/verify.py
+          python3 v2/tests/boss-models.py output/V2/Isekai-0.3.10.jar
+          bash v2/tests/run.sh | tee staging-ui.log
+          grep -Fx 'WILD BALANCE MODEL PASS' staging-ui.log
+          grep -Fx 'SHADOW DASH 30 TICK SWEPT PLAN PASS' staging-ui.log
+          grep -Fx 'SHADOW TREE RECOVERY 15 PERCENT PASS' staging-ui.log
+          grep -Fx 'SHADOW STAR CLIENT FX BUDGET PASS' staging-ui.log
+          grep -Fx 'ALL CAREERS 32 KITS 160 SKILLS 1600 RANKS PASS' staging-ui.log
+          grep -Fx 'CAREER 31 CLIENT MOTIFS PARTICLE BUDGET PASS' staging-ui.log
+          grep -Fx 'SHADOW ALL FIVE VISUAL PLANS AND SHARED BUDGET PASS' staging-ui.log
+          grep -Fx 'PARTY JOB UNIQUENESS RULES PASS' staging-ui.log
+          grep -Fx 'BOSS MOTION PROFILES 10 PASS' staging-ui.log
+          grep -Fx 'BOSS 50 ATTACK SHAPES EXACT WARNING AND SHARED BUDGET PASS' staging-ui.log
+          bash v2/tests/skill-tree-release.sh | tee staging-skill-tree.log
+          ISEKAI_TEST_RESTART=write bash v2/test341.sh work/run/Server output/probe.jar --skill-tree
+          grep -F "CAREER 31 KITS 310 REAL CASTS PASS" output/forge341.log
+          grep -E "LOAD GEOMETRY|ARENA LOAD PASS" output/forge341.log
+          grep -F "DIRECT SUPPORT AND XP LIMITS PASS" output/forge341.log
+          grep -F "MOB LEVEL FORGE PASS" output/forge341.log
+          grep -F "PARTY JOB UNIQUENESS FORGE PASS" output/forge341.log
+          grep -F "BOSS VISUAL PREDICATE FORGE PASS" output/forge341.log
+          grep -F "ROUND RETRY FORGE PASS" output/forge341.log
+          grep -F "GEAR AFFIX FORGE PASS" output/forge341.log
+          grep -F "APPRAISAL FORGE TRANSACTION PASS" output/forge341.log
+          cp output/forge341.log output/first-run.log
+          ISEKAI_TEST_RESTART=read bash v2/test341.sh work/run/Server output/probe.jar --skill-tree
+      - name: Verify upgrade and package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          grep -E 'PHASE3|FULL CHAPTER' output/forge341.log
+          grep -F "PARTY JOB UNIQUENESS FORGE PASS" output/forge341.log
+          grep -F "BOSS VISUAL PREDICATE FORGE PASS" output/forge341.log
+          grep -F "ROUND RETRY FORGE PASS" output/forge341.log
+          grep -F "GEAR AFFIX FORGE PASS" output/forge341.log
+          grep -F "APPRAISAL FORGE TRANSACTION PASS" output/forge341.log
+          grep -F "RESTART021 DISK PASS" output/forge341.log
+          gh release download v0.3.3 -p Isekai-0.3.3-Server.zip -D legacy
+          bash v2/tests/legacy/check.sh legacy
+          python3 v2/updater.py
+          python3 v2/combined.py CAP-NHAT-BOTH.bat
+          python3 v2/pack_maydao_overlay.py baseline output/V2/Isekai-0.3.10.jar staging
+          python3 v2/repair_rpg.py staging
+          python3 v2/tests/offline-rpg.py staging
+          python3 v2/tests/gift-backup.py staging/Isekai-0.3.10-Server.zip
+          javac -encoding UTF-8 -d checks v2/Update*.java v2/Pair*.java v2/CleanTest.java
+          java -cp checks Pair033Test old staging
+          java -cp checks Update033Test old staging
+          (cd staging; sha256sum -c SHA256.txt; sha256sum *)
+          python3 v2/tests/check033.py staging
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISEKAI-0.3.10
+          path: staging/*
+          compression-level: 0
+          if-no-files-found: error
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics
+          path: output/forge341.log
+
+  publish:
+    needs: [windows, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.10
+          path: staging
+      - name: Publish only the verified package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view -R emtun1110/isekai --json tagName --jq .tagName)" = v0.3.9
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 11763702fd1f14510e3dec79a22d3bdc216ca27b
+          python3 v2/tests/check033.py staging
+          mapfile -t assets < <(python3 -c 'from pathlib import Path; from v2.release_assets import verify; print(*verify(Path("staging"),"0.3.10"),sep=chr(10))')
+          test "${#assets[@]}" = 10
+          gh release create v0.3.10 "${assets[@]}" --target "$GITHUB_SHA" --latest --title 'ISEKAI 0.3.10 • Cân bằng quái thế giới' --notes-file v2/RELEASE-0310.md
+          test "$(gh release view v0.3.10 --json assets --jq '.assets | length')" = 10
+  live-upgrade:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run old BAT against release and verify retained saves
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python v2/live_triple.py ${{ matrix.side }} 0.3.9 0.3.10
+  promote-main:
+    needs: live-upgrade
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Advance main only after all three Windows checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 11763702fd1f14510e3dec79a22d3bdc216ca27b
+          test "$(gh release view -R emtun1110/isekai --json tagName --jq .tagName)" = v0.3.10
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.10 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api repos/emtun1110/isekai/git/refs/heads/main -X PATCH -f sha="$GITHUB_SHA" -F force=false
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"

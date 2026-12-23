@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib, json, os, re, subprocess, sys
 from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.3.9'
+NEW='0.3.10'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
@@ -19,7 +19,7 @@ cp=os.pathsep.join(map(str,[base,*forge,*sorted(lib.rglob('*.jar')),*sorted((ser
 xaero=Path(os.environ.get('ISEKAI_XAERO_DEPS','work/xaero'))
 xaero_jars=[xaero/'xaerominimap-forge-1.20.1-26.6.0.jar',xaero/'xaeroworldmap-forge-1.20.1-1.47.0.jar']
 assert all(p.is_file() for p in xaero_jars), "Extract pinned Xaero jars from the official v0.1.18 client pack into work/xaero"
-cp+=os.pathsep+os.pathsep.join(map(str,xaero_jars))
+cp+=os.pathsep+os.pathsep.join(map(str,xaero_jars))+os.pathsep+str(Path('work/champions.jar').resolve())
 ecj=Path('work/ecj.jar')
 assert hashlib.sha256(ecj.read_bytes()).hexdigest()=='97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e'
 stubs=sorted(Path('work/v65/stubs').glob('*.java'))
@@ -27,7 +27,7 @@ keep={"PactCheckpoint",'PactSafe','PactStatus','PactFrontier','PactSaga','PactAs
 keep.update(("PactGift",'PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent','PactStore','PactAtlasIcons','PactJobSkills','PactJobCombat'))
 keep.add("PactHeritage")
 keep.add("PactReturn")
-keep.update(("PactWild","PactWildEvents"))
+keep.update(("PactWild","PactWildEvents","PactWildBalance"))
 keep.update(("PactEvolution","PactChapters","PactSignals"))
 keep.add("PactNebula")
 keep.update(("PactRegions","PactSky","PactPantheon"))
@@ -105,7 +105,7 @@ data['vn/isekai/ClientHud.class']=legacy_key.read_bytes()
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.9"')
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.10"')
 subprocess.run([sys.executable,'v2/tests/champions_pack.py','work/champions.jar',str(out)],check=True)
 with ZipFile(out/'generated/champions-data.zip') as pack:
     for path in pack.namelist():

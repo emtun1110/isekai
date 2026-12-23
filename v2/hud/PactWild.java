@@ -13,6 +13,7 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraft.ChatFormatting;
 import com.rpgleveling.config.MobConfig;
 import com.rpgleveling.config.ScalingRules;
@@ -26,6 +27,7 @@ import com.rpgleveling.network.NetworkHandler;
 @Mod.EventBusSubscriber(modid="isekai")
 public final class PactWild {
  static final String STAR="ikWildStars", PAID="ikWildPaid", EXTRA="ikWildUntil";
+ static final String LEVEL_FINAL="ikWildLevelV2", STATS_LEVEL="ikWildStatsV2";
  static final Set<String> TYPES=Set.of("zombie","skeleton","spider","husk","stray","drowned","witch","pillager","vindicator");
  static final double[] BONUS={1,1.15,1.35,1.6,2,2.5};
  static final class Contributions extends HashMap<UUID,Double>{
@@ -70,7 +72,31 @@ public final class PactWild {
   return Math.min(high,Math.max(low,(int)Math.round(middle*percent/100)));
  }
  static int playerLevel(ServerPlayer p){
-  return p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).resolve().map(PlayerLevelData::getLevel).orElse(1);
+  return p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).resolve().map(PlayerLevelData::getLevel).orElse(0);
+ }
+ // Natural spawns can occur up to 128 blocks away; use the closest real
+ // adventurer, not the median of unrelated beginners and veterans.
+ static int reference(ServerLevel l,Mob m){
+  return reference(m,l.m_6907_());
+ }
+ static int reference(Mob m,java.util.Collection<ServerPlayer> players){
+  double nearest=160d*160;int result=0;
+  for(var p:players){
+   if(p.m_5833_()||p.m_7500_()||!p.m_6084_())continue;
+   double d=p.m_20280_(m);int lv=playerLevel(p);
+   if(lv>0&&d<=nearest){nearest=d;result=lv;}
+  }
+  return result;
+ }
+ static int encounterRoll(Mob m){return Math.floorMod(m.m_20148_().hashCode(),100);}
+ static boolean resolvePending(Mob m,double dist,int reference){
+  var data=m.getPersistentData();
+  if(data.m_128471_(LEVEL_FINAL)||reference<=0)return false;
+  int before=data.m_128451_("rpgleveling_level");
+  int level=PactWildBalance.migrate(before,PactWildBalance.level(reference,dist,encounterRoll(m)));
+  data.m_128405_("rpgleveling_level",level);
+  data.m_128379_(LEVEL_FINAL,true);
+  return level!=before;
  }
  static ItemStack prize(int tier){
   if(tier<1||tier>5)throw new IllegalArgumentException("tier");
@@ -120,15 +146,14 @@ public final class PactWild {
      ||d.m_128441_("rpgleveling_level")||d.m_128441_("ChampionsData")||m.m_8077_())return;
   var rng=ThreadLocalRandom.current();
   double dist=distance(l,m.m_20185_(),m.m_20189_());
-  int[] levels=l.m_6907_().stream().filter(p->!p.m_5833_()&&p.m_6084_()&&p.m_20280_(m)<=4096).mapToInt(PactWild::playerLevel).toArray();
-  int level=median(levels,dist<256?1:dist<1024?5:20,dist<256?10:dist<1024?100:500,rng.nextInt(90,111));
+  int ref=reference(l,m);
+  int level=PactWildBalance.level(ref,dist,encounterRoll(m));
   int stars=dist<256?0:rank(rng.nextInt(100000));
   if(stars>0&&nearby(m,64).stream().filter(x->x.getPersistentData().m_128451_(STAR)>0).count()>=2)stars=0;
   d.m_128405_("rpgleveling_level",level);
   d.m_128405_(STAR,stars);
-  if(stars>0){
-   var preset=new CompoundTag();preset.m_128405_("tier",stars);d.m_128365_("ChampionsData",preset);
-  }
+  d.m_128379_(LEVEL_FINAL,ref>0);
+  // Star ratings are owned by ISEKAI and never passed to Champions.
  }
  // The new spawn path owns level and tier before MobScaler runs. Restore just
  // the level modifier and label parts of that scaler, without rerolling rarity or XP.
@@ -150,9 +175,18 @@ public final class PactWild {
   text.m_7220_(old);
   mob.m_6593_(text);
  }
+ static double cap(Attribute attribute,double fallback){
+  return attribute instanceof RangedAttribute ranged?ranged.m_147362_():fallback;
+ }
+ static double base(Mob mob,Attribute attribute,double fallback){
+  var instance=mob.m_21051_(attribute);
+  return instance==null?fallback:instance.m_22115_();
+ }
  static void modifier(Mob mob,Attribute attribute,int i,String key,double amount,AttributeModifier.Operation operation){
   var instance=mob.m_21204_().m_22146_(attribute);
-  if(instance==null||amount==0||!Double.isFinite(amount)||instance.m_22111_(RPG_STAT_IDS[i])!=null)return;
+  if(instance==null||!Double.isFinite(amount))return;
+  instance.m_22120_(RPG_STAT_IDS[i]);
+  if(amount==0)return;
   instance.m_22125_(new AttributeModifier(RPG_STAT_IDS[i],"rpgleveling:mob_"+key,amount,operation));
  }
  @SubscribeEvent(priority=EventPriority.LOWEST)
@@ -161,22 +195,37 @@ public final class PactWild {
      !(event.getEntity() instanceof Mob mob)||!managed(mob))return;
   var data=mob.getPersistentData();
   if(!data.m_128441_("rpgleveling_level")||data.m_128471_("rpgleveling_no_scale"))return;
+  resolvePending(mob,distance(l,mob.m_20185_(),mob.m_20189_()),reference(l,mob));
+  scale(l,mob);
+ }
+ @SubscribeEvent public static void pending(LivingEvent.LivingTickEvent event){
+  if(!(event.getEntity() instanceof Mob mob)||mob.f_19797_%20!=0||
+     !(mob.m_9236_() instanceof ServerLevel l)||l!=l.m_7654_().m_129783_()||!managed(mob))return;
+  var data=mob.getPersistentData();
+  if(!data.m_128441_("rpgleveling_level")||data.m_128471_("rpgleveling_no_scale")||data.m_128471_(LEVEL_FINAL))return;
+  if(resolvePending(mob,distance(l,mob.m_20185_(),mob.m_20189_()),reference(l,mob)))scale(l,mob);
+ }
+ // Reapply only when the schema/level changes. Stable UUIDs replace V1
+ // modifiers; other mods, health ratio and the saved reward state are untouched.
+ static void scale(ServerLevel l,Mob mob){
+  var data=mob.getPersistentData();
   int level=Math.max(1,data.m_128451_("rpgleveling_level"));
   int stars=Math.max(0,Math.min(5,data.m_128451_(STAR)));
   var rules=ScalingRules.get();
   if(MobConfig.SHOW_LEVEL_IN_NAME.get())label(mob,Integer.toString(level),stars,rules.colorForLevel(level));
-  if(!MobConfig.ENABLED.get()||data.m_128471_("ikWildScaleV1"))return;
+  if(!MobConfig.ENABLED.get()||data.m_128451_(STATS_LEVEL)==level)return;
   var id=ForgeRegistries.ENTITY_TYPES.getKey(mob.m_6095_());
   if(id==null||rules.isBlacklisted(id)||MobRulesManager.isBlacklisted(mob.m_6095_(),id))return;
   double bonus=(level-1d)*MobConfig.GLOBAL_INTENSITY.get()*rules.multiplierFor(id)*
       MobRulesManager.multiplier(mob.m_6095_(),id)*rules.dimensionIntensity(l.m_46472_().m_135782_());
   if(!Double.isFinite(bonus)||bonus<0)return;
   float before=mob.m_21233_(), hp=mob.m_21223_();
-  modifier(mob,Attributes.f_22276_,0,"health",MobConfig.HEALTH_PER_LEVEL.get()*bonus,AttributeModifier.Operation.MULTIPLY_TOTAL);
-  modifier(mob,Attributes.f_22281_,1,"damage",MobConfig.DAMAGE_PER_LEVEL.get()*bonus,AttributeModifier.Operation.MULTIPLY_TOTAL);
-  modifier(mob,Attributes.f_22284_,2,"armor",MobConfig.ARMOR_PER_LEVEL.get()*bonus,AttributeModifier.Operation.ADDITION);
-  modifier(mob,Attributes.f_22278_,3,"kb",MobConfig.KNOCKBACK_RESIST_PER_LEVEL.get()*bonus,AttributeModifier.Operation.ADDITION);
+  modifier(mob,Attributes.f_22276_,0,"health",PactWildBalance.boundedHealthBonus(level,bonus,MobConfig.HEALTH_PER_LEVEL.get(),stars,base(mob,Attributes.f_22276_,20),cap(Attributes.f_22276_,1024)),AttributeModifier.Operation.MULTIPLY_TOTAL);
+  modifier(mob,Attributes.f_22281_,1,"damage",PactWildBalance.boundedDamageBonus(level,bonus,MobConfig.DAMAGE_PER_LEVEL.get(),stars,base(mob,Attributes.f_22281_,3),cap(Attributes.f_22281_,2048)),AttributeModifier.Operation.MULTIPLY_TOTAL);
+  modifier(mob,Attributes.f_22284_,2,"armor",PactWildBalance.armorBonus(bonus,MobConfig.ARMOR_PER_LEVEL.get(),stars,base(mob,Attributes.f_22284_,0),cap(Attributes.f_22284_,30)),AttributeModifier.Operation.ADDITION);
+  modifier(mob,Attributes.f_22278_,3,"kb",PactWildBalance.knockbackBonus(bonus,MobConfig.KNOCKBACK_RESIST_PER_LEVEL.get(),stars,cap(Attributes.f_22278_,1)),AttributeModifier.Operation.ADDITION);
   if(before>0&&mob.m_21233_()!=before)mob.m_21153_(mob.m_21233_()*Math.min(1,hp/before));
+  data.m_128405_(STATS_LEVEL,level);
   data.m_128379_("ikWildScaleV1",true);
  }
  @SubscribeEvent(priority=EventPriority.LOWEST)

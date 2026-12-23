@@ -20,7 +20,8 @@ test ! -e mods/Isekai-0.3.5.jar
 test ! -e mods/Isekai-0.3.4.jar
 test ! -e mods/Isekai-0.3.8.jar
 test ! -e mods/Isekai-0.3.9.jar
-probe=mods/Isekai-0.3.9-probe.jar
+test ! -e mods/Isekai-0.3.10.jar
+probe=mods/Isekai-0.3.10-probe.jar
 cp "$archive" "$probe"
 tmp="$(mktemp -d)"
 mkfifo "$tmp/input"
