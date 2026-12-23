@@ -101,8 +101,9 @@ jobs:
           grep -F "GEAR AFFIX FORGE PASS" output/forge341.log
           grep -F "APPRAISAL FORGE TRANSACTION PASS" output/forge341.log
           grep -F "RESTART021 DISK PASS" output/forge341.log
-          gh release download v0.3.3 -p Isekai-0.3.3-Server.zip -D legacy
-          bash v2/tests/legacy/check.sh legacy
+          # The previous 0.3.3 fixture is no longer retained. Exercise the
+          # actual supported update from the verified 0.3.9 server package.
+          bash v2/tests/legacy/check.sh old
           python3 v2/updater.py
           python3 v2/combined.py CAP-NHAT-BOTH.bat
           python3 v2/pack_maydao_overlay.py baseline output/V2/Isekai-0.3.10.jar staging

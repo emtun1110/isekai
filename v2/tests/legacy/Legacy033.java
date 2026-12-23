@@ -8,7 +8,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 
-// Inject only into the disposable 0.3.3 and candidate QA jars.
+// Inject only into the disposable 0.3.9 and candidate QA jars.
 @Mod.EventBusSubscriber(modid="isekai")
 public class Legacy033 {
  @SubscribeEvent public static void verify(ServerStartedEvent event){

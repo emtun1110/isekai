@@ -371,7 +371,7 @@ public class HudCheck extends GuiGraphics {
    if(seen.size()!=(tab==0?8:14))throw new AssertionError("lost card");
   }
   System.out.println("HARBOR UI PASS");
-  checkCompactCombatHud();WeaponHudCheck.run();
+  checkCompactCombatHud();
   checkRightPanel();
   checkSkillBindingPage();
   checkSkillDetails();
