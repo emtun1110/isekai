@@ -70,7 +70,7 @@ public final class PactGearModelClient{
   if(item.m_41720_() instanceof net.minecraft.world.item.ShieldItem&&tag.m_128441_("BlockEntityTag"))return true; // original banner art
   return item.m_41720_() instanceof net.minecraft.world.item.ArmorItem&&tag.m_128469_("display").m_128441_("color"); // original dyed leather
  }
- static boolean designated(ItemStack item){
+ public static boolean designated(ItemStack item){
   return PactGearVisualProfile.designated(PactGearIdentity.tower(item)>0,item.m_41720_() instanceof net.minecraft.world.item.ArmorItem&&Relics.tier(item)>0,customized(item));
  }
  public static BakedModel model(ItemStack item,LivingEntity entity){
