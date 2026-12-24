@@ -1,4 +1,4 @@
-"""Windows rehearsal switches only transport to local files. Live run uses unchanged BATs."""
+"""Live Windows migration from published 4.1 straight to published 5.0."""
 from pathlib import Path as P
 import subprocess as sp,shutil,sys,hashlib,os,zipfile
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -33,4 +33,4 @@ if live:
  print('GitHub release filenames',paths)
  assert paths.count(name)==1 and set(paths)=={name,'MODS.txt','SHA256.txt'} and name in paths and 'MODS.txt' in paths and paths.count('SHA256.txt')>=2
 assert not any(ext in line.lower() for line in log.splitlines() if 'REQUEST:' in line for ext in ('.mrpack','.zip','.jar'))
-print('PASS migration',side,sys.argv[2],sha(candidate),'original backed up, no game download screen or mod changes')
+print('PASS migration',side,'4.1 direct to 5.0 live',sha(candidate),'original backed up, no game download screen or mod changes')
