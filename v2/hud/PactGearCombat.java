@@ -131,7 +131,8 @@ final class PactGearCombat{
   var profile=PactGearCatalog.normalLaunch(f);int range=PactGearCatalog.normalRange(f,g);
   Vec3 eye=p.m_146892_(),look=p.m_20154_().m_82541_();
   Vec3 end=p.m_284548_().m_45547_(new ClipContext(eye,eye.m_82549_(look.m_82490_(range)),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).m_82450_();
-  double limit=Math.sqrt(eye.m_82554_(end));
+  // SRG m_82554_ returns distance (not squared distance).
+  double limit=Math.min(range,eye.m_82554_(end));
   if(profile==null||range<=0||limit<.01)return new NormalAim(end,List.of());
   var all=p.m_284548_().m_6443_(Mob.class,p.m_20191_().m_82400_(range),m->PactGearAffixes.hostile(p,m)&&p.m_142582_(m));
   Mob first=null;double nearest=limit;
