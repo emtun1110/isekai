@@ -1,0 +1,42 @@
+name: Smart Updater 4.1 and 0.3.20 single launch
+on:
+  push:
+    branches: [qa-dual41-0320]
+permissions:
+  contents: read
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            v2
+            qa5
+      - name: Build verified BATs and prepare clean game copies
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.21
+          javac qa5/Capture.java
+          echo 'Premain-Class: Capture' > qa5/MF
+          jar cfm qa5/snap.jar qa5/MF -C qa5 Capture.class
+          for v in 0.3.20 0.3.21; do
+            gh release download v$v -D $v
+            (cd $v; sha256sum -c SHA256.txt)
+          done
+      - name: Migrate 4.1 to 5.0 on installed 0.3.20
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python -u qa5/dual.py ${{ matrix.side }}
