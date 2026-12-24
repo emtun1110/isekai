@@ -668,7 +668,7 @@ final class PactAtlas extends Screen {
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
   else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.20":status):switch(tab){
+  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.24":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40,42->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -786,7 +786,7 @@ final class PactAtlas extends Screen {
 
    boolean read=e.cmd().startsWith("@info");
    frame(p,a,t,cardW,CARD_HEIGHT,blocked?0xff242632:focus?glow:read?0xff112f31:node?0xff273347:0xff1b273e);
-   int tier=e.tab()==0?Integer.parseInt(e.cmd().substring(1)):e.cmd().startsWith("@wheel")?switch(Pact.num(e.cmd().substring(6))){case 0->29;case 1->14;case 4->1;case 5->34;case 9->28;default->36;}:e.tab();
+   int tier=e.tab()==0?homeTab(e):e.cmd().startsWith("@wheel")?switch(Pact.num(e.cmd().substring(6))){case 0->29;case 1->14;case 4->1;case 5->34;case 9->28;default->36;}:e.tab();
    int accent=tier>=25&&tier<=28?PactInspect.colors[tier-25]:edge;
    if(focus)p.rect(a,t+3,2,16,ice);
    int labelInset=PactAtlasIcons.draw(p,e,a+5,t+3,focus?gold:read?ice:accent)?24:9;
@@ -808,7 +808,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.3.20 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 0.3.24 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):PactKeys.menuBinding()+" • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){
@@ -1217,7 +1217,7 @@ final class PactAtlas extends Screen {
  void shortcutRail(PactOverlay p){
   int x=left-rail,t=top,step=(height-28)/shortcuts.length;
   frame(p,x,t,rail-3,height,ink);
-  p.label("ISEKAI 0.3.20",x+10,t+8,rail-14,gold);
+  p.label("ISEKAI 0.3.24",x+10,t+8,rail-14,gold);
   for(int i=0;i<shortcuts.length;i++){
    int a=shortcuts[i],y=t+24+i*step;
    boolean active=a==tab;
@@ -1376,14 +1376,25 @@ final class PactAtlas extends Screen {
    p.g.m_280056_(p.font,visible,0,0,color,false);
   }finally{pose.m_85849_();}
  }
+ private static int homeTab(Entry e){
+  String cmd=e.cmd();
+  if(!cmd.startsWith("@")||cmd.length()<2||cmd.length()>3)return 0;
+  int id=0;
+  for(int i=1;i<cmd.length();i++){
+   char ch=cmd.charAt(i);
+   if(ch<'0'||ch>'9')return 0;
+   id=id*10+ch-'0';
+  }
+  return id<tabs.length?id:0;
+ }
  void selectedDetails(PactOverlay p,Entry e){
   int x=left+width+3,y=top,ww=detail-3;
-  int dest=e.tab()==0?Integer.parseInt(e.cmd().substring(1)):e.tab();
+  int dest=e.tab()==0?homeTab(e):e.tab();
   frame(p,x,y,ww,height,ink);
   frame(p,x+7,y+23,ww-14,36,0xff242743);
   p.label("CHI TIẾT",x+9,y+9,ww-18,gold);
   int nameInset=PactAtlasIcons.draw(p,e,x+10,y+26,gold)?30:13;
-  p.label(e.cmd().equals(DIRECTORY)?"Danh mục":tabs[dest],x+nameInset,y+30,ww-nameInset-9,ice);
+  p.label(e.cmd().equals(DIRECTORY)?"Danh mục":e.cmd().equals(PactGiftScreen.ENTRY)?"Giftcode":tabs[dest],x+nameInset,y+30,ww-nameInset-9,ice);
   var peek=PactAtlasPeek.detail(e,PactWire.profile);
   p.label(peek==null?(e.label().equals(tabs[dest])?"Mở nhóm":e.label()):peek.title(),x+13,y+44,ww-24,paper);
   p.label("THÔNG TIN",x+10,y+70,ww-20,gold);

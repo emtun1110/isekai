@@ -44,7 +44,7 @@ public final class CelestialFxSettings {
  @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
  public static final class Listen {
   private static void open(){var mc=Minecraft.m_91087_();if(mc.f_91073_!=null&&mc.f_91074_!=null&&mc.f_91080_==null){mc.m_91152_(new CelestialFxScreen());System.out.println("CELESTIAL FX SCREEN OPEN");}}
-  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
+  @SubscribeEvent public static void tickCelestialFx(TickEvent.ClientTickEvent e){
    if(e.phase!=TickEvent.Phase.END||key==null)return;boolean pressed=false;while(key.m_90859_())pressed=true;
    if(pressed)open();
   }
