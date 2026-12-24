@@ -158,3 +158,58 @@ def model(k,i,g,d=0,f=None):
  return dict(parent='minecraft:block/block',ambientocclusion=False,gui_light='front',
   textures={'mat':f'isekai:item/gear/f{f}_b{g}','particle':'#mat'},
   display=display(f,d),elements=Art(f,g,d).make(k,i))
+
+def finery(f,g):
+ m=Art(f,g,0);b=m.centered
+ if f==25:
+  b(8,8,.61,3.46,.73,'spine')
+  for s in (-1,1):
+   m.line((8,8),(8+s*5.8,13.8),.45,'gold')
+   for j in range(6):
+    x=8+s*(.78+j*.91);y=8.8+j*.91
+    length=3.18+j*.54+g*.081
+    b(x+s*.191*length,y-.46*length,.81,length,.49,'steel' if j%2 else 'ivory',s*22.5)
+    b(x+s*.191*length,y-.46*length,.16,length,.56,'accent' if g>=5 else 'gold',s*22.5)
+    if g>=9:b(x,y,.42,.42,.79,'gem',45)
+  m.star(8,8,1.16,.44)
+ elif f in (17,21,22,23,24):
+  if f in (23,24):
+   for s in (-1,1):
+    for a,c in [((8+s*4,13),(8+s*3,10.6)),((8+s*3,10.6),(8,7.6))]:
+     m.line(a,c,.21,'gold')
+    b(8+s*3,10.6,.43,.43,.46,'gem',45)
+   m.ring(8,5.63,2.13,.28,'gold')
+   m.star(8,5.63,1.08,.32)
+   b(8,5.63,.18,4.09,.54,'goldlight')
+   if f==24:b(8,3.4,.73,1.16,.54,'gem')
+  else:
+   m.ring(8,7,3,.66,'gold')
+   m.star(8,9.82,1.46,.4)
+   if f==22:m.ring(8,7,2.35,.29,'steel')
+  if g>=5:
+   for s in (-1,1):b(8+s*1.6,7.36 if f>=23 else 9.66,.53,.53,.53,'gem',45)
+  if g>=9:m.ring(8,5.63 if f>=23 else 9.82,1.54,.19,'accent',8.54,(1,5))
+  b(8,7.7 if f>=23 else 10.16,.26,1+g*.161,.42,'goldlight',0,8.63)
+ else:
+  m.armor()
+  # Small rank-specific setting on the outward face.
+  front=max(e['to'][2] for e in m.elements)
+  x,y={0:(8,11),1:(8,9),2:(8,12),3:(5,6)}[(f-13)%30]
+  b(x,y,.49,.51+.058*g,front-7.78,'gold',0,(front+8)/2)
+  if g>=5:b(x,y,.38,.38,.25,'gem',45,front+.19)
+ return m.elements
+
+def entries():
+ from gear_models import expected
+ for k,f in FORM.items():
+  for i in range(24):
+   for g in range(1,13):
+    for d in range(DRAW.get(k,0)+1):
+     yield f'celestial/{k}/{i}_{g}_{d}',model(k,i,g,d)
+ for f,g,d,key in expected():
+  if f not in {13,14,15,16,17,21,22,23,24,25,43,44,45,46}:continue
+  yield 'gear/'+key,dict(parent='minecraft:block/block',ambientocclusion=False,gui_light='front',
+   textures={'mat':f'isekai:item/gear/f{f}_b{g}','particle':'#mat'},display=display(f,d),elements=finery(f,g))
+def install(data):
+ for key,obj in entries():
+  data['assets/isekai/models/item/'+key+'.json']=json.dumps(obj,separators=(',',':')).encode()
