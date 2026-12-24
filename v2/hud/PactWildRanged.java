@@ -20,10 +20,19 @@ import com.rpgleveling.data.MobRulesManager;
 public final class PactWildRanged{
  static final String MARK="ikWildRangedV1";
  static boolean overworld(ServerLevel l){return l==l.m_7654_().m_129783_();}
- enum Kind { ARROW, POTION, FIREBALL, FANG, SPELL_FANG }
+ enum Kind { ARROW, POTION, FIREBALL, FANG, SPELL_FANG, MAGIC_MISSILE, ICICLE, FIRECRACKER, CORAL_SPEAR, CORAL_BARDICHE, WATCHER_LASER }
  static Kind kind(Entity shot){
   var id=ForgeRegistries.ENTITY_TYPES.getKey(shot.m_6095_());
-  if(id==null||!id.m_135827_().equals("minecraft"))return null;
+  if(id==null)return null;
+  // Exact pinned native classes. Coral projectiles must be classified before
+  // AbstractArrow; their contact damage is fixed rather than vanilla arrow math.
+  if(shot.getClass()==io.redspace.ironsspellbooks.entity.spells.magic_missile.MagicMissileProjectile.class)return Kind.MAGIC_MISSILE;
+  if(shot.getClass()==io.redspace.ironsspellbooks.entity.spells.icicle.IcicleProjectile.class)return Kind.ICICLE;
+  if(shot.getClass()==io.redspace.ironsspellbooks.entity.spells.ExtendedFireworkRocket.class)return Kind.FIRECRACKER;
+  if(shot.getClass()==com.github.L_Ender.cataclysm.entity.projectile.ThrownCoral_Spear_Entity.class)return Kind.CORAL_SPEAR;
+  if(shot.getClass()==com.github.L_Ender.cataclysm.entity.projectile.ThrownCoral_Bardiche_Entity.class)return Kind.CORAL_BARDICHE;
+  if(shot.getClass()==com.github.L_Ender.cataclysm.entity.projectile.Laser_Beam_Entity.class)return Kind.WATCHER_LASER;
+  if(!id.m_135827_().equals("minecraft"))return null;
   if(shot instanceof AbstractArrow)return Kind.ARROW;
   if(shot instanceof ThrownPotion)return Kind.POTION;
   if(shot.getClass()==SmallFireball.class)return Kind.FIREBALL;
@@ -38,7 +47,12 @@ public final class PactWildRanged{
    case ARROW,POTION->true;
    case FIREBALL->id.toString().equals("minecraft:blaze");
    case FANG->id.toString().equals("minecraft:evoker");
-   case SPELL_FANG->id.toString().equals("irons_spellbooks:archevoker");
+   case SPELL_FANG->id.toString().equals("irons_spellbooks:archevoker")||id.toString().equals("irons_spellbooks:necromancer");
+   case MAGIC_MISSILE,ICICLE->id.toString().equals("irons_spellbooks:necromancer");
+   case FIRECRACKER->id.toString().equals("irons_spellbooks:archevoker");
+   case CORAL_SPEAR->id.toString().equals("cataclysm:deepling");
+   case CORAL_BARDICHE->id.toString().equals("cataclysm:deepling_brute");
+   case WATCHER_LASER->id.toString().equals("cataclysm:the_watcher");
   };
  }
  static boolean sourceMatches(Kind kind,net.minecraft.world.damagesource.DamageSource src){
@@ -49,6 +63,12 @@ public final class PactWildRanged{
    case FIREBALL->src.m_276093_(net.minecraft.world.damagesource.DamageTypes.f_268684_);
    case SPELL_FANG->src instanceof io.redspace.ironsspellbooks.damage.SpellDamageSource spell&&
     spell.spell()==io.redspace.ironsspellbooks.api.registry.SpellRegistry.FANG_STRIKE_SPELL.get();
+   // Both native fang strike and ward explicitly report FANG_STRIKE_SPELL.
+   case MAGIC_MISSILE->src instanceof io.redspace.ironsspellbooks.damage.SpellDamageSource spell&&spell.spell()==io.redspace.ironsspellbooks.api.registry.SpellRegistry.MAGIC_MISSILE_SPELL.get();
+   case ICICLE->src instanceof io.redspace.ironsspellbooks.damage.SpellDamageSource spell&&spell.spell()==io.redspace.ironsspellbooks.api.registry.SpellRegistry.ICICLE_SPELL.get();
+   case FIRECRACKER->src instanceof io.redspace.ironsspellbooks.damage.SpellDamageSource spell&&spell.spell()==io.redspace.ironsspellbooks.api.registry.SpellRegistry.FIRECRACKER_SPELL.get();
+   case CORAL_SPEAR,CORAL_BARDICHE->src.m_276093_(net.minecraft.world.damagesource.DamageTypes.f_268714_);
+   case WATCHER_LASER->src.m_276093_(com.github.L_Ender.cataclysm.util.CMDamageTypes.LASER);
   };
  }
  static boolean eligible(Mob mob,ServerLevel l){
@@ -72,7 +92,7 @@ public final class PactWildRanged{
   // Other RPG-levelled hostiles (including modded archers using vanilla arrows):
   // require an actual RPG damage modifier and standard low base arrow damage.
   // Never apply generic damage scaling to a bespoke or already-boosted shot.
-  if(projectile instanceof AbstractArrow arrow&&arrow.m_36789_()>4.0)return 1;
+  if(kind(projectile)==Kind.ARROW&&projectile instanceof AbstractArrow arrow&&arrow.m_36789_()>4.0)return 1;
   var attack=mob.m_21051_(Attributes.f_22281_);
   var mod=attack==null?null:attack.m_22111_(PactWild.RPG_STAT_IDS[1]);
   if(mod!=null&&mod.m_22217_()==AttributeModifier.Operation.MULTIPLY_TOTAL)
@@ -106,6 +126,7 @@ public final class PactWildRanged{
   int stars=PactWild.managed(owner)?Math.max(0,Math.min(5,owner.getPersistentData().m_128451_(PactWild.STAR))):0;
   var mark=new net.minecraft.nbt.CompoundTag();
   mark.m_128362_("owner",owner.m_20148_());mark.m_128347_("factor",factor);mark.m_128405_("stars",stars);mark.m_128359_("kind",kind.name());
+  if(kind==Kind.SPELL_FANG||kind.ordinal()>Kind.SPELL_FANG.ordinal())mark.m_128359_("ownerType",ForgeRegistries.ENTITY_TYPES.getKey(owner.m_6095_()).toString());
   data.m_128365_(MARK,mark);
  }
  @SubscribeEvent(priority=EventPriority.HIGH)
@@ -130,6 +151,10 @@ public final class PactWildRanged{
   if(current!=null&&(!(current instanceof Mob m)||!uuid.equals(m.m_20148_())||!eligible(m,l)||!ownerMatches(kind,m)))return;
   var owner=current instanceof Mob m?m:cause instanceof Mob m?m:null;
   if(owner!=null&&(owner==target||owner.m_7307_(target)))return;
+  if(mark.m_128441_("ownerType")&&owner!=null){
+   var ownerType=ForgeRegistries.ENTITY_TYPES.getKey(owner.m_6095_());
+   if(ownerType==null||!mark.m_128461_("ownerType").equals(ownerType.toString()))return;
+  }
   if(PactWild.protectedMob(target)||target.m_19880_().stream().anyMatch(t->t.startsWith("ik_room_"))||
     target instanceof TamableAnimal pet&&pet.m_21824_()||
     target instanceof net.minecraft.world.entity.animal.horse.AbstractHorse horse&&horse.m_30614_()||

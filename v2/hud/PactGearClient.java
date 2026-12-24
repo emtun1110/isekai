@@ -30,8 +30,12 @@ public final class PactGearClient{
   var item=e.getItemStack();int grade=PactGearAffixes.grade(item);
   var out=e.getToolTip();if(out.isEmpty())return;
   // Only render official gear's legacy lore in the new notation; do not edit saved display NBT.
-  if(grade>0||PactGearIdentity.invalidTower(item)||Relics.tier(item)>0){
-   for(int i=1;i<out.size();i++){var old=out.get(i);String plain=old.getString(),shown=PactGearDetail.legacyLore(plain,PactKeys.menuBinding());
+  boolean legacy=grade>0||PactGearIdentity.invalidTower(item)||Relics.tier(item)>0;
+  var tag=item.m_41783_();int workshop=tag==null?0:tag.m_128451_("ik300");
+  if(legacy||workshop>0){
+   String nativeKey=workshop>0?PactGearIdentity.key(item):"";
+   for(int i=1;i<out.size();i++){var old=out.get(i);String plain=old.getString(),shown=legacy?PactGearDetail.legacyLore(plain,PactKeys.menuBinding()):plain;
+    if(workshop>0)shown=PactGearDetail.workshopLore(shown,workshop,nativeKey);
     if(!plain.equals(shown))out.set(i,Component.m_237113_(shown).m_6270_(old.m_7383_()));
    }
   }
@@ -43,6 +47,31 @@ public final class PactGearClient{
   int i=1;for(String s:PactGearAffixes.details(item))out.add(i++,Component.m_237113_(s));
   if(PactGearIdentity.tower(item)>0&&PactGearIdentity.key(item).startsWith("simplyswords:"))out.add(i++,Component.m_237113_("§eKhông chuyển Runic: giữ bậc Vọng Tinh, rèn tại Hội."));
   if(PactGearIdentity.protectRepair(item))out.add(i,Component.m_237113_("§eBảo vệ đồ quý: sửa bằng vật liệu trên đe/Mending; không dùng làm phôi ghép hoặc nguyên liệu."));
+ }
+ // Limit only the rendered text-only pop-up of identified RPG gear.
+ // ItemTooltipEvent and saved NBT remain untouched; scrollable shop/Atlas
+ // details still call the complete native tooltip path.
+ @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST) public static void boundedTooltip(RenderTooltipEvent.GatherComponents e){
+  if(PactGearAffixes.grade(e.getItemStack())<1)return;
+  var mc=Minecraft.m_91087_();if(mc.f_91062_==null||mc.f_91080_ instanceof PactAppraisalScreen)return;
+  var parts=e.getTooltipElements();for(var part:parts)if(part.left().isEmpty())return;
+  var note=Component.m_237113_("Mở Thu mua → Chi tiết để xem đầy đủ");
+  int width=PactTooltipBounds.nativeWidth(e.getScreenWidth(),e.getMaxWidth());
+  // Use Forge's actual item tooltip font and native styled line splitting.
+  // This remains safe even when the pointer makes Forge wrap narrower later.
+  var font=net.minecraftforge.client.ForgeHooksClient.getTooltipFont(e.getItemStack(),mc.f_91062_);
+  var rows=new ArrayList<Integer>(parts.size());int total=0,budget=PactTooltipBounds.rowBudget(e.getScreenHeight());
+  for(var part:parts){int n=Math.max(1,font.m_92923_(part.left().orElseThrow(),width).size());rows.add(n);total+=n;if(total>budget)break;}
+  int keep=PactTooltipBounds.prefixRows(rows,e.getScreenHeight(),Math.max(1,font.m_92923_(note,width).size()));
+  if(keep<parts.size()){parts.subList(keep,parts.size()).clear();parts.add(com.mojang.datafixers.util.Either.left(note));e.setMaxWidth(width);}
+ }
+ // Native Forge Pre components are immutable. Preserve them and adjust
+ // only the standard positioner anchor if the real 4px border would clip.
+ @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST) public static void boundedTooltipPosition(RenderTooltipEvent.Pre e){
+  if(PactGearAffixes.grade(e.getItemStack())<1||e.getTooltipPositioner()!=net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.f_262752_)return;
+  int width=0,height=e.getComponents().size()==1?-2:0;for(var c:e.getComponents()){width=Math.max(width,c.m_142069_(e.getFont()));height+=c.m_142103_();}
+  var a=PactTooltipBounds.clampDefault(e.getScreenWidth(),e.getScreenHeight(),e.getX(),e.getY(),width,height);
+  if(a.x()!=e.getX())e.setX(a.x());if(a.y()!=e.getY())e.setY(a.y());
  }
  @SubscribeEvent public static void colors(RenderTooltipEvent.Color e){
   int grade=PactGearAffixes.grade(e.getItemStack());if(grade<1)return;
@@ -60,7 +89,8 @@ public final class PactGearClient{
  private static final LinkedHashMap<SoundKey,Long> lastSound=new LinkedHashMap<>();
  private static int mode,remaining;
  private static long budgetTick=Long.MIN_VALUE;
- private static void reset(){PactGearArrowState.clear();ribbons.clear();heardArrows.clear();sounds.clear();lastSound.clear();budgetTick=Long.MIN_VALUE;}
+ private static final PactFxFair.Cursor heldFair=new PactFxFair.Cursor(),dropFair=new PactFxFair.Cursor();
+ private static void reset(){PactGearArrowState.clear();ribbons.clear();heardArrows.clear();sounds.clear();lastSound.clear();heldFair.clear();dropFair.clear();budgetTick=Long.MIN_VALUE;}
  private static Level sync(){
   var mc=Minecraft.m_91087_();Level world=mc.f_91073_==null||mc.f_91074_==null?null:(Level)(Object)mc.f_91073_;
   if(world!=trailWorld){reset();trailWorld=world;}return world;
@@ -134,14 +164,13 @@ public final class PactGearClient{
   // Keep held visuals observable both in first person and for nearby players.
   // Never leak a concealed Ảnh Bộ player, and share the existing client budget.
   held(level,player);
-  var others=level.m_6443_(Player.class,player.m_20191_().m_82400_(16),p->p!=player&&!concealed(p));
+  var others=level.m_6443_(Player.class,player.m_20191_().m_82400_(16),p->p!=player&&!concealed(p)&&(heldEligible(p.m_21205_())||heldEligible(p.m_21206_())));
   others.sort(Comparator.comparingDouble(player::m_20280_));
-  for(int i=0;i<Math.min(3,others.size());i++)held(level,others.get(i));
+  for(var other:heldFair.choose(others,3))held(level,other);
   if(tick%10!=0)return;
   var items=level.m_6443_(ItemEntity.class,player.m_20191_().m_82400_(16),d->PactGearAffixes.grade(d.m_32055_())>=5);
   items.sort(Comparator.comparingDouble(player::m_20280_));
-  int count=0;
-  for(var d:items){if(count++>=4)break;var stack=d.m_32055_();int g=PactGearAffixes.grade(stack),f=PactGearAffixes.family(stack);
+  for(var d:dropFair.choose(items,4)){var stack=d.m_32055_();int g=PactGearAffixes.grade(stack),f=PactGearAffixes.family(stack);
    particles(level,d.m_20185_(),d.m_20186_(),d.m_20189_(),PactGearFxPlan.drop(f,g,mode,tick*.05),mode==0?6:mode==1?3:1);
   }
  }
@@ -170,6 +199,7 @@ public final class PactGearClient{
   }
  }
  private static boolean concealed(Player p){return !p.m_6084_()||p.m_20145_()||PactShadowVeilClient.hidden(p);}
+ private static boolean heldEligible(ItemStack item){int f=PactGearAffixes.family(item);return PactGearAffixes.grade(item)>=5&&(PactGearCatalog.weapon(f)||f==12||f==20);}
  private static void held(Level level,Player player){
   if(concealed(player))return;
   int side=player.m_5737_().name().equals("LEFT")?-1:1;

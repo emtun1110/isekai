@@ -16,10 +16,10 @@ import vn.isekai.PactGearIdentity;
 public abstract class PactGearFusionMixin {
  @Inject(method="m_5818_(Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Z",at=@At("RETURN"),cancellable=true,require=1,remap=false)
  private void isekai$protectSecondary(Container in,Level level,CallbackInfoReturnable<Boolean> ci){
-  if(ci.getReturnValue()&&PactGearIdentity.protectRepair(in.m_8020_(1)))ci.setReturnValue(false);
+  if(ci.getReturnValue()&&(PactGearIdentity.specialArtifact(in.m_8020_(0))||PactGearIdentity.protectRepair(in.m_8020_(1))))ci.setReturnValue(false);
  }
  @Inject(method="m_5874_(Lnet/minecraft/world/Container;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack;",at=@At("HEAD"),cancellable=true,require=1,remap=false)
  private void isekai$protectDirect(Container in,RegistryAccess access,CallbackInfoReturnable<ItemStack> ci){
-  if(in.m_6643_()>1&&PactGearIdentity.protectRepair(in.m_8020_(1)))ci.setReturnValue(ItemStack.f_41583_);
+  if(in.m_6643_()>1&&(PactGearIdentity.specialArtifact(in.m_8020_(0))||PactGearIdentity.protectRepair(in.m_8020_(1))))ci.setReturnValue(ItemStack.f_41583_);
  }
 }

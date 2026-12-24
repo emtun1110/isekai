@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib, json, os, re, shutil, subprocess, sys
 from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.3.19'
+NEW='0.3.20'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
@@ -27,7 +27,7 @@ assert hashlib.sha256(ecj.read_bytes()).hexdigest()=='97c566b120009c203a2fc8b291
 stubs=sorted(Path('work/v65/stubs').glob('*.java'))
 keep={"PactVictory","PactCheckpoint",'PactSafe','PactStatus','PactFrontier','PactSaga','PactAscent','PactEncounter','PactSummit','PactHarbor','PactHarborScreen','PactIsles','PactEstate','PactBloom','PactWire','PactAtlas','PactAwake','PactFeature','PactChallenge','PactTowerMenu','PactInspect','PactMayDao','PactMayaViews','PactMenuHub','Pact','PactKeys','PactOverlay','PactSkillPulse','PactMenuFlow','PactNpcActors','PactNpcRoutine','PactTreeBalance','PactTreeMap','PactTreeReset','PactTreeReply','PactTreeServer','PactTreeScreen','PactTreeTxn','PactTreeImpact','PactTreeEffects','PactTreeOffense','PactTreeOffenseMath','PactTreeRange','PactTreeProtection','PactTreeAid','PactRescue','PactTreeCadence','PactTreeCadenceMath','PactTreeTechnique','PactTreeTechniqueMath','PactTreeCooldown','PactTreeCharge','PactTreeRemaining','PactTreeRemainingMath','PactHomeReturn','PactSkillSlots'}
 keep.update(("PactKeyProfile","PactKeyProfileClient"))
-keep.update(("PactGift",'PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent','PactStore','PactAtlasIcons','PactJobSkills','PactJobCombat'))
+keep.update(("PactGift",'PactAurora','PactLayout','PactGearDetail','PactSkillInfo','PactPing','PactPingXaero','PactPingTarget','PactPingAccent','PactStore','PactAtlasIcons','PactJobSkills','PactJobCombat'))
 keep.add("PactHeritage")
 keep.add("PactReturn")
 keep.update(("PactWild","PactWildEvents","PactWildBalance","PactWildRanged"))
@@ -45,6 +45,7 @@ keep.add('PactAlbum')
 keep.update(('PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearLoot','PactGearClient','PactAppraisal','PactAppraisalMath','PactAppraisalScreen','PactOrbit'))
 keep.update(('PactGearCooldown','PactGearDurability','PactGearDurabilityClient','PactGearIdentity'))
 keep.update(('PactAppraisalShop','PactAppraisalLayout'))
+keep.update(('PactUiInput','PactFxFair','PactTooltipBounds','PactMarket','PactLegacyIdentity'))
 keep.update(('PactDailyMarket','PactDailyShop','PactConversionMath','PactConversionCap'))
 keep.update(('PactGearVisualProfile','PactGearArrowState','PactGearVisualFx','PactGearModelClient','PactGearAudio','PactGearFxPlan','PactGearArmorDetails','PactGearArmorDetailClient','PactGearDropVisualProfile','PactGearDropVisualClient','PactGearGuiLod','PactGearGuiLodProfile'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
@@ -54,7 +55,7 @@ subprocess.run([sys.executable,'v2/build.py','--features'],check=True)
 src.extend(sorted(Path('v2/hud').glob('Shadow*Mixin.java')))
 src.extend(sorted(Path('v2/hud').glob('Champions*Mixin.java')))
 src.extend(sorted(Path('v2/hud').glob('PactGear*Mixin.java')))
-src.extend([Path('v2/hud/PactKeyDefaultAccessor.java'),Path('v2/hud/PactOptionsKeyProfileMixin.java'),Path('v2/hud/PactWildConversionMixin.java')])
+src.extend([Path('v2/hud/PactKeyDefaultAccessor.java'),Path('v2/hud/PactOptionsKeyProfileMixin.java'),Path('v2/hud/PactWildConversionMixin.java'),Path('v2/hud/PactWildSlimeMixin.java')])
 src.append(classes/'PactIndex.java')
 keep.add('PactIndex')
 subprocess.run(['java' ,'-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),'v2/hud/InventoryScreen.java',*map(str,src+stubs)],check=True)
@@ -66,12 +67,12 @@ for p in (classes/'vn/isekai').glob('*.class'):
         data[p.relative_to(classes).as_posix()]=p.read_bytes()
 mixins=json.loads(data['isekai.structures.mixins.json'])
 assert mixins['package']=='vn.isekai.mixin'
-mixins.setdefault('mixins',[]).extend(['ShadowVeilMotionMixin','ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','PactGearSmithingMixin','PactGearRepairMixin','PactGearAnvilMixin','PactGearGrindstoneMixin','PactGearCraftingMixin','PactGearCuttingMixin','PactGearFusionMixin'])
+mixins.setdefault('mixins',[]).extend(['ShadowVeilMotionMixin','ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','PactWildSlimeMixin','PactGearSmithingMixin','PactGearRepairMixin','PactGearAnvilMixin','PactGearGrindstoneMixin','PactGearCraftingMixin','PactGearCuttingMixin','PactGearFusionMixin','PactGearBowLaunchMixin','PactGearCrossbowLaunchMixin','PactGearSmithingTrimMixin'])
 mixins.setdefault('client',[]).extend(['ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'])
 mixins['client'].extend(['PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin','PactGearWingsMixin','PactGearLootBeamMixin'])
 data['isekai.structures.mixins.json']=json.dumps(mixins).encode()
 data['assets/isekai/key-profile.tsv']=Path('v2/key-profile.tsv').read_bytes()
-for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin','PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin','PactGearWingsMixin','PactGearLootBeamMixin','PactGearSmithingMixin','PactGearRepairMixin','PactGearAnvilMixin','PactGearGrindstoneMixin','PactGearCraftingMixin','PactGearCuttingMixin','PactGearFusionMixin'):
+for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','PactWildSlimeMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin','PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin','PactGearWingsMixin','PactGearLootBeamMixin','PactGearSmithingMixin','PactGearRepairMixin','PactGearAnvilMixin','PactGearGrindstoneMixin','PactGearCraftingMixin','PactGearCuttingMixin','PactGearFusionMixin','PactGearBowLaunchMixin','PactGearCrossbowLaunchMixin','PactGearSmithingTrimMixin'):
     relative='vn/isekai/mixin/'+name+'.class'
     data[relative]=(classes/relative).read_bytes()
 # Patch the pinned legacy bytecode once, after compiling the new payout helper.
@@ -130,7 +131,7 @@ data['vn/isekai/ClientHud.class']=legacy_key.read_bytes()
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.19"').replace("M mở Mây Đào".encode(),"N mở Sổ Dị Giới".encode())
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.20"').replace("M mở Mây Đào".encode(),"N mở Sổ Dị Giới".encode())
 subprocess.run([sys.executable,'v2/tests/champions_pack.py','work/champions.jar',str(out)],check=True)
 with ZipFile(out/'generated/champions-data.zip') as pack:
     for path in pack.namelist():
@@ -156,6 +157,15 @@ for path, body in fresh.items():
     if path.startswith((root+'post/shop', root+'take/shop')):
         assert path not in data or data[path]==body, f'Existing shop parcel changed: {path}'
         data[path]=body
+# Only the exact generated 48 legacy workshop lore captions change. Keep all
+# persisted queue IDs, native material/enchants, delivery commands and costs.
+for j in range(48):
+    path=root+f'take/forge{j}.mcfunction'
+    tier=j//12
+    old_lore=('Xưởng sao • Bậc '+str(tier+1)).encode()
+    new_lore=('Xưởng sao • Bậc '+('I','II','III','IV')[tier]).encode()
+    assert data[path].count(old_lore)==1 and fresh[path]==data[path].replace(old_lore,new_lore), f'Legacy workshop data changed beyond lore: {path}'
+    data[path]=fresh[path]
 count=sum(k.startswith(root+'menu/') for k in data)
 assert not any(b'i2reb' in v or b'i2:try/15' in v or b'trigger i2 set 15' in v or 'Chuyển sinh'.encode() in v for v in data.values())
 assert count>100 and not any(b'/trigger i2' in v for k,v in data.items() if k.endswith('.mcfunction'))
@@ -189,6 +199,20 @@ with TemporaryDirectory() as tmp:
         path.write_bytes(data[f'vn/isekai/{owner}.class'])
     subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-cp',patch_cp,'-d',str(classes),'v2/PatchTierPresentation.java'],check=True)
     subprocess.run(['java','-cp',patch_cp+os.pathsep+str(classes),'PatchTierPresentation',str(root)],check=True)
+    for owner in owners:data[f'vn/isekai/{owner}.class']=(root/f'vn/isekai/{owner}.class').read_bytes()
+# Correct only retained legacy screen/chat labels and separate Aurora Tower row.
+# Normalize historical M hints as the downstream tower builder does before
+# targeting exact active display instructions; later key migration is idempotent.
+from key_profile import class_menu_hints
+with TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    owners=('Demo','DeskGuide','HudPrefs','Lantern','Overlay','Plan','SmartDesk','SmartLog','SmartPanel','CloudMap','Isekai','PactPark','PactSearch','Retreat','Saga','Special','Spire','TowerKit')
+    for owner in owners:
+        path=root/f'vn/isekai/{owner}.class'
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes(class_menu_hints(data[f'vn/isekai/{owner}.class']))
+    subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',patch_cp,'-d',str(classes),'v2/PatchHudHints.java'],check=True)
+    subprocess.run(['java','-cp',patch_cp+os.pathsep+str(classes),'PatchHudHints',str(root)],check=True)
     for owner in owners:data[f'vn/isekai/{owner}.class']=(root/f'vn/isekai/{owner}.class').read_bytes()
 # Correct the legacy bundled help text without altering any actual key mapping.
 for path,body in list(data.items()):

@@ -1,1 +1,1 @@
-package net.minecraft.client.gui; public class Font {public int m_92895_(String s){return 0;}}
+package net.minecraft.client.gui; public class Font {public int m_92895_(String s){return 0;} public java.util.List<net.minecraft.util.FormattedCharSequence> m_92923_(net.minecraft.network.chat.FormattedText t,int width){return java.util.List.of();}}

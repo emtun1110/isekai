@@ -102,12 +102,26 @@ public final class PactEncounter {
  static void mailVictory(ServerPlayer q,Room r){
   var a=PactAscent.runs.get(r);
   if(a!=null&&a.victory&&!r.training&&!a.mailed){
-   a.mailed=true;
-   for(var other:r.party)if(a.contributed(other)&&PactReturn.eligible(r,other)){
-    PactCheckpoint.mail(q,other,r,a.ticket);
-    PactCheckpoint.clear(q,other,r);
-
+   for(var other:r.party)if(a.contributed(other)&&PactReturn.eligible(r,other)&&!a.mailedRecipients.contains(other)){
+    a.mailTargets.add(other);
+    try{a.pendingVictory.computeIfAbsent(other,id->PactCheckpoint.capture(q,id,r,a.ticket));}
+    catch(RuntimeException failure){
+     if(a.mailBlocked.add(other))com.mojang.logging.LogUtils.getLogger().error("ISEKAI victory receipt capture failed; retaining checkpoint owner="+other+" ticket="+a.ticket+" floor="+r.plan.depth,failure);
+    }
    }
+   var it=a.pendingVictory.entrySet().iterator();
+   while(it.hasNext()){
+    var entry=it.next();var other=entry.getKey();
+    var result=PactCheckpoint.enqueue(q,other,r,entry.getValue());
+    if(result==PactCheckpoint.MailResult.BLOCKED){
+     if(a.mailBlocked.add(other))com.mojang.logging.LogUtils.getLogger().error("ISEKAI victory receipt queue full or invalid; retaining checkpoint owner={} ticket={} floor={}",other,a.ticket,r.plan.depth);
+     continue;
+    }
+    a.mailedRecipients.add(other);
+    PactCheckpoint.clear(q,other,r);
+    it.remove();
+   }
+   a.mailed=a.mailedRecipients.containsAll(a.mailTargets);
   }
  }
 }

@@ -57,6 +57,16 @@ final class PactGearDetail {
   if(m.matches())return m.group(1).strip()+" · "+roman(tier(m.group(2)))+"/"+roman(tier(m.group(3)));
   return line;
  }
+ // The historical workshop generator emits exactly 48 ik300 identities: 12 native types per tier.
+ // Only an exact known material + exact generated line is normalized. Never alter stored NBT or custom text.
+ static String workshopLore(String value,int id,String key){
+  if(id<1||id>48||key==null)return value;
+  int tier=(id-1)/12+1,kind=(id-1)%12;
+  String[] types={"sword","axe","bow","crossbow","trident","shield","helmet","chestplate","leggings","boots","pickaxe","fishing_rod"};
+  String material=switch(kind){case 2,3,4,5,11->types[kind];default->(tier==1?"iron":tier==4?"netherite":"diamond")+"_"+types[kind];};
+  if(!key.equals("minecraft:"+material)||!value.equals("Xưởng sao • Bậc "+tier))return value;
+  return "Xưởng sao • Bậc "+roman(tier);
+ }
  static String legacyGearText(String value){
   // Called only at build-verified legacy gear display concatenations.
   var m=Pattern.compile("(?i)(bậc[ ]+)(1[0-2]|[1-9])(?![0-9])").matcher(value);

@@ -40,13 +40,16 @@ final class AppraisalHubCheck {
   check(wide.has("TÚI ĐỒ")&&wide.has("GIÁM ĐỊNH"),"wide split headings");
   int commands=wire.commands.size();click(s,13,0);check(wire.commands.size()==commands,"protected focus is local, never server sale selection");wide.draw(s);
   check(wide.icons.getOrDefault(rows.get(13).item(),0)>=2&&wide.has("Món đã khóa"),"protected item native focus and reason");
-  click(s,14,1);check(wire.commands.get(wire.commands.size()-1).endsWith("lock 5 1 14"),"zero-price item right click uses real lock command");
+  click(s,14,1);check(wire.commands.get(wire.commands.size()-1).endsWith("lock 5 1 14 1"),"zero-price item right click uses exact typed desired lock");
   s.load(frame(s,2,0,false,List.of(),rows));wide.draw(s);click(s,9,0);check(wire.commands.get(wire.commands.size()-1).endsWith("pick 5 2 9 0"),"normal click uses exact slot and revision");
   s.load(new PactAppraisalShop.Frame(s.client,5,3,23,false,1202,"Đã khóa món.",List.of(9,10),rows));wide.draw(s);hits(s);
   check(wide.has("Đã khóa món."),"rare warning must not hide authoritative lock acknowledgement");
   check(wide.has("1.202 xu")&&wide.has("362 xu")&&wide.has("840 xu"),"server total and exact per-stack prices visible");
   check(wide.icons.getOrDefault(rows.get(9).item(),0)>=2,"native selected focus plus exact bag item");
   var compact=new Canvas(240,170);compact.draw(s);hits(s);check(s.slotHits.size()==45,"compact maintains all 36 slots and 9 equipment slots");
+  var hover=s.slotHits.get(9);mc.f_91062_=FONT;s.m_88315_(compact,hover.x()+2,hover.y()+2,0);
+  check(!compact.has("TOOLTIP:9")&&compact.has("Bấm món"),"compact bounded hover not native oversized overlay");
+  compact.draw(s);
   var detail=compact.labels.stream().filter(a->a.s.startsWith("Chi tiết")).findFirst().orElseThrow(()->new AssertionError("compact detail control missing"));
   var oldSell=new PactAppraisalLayout(240,170).sell;int before=wire.commands.size();
   check(s.m_6375_(detail.x+1,detail.y+1,0),"detail button click");
@@ -54,6 +57,9 @@ final class AppraisalHubCheck {
   compact.draw(s);
   check(s.slotHits.isEmpty()&&s.frame.selected().equals(List.of(9,10))&&compact.has("CHI TIẾT"),"detail isolated without losing server selection");
   check(compact.has("Đã chọn")&&compact.has("1.202 xu"),"detail keeps selected count and server quote accessible");
+  var ordered=s.detailLines(new PactOverlay(compact,FONT),s.view(s.focusSlot),216);
+  int focus=ordered.indexOf("Thông tin món đang xem"),batch=ordered.indexOf("Danh sách món đã chọn");
+  check(focus>=0&&batch>focus,"focus precedes all batch detail");
   for(int p=0;p<8;p++){if(compact.has("840 xu"))break;s.m_6050_(0,0,-1);compact.draw(s);}
   check(compact.has("840 xu"),"compact selected list exposes other selected item exact price without moving grid");
   s.m_7379_();compact.draw(s);check(s.slotHits.size()==45,"Esc returns to compact bag, not abandon session");

@@ -10,7 +10,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class PactOverlay {
  static final int bg=0xe31b1b36,gold=0xffffd387,ice=0xff79e2da,paper=0xfff1f4fa;
- static int lastW,lastH,lastN,lastSize;
+ static int lastW,lastH,lastN,lastSize,lastLegacySize;
  static final java.util.Map<String,String> clipped=new java.util.HashMap<>();
  static Font previousFont;
  final GuiGraphics g;final Font font;
@@ -42,7 +42,6 @@ public final class PactOverlay {
   String first=separator<0?notice:notice.substring(0,separator);
   return WEAPON_STATUS.matcher(first).matches()?first:"";
  }
- static final int WEAPON_H=12, WEAPON_GAP=1, HOTBAR_CLEARANCE=40;
  String weaponLabel(String status,String key){
   // The server's G token is protocol data, not the user's current key.
   // Limit long bindings rather than allowing them to widen the entire HUD.
@@ -58,11 +57,21 @@ public final class PactOverlay {
   status=weaponLabel(status,mapping==null?"G":mapping.m_90863_().getString());
   int width=Math.min(screenW-12,font.m_92895_(status)+8+size);
   int x=Math.max(0,Math.min(screenW-width,center-width/2));
+  int right=Math.max(compactX+compactW,x+width);compactX=Math.min(compactX,x);compactW=right-compactX;
   rect(x,y,width,WEAPON_H,bg);
   rect(x,y,width,1,mode==0?0xff61798c:0xffbf945a);
   label(status,x+4,y+2,width-8,status.endsWith("✓")?ice:gold);
  }
- boolean compactVisible;
+ boolean layoutVisible;
+ int compactX,compactW;
+ void previewCompact(int screenW){
+  int[] b=safeBounds[0];String[] f=PactWire.lines;
+  if(f.length<16)f="27/29|102/102|Sát thủ|Chiêu 1|0|Chiêu 2|12|Chiêu 3|0|Chiêu 4|20|Tuyệt kỹ|30|G ✓||0".split("[|]",-1);
+  String status=weaponStatus(f[13]);if(status.isEmpty())status="G ✓";
+  int center=compactBar(f,b[0],b[1],b[2],screenW);
+  weaponBar(status,center,b[1]+COMPACT_H+WEAPON_GAP,screenW);
+ }
+
  int compactBar(String[] frame,int x,int y,int limit,int screenW){
   String[] labels=new String[6];
   labels[0]="✦ "+frame[1];
@@ -106,6 +115,7 @@ public final class PactOverlay {
   if(width>maxWidth){widths[0]-=width-maxWidth;width=maxWidth;}
   int center=Math.max(width/2,Math.min(screenW-(width+1)/2,x+limit/2));
   int left=center-width/2,offset=Math.max(1,padding/2-1);
+  compactX=left;compactW=width;
   rect(left,y,width,PactLayout.COMPACT_H,bg);
   rect(left,y,width,1,mode==0?0xff61798c:0xffbf945a);
   for(int i=0;i<count;i++){
@@ -116,40 +126,39 @@ public final class PactOverlay {
   return center;
  }
  void draw(String[] f){
-  compactVisible=false;
+  layoutVisible=false;
   int w=g.m_280182_(),h=g.m_280206_();
   if(w<240||h<170)return;
+  layoutVisible=true;
   int members=(f.length-16)/2;
-  if(w!=lastW||h!=lastH||members!=lastN||size!=lastSize){
-   arrange(w,h,members);lastW=w;lastH=h;lastN=members;lastSize=size;
+  int legacySize=HudPrefs.size;
+  if(w!=lastW||h!=lastH||members!=lastN||size!=lastSize||legacySize!=lastLegacySize){
+   arrange(w,h,members,legacySize);lastW=w;lastH=h;lastN=members;lastSize=size;lastLegacySize=legacySize;
   }
-  int x=bounds[0][0],y=bounds[0][1],cell=bounds[2][2]/5;
+  int x=safeBounds[0][0],y=safeBounds[0][1];
   String weapon=weaponStatus(f[13]);
   if(shown(0)){
-   // At the normal position the extra row sits just below mana; a strip
-   // dragged near the screen edge is moved up only for this render.
-   if(!weapon.isEmpty())y=Math.min(y,h-HOTBAR_CLEARANCE-COMPACT_H-WEAPON_GAP-WEAPON_H);
-   int center=compactBar(f,x,y,bounds[0][2],w);
+   int center=compactBar(f,x,y,safeBounds[0][2],w);
    if(!weapon.isEmpty())weaponBar(weapon,center,y+COMPACT_H+WEAPON_GAP,w);
-   compactVisible=true;
   }
-  x=bounds[1][0];y=bounds[1][1]+12;
+  x=safeBounds[1][0];y=safeBounds[1][1]+12;
   String[] info=PactWire.profile;
   String notice=weapon.isEmpty()?f[13]:f[13].length()==weapon.length()?"":f[13].substring(weapon.length()+3);
   if(info.length>7&&!info[4].isEmpty()&&f[14].isEmpty()&&mode>0)notice=info[7];
   if(System.nanoTime()<PactWire.rewardUntil)notice=PactWire.reward;
   if(PactWire.reveal!=0&&System.nanoTime()-PactWire.reveal<4200000000L&&System.nanoTime()-PactWire.reveal>1500000000L)notice=PactWire.prize;
-  if(shown(1)&&!notice.isEmpty()){rect(x,y-12,cell*5,12,bg);label(notice,x+3,y-10,cell*5-6,gold);}
-  x=bounds[2][0];y=bounds[2][1];
-  if(shown(2)&&info.length>5&&!info[4].isEmpty()&&f[14].isEmpty()){
-   rect(x,y,cell*5,16,bg);label(info[4],x+4,y+2,cell*5-6,gold);
-   if(!info[5].equals("-1"))bar(x,y+12,cell*5,Integer.parseInt(info[5]),0xffda5367);
+  if(shown(1)&&!notice.isEmpty()){int width=safeBounds[1][2];rect(x,y-12,width,12,bg);label(notice,x+3,y-10,width-6,gold);}
+  int[] boss=safeBounds[2];x=boss[0];y=boss[1];int widthBoss=boss[2],heightBoss=boss[3];
+  String fallback=f[14].isEmpty()?PactAurora.fallback():"";
+  if(shown(2)&&!fallback.isEmpty()){rect(x,y,widthBoss,heightBoss,bg);bossText(fallback,"",x,y,widthBoss,heightBoss,gold);}
+  if(shown(2)&&fallback.isEmpty()&&info.length>5&&!info[4].isEmpty()&&f[14].isEmpty()){
+   rect(x,y,widthBoss,heightBoss,bg);bossText(info[4],"",x,y,widthBoss,heightBoss,gold);
+   if(!info[5].equals("-1"))bar(x,y+heightBoss-4,widthBoss,Integer.parseInt(info[5]),0xffda5367);
   }
-  if(shown(2)&&!f[14].isEmpty()){rect(x,y,cell*5,16,bg);boolean urgent=f[14].startsWith("⚠");
+  if(shown(2)&&!f[14].isEmpty()){rect(x,y,widthBoss,heightBoss,bg);boolean urgent=f[14].startsWith("⚠");
    int accent=urgent?(System.nanoTime()/250000000L%2==0?0xffff524d:gold):0xffda5367;
-   label(f[14],x+4,y+2,cell*5-35,urgent?accent:paper);
-   label(f[15]+"%",x+cell*5-30,y+2,29,ice);
-   bar(x,y+12,cell*5,Integer.parseInt(f[15]),accent);
+   bossText(f[14],f[15]+"%",x,y,widthBoss,heightBoss,urgent?accent:paper);
+   bar(x,y+heightBoss-4,widthBoss,Integer.parseInt(f[15]),accent);
    if(f[14].startsWith("P")||urgent){
     int start=urgent?3:1,slash=f[14].indexOf('/'),end=f[14].indexOf(' ');
     if(urgent)end=f[14].indexOf(' ',start);
@@ -162,30 +171,60 @@ public final class PactOverlay {
       if(i<slash)phase=10*phase+digit;else total=10*total+digit;
      }
      if(total>=phase&&phase>0&&total<=10){
-      int segment=cell*5/total;
+      int segment=widthBoss/total;
       for(int i=0;i<total;i++)rect(x+i*segment,y,segment-1,1,i<phase?gold:0xff52627a);
      }
     }
    }}
   if(!shown(3))return;
-  boolean compact=22+members*17>h-103;
-  int width=Math.min(152,w/2-6),height=compact?15:17;
-
-  int top=bounds[3][1];
+  int columns=partyCols,area=safeBounds[3][2],height=columns>1?15:17;
+  int width=Math.min(152,(area-(columns-1)*3)/columns);
+  int top=safeBounds[3][1];
   boolean tower=f[14].startsWith("⚠ P")||f[14].startsWith("P")&&f[14].contains("/");
   for(int i=16;i+1<f.length;i+=2){
    int slot=(i-16)/2;
-   int left=compact&&slot%2==1?bounds[3][0]+bounds[3][2]-width:bounds[3][0];
-   int row=top+(compact?slot/2:slot)*height;
+   int left=safeBounds[3][0]+(columns==1?0:(area-width)*(slot%columns)/(columns-1));
+   int row=top+slot/columns*height;
    int t=Integer.parseInt(f[i+1]);rect(left,row,width,height-1,bg);
    label(f[i],left+3,row+1,width-33,paper);label(t<0?-t+"s":t+"%",left+width-27,row+1,27,t<0?0xffff655e:ice);
    bar(left+2,row+height-5,width-4,t<0?-t*100/(tower?60:15):t,t<0?0xffff655e:ice);
   }
  }
+ // At a narrow center lane retain the complete status, split into two
+ // balanced rows at word boundaries. Horizontal fitting is only needed
+ // for exceptional long labels; the original text and percent remain.
+ static String[] bossLines(String text,int firstWidth,int secondWidth,java.util.function.ToIntFunction<String> measure){
+  if(measure.applyAsInt(text)<=firstWidth)return new String[]{text,""};
+  int best=-1;double score=Double.POSITIVE_INFINITY;
+  for(int at=0;at<text.length();){
+   at=text.offsetByCodePoints(at,1);if(at>=text.length())break;
+   if(!Character.isWhitespace(text.codePointBefore(at))&&!Character.isWhitespace(text.codePointAt(at)))continue;
+   String a=text.substring(0,at).stripTrailing(),b=text.substring(at).stripLeading();if(a.isEmpty()||b.isEmpty())continue;
+   double value=Math.max(measure.applyAsInt(a)/(double)Math.max(1,firstWidth),measure.applyAsInt(b)/(double)Math.max(1,secondWidth));
+   if(value<score){score=value;best=at;}
+  }
+  if(best<0)return new String[]{text,""};
+  return new String[]{text.substring(0,best).stripTrailing(),text.substring(best).stripLeading()};
+ }
+ void fitBossLabel(String text,int x,int y,int width,int color){
+  if(text.isEmpty()||width<1)return;
+  int got=font.m_92895_(text);if(got<=width){label(text,x,y,width,color);return;}
+  var transform=g.m_280168_();transform.m_85836_();
+  try{transform.m_85837_(x,y,0);transform.m_85841_(width/(float)got,1,1);g.m_280056_(font,text,0,0,color,true);}finally{transform.m_85849_();}
+ }
+ void bossText(String text,String percent,int x,int y,int width,int height,int color){
+  int reserve=percent.isEmpty()?8:35;
+  if(height<=16){fitBossLabel(text,x+4,y+2,width-reserve,color);}
+  else{
+   String[] rows=bossLines(text,width-8,width-reserve,font::m_92895_);
+   fitBossLabel(rows[0],x+4,y+2,width-8,color);fitBossLabel(rows[1],x+4,y+12,width-reserve,color);
+  }
+  if(!percent.isEmpty())fitBossLabel(percent,x+width-30,y+(height<=16?2:12),27,ice);
+ }
  void skillNotice(String text){
   int w=g.m_280182_(),h=g.m_280206_();
   if(text.isEmpty()||w<132||h<100)return;
-  int box=Math.min(w-24,font.m_92895_(text)+16),x=(w-box)/2,y=h-(compactVisible?95:66);
+  int box=Math.min(w-24,font.m_92895_(text)+16),x=(w-box)/2,y=layoutVisible?safeBounds[4][1]:Math.max(0,h-NATIVE_CLEARANCE-TOAST_H);
   rect(x,y,box,14,0xd81b1b36);label(text,x+8,y+3,box-16,gold);
  }
  @SubscribeEvent public static void render(RenderGuiEvent.Post e){

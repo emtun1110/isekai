@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import release_assets
 from key_profile import profile
 d=Path(sys.argv[1])
-files=release_assets.verify(d,'0.3.19')
+files=release_assets.verify(d,'0.3.20')
 assert len(files)==10
 print("10 verified files")
 mods=[];jars=[]
@@ -22,15 +22,15 @@ for file in files:
     data=z.read(n)
     with ZipFile(io.BytesIO(data)) as jar:
      assert jar.testzip() is None
-     if n.endswith('/Isekai-0.3.19.jar'):
-      assert jar.read('META-INF/mods.toml').count(b'version="0.3.19"')==2
+     if n.endswith('/Isekai-0.3.20.jar'):
+      assert jar.read('META-INF/mods.toml').count(b'version="0.3.20"')==2
       assert 'N mở Sổ Dị Giới'.encode() in jar.read('META-INF/mods.toml')
-      for c in ('PactGearIdentity','PactVictory','PactConversionMath','PactConversionCap','PactWildRanged','PactWild','PactWildBalance','PactWildEvents','PactTerrain','TowerLayout','PactCheckpoint','TowerProfiles','PactAscent','PactPantheon','PactShadowDashPlan','PactShadowStarFx','PactShadowCatalog','PactShadowUltimateMath','PactCareerCatalog','PactCareerRuntime','PactCareerSignature','PactCareerFxPlan','PactShadowFxPlan','PactShadowFxClient','PactClientFxBudget','PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearClient','PactGearCooldown','PactGearDurability','PactGearDurabilityClient','PactGearVisualProfile','PactGearArrowState','PactGearVisualFx','PactGearModelClient','PactAppraisal','PactAppraisalScreen','PactAppraisalShop','PactAppraisalLayout','PactPartyJobs','PactPartyJobRules','PactBossMotionPlan','PactBossFxPlan','PactBossFxClient'):
+      for c in ('PactGearIdentity','PactLegacyIdentity','PactVictory','PactConversionMath','PactConversionCap','PactWildRanged','PactWild','PactWildBalance','PactWildEvents','PactTerrain','TowerLayout','PactCheckpoint','TowerProfiles','PactAscent','PactPantheon','PactShadowDashPlan','PactShadowStarFx','PactShadowCatalog','PactShadowUltimateMath','PactCareerCatalog','PactCareerRuntime','PactCareerSignature','PactCareerFxPlan','PactShadowFxPlan','PactShadowFxClient','PactClientFxBudget','PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearClient','PactGearCooldown','PactGearDurability','PactGearDurabilityClient','PactGearVisualProfile','PactGearArrowState','PactGearVisualFx','PactGearModelClient','PactAppraisal','PactAppraisalScreen','PactAppraisalShop','PactAppraisalLayout','PactUiInput','PactFxFair','PactTooltipBounds','PactPartyJobs','PactPartyJobRules','PactBossMotionPlan','PactBossFxPlan','PactBossFxClient'):
        assert 'vn/isekai/'+c+'.class' in jar.namelist()
       assert b'recover' in jar.read('vn/isekai/PactTerrain.class')
       assert b'commonPhase' in jar.read('vn/isekai/PactAscent.class')
       config=json.loads(jar.read('isekai.structures.mixins.json'))
-      for mixin in ('PactGearSmithingMixin','PactGearRepairMixin','PactGearAnvilMixin','PactGearGrindstoneMixin','PactGearCraftingMixin','PactGearCuttingMixin','PactGearFusionMixin','PactWildConversionMixin'):
+      for mixin in ('PactGearSmithingMixin','PactGearRepairMixin','PactGearAnvilMixin','PactGearGrindstoneMixin','PactGearCraftingMixin','PactGearCuttingMixin','PactGearFusionMixin','PactWildConversionMixin','PactWildSlimeMixin','PactGearBowLaunchMixin','PactGearCrossbowLaunchMixin','PactGearSmithingTrimMixin'):
        assert mixin in config['mixins'] and 'vn/isekai/mixin/'+mixin+'.class' in jar.namelist()
       assert b'PactVictory' in jar.read('vn/isekai/Isekai.class')
       assert b'PactConversionCap' in jar.read('vn/isekai/Shop14.class')
@@ -46,7 +46,7 @@ for file in files:
       jars.append(sha256(data).hexdigest())
     mod[n.split('/')[-1]]=sha256(data).hexdigest()
   if p.suffix=='.mrpack':
-   assert json.loads(z.read('modrinth.index.json'))['versionId']=='0.3.19'
+   assert json.loads(z.read('modrinth.index.json'))['versionId']=='0.3.20'
    opts=dict(line.split(':',1) for line in z.read('overrides/options.txt').decode().splitlines() if ':' in line)
    assert all(opts.get('key_'+k)==v for k,v in profile().items())
   assert 'champions-forge-1.20.1-2.1.10.2.jar' in mod

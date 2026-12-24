@@ -93,6 +93,7 @@ public final class GearAffixForgeCheck{
     bow.m_41784_().m_128385_(PactGearAffixes.LINES,new int[]{PactGearCatalog.Stat.RANGED.ordinal(),5});
     bowActor.m_8061_(EquipmentSlot.MAINHAND,bow);
     var arrow=new net.minecraft.world.entity.projectile.Arrow(bowActor.m_284548_(),bowActor);
+    PactSaga.markNativeArrow(arrow,bowActor,bow);
     PactSaga.launched(new net.minecraftforge.event.entity.EntityJoinLevelEvent(arrow,bowActor.m_284548_()));
     var visual=PactGearVisualFx.mark(arrow);
     check(index==0?visual==null:visual!=null&&visual.family()==7&&visual.grade()==7,"real arrow visual identity same saved launch weapon");
@@ -215,6 +216,7 @@ public final class GearAffixForgeCheck{
    GearCraftingForgeCheck.run(e.getServer());
    GearCuttingForgeCheck.run(e.getServer());
    GearFusionForgeCheck.run(e.getServer());
+   GearAffixForgeCheckSpecial.run(e.getServer());
    System.out.println("GEAR AFFIX FORGE PASS 384 RARITY ITEMS 40 ARMOR ITEMS "+casts+" REAL CASTS "+rejected+" PASSIVE REJECTIONS BOW SHIELD");
   }catch(Throwable t){System.out.println("GEAR AFFIX FORGE FAIL"); t.printStackTrace();}
  }

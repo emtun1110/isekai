@@ -35,7 +35,7 @@ def catalog():
                 desc+=' • '+('Bền 3' if j!=5 else 'Gai 3')
             unlock='Đỉnh Vân Mây ≥ '+str(gate) if gate else 'Mở sẵn'
             display=js(dict(text=label,color=color,italic=False))
-            lore=js(dict(text='Xưởng sao • Bậc '+str(tier+1),color='yellow',italic=False))
+            lore=js(dict(text='Xưởng sao • Bậc '+('I','II','III','IV')[tier],color='yellow',italic=False))
             tags=','.join('{id:"minecraft:'+k+'",lvl:'+str(v)+'s}' for k,v in ench)
             item=f"""minecraft:{material}{{ik300:{i+1},display:{{Name:'{display}',Lore:['{lore}']}},Enchantments:[{tags}]}}"""
             conditions=check('coin',str(cost)+'..')

@@ -7,6 +7,28 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraftforge.registries.ForgeRegistries;
 /** Validated original Tower identity, safe native material changes and explicit old-item recovery. */
 public final class PactGearIdentity {
+ /** Chapter swords are one-time awards; tag + commissioned native item is the identity,
+  * independent of current holder or custom name. Do not grant a rarity from it. */
+ public static boolean chapterArtifact(ItemStack x){
+  if(x==null||x.m_41619_()||x.m_41783_()==null)return false;
+  int floor=x.m_41783_().m_128451_("skyBlade020");
+  return floor>=500&&floor<=2500&&floor%100==0&&key(x).equals("minecraft:netherite_sword");
+ }
+ /** Paid Star.buy items can stack when their exact data matches, so do not require count=1. */
+ public static boolean paidArtifact(ItemStack x){
+  if(x==null||x.m_41619_()||x.m_41783_()==null)return false;
+  int id=x.m_41783_().m_128451_("awakeGear");
+  if(id<1||id>Star.bases.length)return false;
+  String actual=key(x),upgraded=paidNetherite(id);
+  return actual.equals("minecraft:"+Star.bases[id-1])||!upgraded.isEmpty()&&actual.equals(upgraded);
+ }
+ // The only old native material transforms that preserve a valid paid
+ // identity: diamond sword/axe -> their exact netherite counterpart.
+ static String paidNetherite(int id){return switch(id){case 1->"minecraft:netherite_sword";case 2->"minecraft:netherite_axe";default->"";};}
+ public static boolean smithingSpecialResult(ItemStack base,ItemStack out){
+  return !specialArtifact(base)||!out.m_41619_()&&specialArtifact(out)&&Objects.equals(base.m_41783_(),out.m_41783_());
+ }
+ public static boolean specialArtifact(ItemStack x){return chapterArtifact(x)||paidArtifact(x);}
  static int raw(ItemStack x){
   if(x==null||x.m_41619_()||x.m_41613_()!=1||x.m_41783_()==null)return 0;
   var t=x.m_41783_();int id=t.m_128451_("vtGear"),g=t.m_128451_("vtGrade");return TowerKit.valid(id,g)?g:0;
@@ -26,6 +48,15 @@ public final class PactGearIdentity {
  static boolean oldRunic(ItemStack x){String n=netherite(x);return !n.isEmpty()&&key(x).equals(n.replace("simplyswords:netherite_","simplyswords:runic_"));}
  static String recoveryNotice(ItemStack x){return oldRunic(x)?"Đồ Vọng Tinh cũ: tạm dừng dòng phụ Vọng Tinh; /khue khoiphucdo để khôi phục.":"Dữ liệu Vọng Tinh không khớp; giữ lại kiểm tra.";}
  public static boolean smithingAllowed(ItemStack base,ItemStack out){
+  if(specialArtifact(base)){
+   if(out.m_41619_())return false;
+   String from=key(base),to=key(out);
+   if(from.equals(to))return true;
+   if(!paidArtifact(base))return false;
+   int id=base.m_41783_().m_128451_("awakeGear");
+   String upgraded=paidNetherite(id);
+   return !upgraded.isEmpty()&&from.equals("minecraft:"+Star.bases[id-1])&&to.equals(upgraded);
+  }
   if(raw(base)==0)return true;
   if(tower(base)==0||out.m_41619_())return false;
   String from=key(base),to=key(out),n=netherite(base);int g=tower(base);
@@ -34,15 +65,15 @@ public final class PactGearIdentity {
  static boolean socketed(ItemStack x){return PactAwake.value(x,"G")>0||PactAwake.value(x,"O")>0||Dawn.holes(x)>0||PactHarbor.stat(x,"gem")>0;}
  static int upgrade(ItemStack x){return Math.max(PactAwake.tier(x),Math.max(Economy.plus(x),PactHarbor.stat(x,"rank")));}
  static boolean modified(ItemStack x){return upgrade(x)>0||PactAwake.value(x,"A")>0||PactAwake.value(x,"F")>0||socketed(x)||Dawn.read(x,"Awake")>0||Dawn.read(x,"Roll")>0||Dawn.read(x,"Seal")>0||PactHarbor.stat(x,"roll")>0||PactHarbor.stat(x,"gem")>0||PactNebula.tier(x)>0;}
- public static boolean protectRepair(ItemStack x){return !x.m_41619_()&&(raw(x)>0||x.m_41720_() instanceof ArmorItem&&Relics.tier(x)>0||Pact.locked(x)||modified(x));}
+ public static boolean protectRepair(ItemStack x){return !x.m_41619_()&&(specialArtifact(x)||raw(x)>0||x.m_41720_() instanceof ArmorItem&&Relics.tier(x)>0||Pact.locked(x)||modified(x));}
  // Preserve the old Dawn rule and explicitly protect modern upgrade/socket state as well.
  static int salvageUpgrade(ItemStack x){
   // Dawn's own socket dismantle is explicit; preserve that legacy mechanic.
   // Independent paid garden forging, socketing and awakening must nevertheless
   // be respected across workshops rather than read as an unmodified item.
-  return Math.max(upgrade(x),PactAwake.value(x,"G")>0||PactAwake.value(x,"O")>0||PactHarbor.stat(x,"gem")>0||PactNebula.tier(x)>0?1:0);
+  return Math.max(upgrade(x),specialArtifact(x)||PactAwake.value(x,"G")>0||PactAwake.value(x,"O")>0||PactHarbor.stat(x,"gem")>0||PactNebula.tier(x)>0?1:0);
  }
- static boolean harborProtected(ItemStack x,int limit){return Math.max(raw(x),Relics.tier(x))>=5||invalidTower(x)||socketed(x)||Dawn.read(x,"Awake")>0||PactNebula.tier(x)>0||upgrade(x)>limit;}
+ static boolean harborProtected(ItemStack x,int limit){return specialArtifact(x)||Math.max(raw(x),Relics.tier(x))>=5||invalidTower(x)||socketed(x)||Dawn.read(x,"Awake")>0||PactNebula.tier(x)>0||upgrade(x)>limit;}
  /** Only old vanilla-compatible runic outputs can be restored; never trust a different family/suffix. */
  static ItemStack recovery(ItemStack x){
   if(!oldRunic(x))return ItemStack.f_41583_;

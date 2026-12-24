@@ -135,7 +135,7 @@ final class PactAtlas extends Screen {
  void refresh(){
   int seq=PactWire.next();
   var c=Minecraft.m_91087_().m_91403_();
-  if(c!=null)c.m_246623_("khue atlas "+(tab<=12?tab:0)+" "+seq+" "+tab);
+  if(c!=null)PactWire.requestAtlas(tab,seq);
   refreshAt=System.nanoTime()+5000000000L;
  }
  static String price(){
@@ -160,6 +160,7 @@ final class PactAtlas extends Screen {
  long noticeUntil;
  int lastMouseX=Integer.MIN_VALUE,lastMouseY=Integer.MIN_VALUE;
  boolean moving;
+ int previewSkillX,previewSkillW;
  boolean bindingSkills;int bindingChoice;
  PactAtlas(Component title){super(title);}
  static void open(Minecraft mc,int tab){
@@ -650,11 +651,13 @@ final class PactAtlas extends Screen {
   int w=p.g.m_280182_(),h=p.g.m_280206_();
   update();geometry(w,h);
   if(moving){
-   arrange(w,h,5);
-   for(int i=0;i<4;i++){
-    int[] b=bounds[i];frame(p,b[0],b[1],b[2],b[3],glow);p.label(names[i],b[0]+4,b[1]+2,b[2]-6,gold);
+   if(w<240||h<170){p.label("Mở rộng cửa sổ • Esc lưu",8,h-14,w-16,paper);return;}
+   arrange(w,h,Math.max(1,(PactWire.lines.length-16)/2),HudPrefs.size);
+   p.previewCompact(w);previewSkillX=p.compactX;previewSkillW=p.compactW;
+   for(int i=1;i<4;i++){
+    int[] b=safeBounds[i];frame(p,b[0],b[1],b[2],b[3],glow);p.label(names[i],b[0]+4,b[1]+2,b[2]-6,gold);
    }
-   p.label("Kéo để di chuyển • Esc lưu",8,h-14,w-16,paper);return;
+   p.label("Kéo để di chuyển • Esc lưu",safeBounds[4][0]+4,safeBounds[4][1]+3,safeBounds[4][2]-8,paper);return;
   }
   p.rect(0,0,w,h,0x95050b14);
   int x=left,y=top,r=x+width,b=y+height;
@@ -664,7 +667,7 @@ final class PactAtlas extends Screen {
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
   else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.19":status):switch(tab){
+  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.20":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40,42->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -804,7 +807,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.3.19 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 0.3.20 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):PactKeys.menuBinding()+" • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){
@@ -1100,9 +1103,11 @@ final class PactAtlas extends Screen {
   if(button!=0)return false;
   if(moving){
    drag=-1;
+   if(screenW<240||screenH<170)return true;
    for(int i=0;i<4;i++){
-    int[] b=bounds[i];
-    if(x>=b[0]&&x<b[0]+b[2]&&y>=b[1]&&y<b[1]+b[3]){drag=i;ox=x-b[0];oy=y-b[1];break;}
+    int[] b=safeBounds[i];
+    int bx=i==0?previewSkillX:b[0],bw=i==0?previewSkillW:b[2];
+    if(x>=bx&&x<bx+bw&&y>=b[1]&&y<b[1]+b[3]){drag=i;ox=x-bounds[i][0];oy=y-b[1];break;}
    }
    return true;
   }
@@ -1210,7 +1215,7 @@ final class PactAtlas extends Screen {
  void shortcutRail(PactOverlay p){
   int x=left-rail,t=top,step=(height-28)/shortcuts.length;
   frame(p,x,t,rail-3,height,ink);
-  p.label("ISEKAI 0.3.19",x+10,t+8,rail-14,gold);
+  p.label("ISEKAI 0.3.20",x+10,t+8,rail-14,gold);
   for(int i=0;i<shortcuts.length;i++){
    int a=shortcuts[i],y=t+24+i*step;
    boolean active=a==tab;

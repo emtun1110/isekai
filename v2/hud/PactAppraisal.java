@@ -20,12 +20,14 @@ final class PactAppraisal {
   int tower=PactGearIdentity.tower(s);
   return Math.max(tower,s.m_41720_() instanceof ArmorItem?Relics.tier(s):0);
  }
+ static boolean requiresSpecialConfirmation(ItemStack s){return rank(s)>=5||PactGearIdentity.paidArtifact(s);}
  static String id(ItemStack s){return String.valueOf(ForgeRegistries.ITEMS.getKey(s.m_41720_()));}
  static boolean eligible(ServerPlayer p,int slot,ItemStack s){return reason(p,slot,s).isEmpty();}
  static String reason(ServerPlayer p,int slot,ItemStack s){
   if(slot<0||slot>=36)return "Đang trang bị";
   if(s.m_41619_())return "Ô trống";
   if(slot==p.m_150109_().f_35977_||s==p.m_21205_()||s==p.m_21206_())return "Đang cầm trên tay";
+  if(PactGearIdentity.chapterArtifact(s))return "Kiếm chương thưởng một lần • không được bán";
   if(Pact.locked(s))return "Món đã khóa";
   if(PactGearIdentity.invalidTower(s))return PactGearIdentity.oldRunic(s)?"Đồ Vọng Tinh cần khôi phục trước khi bán":"Dữ liệu Vọng Tinh không khớp; giữ lại kiểm tra";
   if(s.m_41613_()>64)return "Số lượng vượt giới hạn";
@@ -40,11 +42,14 @@ final class PactAppraisal {
  }
  static String details(ItemStack s){
   int rank=rank(s),upgrade=PactAwake.tier(s)+Economy.plus(s),max=s.m_41776_();
-  return (rank>0?PactGearDetail.roman(rank)+" • ":"Thường • ")+"bền "+(max>0?Math.max(0,max-s.m_41773_())+"/"+max:"—")+
-   " • nâng +"+upgrade+" • phù phép "+enchant(s)+" • phẩm "+PactGearAffixes.saleValue(s);
+  String state="bền "+(max>0?Math.max(0,max-s.m_41773_())+"/"+max:"—")+" • nâng +"+upgrade+" • phù phép "+enchant(s);
+  // saleValue() seeds previously unassessed gear; even a rejected quote must
+  // not change a unique chapter award just to render an unavailable value.
+  if(PactGearIdentity.chapterArtifact(s))return "Thưởng chương một lần • "+state+" • không định giá";
+  return (PactGearIdentity.paidArtifact(s)?"Trang bị Mua Sao đặc biệt • ":"")+(rank>0?PactGearDetail.roman(rank)+" • ":"Thường • ")+state+" • phẩm "+PactGearAffixes.saleValue(s);
  }
  static int price(ItemStack s,int n){
-  return n<1||n>64?0:(int)((long)unitCents(s,false)*n/100);
+  return n<1||n>64||PactGearIdentity.chapterArtifact(s)?0:(int)((long)unitCents(s,false)*n/100);
  }
  // Fresh shop items have no rank, enchantment, upgrade or saved affix.
  // Compute a conservative ceiling across any fresh gear affix seed without
@@ -120,7 +125,7 @@ final class PactAppraisal {
     int value=price(s,n);if(value<=0)return reject(p);
     int gem=PactAwake.value(s,"G"),grade=PactAwake.value(s,"Q");
     if(gem!=0&&(gem>3||grade<1||grade>3||s.m_41613_()!=1))return reject(p);
-    boolean rare=rank(s)>=5;
+    boolean rare=requiresSpecialConfirmation(s);
     if(n==s.m_41613_()&&place<0)place=slot;
     coins+=value;divine|=rare;rows.add(new Row(slot,n,s,s.m_41777_(),value,gem,grade,rare));
    }
@@ -147,7 +152,7 @@ final class PactAppraisal {
    for(var g:gems.entrySet())if(Pact.n(p,g.getKey())>Integer.MAX_VALUE-g.getValue())return reject(p);
    if(q.divine&&!q.warned){
     quotes.put(p,new Quote(nextToken(),q.expiry,q.rows,q.coins,q.resource,q.resourceSlot,q.resourceKey,true,true));
-    send(p,"Có Thần khí V+. Bấm xác nhận lần nữa nếu thật sự muốn bán.");return 1;
+    send(p,"Có Thần khí V+ hoặc trang bị Mua Sao đặc biệt. Bấm xác nhận lần nữa nếu thật sự muốn bán.");return 1;
    }
    for(var r:q.rows)r.ref.m_41774_(r.qty);
    if(exchange)inv.m_6836_(q.resourceSlot,new ItemStack(Economy.item(q.resourceKey),q.resource));

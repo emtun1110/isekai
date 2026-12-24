@@ -185,7 +185,7 @@ final class PactFrontier {
   PactSaga.guild(p);
   // Mark all outstanding letters for this fight before their recipients reconnect.
   var run=PactAscent.runs.get(r);
-  if(run!=null&&run.mailed)PactCheckpoint.markGuild(p,r.party,run.ticket,guild);
+  if(run!=null)PactCheckpoint.markGuild(p,r.party,run.ticket,guild);
  }
  static boolean award(ServerPlayer p,Stage stage,boolean party,int kind){
   var depth=stage.depth;

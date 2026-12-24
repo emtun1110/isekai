@@ -24,6 +24,18 @@ public final class EquipmentDetailCheck {
   check(PactGearDetail.legacyLore("Độ bền: 12/100 (12%)","N").equals("Độ bền: 12/100 (12%)"),"durability unchanged");
   check(PactGearDetail.legacyLore("Alt + V là tên người","N").equals("Alt + V là tên người"),"arbitrary text unchanged");
   check(PactGearDetail.legacyGearText("Chính • Kiếm bậc 5 +7 • Bậc 10").equals("Chính • Kiếm bậc 5 +7 • Bậc X"),"preserve custom item name");
+  String[] workshopKinds={"sword","axe","bow","crossbow","trident","shield","helmet","chestplate","leggings","boots","pickaxe","fishing_rod"};
+  for(int id=1;id<=48;id++){
+   int g=(id-1)/12+1,k=(id-1)%12;
+   String item="minecraft:"+(switch(k){case 2,3,4,5,11->workshopKinds[k];default->(g==1?"iron":g==4?"netherite":"diamond")+"_"+workshopKinds[k];});
+   String line="Xưởng sao • Bậc "+g,shown="Xưởng sao • Bậc "+roman[g-1];
+   check(PactGearDetail.workshopLore(line,id,item).equals(shown),"valid generated workshop lore "+id);
+   check(PactGearDetail.workshopLore(line,id,"minecraft:bread").equals(line),"wrong native type preserved");
+   check(PactGearDetail.workshopLore(line,0,item).equals(line),"no legacy ID preserves player lore");
+   check(PactGearDetail.workshopLore(line+" của tôi",id,item).equals(line+" của tôi"),"custom lore untouched");
+   check(PactGearDetail.workshopLore(shown,id,item).equals(shown),"already normalized stable");
+  }
+  System.out.println("LEGACY WORKSHOP ROMAN DETAIL PASS 48 VALID IDENTITIES EXACT GENERATED ONLY");
   System.out.println("ROMAN GEAR TIER PRESENTATION PASS 12 WEAPON 10 ARMOR LEGACY LORE HOTKEY");
   details[29]=PactGearDetail.encode(2,longName,List.of("Độ hiếm: Tinh xảo (2/10)","Độ bền: 65/100","Giáp: +3","Trong tháp • Thủ +1%"));
   check(PactGearDetail.slot("Chân • "+longName)==2&&PactGearDetail.slot("Gốc • Giáp +3")==-1,"only equipped rows");

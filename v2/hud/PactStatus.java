@@ -118,7 +118,7 @@ final class PactStatus {
    for(int i=0;i<Math.min(12,lore.size());i++){
     String json=lore.m_128778_(i);
     if(json.length()>2048)continue;
-    try{var line=Component.Serializer.m_130701_(json);if(line!=null){String display=line.getString();out.add(tier>0||tower>0||PactGearIdentity.invalidTower(item)?PactGearDetail.legacyLore(display,"N"):display);}}
+    try{var line=Component.Serializer.m_130701_(json);if(line!=null){String display=PactGearDetail.workshopLore(line.getString(),tag.m_128451_("ik300"),PactGearIdentity.key(item));out.add(tier>0||tower>0||PactGearIdentity.invalidTower(item)?PactGearDetail.legacyLore(display,"N"):display);}}
     catch(com.google.gson.JsonParseException ignored){/* malformed custom lore is not a game stat */}
    }
   }

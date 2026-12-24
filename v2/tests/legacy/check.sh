@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # Run from repo root after building the candidate. Only operate on a fresh, local QA copy.
 set -euo pipefail
-old=$(realpath "${1:?directory with verified 0.3.18 release directory}")
+old=$(realpath "${1:?directory with verified 0.3.19 release directory}")
 base=$(realpath work/run/Server)
-new=$(realpath output/V2/Isekai-0.3.19.jar)
+new=$(realpath output/V2/Isekai-0.3.20.jar)
 dir=$(mktemp -d "$PWD/output/legacy.XXXXXX")
 echo "$dir"
 # Verify the published release manifest and require the exact server archive.
-(cd "$old"; sha256sum -c SHA256.txt; grep -Eq '^[0-9a-f]{64}  Isekai-0\.3\.18-Server\.zip$' SHA256.txt)
-unzip -q "$old/Isekai-0.3.18-Server.zip" 'Server/*' -d "$dir"
+(cd "$old"; sha256sum -c SHA256.txt; grep -Eq '^[0-9a-f]{64}  Isekai-0\.3\.19-Server\.zip$' SHA256.txt)
+unzip -q "$old/Isekai-0.3.19-Server.zip" 'Server/*' -d "$dir"
 s=$dir/Server
 cp -r "$base"/{libraries,run.sh,eula.txt,user_jvm_args.txt,server.properties} "$s/"
 grep -qx 'server-ip=127.0.0.1' "$s/server.properties"
 grep -qx 'level-name=qa-341-only' "$s/server.properties"
 sed -i 's/^server-port=.*/server-port=29645/' "$s/server.properties"
 test ! -e "$s/qa-341-only"
-jar=$s/mods/Isekai-0.3.18.jar
+jar=$s/mods/Isekai-0.3.19.jar
 cp="$jar:$(echo "$s"/mods/rpgleveling-*.jar):$(echo "$s"/libraries/net/minecraftforge/forge/*/*-server.jar):$(find "$s/libraries" -name '*.jar'|paste -sd:)"
 java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$cp" -d "$dir/classes" v2/tests/legacy/Legacy033.java
 inject(){
@@ -69,7 +69,7 @@ boot seed
 mv "$s/qa-341-only" "$dir/original"
 cp -r "$dir/original" "$s/qa-341-only"
 mv "$jar" "$dir/seed.jar"
-jar=$s/mods/Isekai-0.3.19.jar
+jar=$s/mods/Isekai-0.3.20.jar
 cp "$new" "$jar"
 cp "$base"/mods/*champions*.jar "$s/mods/"
 

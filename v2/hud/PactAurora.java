@@ -51,7 +51,23 @@ final class PactAurora {
    p.bar(6,y+51,82,2,armor,20,BLUE);p.bar(94,y+51,82,2,shield,Math.max(1,max),GOLD);
   }
  }
+ static final int TOWER_ROW=14;
+ static int reserveHeight(int height,int y,int bottom,boolean tower){
+  return tower&&bottom-y-height>=TOWER_ROW?height+TOWER_ROW:height;
+ }
+ // Called before the existing Overlay.paint join, which advances by the
+ // returned height. Keep the old split/Painter layout unchanged.
+ static int reserve(int height,int y,int bottom,HudLink.Frame f){
+  return reserveHeight(height,y,bottom,PactFood.unified&&!Painter.running&&f!=null&&!f.floor().isBlank()&&Minecraft.m_91087_().f_91074_!=null);
+ }
+ static String towerFallback="";
+ static long fallbackAt;
+ static String fallback(){return System.nanoTime()-fallbackAt<500000000L?towerFallback:"";}
  static boolean render(SmartPanel p,int id,int x,int y,HudLink.Frame f,int level,double xp,double need,int hp,int max,int shield,int mp,int cap,int height){
+  return render(p,id,x,y,f,level,xp,need,hp,max,shield,mp,cap,height,height);
+ }
+ static boolean render(SmartPanel p,int id,int x,int y,HudLink.Frame f,int level,double xp,double need,int hp,int max,int shield,int mp,int cap,int height,int reserved){
+  towerFallback="";fallbackAt=System.nanoTime();
   if(!PactFood.unified)return false;
   var me=Minecraft.m_91087_().f_91074_;
   if(me==null)return false;
@@ -64,11 +80,17 @@ final class PactAurora {
    if(Painter.running){
     Painter.group(p,4,0,0);frame(p,0,17,GOLD);
     p.txt("T"+f.floor()+" • "+SmartPanel.time(f.time()),6,4,86,WHITE);
-    p.end("Alt+G "+(f.cd()>0?f.cd()+"s":"✓")+" • Alt+B",177,4,84,GOLD);
+    p.end("Alt+B • Phúc",177,4,84,GOLD);
+   }else if(reserved>=height+TOWER_ROW){
+    // The row is AFTER, never on top of Cấp/Hạng/XP, HP/Mana or armour.
+    int row=y+height+1;
+    frame(p,row,TOWER_ROW-1,GOLD);
+    p.txt("T"+f.floor()+" • "+SmartPanel.time(f.time()),6,row+3,86,WHITE);
+    p.end("Alt+B • Phúc",177,row+3,84,GOLD);
    }else{
-    p.box(3,y+3,176,13,0xff253d52);
-    p.txt("T"+f.floor()+" • "+SmartPanel.time(f.time()),6,y+5,86,WHITE);
-    p.end("Alt+G "+(f.cd()>0?f.cd()+"s":"✓")+" • Alt+B",177,y+5,84,GOLD);
+    // Compact windows may have no spare legacy panel height. Reuse modern
+    // Tower/boss status when present, otherwise the reserved center slot.
+    towerFallback="T"+f.floor()+" • "+SmartPanel.time(f.time())+" • Alt+B";
    }
   }
   return true;

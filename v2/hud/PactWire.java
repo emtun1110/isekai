@@ -13,6 +13,21 @@ import static vn.isekai.Pact.*;
 @Mod.EventBusSubscriber(modid="isekai",bus=Mod.EventBusSubscriber.Bus.MOD)
 public class PactWire {
  static SimpleChannel channel;
+ private static final Map<Object,PactUiInput.Rates> uiRates=Collections.synchronizedMap(new WeakHashMap<>());
+ private static int skillSerial;
+ static boolean requestUi(PactUiInput.Request request){if(channel==null||request==null||!request.valid())return false;channel.sendToServer(request);return true;}
+ static void requestAtlas(int tab,int serial){requestUi(new PactUiInput.Request(PactUiInput.ATLAS,tab,serial,0,0));}
+ static void requestSkill(int slot){skillSerial=skillSerial==Integer.MAX_VALUE?1:skillSerial+1;requestUi(new PactUiInput.Request(PactUiInput.SKILL,slot,skillSerial,0,0));}
+ static boolean uiCurrent(ServerPlayer p,Object connection){
+  if(p==null||connection==null||p.f_8906_!=connection)return false;
+  var server=p.m_20194_();return server!=null&&server.m_6846_().m_11259_(p.m_20148_())==p;
+ }
+ private static boolean allowUi(Object connection,PactUiInput.Request request){
+  if(connection==null||request==null||!request.valid())return false;
+  PactUiInput.Rates rates; synchronized(uiRates){rates=uiRates.computeIfAbsent(connection,k->new PactUiInput.Rates());}
+  return rates.allow(request,System.nanoTime());
+ }
+
  static volatile boolean shadowHolding;
  static void shadow(ServerPlayer viewer,int entityId,UUID playerId,boolean hide){
   if(channel!=null&&viewer.f_8906_!=null)
@@ -206,7 +221,15 @@ public class PactWire {
  record WeaponPress(){}
  static void requestWeapon(){if(channel!=null)channel.sendToServer(new WeaponPress());}
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"204","204"::equals,"204"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"205","205"::equals,"205"::equals);
+  channel.registerMessage(13,PactUiInput.Request.class,(f,b)->{b.m_130130_(f.kind());b.m_130130_(f.a());b.m_130130_(f.b());b.m_130130_(f.c());b.m_130130_(f.d());},
+   b->new PactUiInput.Request(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{
+    var ctx=c.get();var p=ctx.getSender();Object connection=p==null?null:p.f_8906_;
+    // Bound before scheduling server work; all state/eligibility/quote and
+    // actual skill checks remain the existing authoritative Pact.action path.
+    if(allowUi(connection,f))ctx.enqueueWork(()->{if(uiCurrent(p,connection))Pact.action(p,f.command());});
+    ctx.setPacketHandled(true);
+   },Optional.of(NetworkDirection.PLAY_TO_SERVER));
   channel.registerMessage(12,PactGearFxPlan.Cast.class,(f,b)->{b.m_130130_(f.kind());b.m_130130_(f.actor());b.m_130072_(f.dimension(),128);b.m_130130_(f.family());b.m_130130_(f.grade());b.writeBoolean(f.charged());b.writeDouble(f.x());b.writeDouble(f.y());b.writeDouble(f.z());b.writeDouble(f.yaw());b.writeDouble(f.dx());b.writeDouble(f.dy());b.writeDouble(f.dz());},
    b->new PactGearFxPlan.Cast(b.m_130242_(),b.m_130242_(),b.m_130136_(128),b.m_130242_(),b.m_130242_(),b.readBoolean(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble()),(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->PactGearClient.receiveCast(f));ctx.setPacketHandled(true);

@@ -58,7 +58,7 @@ public final class PactKeys {
     if(i>=6&&i<=10){
      boolean clicked=false;
      while(key.m_90859_())clicked=true;
-     if(PactWire.skillPulse.press(i-5,key.m_90857_(),inGame&&clicked,now))mc.m_91403_().m_246623_("khue "+actions[i]);
+     if(PactWire.skillPulse.press(i-5,key.m_90857_(),inGame&&clicked,now))PactWire.requestSkill(i-5);
     }else if(i==3){
      boolean clicked=false;while(key.m_90859_())clicked=true;if(inGame&&clicked)PactWire.requestWeapon();
     }else if(i==11){

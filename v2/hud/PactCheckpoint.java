@@ -2,6 +2,7 @@ package vn.isekai;
 
 import java.util.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerPlayer;
 import vn.isekai.Isekai.Room;
 
@@ -158,17 +159,41 @@ final class PactCheckpoint {
  static void clear(ServerPlayer ref,UUID id,Room r){
   Realm.child(Pact.world(ref),owner(id)).m_128473_(key(r));
  }
+ // Retain the original single receipt exactly where it was stored in 0.3.19.
+ // Additional earned tickets are FIFO, including quarantined entries, never overwritten.
+ static final String QUEUE="queue0320";
+ static final int MAX_QUEUE=64;
+ enum MailResult {ACCEPTED,ALREADY,BLOCKED}
+ static final String[] RECEIPT_FIELDS={"state315","victory315","guild113","season113","party113","special012","ticket","depth","red","risk"};
+ static ListTag queue(CompoundTag owner){
+  if(!owner.m_128441_(QUEUE))return new ListTag();
+  var raw=owner.m_128423_(QUEUE);
+  if(!(raw instanceof ListTag q)||(!q.isEmpty()&&!(q.get(0) instanceof CompoundTag)))return null;
+  return q;
+ }
+ static CompoundTag find(CompoundTag owner,String ticket){
+  if(ticket.isEmpty())return null;
+  if(ticket.equals(owner.m_128461_("ticket")))return owner;
+  var q=queue(owner);
+  if(q!=null)for(var entry:q)if(entry instanceof CompoundTag t&&ticket.equals(t.m_128461_("ticket")))return t;
+  return null;
+ }
  static void markGuild(ServerPlayer ref,Iterable<UUID> party,String ticket,String guild){
   var root=Pact.world(ref);
   for(var uid:party){
-   var t=root.m_128469_(owner(uid));
-   if(ticket.equals(t.m_128461_("ticket"))&&guild.equals(t.m_128461_("guild113")))t.m_128473_("guild113");
+   var t=find(root.m_128469_(owner(uid)),ticket);
+   if(t!=null&&guild.equals(t.m_128461_("guild113")))t.m_128473_("guild113");
+  }
+  // A claim can finish while another recipient of the same live run was
+  // blocked by capacity. Mark that exact pending context as well, never a
+  // different ticket or older quarantined receipt.
+  for(var run:PactAscent.runs.entrySet())if(ticket.equals(run.getValue().ticket)){
+   PactFrontier.map(run.getKey()).credited.add(guild);
+   for(var t:run.getValue().pendingVictory.values())if(guild.equals(t.m_128461_("guild113")))t.m_128473_("guild113");
   }
  }
- static void mail(ServerPlayer ref,UUID id,Room r,String ticket){
-  var t=Realm.child(Pact.world(ref),owner(id));
-  if(ticket.equals(t.m_128461_("ticket")))return;
-  if(!t.m_128461_("ticket").isEmpty())return;
+ static CompoundTag capture(ServerPlayer ref,UUID id,Room r,String ticket){
+  var t=new CompoundTag();
   t.m_128365_("victory315",PactVictory.capture(ref,id,r));
   t.m_128405_("red",r.plan.red?1:0);
   t.m_128405_("risk",r.plan.risk?1:0);
@@ -179,20 +204,61 @@ final class PactCheckpoint {
   t.m_128359_("party113",String.join(",",r.party.stream().map(UUID::toString).toList()));
   t.m_128405_("special012",map.visited.contains(id)?map.kind:0);
   t.m_128359_("ticket",ticket);t.m_128359_("depth",r.plan.depth.toString());
+  return t;
+ }
+ static MailResult mail(ServerPlayer ref,UUID id,Room r,String ticket){
+  if(find(Pact.db(ref).root.m_128469_(owner(id)),ticket)!=null)return MailResult.ALREADY;
+  return enqueue(ref,id,r,capture(ref,id,r,ticket));
+ }
+ static MailResult enqueue(ServerPlayer ref,UUID id,Room r,CompoundTag receipt){
+  var t=Realm.child(Pact.world(ref),owner(id));
+  String ticket=receipt.m_128461_("ticket");
+  if(ticket.isEmpty())return MailResult.BLOCKED;
+  if(find(t,ticket)!=null)return MailResult.ALREADY;
+  var q=queue(t);
+  if(q==null||q.size()>=MAX_QUEUE)return MailResult.BLOCKED;
+  // An online teammate may have credited this guild while an initially blocked
+  // receipt was awaiting queue capacity. Preserve all other earned context.
+  var copy=receipt.m_6426_();
+  if(PactFrontier.map(r).credited.contains(copy.m_128461_("guild113")))copy.m_128473_("guild113");
+  if(q.isEmpty()&&Arrays.stream(RECEIPT_FIELDS).noneMatch(t::m_128441_)){
+   for(String k:copy.m_128431_())t.m_128365_(k,copy.m_128423_(k));
+  }else{
+   q.add(copy);t.m_128365_(QUEUE,q);
+  }
+  return MailResult.ACCEPTED;
  }
  static void receiptError(ServerPlayer p,CompoundTag t,RuntimeException failure){
   if(t.m_128451_("state315")!=2){
    t.m_128405_("state315",2);Pact.world(p);
    var logger=com.mojang.logging.LogUtils.getLogger();
-   if(failure==null)logger.error("ISEKAI victory receipt retained for investigation: {}",t.m_128461_("ticket"));
-   else logger.error("ISEKAI victory receipt retained for investigation: "+t.m_128461_("ticket"),failure);
+   if(failure==null)logger.error("ISEKAI victory receipt retained for investigation: owner={} ticket={}",Isekai.id(p),t.m_128461_("ticket"));
+   else logger.error("ISEKAI victory receipt retained for investigation: owner="+Isekai.id(p)+" ticket="+t.m_128461_("ticket"),failure);
   }
-  Isekai.say(p,"§cThư thắng tầng cần kiểm tra • Không tự trả trùng. Hãy liên hệ quản trị viên.");
  }
  static void claim(ServerPlayer p){
   var t=Pact.db(p).root.m_128469_(owner(Isekai.id(p)));
+  boolean unresolved=!t.m_128461_("ticket").isEmpty()&&!claimReceipt(p,t);
+  // Orphaned legacy receipt fields without a ticket are also retained for review.
+  if(t.m_128461_("ticket").isEmpty()&&Arrays.stream(RECEIPT_FIELDS).anyMatch(t::m_128441_)){
+   receiptError(p,t,null);unresolved=true;
+  }
+  var q=queue(t);
+  if(q==null){
+   com.mojang.logging.LogUtils.getLogger().error("ISEKAI malformed victory queue owner={}",Isekai.id(p));
+   Isekai.say(p,"§cThư thắng tầng cần kiểm tra • Hãy liên hệ quản trị viên.");
+   return;
+  }
+  // A quarantined head never blocks a later independent earned receipt.
+  for(int i=0;i<q.size();){
+   if(claimReceipt(p,(CompoundTag)q.get(i)))q.remove(i);else{unresolved=true;i++;}
+  }
+  if(q.isEmpty())t.m_128473_(QUEUE);
+  if(unresolved)Isekai.say(p,"§cThư thắng tầng cần kiểm tra • Không tự trả trùng. Hãy liên hệ quản trị viên.");
+ }
+ static boolean claimReceipt(ServerPlayer p,CompoundTag t){
   String ticket=t.m_128461_("ticket");
-  if(ticket.isEmpty())return;
+  if(ticket.isEmpty()){receiptError(p,t,null);return false;}
   var history=Realm.child(Pact.d(p),"paidVictory315");
   String previous=Pact.d(p).m_128461_("paid34");
   if(!previous.isEmpty())history.m_128379_(previous,true);
@@ -201,9 +267,10 @@ final class PactCheckpoint {
    // A malformed or interrupted new receipt is quarantined, never discarded or blindly paid again.
    Stage st;
    try{st=new Stage(new java.math.BigInteger(t.m_128461_("depth")),t.m_128451_("red")==1,t.m_128451_("risk")==1);}
-   catch(RuntimeException bad){receiptError(p,t,bad);return;}
+   catch(RuntimeException bad){receiptError(p,t,bad);return false;}
+   if(t.m_128451_("state315")!=0){receiptError(p,t,null);return false;}
    if(t.m_128441_("victory315")){
-    if(t.m_128451_("state315")!=0||!PactVictory.validContext(context,st)){receiptError(p,t,null);return;}
+    if(!PactVictory.validContext(context,st)){receiptError(p,t,null);return false;}
     t.m_128405_("state315",1);Pact.world(p);
     try{
     boolean earned=PactVictory.payout(p,st,t,context);
@@ -213,8 +280,10 @@ final class PactCheckpoint {
     }
     history.m_128379_(ticket,true);Pact.d(p).m_128359_("paid34",ticket);
     Isekai.say(p,"§bĐội đã thắng khi bạn mất kết nối • Đã nhận thưởng tầng.");
-    }catch(RuntimeException failure){receiptError(p,t,failure);return;}
+    }catch(RuntimeException failure){receiptError(p,t,failure);return false;}
    }else{
+   t.m_128405_("state315",1);Pact.world(p);
+   try{
    var book=Isekai.book(p);
    // A replay earns support rates and can never move a character past a missing floor.
    boolean next=book.next().equals(st.depth);
@@ -223,7 +292,6 @@ final class PactCheckpoint {
    if(relic>=2)coins+=coins/50;
    if(!next)coins=Math.max(1,coins/4);
    int xp=next?st.xp():st.xp()/4;
-   Pact.d(p).m_128359_("paid34",ticket);
    if(next){book.advance(st.depth);Isekai.set(p,"gate",0);}
    book.add("coin",coins);
    book.add("starlight",next?st.light()+(relic>=5?2:0):2);
@@ -251,9 +319,12 @@ final class PactCheckpoint {
    Isekai.xp(p,xp);
    Isekai.say(p,"§a"+(next?"Vượt tầng ":"Hỗ trợ tầng ")+st.depth+" • +"+coins+" xu • +"+xp+" EXP");
    Isekai.say(p,"§bĐội đã thắng khi bạn mất kết nối • Đã nhận thưởng tầng.");
+   Pact.d(p).m_128359_("paid34",ticket);
+   }catch(RuntimeException failure){receiptError(p,t,failure);return false;}
    }
   }
   history.m_128379_(ticket,true);
-  Pact.world(p);t.m_128473_("state315");t.m_128473_("victory315");t.m_128473_("guild113");t.m_128473_("season113");t.m_128473_("party113");t.m_128473_("special012");t.m_128473_("ticket");t.m_128473_("depth");t.m_128473_("red");t.m_128473_("risk");
+  Pact.world(p);for(String k:RECEIPT_FIELDS)t.m_128473_(k);
+  return true;
  }
 }

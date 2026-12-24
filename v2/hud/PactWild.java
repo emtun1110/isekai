@@ -216,6 +216,33 @@ public final class PactWild {
  // equipment, and then joins it to the world. Preserve the authoritative wild
  // state BEFORE the destination runs its RPG/Champion EntityJoinLevel events.
  // The three native environmental conversions are deliberately allowlisted.
+ // Native slime children have fresh RPG level, rarity and affixes. The
+ // inherited name prevents MobScaler from writing those values. Only clear an
+ // exact structured name the bundled scaler could have generated from parent
+ // metadata; a custom literal even with the same displayed text is untouched.
+ public static Component slimeSplitName(Slime parent,Component name){
+  if(name==null||!(parent.m_9236_() instanceof ServerLevel l)||l!=l.m_7654_().m_129783_()||
+     !new net.minecraft.resources.ResourceLocation("minecraft:slime").equals(ForgeRegistries.ENTITY_TYPES.getKey(parent.m_6095_()))||protectedMob(parent)||managed(parent)||
+     parent.getPersistentData().m_128471_("rpgleveling_no_scale")||
+     parent.m_19880_().stream().anyMatch(t->t.startsWith("ik_room_"))||
+     !MobConfig.ENABLED.get())return name;
+  var d=parent.getPersistentData();
+  int level=d.m_128451_("rpgleveling_level"),rarity=d.m_128451_("rpgleveling_rarity");
+  if(level<1||rarity<0||rarity>2)return name;
+  var expected=Component.m_237113_("[Lv."+level+"] ").m_130940_(ScalingRules.get().colorForLevel(level));
+  if(rarity>0)expected.m_7220_(Component.m_237113_(rarity==1?"★ ":"★★ ").m_130940_(rarity==1?ChatFormatting.GOLD:ChatFormatting.LIGHT_PURPLE));
+  String affixes=d.m_128461_("rpgleveling_affixes");
+  if(!affixes.isEmpty()){
+   if(rarity==0)return name;
+   for(String affix:affixes.split(",",-1)){
+    if(!com.rpgleveling.mob.AffixManager.ALL_AFFIXES.contains(affix))return name;
+    expected.m_7220_(Component.m_237115_("affix.rpgleveling."+affix).m_130940_(rarity==2?ChatFormatting.LIGHT_PURPLE:ChatFormatting.GOLD));
+    expected.m_130946_(" ");
+   }
+  }
+  expected.m_7220_(parent.m_6095_().m_20676_());
+  return expected.equals(name)?null:name;
+ }
  static boolean nativePair(Mob old,Mob next){
   var before=ForgeRegistries.ENTITY_TYPES.getKey(old.m_6095_());
   var after=ForgeRegistries.ENTITY_TYPES.getKey(next.m_6095_());

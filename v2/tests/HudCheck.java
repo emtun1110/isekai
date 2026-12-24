@@ -397,7 +397,10 @@ public class HudCheck extends GuiGraphics {
    var g=new HudCheck(w,h);
    Font font=new Font(){public int m_92895_(String s){return g.ctx.getFontMetrics().stringWidth(s);}};
    String[] f="850/1000|88|Thánh Kỵ Sĩ|Trọng Kích|0|Lướt Gió|3|Kiếm Khí|8|Hộ Vệ|12|Vạn Kiếm Quy|45|Hộ tống thương nhân 1/3 · 420s|Ma Vương Thành ◆3 52s|45|↑★Minh · Thánh Kỵ Sĩ|100|↗Nam · Viêm Đế|68|←Linh · Đại Thánh Sứ|82|↓Huy · Ảnh Vương|-12|→Sương · Thần Tiễn|95".split("[|]");
-   PactWire.profile=new String[0];new PactOverlay(g,font).draw(f);if(g.count!=19)throw new AssertionError(g.count);
+   PactWire.profile=new String[0];new PactOverlay(g,font).draw(f);
+   int[] boss=PactLayout.safeBounds[2];int expected=19;
+   if(boss[3]>16){String[] lines=PactOverlay.bossLines(f[14],boss[2]-8,boss[2]-35,font::m_92895_);if(!lines[1].isEmpty())expected++;}
+   if(g.count!=expected)throw new AssertionError("HUD lines "+g.count+" expected "+expected);
    g.ctx.setColor(new Color(68,86,101));g.ctx.fillRect(0,0,w,h);
    f[14]="⚠ P10/10 • 2s Thiên thạch";f[16]="⌛ 299s Nam";f[17]="0";f[18]="↗14m Linh";f[19]="-58";new PactOverlay(g,font).draw(f);
    ImageIO.write(g.image,"png",new File(args[0]+w+"-"+h+".png"));System.out.println("HUD "+w+" OK");

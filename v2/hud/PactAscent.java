@@ -49,6 +49,8 @@ public final class PactAscent {
   final Set<UUID> votes=new HashSet<>(),paid=new HashSet<>();
   final String ticket=UUID.randomUUID().toString(); final Map<UUID,PactEncounter.Stats> stats=new HashMap<>();
   final Set<UUID> hits=new HashSet<>(),earlier=new HashSet<>();
+  final Map<UUID,net.minecraft.nbt.CompoundTag> pendingVictory=new LinkedHashMap<>();
+  final Set<UUID> mailTargets=new HashSet<>(),mailedRecipients=new HashSet<>(),mailBlocked=new HashSet<>();
   // Only restored or newly saved records belong to this attempt.
   final Set<UUID> activeCheckpoints=new HashSet<>();
   boolean contributed(UUID id){return hits.contains(id)||earlier.contains(id);}

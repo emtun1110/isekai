@@ -943,7 +943,7 @@ public class Pact extends SavedData {
   if(e.getHand()==InteractionHand.MAIN_HAND&&e.getEntity() instanceof ServerPlayer p&&p.m_20280_(target)<36
      &&PactEstate.actors.get("caravan")==target&&PactIsles.current(p)==5){
    PactNpcActors.greet(target,p);
-   Isekai.bar(p,"Thương đoàn • N → Mây Đào để xem hàng");
+   Isekai.bar(p,"Thương đoàn • Sổ dị giới → Mây Đào để xem hàng");
    return;
   }
   if(e.getHand()==InteractionHand.MAIN_HAND&&e.getEntity() instanceof ServerPlayer p&&PactEstate.here(p)&&p.m_20280_(e.getTarget())<36){
@@ -1052,12 +1052,12 @@ public class Pact extends SavedData {
  }
  @SubscribeEvent public static void login6(PlayerEvent.PlayerLoggedInEvent e){
   if(e.getEntity() instanceof ServerPlayer p){
-   var w=world(p);w.m_128359_("user"+uuid(p),name(p));w.m_128359_("id"+name(p).toLowerCase(Locale.ROOT),uuid(p));
+   var w=world(p);PactLegacyIdentity.login(p,w);
    PactJourney.collect(p);
    for(int i:new int[]{3,4,9,11})PactJourney.badge(p,i);
-   menuSay(p,"§bJ • Nhật ký ngày   P • Tìm đội   /khue linh • Linh thú");
+   menuSay(p,"§bSổ dị giới → Nhật ký ngày / Tìm đội / Linh thú");
    if(PactJourney.active(w,now()))menuSay(p,PactJourney.status(w));
-   menuSay(p,"§6Hội Mạo Hiểm • /khue • K mở cây kỹ năng");}
+   menuSay(p,"§6Hội Mạo Hiểm • /khue • Sổ dị giới → Kỹ năng");}
  }
  @SubscribeEvent public static void exit6(PlayerEvent.PlayerLoggedOutEvent e){
   if(e.getEntity() instanceof ServerPlayer p){var u=id(p);PactSearch.clear(u);PactFlow.reset(u);PactJobCombat.cancelCharge(p);PactWire.cache.remove(u);PactStatus.last.remove(u);PactStatus.views.remove(u);PactNova.states.remove(u);PactArt.active.remove(u);remove(pets6.remove(u));remove(escort.remove(u));var r=runs.remove(u);if(r!=null)r.team.remove(u);var g=games.get(u);if(g!=null)g.leave(u);}

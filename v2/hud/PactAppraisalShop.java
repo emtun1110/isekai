@@ -78,7 +78,7 @@ public final class PactAppraisalShop {
    if(!v.sale()||ref!=p.m_150109_().m_8020_(slot)||!ItemStack.m_41728_(ref,v.item)||!PactAppraisal.eligible(p,slot,ref))return false;
    int qty=ref.m_41613_(),price=PactAppraisal.price(ref,qty),gem=PactAwake.value(ref,"G"),grade=PactAwake.value(ref,"Q");
    if(price!=v.price||price<=0||gem!=0&&(gem>3||grade<1||grade>3||qty!=1))return false;
-   boolean high=v.rank>=5;rare|=high;coins=Math.addExact(coins,price);rows.add(new PactAppraisal.Row(slot,qty,ref,ref.m_41777_(),price,gem,grade,high));
+   boolean high=PactAppraisal.requiresSpecialConfirmation(ref);rare|=high;coins=Math.addExact(coins,price);rows.add(new PactAppraisal.Row(slot,qty,ref,ref.m_41777_(),price,gem,grade,high));
   }
   s.quote=new PactAppraisal.Quote(PactAppraisal.nextToken(),now(p)+QUOTE_TTL,List.copyOf(rows),coins,0,-1,"-",rare,false);return true;
  }
@@ -150,21 +150,24 @@ public final class PactAppraisalShop {
    if(ctrl==0){s.selected.clear();s.selected.add(slot);}else if(!s.selected.remove(slot))s.selected.add(slot);
    s.revision++;s.message="Giá đã tính tự động.";if(!quote(p,s)){s.selected.clear();s.quote=null;return reject(p,s,"Đồ đã thay đổi. Chọn lại.");}send(p,s);return 1;
   }
-  if(op.equals("lock")&&f.length==5){
+  if(op.equals("lock")&&(f.length==5||f.length==6)){
    int slot=positive(f[4]);if(slot<0||slot>=36)return reject(p,s,"Không thể khóa ô này.");
    var v=s.inventory.views.get(slot);var item=p.m_150109_().m_8020_(slot);
    // Zero resale is display-only; it must not prevent protecting a safe
    // ordinary item. Keep server-side held/equipped/quest/invalid-data checks.
    String why=PactAppraisal.reason(p,slot,item);
    if(item.m_41619_()||item!=s.inventory.refs.get(slot)||!ItemStack.m_41728_(item,v.item)||!why.isEmpty()&&!why.equals("Món đã khóa"))return reject(p,s,"Không thể khóa ô này.");
-   Dawn.put(item,"Lock",Pact.locked(item)?0:1);p.m_150109_().m_6596_();refresh(p,s);s.message=Pact.locked(item)?"Đã khóa món.":"Đã mở khóa món.";send(p,s);return 1;
+   int desired=f.length==6?positive(f[5]):Pact.locked(item)?0:1;
+   if(desired<0||desired>1)return reject(p,s,"Trạng thái khóa không hợp lệ.");
+   if(Pact.locked(item)!=(desired==1)){Dawn.put(item,"Lock",desired);p.m_150109_().m_6596_();refresh(p,s);}
+   s.message=Pact.locked(item)?"Đã khóa món.":"Đã mở khóa món.";send(p,s);return 1;
   }
   if((op.equals("sell")||op.equals("confirm"))&&f.length==5){
    var q=s.quote;if(q==null||q.token()!=positive(f[4])||now(p)>=q.expiry())return reject(p,s,"Báo giá không còn hợp lệ.");
    if(op.equals("confirm")&&(!q.divine()||!q.warned())||op.equals("sell")&&q.warned())return reject(p,s,"Cần đúng bước xác nhận.");
    if(!validate(p,q)){s.selected.clear();s.quote=null;s.revision++;s.inventory=capture(p);return reject(p,s,"Đồ đã đổi; chưa bán món nào.");}
    if(q.divine()&&!q.warned()){
-    s.quote=new PactAppraisal.Quote(PactAppraisal.nextToken(),q.expiry(),q.rows(),q.coins(),0,-1,"-",true,true);s.revision++;s.message="Xem toàn bộ món V+ trước khi xác nhận.";send(p,s);return 1;
+    s.quote=new PactAppraisal.Quote(PactAppraisal.nextToken(),q.expiry(),q.rows(),q.coins(),0,-1,"-",true,true);s.revision++;s.message="Xem toàn bộ món V+ và trang bị Mua Sao đặc biệt trước khi xác nhận.";send(p,s);return 1;
    }
    // Consume the quote before any inventory/currency mutation, on the server thread.
    s.quote=null;s.selected.clear();s.revision++;

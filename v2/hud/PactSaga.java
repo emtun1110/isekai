@@ -259,18 +259,21 @@ public final class PactSaga {
     }
     return;
    }
-   if(!(arrow.m_19749_() instanceof ServerPlayer p))return;
-   var w=p.m_21205_();
-   if(style(w.m_41720_())!=3)w=p.m_21206_();
-   if(style(w.m_41720_())==3){
-    PactGearAffixes.ensure(w);var shot=new Shot(Isekai.id(p),w.m_41777_(),setCount(p));
-    shots.put(arrow,shot);
-    var data=Realm.child(arrow.getPersistentData(),"isekaiShot113");
-    data.m_128362_("owner",shot.owner);
-    data.m_128405_("pieces",shot.pieces);
-    data.m_128365_("bow",shot.weapon.m_41739_(new net.minecraft.nbt.CompoundTag()));
-   }
+   // A newly added arrow alone does not prove a native bow/crossbow launch.
+   // Native launch hooks mark the exact arrow before durability can empty the item.
+
   }
+ }
+ /** Exact native firing stack, before durability/charging mutation, with no inferred hand. */
+ public static void markNativeArrow(net.minecraft.world.entity.projectile.AbstractArrow arrow,net.minecraft.world.entity.LivingEntity shooter,ItemStack weapon){
+  if(!(shooter instanceof ServerPlayer p)||arrow.m_19749_()!=p||arrow.m_9236_().m_5776_()||weapon.m_41619_()||style(weapon.m_41720_())!=3||arrow.getPersistentData().m_128441_("isekaiShot113"))return;
+  PactGearAffixes.ensure(weapon);
+  var shot=new Shot(Isekai.id(p),weapon.m_41777_(),setCount(p));
+  shots.put(arrow,shot);
+  var data=Realm.child(arrow.getPersistentData(),"isekaiShot113");
+  data.m_128362_("owner",shot.owner);
+  data.m_128405_("pieces",shot.pieces);
+  data.m_128365_("bow",shot.weapon.m_41739_(new net.minecraft.nbt.CompoundTag()));
  }
  static ItemStack weapon(ServerPlayer p,LivingHurtEvent e){
   return weapon(p,e.getSource());

@@ -51,7 +51,7 @@ final class PactMarket {
    int i=0;
    for(String k:new String[]{"crystal","gem","brick","stone","light","apple","pearl","trade"})row(rows,p,"q"+k,labels[i++]);
    for(i=0;i<8;i++){
-    for(int j=0;j<4;j++)row(rows,p,"qblade"+i+"_"+j,"Vân Kiếm bậc "+(i+1)+" • "+new String[]{"Bền","Lửa","Nhặt","Quét"}[j]);
+    for(int j=0;j<4;j++)row(rows,p,"qblade"+i+"_"+j,"Vân Kiếm bậc "+PactGearDetail.roman(i+1)+" • "+new String[]{"Bền","Lửa","Nhặt","Quét"}[j]);
     row(rows,p,"qarmor"+(i/4)+(i%4),(i<4?"Hỏa Vũ":"Sương Lam")+" • phần "+(i%4+1));
    }
   }

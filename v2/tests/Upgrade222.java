@@ -916,6 +916,8 @@ public class Upgrade222 {
     if(PactSaga.weapon(p,hit012)!=null)throw new AssertionError("bow melee");
     var arrow012=new net.minecraft.world.entity.projectile.Arrow(level,p);
     PactSaga.launched(new net.minecraftforge.event.entity.EntityJoinLevelEvent(arrow012,level));
+    if(PactSaga.shots.containsKey(arrow012))throw new AssertionError("unrelated arrow misattributed");
+    PactSaga.markNativeArrow(arrow012,p,bow012);
     var shot012=new net.minecraftforge.event.entity.living.LivingHurtEvent(zombie012,p.m_269291_().m_269418_(arrow012,p),10);
     int quote012=PactAwake.token(p);
     Pact.set(p,"job",1);
