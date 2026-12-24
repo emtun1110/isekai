@@ -1,0 +1,61 @@
+name: Celestial Hub 6.0 - Windows preview QA only
+on:
+  push:
+    branches: [qa-bat60-preview]
+permissions:
+  contents: read
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            v2
+            qa6
+      - name: Build preview BAT and verify release archives
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          mkdir -p work
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/build5.py
+          mkdir -p planner-classes
+          javac -encoding UTF-8 -d planner-classes v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java qa6/PlannerTest.java
+          java -Djava.awt.headless=true -cp planner-classes PlannerTest
+          (cd out; sha256sum -c SHA256.txt)
+          javac -encoding UTF-8 qa6/Capture.java
+          echo 'Premain-Class: Capture' > qa6/MF
+          jar cfm qa6/snap.jar qa6/MF -C qa6 Capture.class
+          for v in 0.3.24 0.3.23; do
+            gh release download v$v -D $v
+            (cd $v; sha256sum -c SHA256.txt)
+          done
+      - name: Compare read-only then update actual Windows game copies
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python -u qa6/live.py ${{ matrix.side }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Windows-6.0-${{ matrix.side }}
+          path: photos/*.png
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BAT6-${{ matrix.side }}
+          path: out/
+          retention-days: 7

@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/5.0").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/6.0").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -231,6 +231,7 @@ public final class Update {
   }
  }
  static Path choose(boolean server,BufferedReader input)throws IOException{
+  if(Launcher.live!=null){Path selected=Launcher.live.planRoot(server);if(selected!=null){require(version(selected,server)!=null,"Thu muc da thay doi");return selected;}}
   var found=new LinkedHashMap<Path,String>();
   Path cwd=Path.of("").toRealPath(),home=Path.of(System.getProperty("user.home"));
   System.out.println("Dang tim ISEKAI "+(server?"Server":"Client")+" ...");
@@ -613,7 +614,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="5.0";
+ static final String UI_VERSION="6.0";
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -748,13 +749,13 @@ public final class Update {
  /** Visual preview is an explicit local-only path. It never selects a save,
   * opens a release, downloads an asset, creates updater state or applies files. */
  static void preview(String side)throws Exception{
-  uiPreview=true;uiCurrent="0.3.20";uiTag="v0.3.21";uiStart(side);System.out.println("  PREVIEW ONLY - KHONG CAP NHAT, KHONG CHAM VAO WORLD");
+  uiPreview=true;uiCurrent="0.3.23";uiTag="v0.3.24";uiStart(side);System.out.println("  PREVIEW ONLY - KHONG CAP NHAT, KHONG CHAM VAO WORLD");
   if(!gui()&&Launcher.live==null){
    for(int i=0;i<6;i++)demoFrame(i,i==5?100:i*17,PLAIN_STEPS[i],"Mô phỏng","Không sửa dữ liệu","Demo");
    return;
   }
   demoFrame(0,0,"KET NOI","Kết nối bản phát hành","Xem trước - không kết nối mạng","Đang mô phỏng");Thread.sleep(1000);
-  demoFrame(1,0,"CHON BAN","Kiểm tra bản hiện tại","0.3.20   →   0.3.21","Không thay đổi file");Thread.sleep(1000);
+  demoFrame(1,0,"CHON BAN","Kiểm tra bản hiện tại","0.3.23   →   0.3.24","Không thay đổi file");Thread.sleep(1000);
   uiDownload(side.equals("both")?"Smart-Client.zip + Smart-Server.zip":"Smart-"+(side.equals("server")?"Server":"Client")+".zip");
   for(int i=0;i<=100;i+=2){progress(i,String.format(Locale.ROOT,"%.1f / 100 MiB   •   12.5 MiB/s   •   còn %d s",(double)i,(100-i)/12));Thread.sleep(90);}
   demoFrame(3,100,"XAC MINH","Đang xác minh SHA-256","Kiểm tra toàn vẹn gói mẫu","Mô phỏng kiểm tra");Thread.sleep(1800);
