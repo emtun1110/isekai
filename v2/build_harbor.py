@@ -48,7 +48,7 @@ keep.update(('PactAppraisalShop','PactAppraisalLayout'))
 keep.update(('PactUiInput','PactFxFair','PactTooltipBounds','PactMarket','PactLegacyIdentity'))
 keep.update(('PactDailyMarket','PactDailyShop','PactConversionMath','PactConversionCap'))
 keep.update(('PactGearVisualProfile','PactGearArrowState','PactGearVisualFx','PactGearModelClient','PactGearAudio','PactGearFxPlan','PactGearArmorDetails','PactGearArmorDetailClient','PactGearDropVisualProfile','PactGearDropVisualClient','PactGearGuiLod','PactGearGuiLodProfile'))
-keep.update(('CelestialForge','CelestialWardrobe'))
+keep.update(('CelestialForge','CelestialPlumes','CelestialWardrobe'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
 # Compile the pure profile API for the boss scene plan; the tower patch installs its class later.
 src.append(Path('v2/hud/TowerProfiles.java'))
