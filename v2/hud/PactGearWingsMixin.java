@@ -23,6 +23,6 @@ public abstract class PactGearWingsMixin{
   var stack=actor.m_6844_(EquipmentSlot.CHEST);
   if(!(stack.m_41720_() instanceof net.minecraft.world.item.ElytraItem)||!PactGearModelClient.designated(stack))return;
   if(!shouldRender(stack,actor)||PactGearModelClient.wings(stack,getElytraTexture(stack,actor))==null)return;
-  if(CelestialPlumes.render(actor,stack,pose,buffers,light,age,power))ci.cancel();
+  if(CelestialPlumes.render(actor,stack,pose,buffers,light,age,power,stride))ci.cancel();
  }
 }

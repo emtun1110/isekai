@@ -102,24 +102,68 @@ public final class CelestialPlumes {
   }
   return List.copyOf(out);
  }
- public static boolean render(LivingEntity entity,ItemStack x,PoseStack pose,MultiBufferSource buffers,int light,float age,float walk){
+ // Render-only, per-entity motion. Weak keys prevent a world change or a remote
+ // player leaving from retaining player objects. No tick, physics or network hook.
+ static final class Motion {
+  private float lastAge,lastYaw;
+  float fold,glide,gait,bank,airspeed;
+  private boolean ready;
+  private static float cap(float x,float lo,float hi){return Math.max(lo,Math.min(hi,x));}
+  private static float chase(float from,float to,float dt,float rate){
+   return from+(to-from)*(float)(1-Math.exp(-dt*rate));
+  }
+  void update(float age,float yaw,boolean crouch,boolean fly,float walk,float speed,boolean sprint){
+   if(!Float.isFinite(age))return;
+   if(!Float.isFinite(yaw))yaw=ready?lastYaw:0;
+   if(!Float.isFinite(walk))walk=0;if(!Float.isFinite(speed))speed=0;
+   float f=fly?0:crouch?1:0,g=fly?1:0;
+   float moving=cap(Math.max(walk,speed*(fly?.55f:3.3f))+(sprint?.18f:0),0,1);
+   float air=fly?cap(speed/1.25f,0,1):0;
+   if(!ready||age<lastAge||age-lastAge>20){
+    ready=true;lastAge=age;lastYaw=yaw;fold=f;glide=g;gait=moving;bank=0;airspeed=air;return;
+   }
+   float dt=cap(age-lastAge,0,4);if(dt==0)return;
+   float turn=(float)Math.IEEEremainder(yaw-lastYaw,360.0);
+   float tilt=cap(turn/(dt*23f),-1,1)*(fly?1:.32f);
+   fold=chase(fold,f,dt,.32f);glide=chase(glide,g,dt,.26f);
+   gait=chase(gait,moving,dt,.23f);bank=chase(bank,tilt,dt,.20f);
+   airspeed=chase(airspeed,air,dt,.17f);lastAge=age;lastYaw=yaw;
+  }
+ }
+ private static final Map<LivingEntity,Motion> motion=new WeakHashMap<>();
+ private static float mix(float a,float b,float t){return a+(b-a)*t;}
+ public static boolean render(LivingEntity entity,ItemStack x,PoseStack pose,MultiBufferSource buffers,int light,float age,float walk,float stride){
   if(!(entity instanceof net.minecraft.client.player.AbstractClientPlayer p))return false;
   if(p.m_108562_()&&p.m_108563_()!=null||p.m_108555_()&&p.m_108561_()!=null&&p.m_36170_(net.minecraft.world.entity.player.PlayerModelPart.CAPE))return false;
   int g=PactGearIdentity.tower(x);
   if(g<1||g>12||PactGearAffixes.family(x)!=25)return false;
   if(p.m_20145_()||PactShadowVeilClient.hidden(p))return true;
   boolean fly=p.m_21255_(),crouch=p.m_6144_();
+  var velocity=p.m_20184_();float speed=(float)Math.hypot(velocity.f_82479_,velocity.f_82481_);
+  var m=motion.computeIfAbsent(p,key->new Motion());m.update(age,p.m_146908_(),crouch,fly,walk,speed,p.m_20142_());
+  float fold=m.fold*(1-m.glide),glide=m.glide;
   var v=net.minecraft.client.renderer.entity.ItemRenderer.m_115184_(buffers,RenderType.m_110473_(atlas[g]),false,x.m_41790_());
-  float beat=(float)Math.sin(age*.094+p.m_19879_()*.4)*(.044f+Math.min(1,walk)*.065f);
+  // Gentle idle breathing, stride-linked stagger, and bank into turns; velocity
+  // opens the wing fan on a glide, without changing the player's actual flight.
+  float beat=(float)Math.sin(age*.094+p.m_19879_()*.4)*(.039f+m.gait*.055f)*(1-.77f*glide);
   for(int s=-1;s<=1;s+=2){
+   float step=(float)Math.sin(stride*.65+s*Math.PI*.45)*m.gait*(1-glide)*.035f;
+   float yaw=mix(mix(.63f,.98f,fold),.12f-.07f*m.airspeed,glide)+beat+step;
+   float pitch=mix(.08f,.52f,fold)-.035f*m.airspeed*glide;
+   float roll=s*mix(.17f+beat*.45f+step,-.22f,glide)+m.bank*(.07f+.15f*glide);
+   // A subtle, continuous flex of the outer vanes makes a turn read as motion
+   // rather than a rigid accessory. Differing left/right flex is intentional.
+   float flex=(beat*.55f+step*.65f+s*m.bank*.065f*glide+m.airspeed*.026f)* (1-.65f*fold);
    pose.m_85836_();
-   pose.m_252880_(s*.058f,crouch?.37f:.165f,.215f);
-   pose.m_252781_(new Quaternionf().rotationXYZ(crouch?.52f:.08f,-s*((fly?.12f:crouch?.98f:.63f)+beat),s*(fly?-.22f:.17f+beat*.45f)));
-   if(crouch)pose.m_85841_(.93f,.77f,.94f);
+   pose.m_252880_(s*.058f,mix(.165f,.37f,fold),.215f);
+   pose.m_252781_(new Quaternionf().rotationXYZ(pitch,-s*yaw,roll));
+   if(fold>.001f)pose.m_85841_(mix(1,.93f,fold),mix(1,.77f,fold),mix(1,.94f,fold));
    var mat=pose.m_85850_();
    for(var a:fans.get(g)){
-    v.m_252986_(mat.m_252922_(),s*a.x,a.y,a.z).m_6122_(a.rgb>>16,(a.rgb>>8)&255,a.rgb&255,255)
-     .m_7421_(a.u,a.v).m_86008_(655360).m_85969_(a.lit&&g>=9?15728880:light).m_252939_(mat.m_252943_(),s*a.nx,a.ny,a.nz).m_5752_();
+    float w=Math.min(1,Math.max(0,a.x/1.65f));float bend=flex*w*w;
+    float slope=2*flex*w/1.65f;
+    v.m_252986_(mat.m_252922_(),s*a.x,a.y,a.z+bend).m_6122_(a.rgb>>16,(a.rgb>>8)&255,a.rgb&255,255)
+     .m_7421_(a.u,a.v).m_86008_(655360).m_85969_(a.lit&&g>=9?15728880:light).m_252939_(mat.m_252943_(),s*(a.nx-slope*a.nz),a.ny,a.nz).m_5752_();
    }
    pose.m_85849_();
   }
