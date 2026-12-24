@@ -606,6 +606,7 @@ public final class Update {
  }
  static final String UI_VERSION="4.2";
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
+ static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
  static String uiStage="Đang chuẩn bị",uiDetail="";static boolean uiPreview=false,uiFailed=false;
  static final java.awt.Color UI_BG=new java.awt.Color(0x091424),UI_CARD=new java.awt.Color(0x14263d),UI_EDGE=new java.awt.Color(0x2f4865),UI_GOLD=new java.awt.Color(0xf0cc87),UI_ICE=new java.awt.Color(0x7ee7df),UI_TEXT=new java.awt.Color(0xe9f0f8),UI_MUTED=new java.awt.Color(0x9cb0c7);
@@ -702,7 +703,7 @@ public final class Update {
  static void preview(String side)throws Exception{
   uiPreview=true;uiTag="MÔ PHỎNG";uiStart(side);System.out.println("  PREVIEW ONLY - KHONG CAP NHAT, KHONG CHAM VAO WORLD");
   if(!gui()){
-   for(int i=0;i<6;i++)demoFrame(i,i==5?100:i*17,UI_STEPS[i],"Mô phỏng","Không sửa dữ liệu","Demo");
+   for(int i=0;i<6;i++)demoFrame(i,i==5?100:i*17,PLAIN_STEPS[i],"Mô phỏng","Không sửa dữ liệu","Demo");
    return;
   }
   demoFrame(0,0,"KET NOI","Kết nối bản phát hành","Xem trước - không kết nối mạng","Đang mô phỏng");Thread.sleep(1000);

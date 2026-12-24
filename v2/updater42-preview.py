@@ -24,7 +24,7 @@ for side in ('CLIENT','SERVER','BOTH'):
                 bat=d/candidate.name;bat.write_bytes(candidate.read_bytes())
                 result=subprocess.run(['cmd.exe','/d','/v:off','/c',bat.name,*args],input=b'\r\n',cwd=d,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60)
                 log=result.stdout
-                print(side, candidate.name, log.decode(errors='replace'))
+                print(side, candidate.name, repr(log))
                 assert result.returncode==0 and b'PREVIEW ONLY - KHONG CAP NHAT' in log
                 assert b'Smart Updater 4.2' in log and b'100%' in log
                 assert b'Ban moi nhat:' not in log and not (home/'.isekai').exists() and save.read_bytes()==b'KEEP'
