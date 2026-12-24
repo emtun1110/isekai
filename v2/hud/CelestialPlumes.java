@@ -9,7 +9,7 @@ import org.joml.Quaternionf;
 
 /** Render-only articulated wing fans. Dimensions are in model pixels. */
 public final class CelestialPlumes {
- private record Vertex(float x,float y,float z,float u,float v,int rgb,boolean lit){}
+ private record Vertex(float x,float y,float z,float u,float v,float nx,float ny,float nz,int rgb,boolean lit){}
  private static final ResourceLocation[] atlas=new ResourceLocation[13];
  private static final List<List<Vertex>> fans=new ArrayList<>();
  private static final int WHITE=1,SILVER=0,BLUE=2,GOLD=4,PALE=5,ICE=8,CORE=9;
@@ -20,8 +20,8 @@ public final class CelestialPlumes {
    fans.add(create(g));
   }
  }
- private static void point(List<Vertex> out,double x,double y,double z,int m,double u,double v,int color){
-  out.add(new Vertex((float)x/16,(float)y/16,(float)z/16,(float)((m%4+u)*.25),(float)((m/4+v)*.25),color,m==CORE||m==ICE));
+ private static void point(List<Vertex> out,double x,double y,double z,int m,double u,double v,int color,double nx,double ny,double nz){
+  out.add(new Vertex((float)x/16,(float)y/16,(float)z/16,(float)((m%4+u)*.25),(float)((m/4+v)*.25),(float)nx,(float)ny,(float)nz,color,m==CORE||m==ICE));
  }
  // A long tapered lozenge, with two bevels on each side of the central ridge.
  private static void facet(List<Vertex> out,double x,double y,double X,double Y,double w,double z,int m,int edge){
@@ -30,10 +30,16 @@ public final class CelestialPlumes {
   for(int face:new int[]{1,-1})for(int s:new int[]{-1,1}){
    int tint=s==1?0xe1eafa:0xffffff;
    int mat=s==1?m:edge;
-   point(out,x,y,z,mat,.5,.08,tint);
-   point(out,a+s*nx,b+s*ny,z,mat,.09,.38,tint);
-   point(out,X,Y,z,mat,.5,.94,tint);
-   point(out,a,b,z+face*Math.min(w*.55,.48),mat,.89,.38,tint);
+   // The diagonal cross product gives each bevel its own outward normal.
+   // Both faces receive real lighting; mirror X again in render().
+   double rise=face*Math.min(w*.55,.48);
+   double vx=dy*rise,vy=-dx*rise,vz=dx*(-s*ny)-dy*(-s*nx);
+   double len=Math.sqrt(vx*vx+vy*vy+vz*vz),dir=Math.copySign(1,face*vz);
+   vx=vx*dir/len;vy=vy*dir/len;vz=vz*dir/len;
+   point(out,x,y,z,mat,.5,.08,tint,vx,vy,vz);
+   point(out,a+s*nx,b+s*ny,z,mat,.09,.38,tint,vx,vy,vz);
+   point(out,X,Y,z,mat,.5,.94,tint,vx,vy,vz);
+   point(out,a,b,z+rise,mat,.89,.38,tint,vx,vy,vz);
   }
  }
  private static List<Vertex> create(int g){
@@ -113,7 +119,7 @@ public final class CelestialPlumes {
    var mat=pose.m_85850_();
    for(var a:fans.get(g)){
     v.m_252986_(mat.m_252922_(),s*a.x,a.y,a.z).m_6122_(a.rgb>>16,(a.rgb>>8)&255,a.rgb&255,255)
-     .m_7421_(a.u,a.v).m_86008_(655360).m_85969_(a.lit&&g>=9?15728880:light).m_252939_(mat.m_252943_(),0,0,1).m_5752_();
+     .m_7421_(a.u,a.v).m_86008_(655360).m_85969_(a.lit&&g>=9?15728880:light).m_252939_(mat.m_252943_(),s*a.nx,a.ny,a.nz).m_5752_();
    }
    pose.m_85849_();
   }
