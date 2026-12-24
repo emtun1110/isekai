@@ -16,7 +16,7 @@ public class PlannerTest {
   return snap;
  }
  public static void main(String[] args)throws Exception{
-  Path tmp=Files.createTempDirectory("isekai-6-planner-");
+  Path tmp=Files.createTempDirectory("isekai-6-planner-").toRealPath();
   try{
    String digest="0".repeat(64);
    String sums=digest+"  Smart-Client.zip\n"+digest+"  Smart-Server.zip\n"+digest+"  ISEKAI-0.3.24-Client.mrpack\n"+digest+"  Isekai-0.3.24-Server.zip\n";
