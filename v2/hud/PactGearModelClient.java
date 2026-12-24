@@ -29,11 +29,11 @@ public final class PactGearModelClient{
  }
  private static ResourceLocation resource(ResourceLocation[][] values,int f,int g){return f<1||f>=values.length||g<1||g>=values[f].length?null:values[f][g];}
  private static ResourceLocation loc(String path){return new ResourceLocation("isekai",path);}
- // Only Tower-capable groups are baked. Other mods keep their own renderers.
+ // All keys are baked. Non-Tower items require explicit local opt-in.
  private static final Map<String,ResourceLocation[][][]> SKY=sky();
  private static Map<String,ResourceLocation[][][]> sky(){
   var out=new TreeMap<String,ResourceLocation[][][]>();
-  for(String group:"longsword katana rapier hammer spear scythe bow staff shield greatsword cutlass greataxe halberd glaive warglaive twinblade sai chakram crossbow".split(" ")){
+  for(String group:CelestialForge.GROUPS){
    int draws=switch(group){case "bow","crossbow"->4;case "shield"->2;default->1;};
    var a=new ResourceLocation[24][13][draws];
    for(int i=0;i<24;i++)for(int g=1;g<=12;g++)for(int d=0;d<draws;d++)
@@ -74,7 +74,14 @@ public final class PactGearModelClient{
   return PactGearVisualProfile.designated(PactGearIdentity.tower(item)>0,item.m_41720_() instanceof net.minecraft.world.item.ArmorItem&&Relics.tier(item)>0,customized(item));
  }
  public static BakedModel model(ItemStack item,LivingEntity entity){
-  if(!designated(item))return null; // ordinary vanilla/mod items keep their current model
+  if(!designated(item)){
+   if(!CelestialWardrobe.active()||item.m_41619_()||item.m_41613_()!=1)return null;
+   String id=PactGearIdentity.key(item);int style=CelestialWardrobe.style(id);
+   if(style<0||customized(item)||PactGearIdentity.invalidTower(item)||PactGearIdentity.specialArtifact(item))return null;
+   String group=CelestialForge.category(id);
+   if(!CelestialWardrobe.EXTRA.contains(group))return null;
+   return models.get(SKY.get(group)[style/12][style%12+1][0]);
+  }
   int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
   if(!PactGearVisualProfile.visual(f,g))return null;
   int d=0;
