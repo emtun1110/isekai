@@ -7,5 +7,7 @@ public class KeyMapping {
  public boolean m_90857_(){return false;}
  public String m_90860_(){return "";}
  public boolean m_90864_(){return false;}
+ public boolean m_90832_(int key,int scan){return false;}
+ public net.minecraftforge.client.settings.KeyModifier getKeyModifier(){return net.minecraftforge.client.settings.KeyModifier.NONE;}
  public void setKeyModifierAndCode(net.minecraftforge.client.settings.KeyModifier modifier,com.mojang.blaze3d.platform.InputConstants.Key key){}
 }

@@ -241,7 +241,13 @@ public final class ConversionForgeCheck {
  }
  @SubscribeEvent public static void verify(ServerStartedEvent e){
   var server=e.getServer();var prior=Star.srv;Star.srv=server;
-  try{graph(server);transactions(server,server.m_129783_());System.out.println("CONVERSION ECONOMY FORGE PASS");}
+  try{
+   // On a genuinely fresh ServerStartedEvent the first datapack tick may not
+   // yet have initialized mailbox objectives. Run the original load hook in
+   // this isolated fixture before exercising a real player purchase.
+   var score=server.m_129896_();int cherry=-1;for(int i=0;i<PactStore.goods.length;i++)if(PactStore.goods[i].key().equals("cherry_log"))cherry=i;
+   if(cherry>=0&&(score.m_83477_("i2qshop"+cherry)==null||score.m_83477_("i2pending")==null||score.m_83477_("i2dirty")==null))server.m_129892_().m_230957_(server.m_129893_(),"function i2:load");
+   graph(server);transactions(server,server.m_129783_());System.out.println("CONVERSION ECONOMY FORGE PASS");}
   catch(Throwable t){t.printStackTrace();System.out.println("CONVERSION ECONOMY FORGE FAIL");}
   finally{Star.srv=prior;}
  }

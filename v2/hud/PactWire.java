@@ -221,7 +221,7 @@ public class PactWire {
  record WeaponPress(){}
  static void requestWeapon(){if(channel!=null)channel.sendToServer(new WeaponPress());}
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"205","205"::equals,"205"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"206","206"::equals,"206"::equals);
   channel.registerMessage(13,PactUiInput.Request.class,(f,b)->{b.m_130130_(f.kind());b.m_130130_(f.a());b.m_130130_(f.b());b.m_130130_(f.c());b.m_130130_(f.d());},
    b->new PactUiInput.Request(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{
     var ctx=c.get();var p=ctx.getSender();Object connection=p==null?null:p.f_8906_;

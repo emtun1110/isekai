@@ -34,11 +34,30 @@ public final class CelestialFxSettings {
  @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){
   e.register(key=new KeyMapping("Celestial Forge • Hiệu ứng",KeyConflictContext.IN_GAME,KeyModifier.ALT,InputConstants.Type.KEYSYM,86,"Isekai 3.0"));
  }
+ // Default chord is edge-triggered even if another V mapping consumed the
+ // Forge click during the same frame. Respect an explicitly rebound key.
+ private static boolean chordHeld;
+ static void pollDefaultChord(Minecraft mc){
+  boolean active=(key==null||key.m_90864_())&&net.minecraft.client.gui.screens.Screen.m_96639_()&&org.lwjgl.glfw.GLFW.glfwGetKey(mc.m_91268_().m_85439_(),86)==org.lwjgl.glfw.GLFW.GLFW_PRESS;
+  if(active&&!chordHeld)Listen.open();chordHeld=active;
+ }
  @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
  public static final class Listen {
+  private static void open(){var mc=Minecraft.m_91087_();if(mc.f_91073_!=null&&mc.f_91074_!=null&&mc.f_91080_==null){mc.m_91152_(new CelestialFxScreen());System.out.println("CELESTIAL FX SCREEN OPEN");}}
   @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
    if(e.phase!=TickEvent.Phase.END||key==null)return;boolean pressed=false;while(key.m_90859_())pressed=true;
-   var mc=Minecraft.m_91087_();if(pressed&&mc.f_91073_!=null&&mc.f_91074_!=null&&mc.f_91080_==null)mc.m_91152_(new CelestialFxScreen());
+   if(pressed)open();
+  }
+  // Forge's modifier mapping can share V with the normal profession binding.
+  // Use the exact input modifier/key as a fallback; never steal unmodified V.
+  // The screen check in open also prevents a second open from the tick path.
+  @SubscribeEvent public static void raw(net.minecraftforge.client.event.InputEvent.Key e){
+   if(e.getAction()!=org.lwjgl.glfw.GLFW.GLFW_PRESS)return;
+   int modifiers=e.getModifiers();
+   if(key==null){if(e.getKey()==86&&(modifiers&4)!=0)open();return;}
+   if(!key.m_90832_(e.getKey(),e.getScanCode()))return;
+   var modifier=key.getKeyModifier();boolean matching=switch(modifier){case ALT->(modifiers&4)!=0;case SHIFT->(modifiers&1)!=0;case CONTROL->(modifiers&2)!=0;case NONE->(modifiers&7)==0;};
+   if(matching)open();
   }
  }
 }
