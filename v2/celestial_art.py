@@ -80,6 +80,12 @@ class Art(Mesh):
     b(8,y+1.48,.34,2.4,.65,'gem')
     b(8,y+1.54,.12,2.72,.68,'gemlight')
   if self.ornate:
+   if k in ('greatsword','longsword','sword'):
+    b(8,y+h*.43,w*.32,h*.78,.61,'spine')
+    b(8,y+h*.43,w*.11,h*.74,.65,'gemlight')
+    if k=='greatsword':
+     for s in (-1,1):
+      b(8+s*.58,8.48,.09,6.85,.64,'gold')
    for j in range(1,4):
     u=.16*j
     b(8+bend*u**3,y+h*u,.18,.18,.76,'goldlight',45)
@@ -126,6 +132,8 @@ class Art(Mesh):
     for s in [-1,1]:self.line((6,8+s*1.38),(4.3,8+s*3.08),.28,'gold')
    if self.g==12:
     for s in [-1,1]:
+     self.line((5.4,8+s*3.38),(4.64,8+s*5.21),.17,'goldlight',8.18)
+     b(4.64,8+s*5.21,.41,.41,.53,'gem',45)
      self.line((5.4,8+s*3.38),(6.6,8+s*4.58),.15,'gemlight',8.4)
      b(6.6,8+s*4.58,.41,.41,.43,'gem',45)
  def focus(self,k):
@@ -145,17 +153,34 @@ class Art(Mesh):
   if k=='wand':
    self.line((8,4),(7.15,4.85),.24,'gold')
    self.line((8,4),(8.85,4.85),.24,'gold')
-  if self.royal:self.ring(8,y,r+.46,.135,'accent',8.08,(1,5))
+  if self.royal:
+   self.ring(8,y,r+.46,.135,'accent',8.08,(1,5))
+   for j in (-1,1):
+    b(8+j*(r+.38),y,.51,.51,.45,'gem',45)
+    b(8,y+j*(r+.3),.58,.58,.41,'goldlight',45)
+   b(8,y,2.71,.17,.48,'goldlight')
+   if self.g==12:
+    b(8,y,.55,.55,.91,'gemlight',45)
  def aegis(self):
   b=self.centered
   roundel=self.i%2==0
-  for j in range(14):
-   y=1.5+j
+  for step in range(28):
+   j=step*.5;y=1.25+j
    w=2*math.sqrt(49-(y-8)**2) if roundel else min(9.1,(j+1)*1.08,3.8+(13-j)*2.95)
-   b(8,y,w,1,.93,'gold')
-   b(8,y,max(.31,w-.74),1,1.03,'spine')
+   b(8,y,w,.5,.93,'gold')
+   b(8,y,max(.31,w-.74),.5,1.03,'dark' if self.ornate else 'spine')
   b(8,8,1,5,1.48,'wrap',0,7.18)
-  if roundel:self.ring(8,8,5.92,.26,'edge',8.56)
+  if roundel:
+   self.ring(8,8,6.32,.23,'goldlight',8.56)
+   if self.ornate:
+    for j in range(8):
+     a=j*math.pi/4
+     b(8+5.79*math.cos(a),8+5.79*math.sin(a),.46,.46,.3,'gem',45,8.77)
+   if self.royal:
+    self.ring(8,8,4.91,.13,'gold',8.7)
+    for sign in (-1,1):
+     b(8,8+6.12*sign,.94,.94,.47,'gemlight',45,8.97)
+     b(8+6.12*sign,8,.94,.94,.47,'gemlight',45,8.97)
   else:
    for s in [-1,1]:
     self.line((8,1.46),(8+s*3.98,10.95),.24,'goldlight',8.62)
@@ -343,7 +368,11 @@ class Art(Mesh):
   b(x,y,.24,.24,z-8,'gold',0,(8+z)/2)
   b(x,y,.34+self.g*.019,.34+self.g*.019,.31,'gem',45,z+.09)
   b(x,y,.115,1.02+self.g*.105,.17,'ivory',0,z+.28)
-  if self.g==12:self.ring(x,y,1.38,.115,'gemlight',z+.12,(1,5))
+  if self.g==12:
+   if k in ('greatsword','longsword','dagger','sword','katana','cutlass','rapier'):
+    b(x,y+1.13,.22,2.4,.25,'accent',0,z+.14)
+    b(x,y+2.41,.27,.27,.26,'gemlight',45,z+.16)
+   else:self.ring(x,y,1.38,.115,'gemlight',z+.12,(1,5))
   self.filigree(k,x,y,z+.37)
   return self.elements
 
@@ -383,12 +412,17 @@ def finery(f,g):
      b(x-s*.383*t,y-.924*t,.78-q*.21,length/3+.03,.47,'steel' if j%2 else 'ivory',-s*22.5)
     b(x-s*.191*length,y-.462*length,.135,length,.53,'accent' if g>=5 else 'gold',-s*22.5)
     if g>=9:b(x,y,.42,.42,.79,'gem',45)
+   for j in range(4):
+    x=8+s*(1.06+j*1.27);y=9.06+j*1.27
+    m.line((x,y),(x+s*1.28,y-.54),.43,'spine',8.34)
+    m.line((x,y),(x+s*1.37,y-.57),.12,'gold',8.58)
    if g>=5:m.line((8,7.8),(8+s*6.34,10.42),.22,'gold',8.43)
    if g>=9:
     m.line((8+s*1.22,8.92),(8+s*3.72,2.86),.44,'accent',7.6)
     m.line((8+s*3.72,2.86),(8+s*4.54,2.04),.25,'gold',7.6)
     b(8+s*4.54,2.04,.42,.42,.52,'gemlight',45,7.6)
   m.star(8,8,1.16,.44)
+  if g>=9:m.ring(8,8,1.47,.12,'goldlight',8.86)
  elif f in (17,21,22,23,24):
   if f in (23,24):
    for s in (-1,1):
@@ -416,6 +450,16 @@ def finery(f,g):
   b(8,7.7 if f>=23 else 10.16,.26,1+g*.161,.42,'goldlight',0,8.63)
  else:
   m.armor()
+  slot=(f-13)%30
+  if g>=5:
+   if slot==1:
+    for sign in (-1,1):
+     m.line((8,7.16),(8+sign*3.21,10.37),.18,'goldlight',11.04,.25)
+     m.line((8,6.23),(8+sign*2.43,8.66),.17,'gold',11.02,.25)
+   if slot==0:
+    for sign in (-1,1):
+     m.line((8,11.1),(8+sign*3.2,12.43),.21,'goldlight',11.09,.3)
+     b(8+sign*3.16,12.41,.48,.48,.31,'gem',45,11.17)
   # Small rank-specific setting on the outward face.
   front=max(e['to'][2] for e in m.elements)
   x,y={0:(8,11),1:(8,9),2:(8,12),3:(5,6)}[(f-13)%30]
