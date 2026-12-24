@@ -1,7 +1,7 @@
 import java.nio.file.*;
 class Check43 {
  public static void main(String[] args)throws Exception{
-  Path home=Files.createTempDirectory("test43");
+  Path home=Files.createTempDirectory("test43").toRealPath();
   System.setProperty("user.home",home.toString());
   try{
    Files.createDirectories(Update.state);
