@@ -1,0 +1,87 @@
+name: ISEKAI 0.3.26 - exact QA candidate packaging and migration
+on:
+  push:
+    branches: [stage-pose0326]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: isekai-stage-pose0326
+  cancel-in-progress: false
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Use exact successful Forge client and server visual QA binary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          test "$(gh run view 51648582834 --json conclusion,headSha --jq '.conclusion+" "+.headSha')" = "success e4670fec35dde60eeae99fd6620d17ef3b996da7"
+          mkdir -p work/pose old
+          gh run download 51648582834 -n ISEKAI-0.3.26-pose-preview -D work/pose
+          gh release download v0.3.25 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+      - name: Pack 10 assets and verify no unrelated data changed
+        run: |
+          set -euo pipefail
+          python v2/pose/pack.py old work/pose/Isekai-0.3.26-preview.jar staging work/ecj.jar
+          python v2/pose/verify_package.py old staging work/pose/Isekai-0.3.26-preview.jar
+          (cd staging; sha256sum -c SHA256.txt)
+          python v2/tests/offline-rpg.py staging 0.3.26
+          python v2/tests/gift-backup.py staging/Isekai-0.3.26-Server.zip
+      - name: Test interrupted and repeated client, server and paired migrations
+        run: |
+          set -euo pipefail
+          mkdir -p work/upgrade
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/CleanTest.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java v2/pose/Update0325PoseTest.java v2/pose/Pair0325PoseTest.java
+          java -Djava.awt.headless=true -cp work/upgrade RestartHandoffCheck
+          java -Djava.awt.headless=true -cp work/upgrade PlannerTest
+          java -cp work/upgrade Update0325PoseTest old staging
+          java -cp work/upgrade Pair0325PoseTest old staging
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISEKAI-0.3.26
+          path: staging/
+          compression-level: 0
+  windows-package:
+    needs: pack
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            v2
+            qa6
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.26
+          path: staging
+      - name: Verify Windows offline upgrade and preserve world and player data
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.25 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/upgrade
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/CleanTest.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java v2/pose/Update0325PoseTest.java v2/pose/Pair0325PoseTest.java
+          java -Djava.awt.headless=true -cp work/upgrade RestartHandoffCheck
+          java -Djava.awt.headless=true -cp work/upgrade PlannerTest
+          java -cp work/upgrade Update0325PoseTest old staging
+          java -cp work/upgrade Pair0325PoseTest old staging
+          python v2/tests/offline-rpg.py staging 0.3.26

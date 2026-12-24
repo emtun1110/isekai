@@ -3,13 +3,13 @@ import hashlib,os,shutil,subprocess as sp,sys,time,zipfile
 from pathlib import Path as P
 side=sys.argv[1];name=f'CAP-NHAT-{side}.bat'
 oldver=sys.argv[2] if len(sys.argv)>2 else '6.0'
-assert oldver in ('5.0','6.0')
+assert oldver in ('5.0','6.0','6.1')
 gamever=sys.argv[3] if len(sys.argv)>3 else '0.3.24'
-assert gamever in ('0.3.24','0.3.25')
+assert gamever in ('0.3.24','0.3.25','0.3.26')
 latest=sys.argv[4] if len(sys.argv)>4 else gamever
 upgrade=latest!=gamever
-assert latest in ('0.3.24','0.3.25')
-pin='qa6/official-0324-before.txt' if oldver=='5.0' else 'qa6/official-0324-bat60.txt'
+assert latest in ('0.3.24','0.3.25','0.3.26')
+pin='oldgame/SHA256.txt' if oldver=='6.1' else 'qa6/official-0324-before.txt' if oldver=='5.0' else 'qa6/official-0324-bat60.txt'
 fixture=os.environ.get('QA_BAT_FIXTURE')=='1'
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 old=P('oldbat')/name;new=P('public')/name
@@ -30,6 +30,7 @@ for label,pack in [('CLIENT',f'ISEKAI-{gamever}-Client.mrpack'),('SERVER',f'Isek
  roots.append(root);games.append(game)
 testhome=P(os.environ['QA_TEST_HOME']).resolve() if fixture else d/'test-home'
 home=testhome/'.isekai';home.mkdir(parents=True,exist_ok=True)
+if not fixture:(home/('desktop6-'+side.lower()+'.properties')).write_text('option0=true\n')
 if side=='BOTH':(home/'pair.properties').write_text(''.join(f'root{i}={root.as_posix()}\n' for i,root in enumerate(roots)))
 else:(home/(side.lower()+'.txt')).write_text(str(roots[0]))
 def mods():return {p:(p.stat().st_mtime_ns,sha(p)) for g in games for p in (g/'mods').glob('*.jar')}
@@ -51,7 +52,9 @@ for _ in range(90):
  time.sleep(1)
 assert not (home/(side.lower()+'.restart')).exists(),'restart not acknowledged'
 assert sha(bat)==sha(new),'did not self-update'
-assert any(sha(p)==sha(old) for p in (home/'backups'/side.lower()).glob('*.bak')),'no BAT backup'
+if oldver=='6.1':
+ assert sha(old)==sha(new)==sha(bat),'unchanged BAT expected'
+else:assert any(sha(p)==sha(old) for p in (home/'backups'/side.lower()).glob('*.bak')),'no BAT backup'
 if not upgrade:assert mods()==before,'mod hashes or mtimes changed'
 else:
  after=mods();stable=lambda items:{p:a[1] for p,a in items.items() if not p.name.lower().startswith('isekai-')}
