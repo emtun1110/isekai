@@ -215,13 +215,25 @@ class Art(Mesh):
   if self.g==12:self.ring(x,y,1.38,.115,'gemlight',z+.12,(1,5))
   return self.elements
 
+def camera(k,f,d):
+ t=display(f,d)
+ # Geometry is already vertical. The legacy transform assumes a diagonal sprite.
+ if k=='bow':
+  for hand in ('right','left'):
+   t['thirdperson_'+hand+'hand']=dict(rotation=[0,-90,0],translation=[0,.55,1.56],scale=[1.18]*3)
+   t['firstperson_'+hand+'hand']=dict(rotation=[0,-90,8],translation=[.4,1,.75],scale=[.72]*3)
+ if k=='shield':
+  for hand in ('right','left'):
+   t['thirdperson_'+hand+'hand']=dict(rotation=[0,165 if d else 105,0 if d else 78],translation=[1.45,0,-.54],scale=[1.07]*3)
+ return t
+
 def model(k,i,g,d=0,f=None):
  f=f or FORM[k]
  palette={'bow':(7,35,36,37),'staff':(8,9,40,41),'rapier':(3,39),'longsword':(1,38)}.get(k,(f,))
  atlas=palette[i%len(palette)]
  return dict(parent='minecraft:block/block',ambientocclusion=False,gui_light='front',
   textures={'mat':f'isekai:item/gear/f{atlas}_b{g}','particle':'#mat'},
-  display=display(f,d),elements=Art(f,g,d).make(k,i))
+  display=camera(k,f,d),elements=Art(f,g,d).make(k,i))
 
 def finery(f,g):
  m=Art(f,g,0);b=m.centered
