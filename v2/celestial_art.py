@@ -1,6 +1,6 @@
 """Celestial Forge II. Native model space, hilt at (8, 3), bisymmetric bevels."""
 from gear_geometry import Mesh,display
-import math,json
+import math,json,copy
 from pathlib import Path
 
 # Body construction and material atlas. Retain per-line materials for the old paths.
@@ -355,6 +355,7 @@ class Art(Mesh):
    self.quillons(*anchor,1.62 if k=='shield' else 1.04)
   x,y=anchor
   # Signature: four distinct crest constructions, six different spans per house.
+  crest_start=len(self.elements)
   z=9.47 if k=='shield' else 9.13
   if k=='shield':b(8,8,.42,2.24,1.1,'gold',0,8.6)
   if k=='bow':y=9.3
@@ -374,6 +375,31 @@ class Art(Mesh):
     b(x,y+2.41,.27,.27,.26,'gemlight',45,z+.16)
    else:self.ring(x,y,1.38,.115,'gemlight',z+.12,(1,5))
   self.filigree(k,x,y,z+.37)
+  if self.royal:
+   # Layered gem settings: wide silver base, gold shoulder and raised ice-blue
+   # facet. Preserve the original silhouette instead of adding bulk to the blade.
+   for s in (-1,1):
+    span=1.25+.10*(i%6);xx=x+s*span;yy=y+.44*(1 if i//6%2==0 else -1)
+    self.line((x,y),(xx,yy),.23,'steel',z+.11,.27)
+    self.line((x,y),(xx,yy),.10,'goldlight',z+.29,.15)
+    b(xx,yy,.44,.44,.25,'gold',45,z+.34)
+    b(xx,yy,.24,.24,.22,'gemlight',45,z+.52)
+    if self.g>=11:
+     self.line((xx,yy),(xx+s*.44,yy+.30),.12,'edge',z+.22,.21)
+   if self.g==12:
+    b(x,y,.68,.68,.25,'steel',45,z+.32)
+    b(x,y,.45,.45,.24,'goldlight',45,z+.49)
+    b(x,y,.29,.29,.23,'gemlight',45,z+.65)
+  # Small engraved objects are seen from both sides in first and third person.
+  # Shield backs keep their grip and bow/crossbow strings keep a clean span.
+  if self.ornate and k not in ('shield','bow','crossbow','launcher','skillet'):
+   for f in self.elements[crest_start:]:
+    if f['from'][2]<8:continue  # omit the pin which already reaches the body
+    rev=copy.deepcopy(f)
+    rev['from'][2]=round(16-f['to'][2],3);rev['to'][2]=round(16-f['from'][2],3)
+    if 'rotation' in rev:rev['rotation']['origin'][2]=round(16-f['rotation']['origin'][2],3)
+    rev['faces']['north'],rev['faces']['south']=rev['faces']['south'],rev['faces']['north']
+    self.elements.append(rev)
   return self.elements
 
 def camera(k,f,d):
