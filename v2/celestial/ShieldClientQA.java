@@ -63,7 +63,7 @@ public final class ShieldClientQA {
     if(!CelestialWardrobe.EXTRA.contains(group)||!CelestialForge.category(id).equals(group)||PactGearModelClient.designated(stack)){stable=0;ready=false;return;}
     if(state.equals("wardrobe_throw")?(!p.m_6117_()||p.m_21211_()!=stack||p.m_21252_()<10):p.m_6117_()){stable=0;ready=false;return;}
     int design=6,tier=12;CelestialWardrobe.set(id,design*12+tier-1);
-    var loc=new ResourceLocation("isekai","item/celestial/"+group+"/"+design+"_"+tier+"_0");
+    var loc=new ResourceLocation("isekai","item/celestial/"+group+"/"+design+"_"+tier+"_"+(state.equals("wardrobe_throw")?1:0));
     if(PactGearModelClient.model(stack,p)!=PactGearModelClient.models.get(loc)||PactGearModelClient.models.get(loc)==null)throw new AssertionError("Wrong actual wardrobe model "+loc);
     if(++stable>=12)ready=true;
     return;

@@ -34,8 +34,8 @@ final class PactGearArmorDetails {
     // and does not occlude the player's hands, durability or armor trim.
     for(Part p:new Part[]{Part.RIGHT_ARM,Part.LEFT_ARM}){
      boolean right=p==Part.RIGHT_ARM;double center=right?-1:1;
-     add(a,p,center-2.76-t,-3.12-t,-2.97,center+2.76+t,-1.06,2.97,STEEL);
-     add(a,p,center-2.89-t,-3.20-t,-3.08,center+2.89+t,-2.65-t,3.08,GOLD);
+     add(a,p,center-2.69-t,-3.08-t,-2.88,center+2.69+t,-1.16,2.88,STEEL);
+     add(a,p,center-2.80-t,-3.14-t,-2.98,center+2.80+t,-2.69-t,2.98,GOLD);
      if(royal){
       double edge=center+(right?-1:1)*1.2;
       add(a,p,edge-1.50,-3.69-t,-2.82,edge+1.50,-2.78,2.82,EDGE);
@@ -67,7 +67,9 @@ final class PactGearArmorDetails {
   for(int sign:new int[]{-1,1}){
    if(slot==0){
     double x=sign*4.48;
-    add(a,Part.HEAD,x-.33,-8.88-t,-4.12,x+.33,-5.34,-3.37,GOLD);
+    // Compact temple plate: keep the eye/cheek line free from the
+    // thick gold strip. It hugs the existing inflated helmet upper rim.
+    add(a,Part.HEAD,x-.28,-8.80-t,-4.10,x+.28,-7.05,-3.35,GOLD);
     if(royal)add(a,Part.HEAD,x-.21,-9.45-t,-4.20,x+.21,-7.3,-3.89,GEM);
    }else if(slot==1){
     Part arm=sign<0?Part.RIGHT_ARM:Part.LEFT_ARM;
@@ -75,8 +77,8 @@ final class PactGearArmorDetails {
     for(int j=0;j<2;j++)
      add(a,arm,x-.24,4.22+j*1.08,-2.4,x+.24,5.13+j*1.08,2.4,j==0?GOLD:STEEL);
     double a0=sign*2.32;
-    add(a,Part.BODY,a0-1.25,1.24,2.94,a0+1.25,11.55,3.28,named?STEEL:NAVY);
-    add(a,Part.BODY,a0-.14,1.26,3.26,a0+.14,11.54,3.39,GOLD);
+    add(a,Part.BODY,a0-1.25,1.24,2.94,a0+1.25,10.92,3.28,named?STEEL:NAVY);
+    add(a,Part.BODY,a0-.14,1.26,3.26,a0+.14,10.89,3.39,GOLD);
     if(royal)add(a,Part.BODY,a0-.51,8.38,3.37,a0+.51,9.43,3.52,GEM);
     add(a,Part.BODY,Math.min(0,sign*2.52),3.28,-3.28,Math.max(0,sign*2.52),3.56,-3.01,GOLDLIGHT);
    }else{

@@ -9,7 +9,7 @@ FORM=dict(longsword=1,katana=2,rapier=3,hammer=4,spear=5,scythe=6,bow=7,staff=8,
  halberd=29,glaive=30,warglaive=31,twinblade=32,sai=33,chakram=34,
  dagger=10,battlestaff=19,claws=33,gauntlet=11,heavy_special=4,launcher=42,
  mace=4,shredder=34,sickle=6,skillet=11,trident=5,wand=19)
-DRAW={'bow':3,'crossbow':3,'shield':1}
+DRAW={'bow':3,'crossbow':3,'shield':1,'trident':1}
 # Number of rays, sweep direction, shoulder length, jewel shape, metal silhouette
 # are independent of rarity. Stable order is CelestialForge.DESIGNS.
 SWEEP=(1,-1,0,2,-2,1, -1,2,1,0,-2,-1, 1,0,2,-2,-1,0, 2,1,-1,-2,0,2)

@@ -16,6 +16,11 @@ def native(sign,progress=0,style='',charged=False):
   R=mul(mul(r('x',-13.935),r('y',sign*35.3)),r('z',sign*-9.785))
   b=add(b,v(R,(0,0,progress*.04)))
   M=mul(mul(R,((1,0,0),(0,1,0),(0,0,1+progress*.2))),r('y',-sign*45))
+ elif style=='trident' and progress:
+  b=add(b,(-sign*.5,.7,.1))
+  R=mul(mul(r('x',-55),r('y',sign*35.3)),r('z',sign*-9.785))
+  b=add(b,v(R,(0,0,progress*.2)))
+  M=mul(mul(R,((1,0,0),(0,1,0),(0,0,1+progress*.2))),r('y',-sign*45))
  elif style=='cross' and progress:
   b=add(b,(-sign*.4785682,-.094387,.05731531))
   R=mul(mul(r('x',-11.935),r('y',sign*65.3)),r('z',sign*-9.785))
@@ -60,12 +65,14 @@ def test_model(m,f,kind,d):
    # 3: >=15. Check the entire draw range at both boundaries and midpoint.
    ages={0:(0,),1:(1,4,7),2:(8,11,14),3:(15,18,20)}[d]
    cases=[((a/20)**2/3+2*(a/20)/3,False) for a in ages]
+  elif kind=='trident' and d:
+   cases=[(x,False) for x in (.05,.25,.5,.75,1)]
   elif style=='cross' and d:
    cases=[(x,False) for x in {1:(.03,.17,.32),2:(.34,.5,.66),3:(.67,.83,1)}[d]]
    if d==3:cases.extend([(0,True),(0,False)])
   else:cases=[(0,False)]
   for progress,charged in cases:
-   xmin,xmax,ymin,ymax=bounds(m,pts,hand,style,progress,charged)
+   xmin,xmax,ymin,ymax=bounds(m,pts,hand,'trident' if kind=='trident' and d else style,progress,charged)
    if style=='bow':
     assert xmin>.015 and xmax<1.08 and ymin>-1.06 and ymax<1.06,(kind,f,d,hand,progress,(xmin,xmax,ymin,ymax))
     assert ymax-ymin>.65
@@ -77,6 +84,8 @@ def test_model(m,f,kind,d):
      _,N=native(hand,progress,style)
      arrow=v(mul(N,R),(-1,0,0))
      assert -arrow[2]/norm(arrow)>.90 and hand*arrow[0]<0 and arrow[1]>0,(kind,f,d,hand,progress,arrow)
+   elif kind=='trident' and d:
+    assert xmin>.05 and xmax<.95 and ymin>-1.08 and ymax<1.0 and ymax-ymin>.55,(kind,d,hand,progress,(xmin,xmax,ymin,ymax))
    elif style=='cross' and d:
     # A natively charged crossbow moves near center. Keep the model low
     # enough to aim; only the lower stock may crop while charging.

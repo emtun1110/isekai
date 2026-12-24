@@ -155,10 +155,11 @@ public final class CelestialPlumes {
    // A subtle, continuous flex of the outer vanes makes a turn read as motion
    // rather than a rigid accessory. Differing left/right flex is intentional.
    float flex=(beat*.55f+step*.65f+s*m.bank*.065f*glide+m.airspeed*.026f)* (1-.65f*fold)*cinematic;
+   var fit=CelestialWingFit.resolve(fold,glide);
    pose.m_85836_();
-   pose.m_252880_(s*.058f,mix(.165f,.37f,fold),.215f);
+   pose.m_252880_(s*fit.x(),fit.y(),fit.z());
    pose.m_252781_(new Quaternionf().rotationXYZ(pitch,-s*yaw,roll));
-   if(fold>.001f)pose.m_85841_(mix(1,.93f,fold),mix(1,.77f,fold),mix(1,.94f,fold));
+   pose.m_85841_(fit.sx(),fit.sy(),fit.sz());
    var mat=pose.m_85850_();
    for(var a:fans.get(g)){
     float w=Math.min(1,Math.max(0,a.x/1.65f));float bend=flex*w*w;

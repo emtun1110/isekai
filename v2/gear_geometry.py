@@ -654,6 +654,11 @@ def held_display(f,draw,kind=None):
   if style=='wheel':third_rot=(90,155,0)
   key=kind if kind else ('staff' if f in STAFF else 'spear' if f in SPEAR else 'twinblade' if f==32 else None)
   if key in CATEGORY_POSE:cfg,third_rot,ts=CATEGORY_POSE[key]
+  if kind=='trident' and draw:
+   # Counter native SPEAR use: T(-.5,.7,.1), Rx(-55), Ry(35.3),
+   # Rz(-9.785), forward Z pull/scale then YN(45). Keep the stylized
+   # spear point forward in view rather than raising the handle offscreen.
+   cfg=((26.3,-48.3,16.1),(2.6,5.4,-10.8),1.08)
   twohand=kind in ('katana','greatsword','hammer','greataxe','scythe','spear','halberd','glaive','warglaive','twinblade') if kind else f in {2,4,5,6,26,28,29,30,31,32}
   if twohand:
    # Native Simply Swords / Better Combat two-hand stances expect the

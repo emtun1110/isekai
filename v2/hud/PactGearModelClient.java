@@ -34,7 +34,7 @@ public final class PactGearModelClient{
  private static Map<String,ResourceLocation[][][]> sky(){
   var out=new TreeMap<String,ResourceLocation[][][]>();
   for(String group:CelestialForge.GROUPS){
-   int draws=switch(group){case "bow","crossbow"->4;case "shield"->2;default->1;};
+   int draws=switch(group){case "bow","crossbow"->4;case "shield","trident"->2;default->1;};
    var a=new ResourceLocation[24][13][draws];
    for(int i=0;i<24;i++)for(int g=1;g<=12;g++)for(int d=0;d<draws;d++)
     a[i][g][d]=loc("item/celestial/"+group+"/"+i+"_"+g+"_"+d);
@@ -80,7 +80,12 @@ public final class PactGearModelClient{
    if(style<0||customized(item)||PactGearIdentity.invalidTower(item)||PactGearIdentity.specialArtifact(item))return null;
    String group=CelestialForge.category(id);
    if(!CelestialWardrobe.EXTRA.contains(group))return null;
-   return models.get(SKY.get(group)[style/12][style%12+1][0]);
+   // A selected vanilla-style trident follows its own native SPEAR
+   // charging transform. A separate held pose keeps the full mesh
+   // visible; other cosmetics and every unselected item stay unchanged.
+   int draw=group.equals("trident")&&item.m_41720_() instanceof net.minecraft.world.item.TridentItem
+       &&entity!=null&&entity.m_6117_()&&entity.m_21211_()==item?1:0;
+   return models.get(SKY.get(group)[style/12][style%12+1][draw]);
   }
   int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
   if(!PactGearVisualProfile.visual(f,g))return null;

@@ -142,6 +142,79 @@ def armor_mask(slot,x,y,i,j,w,h):
   return y==16 and x==8 or y==20 and j>=7
  return True
 
+def armor_panel(slot,named,g,x,y,i,j,W,H,col,p):
+ """Connected engraved plates within the existing vanilla UV mask.
+ The extra 2x-resolution strokes align on the model rather than filling
+ bare skin, open brows and bending joints. Named families keep distinct
+ crest/scale/feather motifs and rank studs, using the approved metal palette.
+ """
+ # Soft bevel across each metal plate, applied to opaque pixels only.
+ if g<=4:
+  if 2<=j<H-2 and (i==2 or i==W-3):col=mix(col,p['edge'],.28)
+  if H>8 and j==H//2 and 2<=i<W-2:col=mix(col,p['shadow'],.20)
+  return col
+ if slot==0 and y==8:
+  if x==8:
+   # Open visor: a narrow forehead crystal; never paint the eye opening.
+   if named:
+    if i in (7,8) and j in (0,1,2,3,4,5):col=p['goldlight']
+    if j in (2,3) and 5<=i<=10:col=p['gold']
+    if (i,j) in ((7,2),(8,2),(7,3),(8,3)):col=p['gemlight']
+    if j==4 and i in (5,10):col=p['gem']
+   if j==0 and (i in (2,W-3)):col=p['goldlight']
+  elif x in (0,16,24):
+   # Narrow stepped temple / nape plates, following the helmet seam.
+   if 2<=j<=8 and (i==2+j//4 or i==W-3-j//4):col=p['gold'] if named else p['edge']
+   if j in (6,9) and 2<=i<=W-3:col=mix(col,p['dark'],.30)
+   if named and x==24 and j in (3,4) and abs(i-(W-1)/2)<1.5:col=p['gem']
+ if slot==1 and y==20:
+  if x==32: # structured backplate instead of a solid dark square
+   d=abs(i-(W-1)/2)
+   if 2<=j<=20 and (2.0<=d<=5.8):col=mix(p['steel'],p['spine'],.22 if j<9 else .36)
+   if j in (7,13,19) and 2<=i<W-2:col=p['shadow']
+   if 2<=j<=20 and d<1.1:col=p['gold'] if named else p['spine']
+   if 9<=j<=15 and abs(i-7.5)+abs(j-12)<=3.0:col=p['goldlight'] if named else p['gold']
+   if named and abs(i-7.5)+abs(j-12)<=1.5:col=p['gem']
+  elif x==20 and named:
+   # Turtle chestplate: a faceted shell motif nested inside the existing V.
+   d=abs(i-7.5)
+   if 5<=j<=17 and d>=2.5 and j in (8,14):col=p['shadow']
+   if 5<=j<=17 and abs(d-(3.1+abs(j-11)*.31))<.48:col=p['gold']
+   if 5<=j<=16 and abs(i-7.5)+abs(j-10)<=2.2:col=p['gem'] if j>=10 else p['gemlight']
+  elif x in (16,28):
+   if j in (6,12,18) and 1<=i<W-1:col=mix(col,p['shadow'],.55)
+   if j in (7,13,19) and 2<=i<W-2:col=p['gold'] if named else p['edge']
+  elif x in (40,44,48,52):
+   if j in (3,8) and 1<=i<W-1:col=p['shadow']
+   if j in (4,9) and 2<=i<W-2:col=p['gold'] if named else p['edge']
+ if slot==2 and y==20:
+  if x in (0,4,8,12) and W==8 and 2<=j<=18:
+   # Dragon leg plates overlap in small offset scales, rather than a
+   # bulky rectangular shin. The inner seams remain the darker metal.
+   if named:
+    local=(j-2)%5
+    if local==3 and abs(i-3.5)>1:col=p['shadow']
+    if local==4 and abs(i-3.5)<=2.5:col=p['gold']
+    if local in (1,2) and abs(i-3.5)<1:col=p['gem'] if g>=9 else p['edge']
+   elif j in (5,12,18) and 1<=i<W-1:col=p['shadow']
+  elif W>=8 and j in (20,21) and 1<=i<W-1:col=p['gold'] if named else p['edge']
+ if slot==3 and y==20:
+  if 15<=j<=20 and named:
+   # Cloud boots: a compact raised chevron above the toe; heel and sole
+   # stay readable and do not turn into an extended glowing plank.
+   d=abs(i-3.5)
+   if abs(j-(19-d*.85))<.56:col=p['goldlight']
+   if abs(j-(18-d*.85))<.58:col=p['edge']
+   if d<1.0 and j==17:col=p['gem']
+  if j==22 and 1<=i<W-1:col=p['shadow']
+ # Inner rank rivets, progressively present along the upper trim.
+ # Use a single pixel and existing accent palette, not extra opaque areas.
+ if ((slot==0 and y==8 and x==24) or (slot==1 and y==20 and x==32) or
+     (slot==2 and y==20 and x==12) or (slot==3 and y==20 and x==12)):
+  row=2 if slot<2 else 3 if slot==2 else 16
+  if j==row and 1<=i<=min(W-2,g-4):col=p['accent2']
+ return col
+
 def armor_base(f,g):
  # Double-resolution native UV allows a single thin gold edge rather than
  # a quarter-width band on the actual four-pixel arm. All worn armor
@@ -202,39 +275,53 @@ def armor_base(f,g):
       if j in (2,3,H-5) and 1<=i<W-1:col=p['steel']
       if j==H//2 and i==W//2:col=p['gem']
      if g>=9 and j==2 and i in (2,W-3):col=p['goldlight']
+    col=armor_panel(slot,named,g,x,y,i,j,W,H,col,p)
     c.dot(x*2+i,y*2+j,col)
  return c.png()
 
 def armor(f,g):
- c=Canvas(128,64);p=material_colors(f,g);slot=f-43 if f>=43 else f-13
- # Sparse true emissive gem highlights only where matching opaque gear
- # exists; the face opening, lower bare skin and cloth remain unlit.
+ c=Canvas(128,64);p=material_colors(f,g);slot=f-43 if f>=43 else f-13;named=f>=43
+ # Emissive insets only on real plate crests. The face, sleeves and
+ # exposed skin never get unrelated glowing pixels; other metal uses
+ # regular scene lighting to preserve depth.
  for x,y,w,h in armor_faces(slot):
-  if h<8:continue
-  cx=x*2+w
-  cy=y*2+(3 if slot==0 else 8 if slot==1 and x==20 else 10 if slot==1 else 10 if slot==2 else 17)
+  W=w*2;cx=x*2+W//2
+  row=None
+  if slot==0 and y==8 and x==8:row=3
+  elif slot==1 and y==20 and x==20:row=9
+  elif slot==1 and y==20 and x==32 and named:row=12
+  elif slot==2 and y==20 and x==4:row=11 if not named else 9
+  elif slot==3 and y==20 and x==4:row=17
+  if row is None:continue
+  cy=y*2+row
   points=[(cx,cy,p['gemlight'])]
-  if g>=7:points += [(cx,cy+1,p['gem'])]
-  if g>=9 and w>=8:points += [(cx-1,cy,p['accent'])]
+  if g>=7:points.append((cx,cy+1,p['gem']))
+  if g>=9:points.append((cx-1,cy,p['accent']))
   for xx,yy,col in points:
    if armor_mask(slot,x,y,(xx-x*2)//2,(yy-y*2)//2,w,h):c.dot(xx,yy,col)
  return c.png()
 
+# Exact occupied rows of the 1.20.1 native lightweight Elytra wing UV.
+# This is the compatibility skin when the articulated mesh isn't selected:
+# keep the native taper and hinge, with no colored pixels beyond the vane.
+WING_ROWS=((31,39),(32,33),(34,41),(34,42),(35,43),(35,43),(35,43),
+ (35,44),(35,44),(35,44),(35,44),(36,45),(36,45),(36,45),(36,45),(36,45),
+ (37,45),(37,45),(37,45),(38,45),(38,45),(39,45))
 def wings(g):
  c=Canvas(64,32);p=material_colors(25,g)
- # Native elytra wing UV is a tapered silhouette plus thin hinge; draw an
- # original navy/steel feather pattern on the compatible surface.
- poly=[(31,0),(39,0),(42,2),(43,5),(44,9),(45,13),(45,21),(38,21),(37,17),(35,12),(34,7),(32,4)]
- c.poly(poly,p['spine'] if g>=5 else p['steel'])
- for a,b in zip(poly,poly[1:]+poly[:1]):c.line(a,b,1,p['gold'] if g>=3 else p['edge'])
- c.rect(22,10,2,12,p['gold'] if g>=5 else p['shadow'])
- for i in range(4):
-  c.line((35+i,5+i*2),(40+i*.95,18),1,p['steel'] if g<5 else p['accent'])
- if g>=5:
-  c.poly([(39,7),(41,10),(39,13),(37,10)],p['gold'])
-  c.poly([(39,8),(40,10),(39,12),(38,10)],p['gem'])
- if g>=9:
-  c.dot(39,10,p['gemlight']);c.dot(44,17,p['accent2'])
+ for y,(lo,hi) in enumerate(WING_ROWS):
+  for x in range(lo,hi+1):
+   width=max(1,hi-lo);u=(x-lo)/width
+   col=mix(p['spine'] if g>=5 else p['steel'],p['shadow'],.12+.17*abs(u-.55))
+   if x in (lo,hi):col=p['gold'] if g>=5 else p['edge']
+   elif (y+int((1-u)*4))%5==0:col=p['steel'] if g<5 else p['edge']
+   elif (y+int((1-u)*4))%5==1:col=mix(col,p['dark'],.36)
+   if g>=5 and abs(x-39)+abs(y-8)<=2:col=p['gold'] if abs(x-39)+abs(y-8)==2 else p['gem']
+   if g>=9 and (x,y)==(39,8):col=p['gemlight']
+   # One restrained rank notch per tier along the leading edge.
+   if x==lo+1 and 3<=y<=min(20,2+g):col=p['accent2'] if g>=5 else p['steel']
+   c.dot(x,y,col)
+ for y in range(11,22):c.dot(22,y,p['goldlight'] if g>=9 and y in (12,20) else p['gold'] if g>=5 else p['shadow'])
  return c.png()
 
 def expected():
