@@ -29,8 +29,25 @@ public final class PactGearModelClient{
  }
  private static ResourceLocation resource(ResourceLocation[][] values,int f,int g){return f<1||f>=values.length||g<1||g>=values[f].length?null:values[f][g];}
  private static ResourceLocation loc(String path){return new ResourceLocation("isekai",path);}
+ // Only Tower-capable groups are baked. Other mods keep their own renderers.
+ private static final Map<String,ResourceLocation[][][]> SKY=sky();
+ private static Map<String,ResourceLocation[][][]> sky(){
+  var out=new TreeMap<String,ResourceLocation[][][]>();
+  for(String group:"longsword katana rapier hammer spear scythe bow staff shield greatsword cutlass greataxe halberd glaive warglaive twinblade sai chakram crossbow".split(" ")){
+   int draws=switch(group){case "bow","crossbow"->4;case "shield"->2;default->1;};
+   var a=new ResourceLocation[24][13][draws];
+   for(int i=0;i<24;i++)for(int g=1;g<=12;g++)for(int d=0;d<draws;d++)
+    a[i][g][d]=loc("item/celestial/"+group+"/"+i+"_"+g+"_"+d);
+   out.put(group,a);
+  }
+  return Map.copyOf(out);
+ }
+ private static void eachSky(java.util.function.Consumer<ResourceLocation> action){
+  for(var group:SKY.values())for(var variant:group)for(int g=1;g<=12;g++)for(var id:variant[g])action.accept(id);
+ }
  @SubscribeEvent public static void additional(ModelEvent.RegisterAdditional e){
   for(String name:PactGearVisualProfile.models())e.register(loc(name));
+  eachSky(e::register);
  }
  @SubscribeEvent public static void baked(ModelEvent.BakingCompleted e){
   var found=new HashMap<ResourceLocation,BakedModel>();
@@ -40,6 +57,7 @@ public final class PactGearModelClient{
   for(int f=1;f<=PactGearVisualProfile.MAX_FAMILY;f++)for(int g=1;g<=PactGearVisualProfile.maxGrade(f);g++)for(int d=0;d<=PactGearVisualProfile.maxDraw(f);d++){
    next[f][g][d]=found.get(loc(PactGearVisualProfile.model(f,g,d)));
   }
+  eachSky(id->{var m=e.getModels().get(id);if(m!=null&&m!=missing)found.put(id,m);});
   var gui=new IdentityHashMap<BakedModel,BakedModel>();
   for(var m:found.values()){var small=PactGearGuiLod.wrap(m);if(small!=m)gui.put(m,small);}
   guiByModel=Collections.unmodifiableMap(gui);
@@ -65,6 +83,17 @@ public final class PactGearModelClient{
    d=item.m_41720_() instanceof net.minecraft.world.item.CrossbowItem?PactGearVisualProfile.crossbowDraw(entity.m_21252_(),net.minecraft.world.item.CrossbowItem.m_40939_(item)):PactGearVisualProfile.draw(entity.m_21252_());
   }
   if(PactGearVisualProfile.shield(f)&&entity!=null&&entity.m_6117_()&&entity.m_21211_()==item)d=1;
+  if(PactGearIdentity.tower(item)>0){
+   var key=CelestialForge.preview(item).orElse(null);
+   if(key!=null){
+    var variants=SKY.get(key.group());
+    if(variants!=null){
+     var poses=variants[CelestialForge.DESIGNS.indexOf(key.design())][g];
+     var result=models.get(poses[Math.min(d,poses.length-1)]);
+     if(result!=null)return result;
+    }
+   }
+  }
   return states[f][g][Math.min(PactGearVisualProfile.maxDraw(f),d)];
  }
  public static BakedModel guiModel(BakedModel model,net.minecraft.world.item.ItemDisplayContext context,com.mojang.blaze3d.vertex.PoseStack pose){
@@ -95,3 +124,4 @@ public final class PactGearModelClient{
   return resource(ARMOR_GLOW,PactGearAffixes.family(item),PactGearAffixes.grade(item));
  }
 }
+
