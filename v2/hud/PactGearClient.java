@@ -41,6 +41,7 @@ public final class PactGearClient{
   }
   if(grade==0){
    if(PactGearIdentity.invalidTower(item))out.add(1,Component.m_237113_("§c"+PactGearIdentity.recoveryNotice(item)));
+   else {int n=1;for(String s:PactGearAffixes.details(item))out.add(n++,Component.m_237113_(s));}
    return;
   }
   if(grade>=5)out.set(0,PactGearAffixes.coloredName(item.m_41786_().getString(),grade));

@@ -151,7 +151,8 @@ public final class PactGearAffixes{
  static int total(ServerPlayer p,Stat s){return totals(p,p.m_21205_())[s.ordinal()];}
  static int val(int[] x,Stat s){return x[s.ordinal()];}
  static List<String> details(ItemStack x){
-  int f=family(x),g=grade(x);if(f==0||g==0)return List.of();
+  int f=family(x),g=grade(x);String extra=extraGroup(x);
+  if(f==0||g==0)return extra.isEmpty()?List.of():List.of("Celestial • "+CelestialCombatProfile.description(extra,1));
   var v=PactGearCatalog.family(f);var out=new ArrayList<String>();int u=PactAwake.tier(x);
   out.add(PactGearDetail.rarityText(PactGearCatalog.rarity(g),g,x.m_41720_() instanceof ArmorItem?10:12));
   out.add("Cơ bản: "+v.base().describe(PactGearCatalog.base(f,g,u)));
@@ -174,6 +175,9 @@ public final class PactGearAffixes{
    int guard=PactGearCatalog.shieldGuard(g),reflect=PactGearCatalog.shieldReflect(g);
    out.add("Nội tại: Hộ thân • Chỉ bị động khi cầm khiên"+(guard>0?"; +"+guard+"% giảm đòn PvE (có trần).":"."));
    if(reflect>0)out.add("Nội tại: Phản Chấn • +"+reflect+"% phản đòn PvE (3s, có trần).");
+  }else if(!extra.isEmpty()){
+   out.add("Celestial • "+CelestialCombatProfile.description(extra,g));
+   out.add("Kỹ năng gốc của mod giữ nguyên; ngoại hình không tăng chỉ số.");
   }else if(PactGearCatalog.weapon(f)){
    for(var passive:PactGearCatalog.passives(f,g))out.add("Nội tại: "+PactGearCatalog.describe(passive,g));
   }else{
@@ -182,7 +186,7 @@ public final class PactGearAffixes{
    else out.add("Nội tại: "+v.passive()+" • Chỉ số nền và dòng phụ khi trang bị.");
   }
   var active=PactGearCatalog.active(f,g);
-  if(active!=null){out.add("G • "+active.name()+" • "+PactGearCatalog.cd(f,g)+" giây");
+  if(active!=null){out.add("G • "+active.name()+" • "+PactGearCatalog.cd(f,g)+" giây • hồi chung, không dùng mana");
    out.add(active.desc()+" • Sát thương cơ bản: "+PactGearCatalog.power(f,g,u)+" (chỉ tay chính).");}
   return out;
  }
@@ -240,7 +244,27 @@ public final class PactGearAffixes{
   var c=COMBOS.get(p);long t=ticks(p);
   return c!=null&&c.family==family(item)&&c.grade==grade(item)&&c.seed==seed(item)&&c.target.equals(target.m_20148_())&&t>=c.tick&&t-c.tick<=60?c.count:0;
  }
- static int awakeningGuard(ServerPlayer p){
+ // Extra native profiles use the actual held stack and direct hit, never
+ // a client cosmetic key or an inferred delayed spell/projectile owner.
+ static String extraGroup(ItemStack item){
+  if(item==null||item.m_41619_()||item.m_41613_()!=1||tower(item)>0||PactGearIdentity.invalidTower(item)||PactGearIdentity.specialArtifact(item))return "";
+  String group=CelestialForge.category(id(item));return CelestialCombatProfile.eligible(group)?group:"";
+ }
+ record ExtraCombo(UUID target,String group,ItemStack ref,int count,long tick){}
+ static final Map<ServerPlayer,ExtraCombo> EXTRA_COMBOS=new WeakHashMap<>();
+ static int extraHits(ServerPlayer p,Mob mob,ItemStack item,String group,boolean advance){
+  long t=ticks(p);var old=EXTRA_COMBOS.get(p);boolean same=old!=null&&old.ref==item&&old.group.equals(group)&&old.target.equals(mob.m_20148_())&&t>=old.tick&&t-old.tick<=60;
+  if(!advance)return same?old.count:0;
+  if(same&&t-old.tick<2)return old.count;
+  int n=same?old.count%60+1:1;EXTRA_COMBOS.put(p,new ExtraCombo(mob.m_20148_(),group,item,n,t));return n;
+ }
+ static boolean directNative(ServerPlayer p,net.minecraft.world.damagesource.DamageSource src,ItemStack item){
+  return item==p.m_21205_()&&src.m_7640_()==p&&src.m_276093_(net.minecraft.world.damagesource.DamageTypes.f_268464_);
+ }
+ static PactGearCatalog.Proc extraProc(ServerPlayer p,Mob m,ItemStack item,String group,boolean advance){
+  return CelestialCombatProfile.evaluate(group,Math.max(1,grade(item)),context(p,m,extraHits(p,m,item,group,advance),false,false));
+ }
+  static int awakeningGuard(ServerPlayer p){
   var main=p.m_21205_();var shield=family(main)==12?main:p.m_21206_();
   return family(shield)==12&&PactGearCatalog.awakened(12,grade(shield),PactAwake.tier(shield))?2:0;
  }
@@ -249,19 +273,29 @@ public final class PactGearAffixes{
   if(src.m_7639_() instanceof ServerPlayer p&&e.getEntity() instanceof Mob m&&hostile(p,m)&&!PactShadowVeil.active(p)){
    var item=PactSaga.weapon(p,e);boolean ranged=src.m_7640_() instanceof AbstractArrow,magic=spell(src);
    if(item==null&&(magic||PactTreeEffects.originalPactStrike()))item=p.m_21205_();
-   if(item==null)return;ensure(item);int f=family(item),g=grade(item);var sum=totals(p,item);
-   if(f==0)return;
+   if(item==null&&directNative(p,src,p.m_21205_())&&!extraGroup(p.m_21205_()).isEmpty())item=p.m_21205_();
+   if(item==null)return;ensure(item);int f=family(item),g=grade(item);
+   boolean career=PactTreeEffects.originalPactStrike();
+   String extra=!career&&directNative(p,src,item)?extraGroup(item):"";
+   if(f==0){
+    if(!extra.isEmpty()){
+     var pr=extraProc(p,m,item,extra,true);float amount=e.getAmount()*(1+pr.bonus()/100f);
+     if(pr.pierce()>0)amount=PactJobCombat.piercing(amount,m.m_21230_(),(float)m.m_21133_(Attributes.f_22285_),pr.pierce());
+     if(pr.slowTicks()>0&&!Titan.alive.containsKey(m))m.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_,pr.slowTicks(),0));
+     e.setAmount(Math.min(Float.MAX_VALUE/4,amount));
+    }return;
+   }
+   var sum=totals(p,item);
    if(PactTreeEffects.originalPactStrike()){magic=PactGearCatalog.family(f).base()==Stat.MAGIC;ranged=PactGearCatalog.family(f).base()==Stat.RANGED;}
    int attack=val(sum,magic?Stat.MAGIC:ranged?Stat.RANGED:Stat.ATTACK);
    float value=e.getAmount()*(1+attack/100f);
    if(ThreadLocalRandom.current().nextInt(100)<val(sum,Stat.CRIT))value*=1.25f+val(sum,Stat.CRIT_POWER)/100f;
-   boolean career=PactTreeEffects.originalPactStrike();
    int hits=career||!PactGearCatalog.suited(f,ranged,magic)?0:combo(p,m,item);
-   var proc=career?new PactGearCatalog.Proc(0,0,0,0):PactGearCatalog.evaluate(f,g,context(p,m,hits,ranged,magic));
+   var proc=!extra.isEmpty()?extraProc(p,m,item,extra,true):career?new PactGearCatalog.Proc(0,0,0,0):PactGearCatalog.evaluate(f,g,context(p,m,hits,ranged,magic));
    if(!career&&PactGearCatalog.suited(f,ranged,magic)){
     value*=1+PactGearCatalog.normalBonus(f,g)/100f;
     value*=1+(proc.bonus()+PactGearCatalog.resonance(f,g,lines(item))+supportResonance(p,f,g)+PactGearCatalog.signaturePower(f,g,PactAwake.tier(item),hits))/100f;
-   }
+   }else if(!extra.isEmpty())value*=1+proc.bonus()/100f;
    int penetrate=val(sum,magic?Stat.SPELL_PIERCE:Stat.PIERCE);
    // Preserve existing career interaction; new passive profile is only ordinary attacks.
    if(career&&(f==3||f==28))penetrate=Math.min(40,penetrate+2+g);
@@ -292,11 +326,13 @@ public final class PactGearAffixes{
   if(PactGearCombat.ownDamage()||e.getAmount()<=0||!(e.getSource().m_7639_() instanceof ServerPlayer p)||!(e.getEntity() instanceof Mob m)||!hostile(p,m))return;
   var item=PactSaga.weapon(p,e.getSource());
   if(item==null&&spell(e.getSource()))item=p.m_21205_();
+  if(item==null&&directNative(p,e.getSource(),p.m_21205_())&&!extraGroup(p.m_21205_()).isEmpty())item=p.m_21205_();
   if(item==null)return;
   int f=family(item),g=grade(item);
   boolean career=PactTreeEffects.originalPactStrike(),ranged=e.getSource().m_7640_() instanceof AbstractArrow,magic=spell(e.getSource());
   int hits=charge(p,m,item);
-  var proc=career?new PactGearCatalog.Proc(0,0,0,0):PactGearCatalog.evaluate(f,g,context(p,m,hits,ranged,magic));
+  String extra=!career&&directNative(p,e.getSource(),item)?extraGroup(item):"";
+  var proc=!extra.isEmpty()?extraProc(p,m,item,extra,false):career?new PactGearCatalog.Proc(0,0,0,0):PactGearCatalog.evaluate(f,g,context(p,m,hits,ranged,magic));
   int leech=val(totals(p,item),Stat.LEECH)+(career&&(f==6||f==9)?Math.min(5,g):proc.leech());
   if(!career&&PactGearCatalog.suited(f,ranged,magic))PactGearVisualFx.ordinary(p,f,g,m.m_20182_(),magic,ranged);
   if(!career&&PactGearCatalog.suited(f,ranged,magic))PactGearCombat.trace(p,f,g,m.m_20182_(),proc.triggered()||PactGearCatalog.signaturePower(f,g,PactAwake.tier(item),hits)>0||PactGearCatalog.charged(f,g,hits));

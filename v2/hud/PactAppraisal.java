@@ -46,7 +46,7 @@ final class PactAppraisal {
   // saleValue() seeds previously unassessed gear; even a rejected quote must
   // not change a unique chapter award just to render an unavailable value.
   if(PactGearIdentity.chapterArtifact(s))return "Thưởng chương một lần • "+state+" • không định giá";
-  return (PactGearIdentity.paidArtifact(s)?"Trang bị Mua Sao đặc biệt • ":"")+(rank>0?PactGearDetail.roman(rank)+" • ":"Thường • ")+state+" • phẩm "+PactGearAffixes.saleValue(s);
+  return (PactGearIdentity.paidArtifact(s)?"Trang bị Mua Sao đặc biệt • ":"")+(rank>0?PactGearDetail.roman(rank)+" • ":"Thường • ")+state+" • phẩm "+PactGearAffixes.saleValue(s)+(CelestialForge.GROUPS.contains(CelestialForge.category(id(s)))?" • ngoại hình không tính giá":"");
  }
  static int price(ItemStack s,int n){
   return n<1||n>64||PactGearIdentity.chapterArtifact(s)?0:(int)((long)unitCents(s,false)*n/100);

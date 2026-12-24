@@ -27,7 +27,7 @@ final class PactGearCombat{
   var valid=new ArrayList<Target>();
   for(Mob m:all){double x=m.m_20185_()-eye.f_82479_,y=m.m_20186_()+m.m_20206_()*.5-eye.f_82480_,z=m.m_20189_()-eye.f_82481_;
    double dist=Math.sqrt(x*x+y*y+z*z),dot=dist<.01?1:(dx*x+dy*y+dz*z)/dist;
-   if(ac.shape()==Shape.RING||dot>=(ac.shape()==Shape.LINE?.88:(ac.shape()==Shape.FOCUS||ac.shape()==Shape.BURST)?.72:.18))valid.add(new Target(m,dot,dist));
+   if(aim(ac.shape(),dot,dist,m.m_20205_()))valid.add(new Target(m,dot,dist));
   }
   valid.sort(ac.shape()==Shape.FOCUS||ac.shape()==Shape.BURST?Comparator.comparingDouble(Target::dot).reversed().thenComparingDouble(Target::dist):Comparator.comparingDouble(Target::dist));
   if(ac.shape()==Shape.BURST&&!valid.isEmpty()){
@@ -36,6 +36,14 @@ final class PactGearCombat{
    return List.copyOf(result);
   }
   return valid.stream().limit(ac.targets()).map(Target::m).toList();
+ }
+ // LINE is a true corridor, not a wide cone at long range. Account for
+ // target width, while retaining the existing ARC/RING/FOCUS roles.
+ static boolean aim(Shape shape,double dot,double distance,double width){
+  if(shape==null||!Double.isFinite(dot)||!Double.isFinite(distance)||!Double.isFinite(width)||distance<0)return false;
+  if(shape==Shape.RING)return true;
+  if(shape==Shape.LINE){double lateral=distance*Math.sqrt(Math.max(0,1-Math.min(1,dot*dot)));return dot>=.88&&lateral<=1.15+Math.min(1,Math.max(0,width)*.5);}
+  return dot>=(shape==Shape.FOCUS||shape==Shape.BURST?.72:.18);
  }
  // FOCUS is a target-selection shape, not inherently a lock-on. The
  // two multi-hit chains really retain a target; the uncharged bow does not.

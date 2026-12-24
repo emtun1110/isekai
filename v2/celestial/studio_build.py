@@ -14,7 +14,7 @@ def build():
  jars=[a.base]+[f for f in sorted(a.libraries.rglob('*.jar')) if not any(t in f.name for t in ('-slim','-extra','server-','installertools'))]+list(a.mods.glob('*.jar'))
  assert any(f.name.endswith('47.4.28-client.jar') for f in jars)
  with tempfile.TemporaryDirectory() as tmp:
-  src=[here.parent/'hud'/(n+'.java') for n in ('CelestialForge','CelestialPlumes','PactGearWingsMixin','CelestialWardrobe','PactGearModelClient','PactGearArmorDetails')]
+  src=[here.parent/'hud'/(n+'.java') for n in ('CelestialForge','CelestialPlumes','PactGearWingsMixin','CelestialWardrobe','PactGearModelClient','PactGearArmorDetails','CelestialCombatProfile','PactGearAffixes','PactGearCombat','PactGearClient','PactAppraisal','PactAppraisalMath')]
   if a.studio:src.extend([here/'CelestialStudioQA.java',here/'Audit.java'])
   subprocess.run(['java','-jar',str(a.ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,jars)),'-d',tmp,*map(str,src)],check=True)
   files={q.relative_to(tmp).as_posix():q.read_bytes() for q in Path(tmp).rglob('*.class')}
