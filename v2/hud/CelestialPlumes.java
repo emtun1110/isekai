@@ -39,15 +39,23 @@ public final class CelestialPlumes {
  private static List<Vertex> create(int g){
   var out=new ArrayList<Vertex>();boolean high=g>=9;
   int count=6+(g-1)/4;
-  double span=14+g*.65;
+  double span=15+g*.75;
   for(int i=0;i<count;i++){
    double t=i/(count-1.0),x=2+t*span*.64,y=1.3-7*t,z=.10*i;
-   double X=3.7+t*(span-1)+3.2*Math.sin(Math.PI*t),Y=17-22*t-7*Math.pow(t,5);
-   double w=2.37-.42*t;
+   double X=3.7+t*(span-1)+3.2*Math.sin(Math.PI*t),Y=16-19*t-9*Math.pow(t,4);
+   double w=2.54-.48*t;
+   double dx=X-x,dy=Y-y;
+   // Second swept vane with a slender gold leading edge.
+   double ax=x+dx*.56,ay=y+dy*.56;
+   facet(out,ax,ay,X+1.3*t,Y+1.12*(1-t),w*.52,z-.31,SILVER,PALE);
    facet(out,x,y,X,Y,w,z,SILVER,WHITE);
    facet(out,x,y,X-.32,Y-.60,w*.69,z+.34,i%2==0?BLUE:SILVER,i%2==0?SILVER:WHITE);
    facet(out,x,y,X,Y,.15,z+.73,g>=5?GOLD:SILVER,PALE);
    if(g>=5)facet(out,x-.3,y-.45,x+(X-x)*.71,y+(Y-y)*.70,1.31,z+.91,BLUE,ICE);
+   if(high){
+    facet(out,x+.17,y+.14,x+dx*.76+.14,y+dy*.76+.14,.19,z+1.42,PALE,GOLD);
+    facet(out,x+dx*.45,y+dy*.45,x+dx*.63,y+dy*.63,.38,z+1.57,ICE,CORE);
+   }
    if(high)facet(out,x,y,x+(X-x)*.55,y+(Y-y)*.55,.21,z+1.32,CORE,ICE);
   }
   double tip=span*.63;
@@ -69,6 +77,14 @@ public final class CelestialPlumes {
     double a=i*Math.PI/4,b=a+Math.PI/4;
     facet(out,5.3+3*Math.cos(a),-1.2+3*Math.sin(a),5.3+3*Math.cos(b),-1.2+3*Math.sin(b),.24,3.16,GOLD,PALE);
    }
+  }
+  if(g>=9){
+   for(int i=0;i<4;i++){
+    double a=i*Math.PI*.5,dx=3.56*Math.cos(a),dy=3.56*Math.sin(a);
+    facet(out,5.3,-1.2,5.3+dx,-1.2+dy,.34,3.65,PALE,GOLD);
+   }
+   facet(out,span*.81,-4.78,span*.81,.33,.085,2.58,PALE,GOLD);
+   facet(out,span*.81,-.86,span*.81,1.36,.47,2.67,ICE,CORE);
   }
   facet(out,5.3,-4.4,5.3,2.5,1.88,3.3,GOLD,PALE);
   facet(out,5.3,-3.94,5.3,1.54,1.31,3.81,ICE,CORE);
