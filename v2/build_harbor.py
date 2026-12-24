@@ -229,6 +229,8 @@ import tower_masks
 tower_masks.install(data)
 import gear_models
 gear_models.install(data)
+import celestial_art
+celestial_art.install(data)
 import gear_audio
 gear_audio.append(data)
 with TemporaryDirectory(dir=out) as scratch:
@@ -241,3 +243,4 @@ with TemporaryDirectory(dir=out) as scratch:
     subprocess.run([sys.executable,'v2/build_tower_draft.py',str(prototype),str(server),str(outer)],env=env,check=True)
     outer.replace(out/f'Isekai-{NEW}.jar')
 print('FEATURE BUILD PASS',count)
+
