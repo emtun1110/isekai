@@ -73,7 +73,12 @@ def launcher(root,game):
     for name in z.namelist():
      if name.endswith('.so') and not name.endswith('/'):
       (native/Path(name).name).write_bytes(z.read(name))
- cp.append(str(root/'versions'/MC/(MC+'.jar')))
+ # Keep the installed original vanilla jar for installer verification, but
+ # do not put it on the legacy classpath. Forge's loader assembles the
+ # patched Minecraft module from client/extra JARs. On the first Xvfb run,
+ # adding the inherited 1.20.1.jar created automatic module _1._20._1,
+ # conflicting with module minecraft's net.minecraft.server exports.
+ assert (root/'versions'/MC/(MC+'.jar')).is_file()
  # Forge installer creates client SRG, patched and extra JARs; BootstrapLauncher
  # consumes these using its modules and legacyClassPath from the version JSON.
  patched=libs/'net/minecraftforge/forge'/FORGE/('forge-'+FORGE+'-client.jar')
