@@ -1,0 +1,185 @@
+name: ISEKAI Celestial Hub 6.0 official BAT rollout
+on:
+  push:
+    branches: [publish-bat60]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: isekai-bat60-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate exact Windows QA and identical BAT artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=51636749412
+          test "$(gh run view "$run" --json conclusion,headSha --jq '.conclusion+" "+.headSha')" = "success fe40eb52669e7d46a8dc404408f292e10e13a76c"
+          test "$(gh api repos/emtun1110/isekai/actions/runs/$run/jobs --jq '[.jobs[] | select(.conclusion=="success")] | length')" = 3
+          for side in CLIENT SERVER BOTH; do gh run download "$run" -n BAT6-$side -D checked-$side; done
+          diff -r checked-CLIENT checked-SERVER
+          diff -r checked-CLIENT checked-BOTH
+          mv checked-CLIENT candidate
+          (cd candidate; sha256sum -c SHA256.txt)
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.24
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = a3e4bf311b201f898c08115966feaa4a01d97c35
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.24 --jq .object.sha)" = a3e4bf311b201f898c08115966feaa4a01d97c35
+          gh release download v0.3.24 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          python qa6/stage.py
+          mkdir oldbat
+          cp old/CAP-NHAT-*.bat old/SHA256.txt oldbat/
+          gh release view v0.3.24 --json body --jq .body > oldbat/notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: old-bat50
+          path: oldbat/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-bat60
+          path: |
+            staging/CAP-NHAT-*.bat
+            staging/SHA256.txt
+      - name: Replace only standalone BAT assets and manifest with rollback guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.24
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = a3e4bf311b201f898c08115966feaa4a01d97c35
+          gh release download v0.3.24 -p SHA256.txt -D guard
+          cmp old/SHA256.txt guard/SHA256.txt
+          rollback() {
+            echo 'Restoring only original BAT assets and manifest.'
+            gh release upload v0.3.24 old/CAP-NHAT-*.bat --clobber
+            gh release upload v0.3.24 old/SHA256.txt --clobber
+            gh release edit v0.3.24 --notes-file oldbat/notes.md
+          }
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then rollback; fi; exit "$rc"' EXIT
+          gh release upload v0.3.24 staging/CAP-NHAT-*.bat --clobber
+          gh release upload v0.3.24 staging/SHA256.txt --clobber
+          cp oldbat/notes.md notes.md
+          printf '\n\n### Celestial Hub 6.0\nGiao diện cập nhật mới, menu so sánh phiên bản Client/Server, kiểm tra mod theo SHA-256 và chọn Smart/Full. Các gói game, map và dữ liệu giữ nguyên. Mở BAT 5.0 cũ để tự nâng cấp; không cần tải lại game nếu đang dùng 0.3.24.\n' >> notes.md
+          gh release edit v0.3.24 --notes-file notes.md
+          gh release download v0.3.24 -D public
+          (cd public; sha256sum -c SHA256.txt)
+          cmp public/SHA256.txt staging/SHA256.txt
+          python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("public"),"0.3.24"))==10'
+          test "$(gh release view v0.3.24 --json assets --jq '.assets|length')" = 10
+          trap - EXIT
+  migrate:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            qa6
+      - uses: actions/download-artifact@v4
+        with:
+          name: old-bat50
+          path: oldbat
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-bat60
+          path: expected
+      - name: Verify public assets and original BATs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.24 -D public
+          (cd public; sha256sum -c SHA256.txt)
+          cmp public/SHA256.txt expected/SHA256.txt
+          javac -encoding UTF-8 qa6/Capture.java
+          echo 'Premain-Class: Capture' > qa6/MF
+          jar cfm qa6/snap.jar qa6/MF -C qa6 Capture.class
+      - name: Live 5.0 to 6.0 update on Windows without game download
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python -u qa6/migrate_live.py ${{ matrix.side }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Live-6.0-${{ matrix.side }}
+          path: photos/
+          retention-days: 7
+  finalize:
+    needs: [publish, migrate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-bat60
+          path: expected
+      - name: Verify Latest, 10 assets and safely fast-forward main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.24
+          gh release download v0.3.24 -D public
+          (cd public; sha256sum -c SHA256.txt)
+          cmp public/SHA256.txt expected/SHA256.txt
+          python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("public"),"0.3.24"))==10'
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = a3e4bf311b201f898c08115966feaa4a01d97c35
+          gh api repos/emtun1110/isekai/git/refs/heads/main -X PATCH -f sha="$GITHUB_SHA" -F force=false
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+  rollback-on-live-failure:
+    needs: [publish, migrate]
+    if: ${{ always() && needs.publish.result == 'success' && needs.migrate.result != 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-bat60
+          path: expected
+      - uses: actions/download-artifact@v4
+        with:
+          name: old-bat50
+          path: oldbat
+      - name: Restore original 5.0 release if public migration could not be verified
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: emtun1110/isekai
+        run: |
+          set -euo pipefail
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.24
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = a3e4bf311b201f898c08115966feaa4a01d97c35
+          gh release download v0.3.24 -p SHA256.txt -D check
+          cmp check/SHA256.txt expected/SHA256.txt
+          gh release upload v0.3.24 oldbat/CAP-NHAT-*.bat --clobber
+          gh release upload v0.3.24 oldbat/SHA256.txt --clobber
+          gh release edit v0.3.24 --notes-file oldbat/notes.md
+          gh release download v0.3.24 -D restored
+          (cd restored; sha256sum -c SHA256.txt)
+          cmp restored/SHA256.txt oldbat/SHA256.txt

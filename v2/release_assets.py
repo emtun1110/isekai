@@ -38,6 +38,22 @@ def verify(directory, version):
     legacy_hotfix = (version=='0.3.21' and hashlib.sha256((directory/'SHA256.txt').read_bytes()).hexdigest() in (
                       '1f515e147c5432b1cccb49a8d1074e9b47ca761860ddcd96740bcb4bcf4199cd',
                       'f05e9b89e5278a89b0f631b385a6a943f9de35ea84fe6fe6ed42ba73173925e3'))
+    # Official BAT 6.0-only rollout leaves the already verified v0.3.24 game packages untouched.
+    # Permit this single exact frozen set of payloads, and require its embedded 5.0 BAT hashes.
+    legacy_0324 = False
+    old_0324 = {
+        'ISEKAI-0.3.24-Client.mrpack':'f12b3765dcc4584b16c72c1d4570593fefbe16170c43254ed088565713ee1205',
+        'Isekai-0.3.24-Server.zip':'b873609a2e453cba04c38d97104f75dcdf411c60cef93faf390d6a1187f4137e',
+        'MODS.txt':'c559bc19d02f1f8232d9db78e9aa30ed3c3e37f3adab6441b928222b9b34d83a',
+        'Smart-Client.zip':'ac7ef2ca06462d4931bc8926e3405703b5d4d05cf6cbcac8b6fb8cba9bbd951d',
+        'Smart-Server.zip':'7cd3a8a4cf97be469ab594441ad1ea509b02a14407f6939a216feb1a5d7dc69e',
+        'SUA-RPG.zip':'360014841d7f10fdcff24b67f8bc4dff74b175c9a1ed0ef7174665202d599142',
+    }
+    if version=='0.3.24':
+        legacy_0324=all((directory/n).is_file() and hashlib.sha256((directory/n).read_bytes()).hexdigest()==h for n,h in old_0324.items())
+        legacy_0324=legacy_0324 and all((directory/n).read_bytes().splitlines()[1]==b'::ISEKAI '+side.lower().encode()+b' 6.0' for side,n in zip(SIDES,BATS))
+    embedded_0324=('bc98b5ad171c7f433f346d7b1aeb783c2d07f72f1eb1be1452bc3fc87cf10c7b',
+                   '27a3423ce16c581b9b3aaf39dd7e1f2fd237a382d5f4a8529e23c78ce8220eb3')
     modern = tuple(map(int, version.split('.'))) >= (0,3,21) and not legacy_hotfix
     rows = (directory/'SHA256.txt').read_text().splitlines()
     expected = [f'{hashlib.sha256((directory/name).read_bytes()).hexdigest()}  {name}' for name in names]
@@ -53,11 +69,17 @@ def verify(directory, version):
             raise ValueError(name)
     for i,prefix in enumerate(('overrides/','')):
         with ZipFile(directory/names[i]) as z:
-            if not legacy_hotfix and z.read(prefix+BATS[i])!=(directory/BATS[i]).read_bytes():
+            if legacy_0324:
+                if hashlib.sha256(z.read(prefix+BATS[i])).hexdigest()!=embedded_0324[i]:
+                    raise ValueError('Frozen embedded BAT mismatch: '+names[i])
+            elif not legacy_hotfix and z.read(prefix+BATS[i])!=(directory/BATS[i]).read_bytes():
                 raise ValueError('Pack mismatch: '+names[i])
         if modern:
             with ZipFile(directory/('Smart-Server.zip' if i else 'Smart-Client.zip')) as smart:
-                if smart.read(prefix+BATS[i])!=(directory/BATS[i]).read_bytes():
+                if legacy_0324:
+                    if hashlib.sha256(smart.read(prefix+BATS[i])).hexdigest()!=embedded_0324[i]:
+                        raise ValueError('Frozen Smart BAT mismatch: '+BATS[i])
+                elif smart.read(prefix+BATS[i])!=(directory/BATS[i]).read_bytes():
                     raise ValueError('Smart launcher mismatch: '+BATS[i])
     return [str(directory/name) for name in (*names,'SHA256.txt')]
 
