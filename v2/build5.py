@@ -17,6 +17,16 @@ if /i "%~1"=="/preview" set "ISEKAI_PREVIEW=1"
 if /i "%~1"=="/check" set "ISEKAI_CHECK=1"
 if /i "%~1"=="/reset" set "PAIR_RESET=1"
 if /i "%~1"=="/plain" set "ISEKAI_UI=plain"
+if defined ISEKAI_CHECK goto interactive
+if /i "%ISEKAI_UI%"=="plain" goto interactive
+if defined ISEKAI_PREVIEW if defined CI goto interactive
+if defined ISEKAI_RESTART goto interactive
+if not exist "%JW%" goto interactive
+start "" /min powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command "$ErrorActionPreference='Stop';try{$env:UD=Join-Path $env:TEMP ('isekai-'+[guid]::NewGuid().ToString());[void][IO.Directory]::CreateDirectory($env:UD);$b=([IO.File]::ReadAllLines($env:SELF) | Where-Object {$_.StartsWith('::DATA ')} | ForEach-Object {$_.Substring(7)}) -join ''; $a=[Convert]::FromBase64String($b); if(([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($a))).Replace('-','') -ne 'DIGEST'){throw 'BAT integrity error'};Add-Type -AssemblyName System.IO.Compression.FileSystem;$z=Join-Path $env:UD 'app.zip';[IO.File]::WriteAllBytes($z,$a);[IO.Compression.ZipFile]::ExtractToDirectory($z,$env:UD);[IO.File]::Delete($z); $proc=Start-Process -FilePath $env:JW -ArgumentList ('-cp '+[char]34+$env:UD+[char]34+' Launcher SIDE') -Wait -PassThru;if($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 42){throw 'Java 17+ required'}}catch{Add-Type -AssemblyName System.Windows.Forms;[void][Windows.Forms.MessageBox]::Show(('ISEKAI 5.0 - '+$_.Exception.Message+' | Run BAT /plain for diagnostics'),'ISEKAI')}"
+if errorlevel 1 goto failed
+popd
+exit /b 0
+:interactive
 for /f %%G in ('powershell.exe -NoProfile -NonInteractive -Command "[guid]::NewGuid().ToString()"') do set "UD=%TEMP%\isekai-%%G"
 if not defined UD goto failed
 mkdir "%UD%" || goto failed

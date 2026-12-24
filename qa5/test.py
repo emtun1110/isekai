@@ -5,8 +5,8 @@ def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 home=P.home()/'.isekai';home.mkdir(exist_ok=True)
 agent=P('qa5/snap.jar').resolve()
 name='CAP-NHAT-'+side+'.bat'
-def run(version):
- d=P('Game & Test '+version).resolve();d.mkdir()
+def run(version,repair=False):
+ d=P(('Repair ' if repair else 'Game & Test ')+version).resolve();d.mkdir()
  bat=d/name;shutil.copyfile(P('out')/name,bat)
  roots=[];saves=[];games=[]
  for label,pack in [('CLIENT',f'ISEKAI-{version}-Client.mrpack'),('SERVER',f'Isekai-{version}-Server.zip')]:
@@ -22,6 +22,8 @@ def run(version):
  else:(home/(side.lower()+'.txt')).write_text(str(roots[0]))
  def mods():return {p:(p.stat().st_mtime_ns,sha(p)) for g in games for p in (g/'mods').glob('*.jar')}
  before=mods()
+ if repair:
+  for g in games:next(p for p in sorted((g/'mods').glob('*.jar')) if not p.name.startswith('Isekai-')).unlink()
  env=dict(os.environ,JAVA_TOOL_OPTIONS='-javaagent:'+str(agent))
  with (d/'cmd.txt').open('wb') as f:
   t=time.time()
@@ -33,7 +35,7 @@ def run(version):
   if (d/'repair.png').exists() or (d/'error.png').exists():break
   time.sleep(1)
  time.sleep(3)
- for img in d.glob('*.png'):shutil.copyfile(img,P('photos')/(side+'-'+version+'-'+img.name))
+ for img in d.glob('*.png'):shutil.copyfile(img,P('photos')/(side+'-'+('fix-' if repair else '')+version+'-'+img.name))
  if not (d/'repair.png').exists():
   print((d/'cmd.txt').read_text(errors='replace'))
   if (home/'updater.log').exists():print((home/'updater.log').read_text(errors='replace')[-1400:])
@@ -41,7 +43,14 @@ def run(version):
  assert all((g/'mods/Isekai-0.3.21.jar').exists() for g in games)
  assert all(s.read_bytes()==b'preserve' for s in saves)
  assert sha(bat)==sha(P('out')/name)
- if version=='0.3.21':assert mods()==before
+ if repair:assert {p:a[1] for p,a in mods().items()}=={p:a[1] for p,a in before.items()}
+ elif version=='0.3.21':assert mods()==before
  print(side,version,'PASS',len(before),'mods, saves, 5.0 integrity, GUI')
 P('photos').mkdir(exist_ok=True)
 for version in ['0.3.21','0.3.20']:run(version)
+# Standalone command-line compatibility and same-version repair
+for arg in ['/check','/preview']:
+ result=sp.run(['cmd.exe','/d','/c',name,arg],cwd='out',input=b'X\r\n',stdout=sp.PIPE,stderr=sp.STDOUT,timeout=120)
+ print(arg,result.returncode,result.stdout[-245:])
+ assert result.returncode==0 and (b'SHA-256 OK' if arg=='/check' else b'PREVIEW ONLY') in result.stdout
+run('0.3.21',True)
