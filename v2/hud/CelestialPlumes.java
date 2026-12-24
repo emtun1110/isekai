@@ -1,0 +1,99 @@
+package vn.isekai;
+import java.util.*;
+import com.mojang.blaze3d.vertex.*;
+import net.minecraft.client.renderer.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Quaternionf;
+
+/** Render-only articulated wing fans. Dimensions are in model pixels. */
+public final class CelestialPlumes {
+ private record Vertex(float x,float y,float z,float u,float v,int rgb){}
+ private static final ResourceLocation[] atlas=new ResourceLocation[13];
+ private static final List<List<Vertex>> fans=new ArrayList<>();
+ private static final int WHITE=1,SILVER=0,BLUE=2,GOLD=4,PALE=5,ICE=8,CORE=9;
+ static {
+  fans.add(List.of());
+  for(int g=1;g<=12;g++){
+   atlas[g]=new ResourceLocation("isekai","textures/item/gear/f25_b"+g+".png");
+   fans.add(create(g));
+  }
+ }
+ private static void point(List<Vertex> out,double x,double y,double z,int m,double u,double v,int color){
+  out.add(new Vertex((float)x/16,(float)y/16,(float)z/16,(float)((m%4+u)*.25),(float)((m/4+v)*.25),color));
+ }
+ // A long tapered lozenge, with two bevels on each side of the central ridge.
+ private static void facet(List<Vertex> out,double x,double y,double X,double Y,double w,double z,int m,int edge){
+  double dx=X-x,dy=Y-y,h=Math.hypot(dx,dy),nx=-dy/h*w,ny=dx/h*w;
+  double a=x+dx*.35,b=y+dy*.35;
+  for(int face:new int[]{1,-1})for(int s:new int[]{-1,1}){
+   int tint=s==1?0xe1eafa:0xffffff;
+   int mat=s==1?m:edge;
+   point(out,x,y,z,mat,.5,.08,tint);
+   point(out,a+s*nx,b+s*ny,z,mat,.09,.38,tint);
+   point(out,X,Y,z,mat,.5,.94,tint);
+   point(out,a,b,z+face*Math.min(w*.55,.48),mat,.89,.38,tint);
+  }
+ }
+ private static List<Vertex> create(int g){
+  var out=new ArrayList<Vertex>();boolean high=g>=9;
+  int count=6+(g-1)/4;
+  double span=14+g*.65;
+  for(int i=0;i<count;i++){
+   double t=i/(count-1.0),x=2+t*span*.64,y=1.3-7*t,z=.10*i;
+   double X=3.7+t*(span-1)+3.2*Math.sin(Math.PI*t),Y=17-22*t-7*Math.pow(t,5);
+   double w=2.37-.42*t;
+   facet(out,x,y,X,Y,w,z,SILVER,WHITE);
+   facet(out,x,y,X-.32,Y-.60,w*.69,z+.34,i%2==0?BLUE:SILVER,i%2==0?SILVER:WHITE);
+   facet(out,x,y,X,Y,.15,z+.73,g>=5?GOLD:SILVER,PALE);
+   if(g>=5)facet(out,x-.3,y-.45,x+(X-x)*.71,y+(Y-y)*.70,1.31,z+.91,BLUE,ICE);
+   if(high)facet(out,x,y,x+(X-x)*.55,y+(Y-y)*.55,.21,z+1.32,CORE,ICE);
+  }
+  double tip=span*.63;
+  facet(out,-.6,2,tip+3,-8.2,1.48,1.91,GOLD,PALE);
+  facet(out,.1,2.2,tip+2.2,-7.6,.81,2.39,BLUE,ICE);
+  for(int j=0;j<3;j++){
+   double x=1.5+j*2.35,y=.66-j*1.53;
+   facet(out,x,y,x+3,-5.4-j*1.76,.99,2.63,WHITE,SILVER);
+   facet(out,x,y,x+3,-5.4-j*1.76,.19,2.94,GOLD,PALE);
+  }
+  if(high){
+   facet(out,1,1,5.6,19.1,1.04,1.8,BLUE,GOLD);
+   facet(out,5.6,17,5.6,21,.76,1.9,ICE,CORE);
+   facet(out,2,1,span+1,-4,.20,2.1,GOLD,PALE);
+   facet(out,span+1,-5.4,span+1,-2.2,.56,2.18,ICE,CORE);
+  }
+  if(g==12){
+   for(int i=0;i<8;i++){
+    double a=i*Math.PI/4,b=a+Math.PI/4;
+    facet(out,5.3+3*Math.cos(a),-1.2+3*Math.sin(a),5.3+3*Math.cos(b),-1.2+3*Math.sin(b),.24,3.16,GOLD,PALE);
+   }
+  }
+  facet(out,5.3,-4.4,5.3,2.5,1.88,3.3,GOLD,PALE);
+  facet(out,5.3,-3.94,5.3,1.54,1.31,3.81,ICE,CORE);
+  return List.copyOf(out);
+ }
+ public static boolean render(LivingEntity entity,ItemStack x,PoseStack pose,MultiBufferSource buffers,int light,float age,float walk){
+  if(!(entity instanceof net.minecraft.client.player.AbstractClientPlayer p))return false;
+  if(p.m_108562_()&&p.m_108563_()!=null||p.m_108555_()&&p.m_108561_()!=null&&p.m_36170_(net.minecraft.world.entity.player.PlayerModelPart.CAPE))return false;
+  int g=PactGearIdentity.tower(x);
+  if(g<1||g>12||PactGearAffixes.family(x)!=25)return false;
+  if(p.m_20145_()||PactShadowVeilClient.hidden(p))return true;
+  boolean fly=p.m_21255_(),crouch=p.m_6144_();
+  var v=net.minecraft.client.renderer.entity.ItemRenderer.m_115184_(buffers,RenderType.m_110473_(atlas[g]),false,x.m_41790_());
+  float beat=(float)Math.sin(age*.094+p.m_19879_()*.4)*(.044f+Math.min(1,walk)*.065f);
+  for(int s=-1;s<=1;s+=2){
+   pose.m_85836_();
+   pose.m_252880_(s*.058f,crouch?.37f:.165f,.215f);
+   pose.m_252781_(new Quaternionf().rotationXYZ(crouch?.52f:.08f,-s*((fly?.12f:crouch?.98f:.63f)+beat),s*(fly?-.22f:.17f+beat*.45f)));
+   var mat=pose.m_85850_();
+   for(var a:fans.get(g)){
+    v.m_252986_(mat.m_252922_(),s*a.x,a.y,a.z).m_6122_(a.rgb>>16,(a.rgb>>8)&255,a.rgb&255,255)
+     .m_7421_(a.u,a.v).m_86008_(655360).m_85969_(light).m_252939_(mat.m_252943_(),0,0,1).m_5752_();
+   }
+   pose.m_85849_();
+  }
+  return true;
+ }
+}
