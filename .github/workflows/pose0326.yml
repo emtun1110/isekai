@@ -31,7 +31,8 @@ jobs:
       - name: Build and verify resource-only candidate
         run: |
           set -euo pipefail
-          python v2/pose/build.py work/client/overrides/mods/Isekai-0.3.25.jar work/qa/Server/mods/Isekai-0.3.25.jar work/pose/Isekai-0.3.26-preview.jar
+          python v2/pose/build.py work/client/overrides/mods/Isekai-0.3.25.jar work/qa/Server/mods/Isekai-0.3.25.jar work/pose/resources.jar
+          python v2/pose/held_render_overlay.py work/pose/resources.jar work/qa/Server work/client work/ecj.jar work/pose/Isekai-0.3.26-preview.jar
           python v2/celestial/check_shield_pose.py work/pose/Isekai-0.3.26-preview.jar
           python v2/celestial/check_held_pose.py work/pose/Isekai-0.3.26-preview.jar
       - name: Start real Forge client and server, verify and capture held models

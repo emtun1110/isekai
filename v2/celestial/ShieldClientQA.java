@@ -38,9 +38,9 @@ public final class ShieldClientQA {
    String cmd=Files.readString(STEP).trim();
    if(!cmd.equals(requested)){
     String[] a=cmd.split(" ");
-    if(a.length!=5||!a[0].matches("[0-9]{2}")||!a[1].matches("main|off")||
-       !a[3].matches("idle|block|draw|draw-early|draw-mid|wardrobe|charge|loaded")||!CelestialForge.GROUPS.contains(a[4])&&!a[4].equals("vanilla_bow"))throw new AssertionError("Bad held gear QA command");
-    requested=cmd;label=String.join("-",a);itemHand=a[1];camera=CameraType.valueOf(a[2]);state=a[3];group=a[4];hold=state.equals("block")||state.startsWith("draw")||state.equals("charge");
+    if(a.length!=5||!a[0].matches("[0-9]{2,3}")||!a[1].matches("main|off")||
+       !a[3].matches("idle|block|draw|draw-early|draw-mid|wardrobe|wardrobe_throw|charge|loaded")||!CelestialForge.GROUPS.contains(a[4])&&!a[4].equals("vanilla_bow"))throw new AssertionError("Bad held gear QA command");
+    requested=cmd;label=String.join("-",a);itemHand=a[1];camera=CameraType.valueOf(a[2]);state=a[3];group=a[4];hold=state.equals("block")||state.startsWith("draw")||state.equals("charge")||state.equals("wardrobe_throw");
     if(state.equals("block")&&!group.equals("shield")||state.startsWith("draw")&&!group.equals("bow")&&!group.equals("vanilla_bow"))throw new AssertionError("Invalid use state "+cmd);
     stable=0;ready=false;mc.f_91066_.m_92157_(camera);
    }
@@ -58,9 +58,10 @@ public final class ShieldClientQA {
     if(++stable>=12)ready=true;
     return;
    }
-   if(state.equals("wardrobe")){
+   if(state.startsWith("wardrobe")){
     String id=PactGearIdentity.key(stack);
-    if(!CelestialWardrobe.EXTRA.contains(group)||!CelestialForge.category(id).equals(group)||PactGearModelClient.designated(stack)||p.m_6117_()){stable=0;ready=false;return;}
+    if(!CelestialWardrobe.EXTRA.contains(group)||!CelestialForge.category(id).equals(group)||PactGearModelClient.designated(stack)){stable=0;ready=false;return;}
+    if(state.equals("wardrobe_throw")?(!p.m_6117_()||p.m_21211_()!=stack||p.m_21252_()<10):p.m_6117_()){stable=0;ready=false;return;}
     int design=6,tier=12;CelestialWardrobe.set(id,design*12+tier-1);
     var loc=new ResourceLocation("isekai","item/celestial/"+group+"/"+design+"_"+tier+"_0");
     if(PactGearModelClient.model(stack,p)!=PactGearModelClient.models.get(loc)||PactGearModelClient.models.get(loc)==null)throw new AssertionError("Wrong actual wardrobe model "+loc);

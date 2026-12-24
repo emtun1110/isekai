@@ -216,7 +216,7 @@ def run(candidate,server,root,ecj,out):
     ('twinblade','simplyswords:netherite_twinblade',22),
     ('sai','simplyswords:netherite_sai',23)):
     equip('main',item,tower)
-    for camera in ('FIRST_PERSON','THIRD_PERSON_FRONT'):take(group,'main',camera,'idle')
+    for camera in ('FIRST_PERSON','THIRD_PERSON_FRONT','THIRD_PERSON_BACK'):take(group,'main',camera,'idle')
    # Capture start and mid draw on both hands, then a strictly vanilla
    # untagged bow in the same game and lighting for visual comparison.
    for hand in ('off','main'):
@@ -242,7 +242,8 @@ def run(candidate,server,root,ecj,out):
     ('trident','minecraft:trident'),
     ('wand','irons_spellbooks:hither_thither_wand')):
     equip('main',item,None)
-    for camera in ('FIRST_PERSON','THIRD_PERSON_FRONT'):take(group,'main',camera,'wardrobe')
+    for camera in ('FIRST_PERSON','THIRD_PERSON_FRONT','THIRD_PERSON_BACK'):take(group,'main',camera,'wardrobe')
+    if group=='trident':take(group,'main','FIRST_PERSON','wardrobe_throw')
    # Native crossbow charge and charged state (actual vanilla item use).
    equip('main','minecraft:crossbow',32)
    take('crossbow','main','FIRST_PERSON','charge')
@@ -250,9 +251,9 @@ def run(candidate,server,root,ecj,out):
    time.sleep(2)
    for camera in ('FIRST_PERSON','THIRD_PERSON_FRONT'):take('crossbow','main',camera,'loaded')
    shots=list(screen.glob('*.png'))
-   assert len(shots)==95,len(shots)
-   assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in shots})==95,'repeated actual screenshot bytes'
-   print('HELD REAL FORGE CLIENT VISUAL SMOKE PASS 95 shots',flush=True)
+   assert len(shots)==127,len(shots)
+   assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in shots})==127,'repeated actual screenshot bytes'
+   print('HELD REAL FORGE CLIENT VISUAL SMOKE PASS 127 shots',flush=True)
   assert not (screen/'FAILED.txt').exists()
  finally:
   if cl and cl.poll() is None:cl.terminate()

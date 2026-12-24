@@ -654,6 +654,15 @@ def held_display(f,draw,kind=None):
   if style=='wheel':third_rot=(90,155,0)
   key=kind if kind else ('staff' if f in STAFF else 'spear' if f in SPEAR else 'twinblade' if f==32 else None)
   if key in CATEGORY_POSE:cfg,third_rot,ts=CATEGORY_POSE[key]
+  twohand=kind in ('katana','greatsword','hammer','greataxe','scythe','spear','halberd','glaive','warglaive','twinblade') if kind else f in {2,4,5,6,26,28,29,30,31,32}
+  if twohand:
+   # Native Simply Swords / Better Combat two-hand stances expect the
+   # blade along the diagonal of a 2-D handheld sprite. Our mesh already
+   # has its tip along +Y, so normalize the native 0,-90,55 transform by
+   # the sprite's 45-degree diagonal. This keeps long edges pointing
+   # forward from the grip rather than back into the animated torso.
+   third_rot=(0,-90,10)
+   ts=1.46 if style=='pole' else 1.32 if style=='heavy' else 1.28
  first_rot,t,fs=cfg
  grip=_grip(f,kind,style)
  # The first-person arm is already hidden by Minecraft's native renderer;
