@@ -646,7 +646,12 @@ def held_display(f,draw,kind=None):
   delta=((8-grip[0])*ts*sgn,(8-grip[1])*ts,(8-grip[2])*ts)
   offset=_rotate_xyz(delta,third_rot)
   result['thirdperson_'+hand+'hand']={'rotation':list(third_rot),'translation':[round(x,3) for x in offset],'scale':[ts]*3}
-  result['firstperson_'+hand+'hand']={'rotation':list(first_rot),'translation':list(t),'scale':[fs]*3}
+  # Bow arrow/string geometry is asymmetric; reflect its physical facing
+  # for the off hand, not just the vanilla mirrored JSON transform.
+  view_rot=first_rot
+  if style=='bow' and sgn<0:
+   view_rot=(-159,33.6,171.1) if draw else (174,68,175)
+  result['firstperson_'+hand+'hand']={'rotation':list(view_rot),'translation':list(t),'scale':[fs]*3}
  return result
 
 def display(f,draw,kind=None):

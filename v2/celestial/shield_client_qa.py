@@ -142,7 +142,7 @@ def run(candidate,server,root,ecj,out):
  (game/'options.txt').write_text(options)
  try:
   settings={'server-ip':'127.0.0.1','server-port':'29649','online-mode':'false','enforce-secure-profile':'false',
-            'level-name':'qa-shield-'+uuid.uuid4().hex,'level-type':'minecraft:flat','generate-structures':'false',
+            'level-name':'qa-shield-'+uuid.uuid4().hex,'level-type':'minecraft:flat','level-seed':'32625','generate-structures':'false',
             'gamemode':'creative','view-distance':'5','simulation-distance':'5','difficulty':'peaceful'}
   properties=server/'server.properties'
   properties.write_text('\n'.join(row for row in properties.read_text().splitlines() if row.split('=',1)[0] not in settings)+'\n'+'\n'.join(k+'='+v for k,v in settings.items())+'\n')
@@ -161,9 +161,13 @@ def run(candidate,server,root,ecj,out):
     sv.stdin.write(command+'\n');sv.stdin.flush()
    time.sleep(4)
    cmd('gamemode creative ShieldQA')
-   cmd('execute in minecraft:overworld run tp ShieldQA 0 130 0 180 0')
-   cmd('execute in minecraft:overworld run fill -8 128 -8 8 128 8 minecraft:smooth_stone')
-   cmd('gamerule doDaylightCycle false');cmd('time set noon');cmd('weather clear')
+   # Isolate the photo stage above potential modded terrain and make
+   # the genuine in-game lighting deterministic for the visual review.
+   cmd('execute in minecraft:overworld run tp ShieldQA 0 310 0 180 0')
+   cmd('execute in minecraft:overworld run fill -8 308 -8 8 308 8 minecraft:smooth_stone')
+   cmd('gamerule doDaylightCycle false');cmd('time set noon');cmd('gamerule doWeatherCycle false');cmd('weather clear')
+   cmd('effect give ShieldQA minecraft:night_vision 99999 0 true')
+   time.sleep(3)
    seq=0;screen=game/'shield-smoke'
    def take(group,hand,camera,pose):
     nonlocal seq

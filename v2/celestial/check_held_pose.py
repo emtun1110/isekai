@@ -47,7 +47,7 @@ def test_model(m,f,kind,d):
  style=HELD_STYLE.get(kind) if kind else LEGACY_HELD.get(f)
  if not style:return 0
  pts=list(vertices(m))
- assert m['display']['firstperson_righthand']==m['display']['firstperson_lefthand']
+ if style!='bow':assert m['display']['firstperson_righthand']==m['display']['firstperson_lefthand']
  for hand in (-1,1):
   name='right' if hand==1 else 'left'
   R,t,s=applied(m['display']['thirdperson_'+name+'hand'],hand)
