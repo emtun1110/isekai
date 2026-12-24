@@ -6,4 +6,4 @@
 - Weapon signatures use derived stats, preserved affix NBT; chakram's old AT lines contribute ranged attack without rewriting.
 - Normal swings visible even without targets, bounded budget/audience and existing settings.
 - High-tier appraisal improved for earned gear, no profitable cheap market resale. Player data, map and currencies unchanged.
-- QA only. No official release until requested. 
+- QA branch only; official release workflow is gated on release-combat0325 after verification. User approved combined release 0.3.25 + BAT 6.1. 

@@ -1,7 +1,7 @@
-name: ISEKAI Combat 0.3.25 - preview only
+name: ISEKAI 0.3.25 Combat + BAT 6.1 release gates
 on:
   push:
-    branches: [qa-combat0325]
+    branches: [qa-combat0325, release-combat0325]
 permissions:
   contents: read
 concurrency:
@@ -44,8 +44,213 @@ jobs:
         with:
           name: combat-forge-log
           path: work/combat-forge.log
+      - name: Package matching BAT 6.1 and game archives, test offline transactions
+        run: |
+          set -euo pipefail
+          python v2/build5.py
+          python v2/combat/pack.py old work/combat/Isekai-0.3.25-preview.jar staging work/ecj.jar
+          python v2/combat/verify_package.py old staging work/combat/Isekai-0.3.25-preview.jar
+          mkdir -p work/upgrade
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/CleanTest.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java v2/combat/Update0324CombatTest.java v2/combat/Pair0324CombatTest.java
+          java -Djava.awt.headless=true -cp work/upgrade RestartHandoffCheck
+          java -Djava.awt.headless=true -cp work/upgrade PlannerTest
+          java -cp work/upgrade Update0324CombatTest old staging
+          java -cp work/upgrade Pair0324CombatTest old staging
+          python v2/tests/offline-rpg.py staging 0.3.25
+          python v2/tests/gift-backup.py staging/Isekai-0.3.25-Server.zip
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: ISEKAI-0.3.25-combat-preview
-          path: work/combat/Isekai-0.3.25-preview.jar
+          name: ISEKAI-0.3.25
+          path: staging/
+          compression-level: 0
+  bat-repeat:
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            v2
+            qa6
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 3d39ff3707e290afd72ed54aa9744fc1eb5f0dd3
+          path: legacy60
+          sparse-checkout: v2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: a3e4bf311b201f898c08115966feaa4a01d97c35
+          path: legacy50
+          sparse-checkout: v2
+      - name: Prepare pinned official 0.3.24 and real Windows launch test
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          mkdir -p work work/tests
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          gh release download v0.3.24 -D public
+          (cd public; sha256sum -c SHA256.txt)
+          javac -encoding UTF-8 -d work/tests v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java
+          java -Djava.awt.headless=true -cp work/tests RestartHandoffCheck
+          java -Djava.awt.headless=true -cp work/tests PlannerTest
+          javac -encoding UTF-8 qa6/Capture.java
+          echo 'Premain-Class: Capture' > qa6/MF
+          jar cfm qa6/snap.jar qa6/MF -C qa6 Capture.class
+      - name: Rehearse 6.0 and 5.0 self-upgrade, repeat compare-update-repair in same GUI
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python -u qa6/repeat_fixture.py ${{ matrix.side }} legacy60 6.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -u qa6/repeat_fixture.py ${{ matrix.side }} legacy50 5.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BAT61-repeat-${{ matrix.side }}
+          path: |
+            repeat-fixture-6.0/photos/
+            repeat-fixture-5.0/photos/
+  windows-package:
+    needs: forge
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            v2
+            qa6
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.25
+          path: staging
+      - name: Verify combined media and Windows offline migration
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.24 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/upgrade
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/CleanTest.java qa6/RestartHandoffCheck.java v2/combat/Update0324CombatTest.java v2/combat/Pair0324CombatTest.java
+          java -Djava.awt.headless=true -cp work/upgrade RestartHandoffCheck
+          java -cp work/upgrade Update0324CombatTest old staging
+          java -cp work/upgrade Pair0324CombatTest old staging
+          python v2/tests/offline-rpg.py staging 0.3.25
+  publish:
+    if: ${{ github.ref == 'refs/heads/release-combat0325' }}
+    needs: [forge, bat-repeat, windows-package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.25
+          path: staging
+      - name: Publish official combined game and BAT only after all gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.24
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 3d39ff3707e290afd72ed54aa9744fc1eb5f0dd3
+          ! gh release view v0.3.25
+          mapfile -t assets < <(python -c 'from pathlib import Path; from v2.release_assets import verify; print(*verify(Path("staging"),"0.3.25"),sep=chr(10))')
+          test "${#assets[@]}" = 10
+          gh release create v0.3.25 "${assets[@]}" --target "$GITHUB_SHA" --latest --title 'ISEKAI 0.3.25 • Đại tu vũ khí · BAT 6.1' --notes-file v2/RELEASE-0325.md
+          test "$(gh release view v0.3.25 --json assets --jq '.assets|length')" = 10
+  live-upgrade:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: qa6
+      - name: Download and verify real release archives
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.24 -D oldgame
+          gh release download v0.3.25 -D public
+          (cd oldgame; sha256sum -c SHA256.txt)
+          (cd public; sha256sum -c SHA256.txt)
+          mkdir oldbat
+          cp oldgame/CAP-NHAT-*.bat oldbat/
+          javac -encoding UTF-8 qa6/Capture.java
+          echo 'Premain-Class: Capture' > qa6/MF
+          jar cfm qa6/snap.jar qa6/MF -C qa6 Capture.class
+      - name: Actual 6.0 to 6.1 and game migration with repeated GUI operations
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python -u qa6/migrate_live.py ${{ matrix.side }} 6.0 0.3.25
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -u qa6/migrate_live.py ${{ matrix.side }} 6.0 0.3.24 0.3.25
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-0325-${{ matrix.side }}
+          path: photos/
+  promote-main:
+    needs: live-upgrade
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.25
+          path: stage
+      - name: Validate all 10 public assets and fast-forward main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.3.25 -D public
+          (cd public; sha256sum -c SHA256.txt)
+          cmp stage/SHA256.txt public/SHA256.txt
+          python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("public"),"0.3.25"))==10'
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.25
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 3d39ff3707e290afd72ed54aa9744fc1eb5f0dd3
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.25 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api repos/emtun1110/isekai/git/refs/heads/main -X PATCH -f sha="$GITHUB_SHA" -F force=false
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"

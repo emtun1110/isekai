@@ -13,7 +13,7 @@ forge=client/'libraries/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.
 assert forge.is_file()
 libs=[base,forge]+[f for d in (client/'libraries',server/'libraries',server/'mods',client/'overrides/mods',client/'mods') for f in sorted(d.rglob('*.jar')) if 'isekai-' not in f.name.lower() and not any(s in f.name for s in ('-slim','-extra','server-','installertools'))]
 cp=os.pathsep.join(str(f.resolve()) for f in dict.fromkeys(libs))
-names='PactAppraisal PactAppraisalMath PactGearAffixes PactGearCatalog PactGearClient PactGearCombat PactGearCooldown PactGearFxPlan PactGearVisualFx PactKeys PactWire PactNormalAim'.split()
+names='PactAtlas PactAppraisal PactAppraisalMath PactGearAffixes PactGearCatalog PactGearClient PactGearCombat PactGearCooldown PactGearFxPlan PactGearVisualFx PactKeys PactWire PactNormalAim'.split()
 source=[root/'v2/hud'/(n+'.java') for n in names]
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),*map(str,source)],check=True)
 files={f.relative_to(classes).as_posix():f.read_bytes() for f in classes.rglob('*.class')}

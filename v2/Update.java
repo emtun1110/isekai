@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/6.0").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/6.1").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -614,7 +614,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="6.0";
+ static final String UI_VERSION="6.1";
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -914,16 +914,65 @@ public final class Update {
    return replaceBat(self,next,digest,side);
   }finally{Files.deleteIfExists(next);}
  }
+ /**
+  * GUI restart only: acknowledge the exact new BAT to the old updater, then
+  * wait for its wrapper to return and parent to consume the acknowledgement.
+  * The real process lock is acquired afterwards, never inherited/bypassed.
+  * CLI remains a one-shot synchronous delegated restart.
+  */
+ static String prepareGuiRestart(String side,String restart)throws Exception{
+  if(restart==null||Launcher.live==null)return restart;
+  require("1".equals(System.getenv("ISEKAI_RESTART_ASYNC")),"Khong the ban giao BAT. Hay dong cua so va mo lai.");
+  Path ready=Path.of(restart);
+  require(validRestartPath(ready),"Sai thu muc khoi dong");
+  String tag=retry(Update::latestTag),dir=base+"download/"+tag+"/";
+  String sums=retry(()->manifest(dir));
+  Path self=Path.of(System.getenv("SELF")).toRealPath();
+  String name="CAP-NHAT-"+side.toUpperCase(Locale.ROOT)+".bat";
+  require(hash(self).equalsIgnoreCase(expectedBat(sums,name)),"BAT khoi dong khong khop");
+  acknowledgeGuiRestart(ready);
+  return null; // lock normally, revalidate manifests and run only as lock owner
+ }
+ static boolean validRestartPath(Path ready){
+  return ready.isAbsolute()&&ready.getFileName()!=null&&ready.getFileName().toString().equals("started")
+   &&ready.getParent()!=null&&ready.getParent().getFileName()!=null
+   &&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}");
+ }
+ static void acknowledgeGuiRestart(Path ready)throws Exception{
+  require(validRestartPath(ready)&&Files.isDirectory(ready.getParent(),LinkOption.NOFOLLOW_LINKS),"Sai thu muc khoi dong");
+  Files.createFile(ready); // parent can now return instead of waiting for window close
+  long until=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(60);
+  while(Files.exists(ready,LinkOption.NOFOLLOW_LINKS)){
+   require(System.nanoTime()<until,"BAT cu chua ban giao. Hay dong cua so va mo lai.");
+   Thread.sleep(100);
+  }
+ }
+ static java.nio.channels.FileLock acquire(java.nio.channels.FileChannel channel,boolean handoff)throws Exception{
+  // Acknowledge precedes the parent's deletion of its receipt and release of
+  // its process lock. Allow that final short interval, but never bypass lock.
+  long until=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(handoff?15:0);
+  while(true){
+   java.nio.channels.FileLock held;
+   try{held=channel.tryLock();}catch(java.nio.channels.OverlappingFileLockException locked){held=null;}
+   if(held!=null)return held;
+   require(System.nanoTime()<until,"Updater dang chay. Hay dong cua so BAT khac va thu lai.");
+   Thread.sleep(100);
+  }
+ }
  public static void main(String[] args)throws Exception{
   boolean server=args[0].equals("server");
   if("1".equals(System.getenv("ISEKAI_PREVIEW"))){preview(args[0]);return;}
   if("1".equals(System.getenv("ISEKAI_CHECK"))){checkOnly(args[0]);return;}
   Files.createDirectories(state);
-  String restart=Launcher.live==null?System.getenv("ISEKAI_RESTART"):Launcher.live.restart();
-  try(var channel=java.nio.channels.FileChannel.open(state.resolve(args[0]+".lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
-      var held=restart==null||System.getenv("ISEKAI_PARENT_LOCK")==null?channel.tryLock():null){
-   require(held!=null||restart!=null&&System.getenv("ISEKAI_PARENT_LOCK")!=null,"Updater dang chay");
-   try{run(args[0],server,restart);}finally{progress(-1,"");}
+  String inherited=Launcher.live==null?System.getenv("ISEKAI_RESTART"):Launcher.live.restart();
+  try{
+   String restart=prepareGuiRestart(args[0],inherited);
+   boolean handoff=inherited!=null&&restart==null;
+   try(var channel=java.nio.channels.FileChannel.open(state.resolve(args[0]+".lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
+       var held=restart==null||System.getenv("ISEKAI_PARENT_LOCK")==null?acquire(channel,handoff):null){
+    require(held!=null||restart!=null&&System.getenv("ISEKAI_PARENT_LOCK")!=null,"Updater dang chay");
+    try{run(args[0],server,restart);}finally{progress(-1,"");}
+   }
   }catch(Exception e){
    try(var log=new PrintWriter(Files.newBufferedWriter(state.resolve("updater.log"),StandardOpenOption.CREATE,StandardOpenOption.APPEND))){
     log.println(java.time.Instant.now()+" "+args[0]);e.printStackTrace(log);

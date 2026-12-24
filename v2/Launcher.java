@@ -64,7 +64,7 @@ public class Launcher extends JPanel {
  text(modeName(),25,500,18,A,true);
  label("Java "+Runtime.version().feature()+"  •  SHA-256",25,532);
  btn("Mở nhật ký",22,558,180,44,B,()->open(Update.state.resolve("updater.log")));
- line(23,627,200,627,B);text("Celestial Hub  6.0",25,659,15,T,true);label("Bảo toàn dữ liệu • Smart Update",25,683);
+ line(23,627,200,627,B);text("Celestial Hub  6.1",25,659,15,T,true);label("Bảo toàn dữ liệu • Smart Update",25,683);
  }
  void hero(){
  Shape clip=g.getClip();g.clip(new RoundRectangle2D.Double(252,87,840,245,24,24));g.drawImage(sky,252,87,null);
@@ -137,12 +137,12 @@ public class Launcher extends JPanel {
  }catch(Exception ignored){}
  String err=error,ver=v,n=num;
  SwingUtilities.invokeLater(()->{
- if(preview){stage="Xem trước 6.0";detail="Ngoại tuyến • Không thay đổi game";}if(!win.isVisible())win.setVisible(true);
+ if(preview){stage="Xem trước 6.1";detail="Ngoại tuyến • Không thay đổi game";}if(!win.isVisible())win.setVisible(true);
  busy=paused=false;usePlan=false;if(!preview){planRoots=new Path[0];plans=java.util.List.of();planNote="Quét lại để xem trạng thái mới nhất.";}version=ver;count=n;last=Update.uiTag;done=success&&!cancel&&err==null;fail=err!=null&&!cancel;
  if(!done){stage=fail?"Không thể hoàn tất":"Đã dừng";why=fail?err:"Đã hủy thao tác";
  detail=fail?"Xem chi tiết trong mục Lịch sử":"Có thể kiểm tra lại khi sẵn sàng";}
  else if(mode==2)stage="Đã đồng bộ";
- log(stage+"   /   "+modeName());win.setTitle("ISEKAI 6.0 | "+side+" | "+(done?"OK":fail?"ERROR":"STOP"));go(0);
+ log(stage+"   /   "+modeName());win.setTitle("ISEKAI 6.1 | "+side+" | "+(done?"OK":fail?"ERROR":"STOP"));go(0);
  if(done&&opts[4]){int id=++serial;javax.swing.Timer t=new javax.swing.Timer(5000,e->{if(id==serial&&!busy&&page==0)close();});t.setRepeats(false);t.start();}
  });
  },"ISEKAI-Update").start();
@@ -249,7 +249,7 @@ public class Launcher extends JPanel {
  }
  static long remoteSize(String tag,String asset){
   try{
-   var req=java.net.http.HttpRequest.newBuilder(java.net.URI.create(Update.base+"download/"+tag+"/"+asset)).timeout(java.time.Duration.ofSeconds(8)).header("User-Agent","Isekai-Updater/6.0").method("HEAD",java.net.http.HttpRequest.BodyPublishers.noBody()).build();
+   var req=java.net.http.HttpRequest.newBuilder(java.net.URI.create(Update.base+"download/"+tag+"/"+asset)).timeout(java.time.Duration.ofSeconds(8)).header("User-Agent","Isekai-Updater/6.1").method("HEAD",java.net.http.HttpRequest.BodyPublishers.noBody()).build();
    var res=Update.http.send(req,java.net.http.HttpResponse.BodyHandlers.discarding());
    if(res.statusCode()==200)return res.headers().firstValueAsLong("Content-Length").orElse(-1);
   }catch(Exception ignored){}return -1;
@@ -333,7 +333,7 @@ public class Launcher extends JPanel {
  text("SMART  ·  Nhẹ hơn",274,462,16,A,true);label("Chỉ khi các mod nền đã khớp SHA-256.",274,488);
  line(665,437,665,523,B);text("FULL  ·  Đầy đủ",690,462,16,G,true);label("Dùng khi mod nền thiếu hoặc hỏng.",690,488);}
  int footer=Math.max(560,y+7);label("Đối chiếu chỉ đọc • Tệp ngoài danh sách có thể là mod riêng.",274,footer+18);
-  label("BAT cài đặt 6.0  •  GitHub "+remoteBat+"  •  "+checkedAt,274,footer+39);
+  label("BAT cài đặt 6.1  •  GitHub "+remoteBat+"  •  "+checkedAt,274,footer+39);
   btn("Chọn thư mục",252,631,195,42,B,()->compare(true));
   btn("Trang phát hành",459,631,208,42,B,()->releasePage());
   btn("Cập nhật / sửa ngay",810,631,282,42,A,()->{if(!planBusy){if(preview)start(false,false);else if(planRoots.length>0)start(true,false,true);else compare(false);}});
@@ -351,7 +351,7 @@ public class Launcher extends JPanel {
  g.translate(ox,oy);g.scale(scale,scale);g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
  hits.clear();side();
  text(nav[page],252,52,23,T,true);
- rect(774,23,175,39,39,0x153b45);center(preview?"XEM TRƯỚC":planBusy?"ĐANG SO SÁNH":busy?"ĐANG XỬ LÝ":done?"ĐÃ XÁC MINH":fail?"CẦN KIỂM TRA":"ISEKAI   /   6.0",861,47,12,A);
+ rect(774,23,175,39,39,0x153b45);center(preview?"XEM TRƯỚC":planBusy?"ĐANG SO SÁNH":busy?"ĐANG XỬ LÝ":done?"ĐÃ XÁC MINH":fail?"CẦN KIỂM TRA":"ISEKAI   /   6.1",861,47,12,A);
  btn("Đóng",965,22,127,41,B,this::close);
  if(page==0)home();else if(page<3)progress();else if(page==5)comparison();else other();
  label("GitHub   /   emtun1110/isekai     •     Smart Update     •     SHA-256",253,700);
@@ -371,9 +371,9 @@ public class Launcher extends JPanel {
  if(e.getKeyCode()==10&&focus>=0&&focus<hits.size())hits.get(focus).action.run();repaint();}});
  Path previousPrefs=Files.isRegularFile(prefs())?prefs():Update.state.resolve("desktop5-"+side+".properties");
  if(!preview&&Files.isRegularFile(previousPrefs))try(var in=Files.newInputStream(previousPrefs)){Properties p=new Properties();p.load(in);for(int i=0;i<opts.length;i++)opts[i]=Boolean.parseBoolean(p.getProperty("option"+i,""+opts[i]));}catch(Exception ignored){}
- log("Mở Celestial Hub 6.0");
+ log("Mở Celestial Hub 6.1");
  if(offscreen){setSize(W,H);samplePlan();stage="Sẵn sàng khám phá";detail="Bản mẫu • Không tải, không sửa dữ liệu";version="0.3.23";count=mode==2?"116 JAR":mode==0?"64 JAR":"52 JAR";last="v0.3.24";return;}
- win=new JFrame("ISEKAI 6.0 | "+side);
+ win=new JFrame("ISEKAI 6.1 | "+side);
  win.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);win.addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){close();}});win.setContentPane(this);
  Rectangle bounds=GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
  double q=Math.min(1,Math.min((bounds.height-52.)/H,(bounds.width-30.)/W));

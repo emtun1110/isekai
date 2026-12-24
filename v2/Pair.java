@@ -6,10 +6,11 @@ import static java.nio.file.StandardOpenOption.*;
 
 public final class Pair {
  static final Path state=Update.state, pair=state.resolve("pair.properties"), done=state.resolve("pair.done");
- static FileChannel lock(String name)throws IOException{
+ static FileChannel lock(String name)throws Exception{return lock(name,false);}
+ static FileChannel lock(String name,boolean handoff)throws Exception{
   var ch=FileChannel.open(state.resolve(name+".lock"),CREATE,WRITE);
-  if(ch.tryLock()==null){ch.close();throw new IOException("Updater dang chay: "+name);}
-  return ch;
+  try{Update.acquire(ch,handoff);return ch;}
+  catch(Exception failure){ch.close();throw failure;}
  }
  static void finish()throws IOException{
   Update.completed(false);Update.completed(true);
@@ -100,8 +101,11 @@ public final class Pair {
   if("1".equals(System.getenv("ISEKAI_CHECK"))){Update.checkOnly("both");return;}
   Update.uiStart("both");Update.uiPhase(0,"KET NOI VA KIEM TRA","Kết nối bản phát hành","GitHub · Client + Server");
   Files.createDirectories(state);
-  String restart=Launcher.live==null?System.getenv("ISEKAI_RESTART"):Launcher.live.restart();
-  try(var single=restart==null?lock("both"):null){
+  String inherited=Launcher.live==null?System.getenv("ISEKAI_RESTART"):Launcher.live.restart();
+  try{
+   String restart=Update.prepareGuiRestart("both",inherited);
+   boolean handoff=inherited!=null&&restart==null;
+   try(var single=restart==null?lock("both",handoff):null){
    try(var c=lock("client");var s=lock("server")){
     if(Files.exists(done))finish();
     Update.recover(false);Update.recover(true);
@@ -131,6 +135,7 @@ public final class Pair {
      String target=Update.chooseBuild(tag,Objects.equals(left,right)?left:left+" / "+right);
      if(target!=null)install(roots,target,Update.rollback?Update.manifest(Update.base+"download/"+target+"/"):sums,tmp);
     }finally{Update.progress(-1,"");Update.clean(tmp);}
+   }
    }
   }catch(Exception e){
    try(var log=new PrintWriter(Files.newBufferedWriter(state.resolve("updater.log"),CREATE,APPEND))){log.println(java.time.Instant.now());e.printStackTrace(log);}
