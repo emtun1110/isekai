@@ -32,3 +32,16 @@ Chỉ dùng qa.jar thay cho Isekai trong một bản sao client cô lập. Chế
 - Server tích hợp đạt CF PASS. Đối chiếu registry, tower, special và families với đợt 1 thành công. 3.086 ID, 202 vũ khí/khiên, 121 vũ khí Simply Swords, 6 nguyên liệu và 41 đồ đặc biệt.
 - Client nạp 8.252 model gồm 7.488 trạng thái mới và 764 trạng thái cũ. 384/384 stack Tháp ở trạng thái nghỉ có model, NBT không thay đổi và khóa có trong danh mục được đối chiếu với model chính xác. Chụp F2 sáu bảng 0–5 và trang bị trong world. Đã thử kéo cung, đỡ khiên; cung ở góc nhìn chính diện còn bị che một phần. Chưa thử bắn nỏ đủ các bậc.
 - World thử đã lưu khi thoát. Một lượt trung gian có cảnh báo ModernFix về BufferBuilder khi thoát world, chưa xác định nguyên nhân. Không kết luận về độ ổn định khi chơi dài.
+
+## Tiếp nối đợt 2 — checkpoint b5dc609 (24/12/2026)
+
+Đã lấy tiếp 3bf9137 (14 nhóm, cánh có khớp) thay vì dựng lại. Thêm mặt vát cánh có pháp tuyến riêng và ánh sáng theo góc, khảm pha lê/viền kim loại bậc cao, họa tiết hai mặt trên nhóm phù hợp; ghi cấu hình tủ ngoại hình theo ID bằng tệp tạm và chuyển nguyên tử nếu hệ thống hỗ trợ. 14 nhóm không phải trang bị Tháp được chọn qua `/celestial style <1–24> <1–12>` và `/celestial reset`, chỉ cục bộ client, không cấp đồ hay thay chỉ số. Mọi mẫu gốc vẫn là mặc định.
+
+### Kiểm thử lượt tiếp nối (nguồn b5dc6099db1263690d40e54bd3e65b72a1f082ac)
+
+- Bản nền client/server 0.3.20 khớp SHA256 phát hành; world riêng ForgeStudio-Dot, Java 17, Minecraft 1.20.1, Forge 47.4.28. 64 tệp mod, màn hình Forge báo 74 mod đã nạp (kể cả dependency trong JAR). Forge client patched jar khớp SHA1 của installer.
+- Hai JAR được dựng độc lập: preview và QA. check_models.py đạt 9.504 model cơ bản, 2.016 pose kéo/nạp/đỡ và 764 mẫu nền. 16.075 mục preview khớp byte với QA, QA có đúng hai lớp kiểm thử thêm. Preview không xóa bất kỳ mục nào của JAR nền 0.3.20; thay ba class trình diễn và 152 model cũ được nâng cấp, thêm 11.520 model mới và sáu mục class/TSV.
+- Forge server tích hợp CF PASS: 9.504 khóa, 202 ID thiết bị, 121 vũ khí Simply Swords, 6 nguyên liệu. verify.py PASS: 3.086 ID registry, 202 ID vũ khí/khiên, 41 bản ghi đặc biệt; 384 tổ hợp đồ Tháp giữ NBT và nhận model. CF EXTENDED states=11520 selected=4032 controls=14; đủ 12.284 model được bake. 8 bảng F2 thật gồm 6 bảng nhóm cũ + 2 bảng 14 nhóm mới.
+- Worn-wing bậc IV/VIII/XII, cúi và mở khi lượn đã được chụp F2; cánh Elytra thường và cánh có CustomModelData vẫn dùng mẫu gốc. Thử chọn/reset ngoại hình rìu thực tế; SelectedItem sau reset giữ nguyên ID, số lượng, Damage, ikGearSeed37, ikGearLines37. Thử kéo cung XII, nạp/bắn nỏ XII; Charged 1b chuyển 0b, seed và dòng thuộc tính không đổi. Lượt QA lưu được toàn bộ chiều không gian và thoát game.
+- Preview SHA256: `5c3d6dca0280cf4a868229d253184f439646a8f0cc3a7ce53515113cfb7265f8`. Chưa gộp main, chưa phát hành Latest mới. Không dùng dữ liệu chơi thật. Tiếp theo kiểm lại bản preview sạch trên world QA đã lưu, bao gồm lựa chọn ngoại hình sau khi khởi động lại.
+- Chưa chứng nhận dedicated server, kết nối nhiều máy, shader, thiết bị cấu hình thấp, tất cả 12.284 model bằng mắt hay tất cả hoạt ảnh của từng mod. Các ảnh chụp QA là ảnh F2, không phải bản concept/ảnh giả lập.
