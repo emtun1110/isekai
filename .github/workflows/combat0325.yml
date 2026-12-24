@@ -1,0 +1,51 @@
+name: ISEKAI Combat 0.3.25 - preview only
+on:
+  push:
+    branches: [qa-combat0325]
+permissions:
+  contents: read
+concurrency:
+  group: isekai-combat-0325
+  cancel-in-progress: false
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify official baseline and install Forge on disposable copies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          mkdir -p old work/qa work/client
+          gh release download v0.3.24 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.24-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.24-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+      - name: Compile candidate and verify 600 shield states
+        run: |
+          set -euo pipefail
+          python v2/combat/build.py work/client/overrides/mods/Isekai-0.3.24.jar work/qa/Server work/client work/ecj.jar work/combat
+      - name: Native dedicated Forge integration and pure geometry and economy checks
+        run: |
+          set -euo pipefail
+          python v2/combat/forge_qa.py work/combat/Isekai-0.3.25-preview.jar work/qa/Server work/client work/ecj.jar work/combat-forge.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combat-forge-log
+          path: work/combat-forge.log
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: ISEKAI-0.3.25-combat-preview
+          path: work/combat/Isekai-0.3.25-preview.jar

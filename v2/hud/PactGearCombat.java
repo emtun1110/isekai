@@ -2,6 +2,8 @@ package vn.isekai;
 import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ClipContext;
@@ -104,16 +106,80 @@ final class PactGearCombat{
    deal(p,m,per);var room=PactEncounter.room(p);
    CHAINS.put(p,new Chain(m,item,f,g,hits-1,per,PactGearAffixes.ticks(p)+11,p.m_284548_(),room,room==null?0:room.phase));
   }else for(int i=0;i<targets.size();i++){
-   var m=targets.get(i);float weight=targets.size()==1?1:targets.size()==2?(i==0?.75f:.25f):(i==0?.60f:i==1?.25f:.15f);
-   float hit=power*weight;
-   if(f==3||f==28)hit=PactJobCombat.piercing(hit,m.m_21230_(),(float)m.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22285_),Math.min(45,10+g*2));
+   var m=targets.get(i);float weight=PactGearCatalog.castWeight(f,targets.size(),i);
+   float hit=power*weight*PactGearCatalog.castExecute(f,m.m_21223_()/Math.max(1f,m.m_21233_()));
+   int pierce=PactGearCatalog.castPierce(f,g);if(pierce>0)hit=PactJobCombat.piercing(hit,m.m_21230_(),(float)m.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22285_),pierce);
    boolean landed=deal(p,m,hit);
-   if(landed&&(f==4||f==8||f==33)&&!Titan.alive.containsKey(m))m.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_,30+g*3,0));
-   if(landed&&charged&&f==26&&!Titan.alive.containsKey(m))m.m_20254_(2);
+   if(landed)castStatus(m,f,g,charged);
    if(landed&&charged)trace(p,f,g,m.m_20182_(),true);
-   if(landed&&(f==6||f==9))p.m_5634_(Math.min(p.m_21233_()*.025f,hit*(.03f+g*.003f)));
+   if(landed&&PactGearCatalog.castLeech(f,g)>0)p.m_5634_(Math.min(p.m_21233_()*.04f,hit*PactGearCatalog.castLeech(f,g)));
   }
   return true;
+ }
+ static void castStatus(Mob m,int f,int g,boolean charged){
+  if(Titan.alive.containsKey(m))return;
+  int slow=PactGearCatalog.castSlow(f,g);if(slow>0)m.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_,slow,0));
+  int burn=PactGearCatalog.castBurn(f,charged);if(burn>0)m.m_20254_(burn);
+ }
+ // Normal launcher input contains no target or coordinates. The server derives the ray, held item and damage.
+ record NormalAim(Vec3 end,List<Mob> targets){}
+ static double rayHit(Vec3 eye,Vec3 look,AABB b,double range){
+  return PactNormalAim.hit(eye.f_82479_,eye.f_82480_,eye.f_82481_,look.f_82479_,look.f_82480_,look.f_82481_,
+   b.f_82288_,b.f_82289_,b.f_82290_,b.f_82291_,b.f_82292_,b.f_82293_,range);
+ }
+ static NormalAim normalAim(ServerPlayer p,int f,int g){
+  var profile=PactGearCatalog.normalLaunch(f);int range=PactGearCatalog.normalRange(f,g);
+  Vec3 eye=p.m_146892_(),look=p.m_20154_().m_82541_();
+  Vec3 end=p.m_284548_().m_45547_(new ClipContext(eye,eye.m_82549_(look.m_82490_(range)),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).m_82450_();
+  double limit=Math.sqrt(eye.m_82554_(end));
+  if(profile==null||range<=0||limit<.01)return new NormalAim(end,List.of());
+  var all=p.m_284548_().m_6443_(Mob.class,p.m_20191_().m_82400_(range),m->PactGearAffixes.hostile(p,m)&&p.m_142582_(m));
+  Mob first=null;double nearest=limit;
+  for(Mob m:all){double at=rayHit(eye,look,m.m_20191_().m_82400_(.16),limit);if(Double.isFinite(at)&&(first==null||at<nearest)){first=m;nearest=at;}}
+  if(first==null)return new NormalAim(end,List.of());
+  var targets=new ArrayList<Mob>();targets.add(first);final Mob center=first;
+  if(profile.targets()>1)all.stream().filter(m->m!=center&&m.m_20280_(center)<=6.25&&center.m_142582_(m)&&p.m_20280_(m)<=range*range)
+    .sorted(Comparator.comparingDouble(center::m_20280_)).limit(profile.targets()-1).forEach(targets::add);
+  return new NormalAim(eye.m_82549_(look.m_82490_(nearest)),List.copyOf(targets));
+ }
+ static final Map<ServerPlayer,Long> NORMAL_READY=new WeakHashMap<>();
+ static boolean normalPress(ServerPlayer p){
+  if(p==null||!PactJobCombat.canCast(p)||p.m_5833_()||busy(p)||p.m_6117_())return false;
+  ItemStack item=p.m_21205_();int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
+  if(!PactGearCatalog.weapon(f)||!PactGearCatalog.valid(f,g)||PactGearVisualProfile.bow(f))return false;
+  if(!PactGearCatalog.hasNormalLaunch(f)){
+   PactGearVisualFx.normalSwing(p,f,g,p.m_20182_(),false);return true;
+  }
+  var profile=PactGearCatalog.normalLaunch(f);
+  long now=System.nanoTime();Long ready=NORMAL_READY.get(p);if(ready!=null&&now<ready)return false;
+  NORMAL_READY.put(p,now+profile.ticks()*50_000_000L);
+  var aim=normalAim(p,f,g);PactGearAffixes.ensure(item);var stats=PactGearAffixes.totals(p,item);
+  PactGearVisualFx.normalSwing(p,f,g,aim.end(),true);
+  if(!aim.targets().isEmpty()){
+   Pact.combat(p);
+   for(int i=0;i<aim.targets().size();i++){
+    Mob target=aim.targets().get(i);boolean magic=profile.magic(),ranged=!magic;
+    int hits=PactGearAffixes.combo(p,target,item);
+    var proc=PactGearCatalog.evaluate(f,g,PactGearAffixes.context(p,target,hits,ranged,magic));
+    float hit=PactGearCatalog.normalPower(f,g,PactAwake.tier(item))*(1+PactGearAffixes.val(stats,magic?PactGearCatalog.Stat.MAGIC:PactGearCatalog.Stat.RANGED)/100f);
+    if(java.util.concurrent.ThreadLocalRandom.current().nextInt(100)<PactGearAffixes.val(stats,PactGearCatalog.Stat.CRIT))hit*=1.25f+PactGearAffixes.val(stats,PactGearCatalog.Stat.CRIT_POWER)/100f;
+    hit*=1+PactGearCatalog.normalBonus(f,g)/100f;
+    hit*=1+(proc.bonus()+PactGearCatalog.resonance(f,g,PactGearAffixes.lines(item))+PactGearAffixes.supportResonance(p,f,g)+PactGearCatalog.signaturePower(f,g,PactAwake.tier(item),hits))/100f;
+    if(i>0)hit*=f==41?.30f:f==40?.25f:.40f;
+    int pierce=Math.min(40,PactGearAffixes.val(stats,magic?PactGearCatalog.Stat.SPELL_PIERCE:PactGearCatalog.Stat.PIERCE)+proc.pierce());
+    if(pierce>0)hit=PactJobCombat.piercing(hit,target.m_21230_(),(float)target.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22285_),pierce);
+    if(!deal(p,target,hit))continue;
+    if(!Titan.alive.containsKey(target)){
+     int slow=Math.max(proc.slowTicks(),f==8?16+g:f==41?10+g:0);if(slow>0)target.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_,slow,0));
+     if(f==40)target.m_20254_(1);
+    }
+    int leech=Math.min(12,PactGearAffixes.val(stats,PactGearCatalog.Stat.LEECH)+proc.leech());
+    if(leech>0&&Pact.n(p,"gearMend37")<=Star.now()){Pact.set(p,"gearMend37",Star.now()+3);p.m_5634_(Math.min(p.m_21233_()*.03f,hit*leech/100f));}
+    trace(p,f,g,target.m_20182_(),proc.triggered());
+   }
+  }
+  // No ammo is consumed by reusable magic/boomerang cue; normal durability still applies.
+  item.m_41622_(1,p,player->{});return true;
  }
  static boolean fail(ServerPlayer p,String s){if(p!=null&&p.f_8906_!=null)Isekai.bar(p,s);return false;}
  static boolean deal(ServerPlayer p,Mob m,float amount){

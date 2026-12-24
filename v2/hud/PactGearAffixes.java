@@ -46,7 +46,8 @@ public final class PactGearAffixes{
    if(k.endsWith("_halberd"))return 29;if(k.endsWith("_glaive"))return 30;if(k.endsWith("_warglaive"))return 31;
    if(k.endsWith("_twinblade"))return 32;if(k.endsWith("_sai"))return 33;if(k.endsWith("_chakram"))return 34;
   }
-  if(k.startsWith("irons_spellbooks:")&&k.contains("staff"))return 19;
+  if(k.startsWith("irons_spellbooks:")&&(k.contains("staff")||Set.of("staff","wand").contains(CelestialForge.category(k))))return 19;
+  if(CelestialForge.category(k).equals("chakram")&&!PactGearIdentity.specialArtifact(x))return 34;
   if(k.startsWith("irons_spellbooks:")&&(k.contains("ring")||k.contains("amulet")||k.contains("necklace")))return 17;
   if(item instanceof SwordItem)return 10;
   if(item instanceof AxeItem||k.contains("hammer")||k.contains("greatsword"))return 11;
@@ -118,7 +119,8 @@ public final class PactGearAffixes{
   if(f==0||g==0||x.m_41783_()==null||!x.m_41783_().m_128441_(SEED))return out;
   var family=PactGearCatalog.family(f);int u=PactAwake.tier(x);
   out[family.base().ordinal()]+=PactGearCatalog.base(f,g,u);
-  for(var l:lines(x))out[l.stat().ordinal()]+=PactGearCatalog.enhanced(l.value(),u);
+  for(var l:lines(x)){Stat stat=f==34&&l.stat()==Stat.ATTACK?Stat.RANGED:l.stat();out[stat.ordinal()]+=PactGearCatalog.enhanced(l.value(),u);}
+  var identity=PactGearCatalog.weaponSignature(f,g);if(identity!=null)out[identity.stat().ordinal()]+=identity.value();
   var signature=PactGearCatalog.supportSignature(f,g);
   if(signature!=null)out[signature.stat().ordinal()]+=signature.value()+(PactGearCatalog.awakened(f,g,u)?2:0);
   return out;
@@ -157,7 +159,10 @@ public final class PactGearAffixes{
   out.add(PactGearDetail.rarityText(PactGearCatalog.rarity(g),g,x.m_41720_() instanceof ArmorItem?10:12));
   out.add("Cơ bản: "+v.base().describe(PactGearCatalog.base(f,g,u)));
   if(x.m_41783_()==null||!x.m_41783_().m_128441_(SEED))out.add("Chỉ số: chờ giám định khi nhận");
-  for(var l:lines(x))out.add(l.stat().describe(PactGearCatalog.enhanced(l.value(),u)));
+  for(var l:lines(x))out.add((f==34&&l.stat()==Stat.ATTACK?Stat.RANGED:l.stat()).describe(PactGearCatalog.enhanced(l.value(),u))+(f==34&&l.stat()==Stat.ATTACK?" (dòng cũ quy đổi)":""));
+  var identity=PactGearCatalog.weaponSignature(f,g);if(identity!=null)out.add("Bản sắc vũ khí • "+identity.stat().describe(identity.value())+" (không đổi dòng giám định).");
+  var launch=PactGearCatalog.normalLaunch(f);if(launch!=null)out.add("Chuột trái • "+launch.name()+" • tầm "+PactGearCatalog.normalRange(f,g)+" ô • nhịp "+launch.ticks()/20f+" giây • "+(launch.magic()?"Công phép":"Công tầm xa")+" (không cần G).");
+  else if(PactGearVisualProfile.bow(f))out.add("Chuột phải • sử dụng cung/nỏ gốc; đạn và cơ chế nạp giữ nguyên.");
   int bonus=PactGearCatalog.normalBonus(f,g);
   int resonance=PactGearCatalog.resonance(f,g,lines(x));
   if(resonance>0)out.add("Cộng minh • +"+resonance+"% sát thương đòn đúng loại (riêng món này).");
@@ -186,7 +191,7 @@ public final class PactGearAffixes{
    else out.add("Nội tại: "+v.passive()+" • Chỉ số nền và dòng phụ khi trang bị.");
   }
   var active=PactGearCatalog.active(f,g);
-  if(active!=null){out.add("G • "+active.name()+" • "+PactGearCatalog.cd(f,g)+" giây • hồi chung, không dùng mana");
+  if(active!=null){out.add("G • "+active.name()+" • "+PactGearCatalog.cd(f,g)+" giây • hồi chung không reset khi đổi đồ, không dùng mana");
    out.add(active.desc()+" • Sát thương cơ bản: "+PactGearCatalog.power(f,g,u)+" (chỉ tay chính).");}
   return out;
  }
@@ -267,6 +272,9 @@ public final class PactGearAffixes{
   static int awakeningGuard(ServerPlayer p){
   var main=p.m_21205_();var shield=family(main)==12?main:p.m_21206_();
   return family(shield)==12&&PactGearCatalog.awakened(12,grade(shield),PactAwake.tier(shield))?2:0;
+ }
+ @SubscribeEvent(priority=EventPriority.HIGHEST) public static void preventLaunchMelee(net.minecraftforge.event.entity.player.AttackEntityEvent e){
+  if(e.getEntity() instanceof ServerPlayer p&&PactGearCatalog.hasNormalLaunch(family(p.m_21205_())))e.setCanceled(true);
  }
  @SubscribeEvent(priority=EventPriority.LOW) public static void damage(LivingHurtEvent e){
   if(PactGearCombat.ownDamage()||e.getAmount()<=0)return;var src=e.getSource();

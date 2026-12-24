@@ -107,7 +107,7 @@ public final class GearFreeCastForgeCheck {
      hits++;
     }finally{PactGearCombat.CHAINS.remove(p);mob.m_146870_();}
    }
-   check(profiles==104&&misses==80&&locks==16&&hits==96,"all reachable profiles and theoretical generic staff catalog "+profiles+"/"+misses+"/"+locks+"/"+hits);
+   check(profiles==136&&misses==112&&locks==16&&hits==128,"all reachable profiles and theoretical generic staff catalog "+profiles+"/"+misses+"/"+locks+"/"+hits);
    // Charges require an actual matching target. Missing it must not consume the charge or create burst damage.
    for(int f:new int[]{7,26}){
     var item=weapon(f,5);var m=target(w,x,y,z+2.5);try{
@@ -142,14 +142,14 @@ public final class GearFreeCastForgeCheck {
     try{
      Pact.set(nearby.get(0),"fps",0);wire.casts.clear();wire.impacts.clear();for(var q:captured){q.casts.clear();q.impacts.clear();}
      var cast=new PactGearFxPlan.Cast(PactGearFxPlan.G,p.m_19879_(),PactGearVisualFx.dimension(p),7,12,false,x,y,z,0,4,0,0);
-     PactGearVisualFx.cast(p,cast);PactGearVisualFx.last.remove(p);
+     p.m_8061_(EquipmentSlot.MAINHAND,weapon(1,12));PactGearVisualFx.cast(p,cast);PactGearVisualFx.last.remove(p);
      PactGearVisualFx.ordinary(p,1,12,new net.minecraft.world.phys.Vec3(x,y,z+2),false,false);
-     check(wire.casts.size()==1&&wire.impacts.size()==1,"same-room caster gets actual FX");
-     for(int i=0;i<5;i++)check(captured.get(i).casts.size()==(i<2?1:0)&&captured.get(i).impacts.size()==(i<2?1:0),"party room isolation viewer "+i);
+     check(wire.casts.size()==2&&wire.casts.get(1).kind()==PactGearFxPlan.NORMAL_SWING&&wire.impacts.isEmpty(),"same-room caster gets G and ordinary swing");
+     for(int i=0;i<5;i++)check(captured.get(i).casts.size()==(i<2?2:0)&&captured.get(i).impacts.isEmpty(),"party room isolation viewer "+i);
      Pact.set(nearby.get(0),"fps",1);wire.casts.clear();wire.impacts.clear();for(var q:captured){q.casts.clear();q.impacts.clear();}
      p.m_6842_(true);PactGearVisualFx.cast(p,cast);PactGearVisualFx.last.remove(p);PactGearVisualFx.ordinary(p,1,12,new net.minecraft.world.phys.Vec3(x,y,z+2),false,false);
-     check(wire.casts.size()==1&&wire.impacts.size()==1&&captured.stream().allMatch(q->q.casts.isEmpty()&&q.impacts.isEmpty()),"concealed actor same room no remote cue");
-     System.out.println("GEAR VISUAL ROOM ISOLATION FORGE PASS TWO ROOMS OVERWORLD FPS CONCEAL G AND IMPACT");
+     check(wire.casts.size()==2&&wire.impacts.isEmpty()&&captured.stream().allMatch(q->q.casts.isEmpty()&&q.impacts.isEmpty()),"concealed actor same room no remote cue");
+     System.out.println("GEAR VISUAL ROOM ISOLATION FORGE PASS TWO ROOMS OVERWORLD FPS CONCEAL G AND SWING");
     }finally{p.m_6842_(false);Pact.set(nearby.get(0),"fps",1);PactAscent.runs.remove(r1);PactAscent.runs.remove(r2);PactGearVisualFx.last.remove(p);}
     // Actual Forge shield event via real LivingEntity damage on an actively used shield.
     var actualShield=TowerKit.make(new Stage(BigInteger.ONE,false,false),14,12);PactGearAffixes.ensure(actualShield);p.m_8061_(EquipmentSlot.OFFHAND,actualShield);p.m_6672_(net.minecraft.world.InteractionHand.OFF_HAND);
@@ -170,7 +170,7 @@ public final class GearFreeCastForgeCheck {
 
    }finally{for(var q:nearby)w.m_6907_().remove(q);}
    var shield=TowerKit.make(new Stage(BigInteger.ONE,false,false),14,12);ready(p,wire,shield);check(!PactGearCombat.cast(p)&&wire.particles.isEmpty()&&wire.casts.isEmpty(),"shield retains no G");
-   System.out.println("GEAR FREE CAST FORGE PASS 104 CATALOG 96 ACTUAL HIT 80 FREE MISS 16 LOCK REJECT CHARGE WALL NO MANA NO PROJECTILE NO SPAM 5 VIEWERS FPS CONCEAL REAL SHIELD GUARD THROTTLE 12 REGISTERED AUDIO");
+   System.out.println("GEAR FREE CAST FORGE PASS 136 CATALOG 128 ACTUAL HIT 112 FREE MISS 16 LOCK REJECT CHARGE WALL NO MANA NO PROJECTILE NO SPAM 5 VIEWERS FPS CONCEAL REAL SHIELD GUARD THROTTLE 12 REGISTERED AUDIO");
   }catch(Throwable t){System.out.println("GEAR FREE CAST FORGE FAIL");t.printStackTrace();}
   finally{w.m_6907_().remove(p);w.m_6907_().remove(far);PactGearCombat.CHAINS.remove(p);PactGearAffixes.COMBOS.remove(p);Star.srv=old;}
  }

@@ -535,6 +535,28 @@ def visible_elements(elements):
   if faces:out.append({**e,'faces':faces})
  return out
 
+def shield_display(draw):
+ # JSON geometry is centered, with the decorated face at +Z and the
+ # rear hand grip near (8, 8, 6.2). Minecraft ItemTransform.apply
+ # mirrors X translation and Y/Z rotation for a left-hand context.
+ # Use identical authored transforms for both contexts: a second
+ # manual mirror makes the offhand plate turn edge-on.
+ #
+ # The first-person idle position keeps the plate down/outward but
+ # visible; on block it rises inwards without rotating onto its edge.
+ # In third person the ItemInHandLayer applies Rx(-90), Ry(180) after
+ # the humanoid hand joint. Counter that rotation for upright arm
+ # poses; the block pose also compensates the arm's ~54° lift.
+ if draw:
+  third={'rotation':[36,150,0],'translation':[.9,.95,-1.3],'scale':[1.03]*3}
+  first={'rotation':[-7,158,-7],'translation':[-4.4,6.5,-1.7],'scale':[.82]*3}
+ else:
+  third={'rotation':[90,155,0],'translation':[.8,1.6,0],'scale':[1.03]*3}
+  first={'rotation':[-6,148,6],'translation':[-2,5.3,-1.7],'scale':[.72]*3}
+ return {view+'_'+hand+'hand':{k:list(v) for k,v in pose.items()}
+         for view,pose in [('firstperson',first),('thirdperson',third)]
+         for hand in ('right','left')}
+
 def display(f,draw):
  # Native weapon axis Y, in-hand origin remains near grip. GUI is slightly
  # turned so the actual voxel thickness is visible, not a flat sprite.
@@ -552,15 +574,9 @@ def display(f,draw):
   firstR={'rotation':[0,-90,25],'translation':[1.13,3.2,1.13],'scale':[.67,.67,.67]}
   firstL={'rotation':[0,90,-25],'translation':[1.13,3.2,1.13],'scale':[.67,.67,.67]}
  if f==12:
-  right={'rotation':[0,90,0],'translation':[1.8,0,-.8],'scale':[.85,.85,.85]}
-  left={'rotation':[0,-90,0],'translation':[1.8,0,-.8],'scale':[.85,.85,.85]}
-  firstR={'rotation':[0,135,0],'translation':[0,0,0],'scale':[.80,.80,.80]}
-  firstL={'rotation':[0,-135,0],'translation':[0,0,0],'scale':[.80,.80,.80]}
-  if draw:
-   right={'rotation':[0,45,0],'translation':[2.5,1.0,-2.4],'scale':[.94,.94,.94]}
-   left={'rotation':[0,-45,0],'translation':[2.5,1.0,-2.4],'scale':[.94,.94,.94]}
-   firstR={'rotation':[0,105,0],'translation':[-1.2,2.3,1.8],'scale':[.86,.86,.86]}
-   firstL={'rotation':[0,-105,0],'translation':[-1.2,2.3,1.8],'scale':[.86,.86,.86]}
+  poses=shield_display(draw)
+  right=poses['thirdperson_righthand'];left=poses['thirdperson_lefthand']
+  firstR=poses['firstperson_righthand'];firstL=poses['firstperson_lefthand']
  return {'gui':gui,'ground':{'rotation':[0,0,0],'translation':[0,2.2,0],'scale':[.44,.44,.44]},'fixed':{'rotation':[0,180,0],'translation':[0,0,0],'scale':[.85,.85,.85]},'head':{'rotation':[0,180,0],'translation':[0,13,7],'scale':[.7,.7,.7]},'thirdperson_righthand':right,'thirdperson_lefthand':left,'firstperson_righthand':firstR,'firstperson_lefthand':firstL}
 
 def native_model(f,g,draw,texture):

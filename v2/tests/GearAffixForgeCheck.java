@@ -210,7 +210,7 @@ public final class GearAffixForgeCheck{
      casts++;
     }finally{mob.m_146870_();ally.m_146870_();other.m_146870_();if(chargedFixture)secondary.m_146870_();}
    }
-   check(casts==24&&rejected==57,"coverage "+casts+"/"+rejected);
+   check(casts==32&&rejected==49,"coverage "+casts+"/"+rejected);
    GearPreservationForgeCheck.run(e.getServer());
    GearStationsForgeCheck.run(e.getServer());
    GearCraftingForgeCheck.run(e.getServer());

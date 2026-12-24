@@ -236,7 +236,7 @@ public final class ConversionForgeCheck {
   var b5=TowerKit.make(new Stage(BigInteger.ONE,false,false),1,5);
   check(PactAppraisal.rank(b5)==5&&PactAppraisal.price(b5,1)>0,"B5 authenticated rarity valuation retained");
   var rare=TowerKit.make(new Stage(BigInteger.ONE,false,false),1,12);
-  check(PactAppraisal.rank(rare)==12&&PactAppraisal.price(rare,1)==8000,"B12 authenticated rarity valuation retained");
+  check(PactAppraisal.rank(rare)==12&&PactAppraisal.price(rare,1)>=17000&&PactAppraisal.price(rare,1)<=19000,"B12 authenticated rarity valuation increased");
   var coal=item("coal",16);check(PactAppraisal.price(coal,16)==22,"previous coal quote retained");
  }
  @SubscribeEvent public static void verify(ServerStartedEvent e){

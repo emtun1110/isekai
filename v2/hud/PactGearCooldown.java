@@ -13,30 +13,11 @@ import net.minecraftforge.fml.common.Mod;
 public final class PactGearCooldown {
  static final String SELECTION="gearSelection313";
  static final String NONE="-";
- static String selection(ServerPlayer p,ItemStack item){
-  if(item.m_41619_())return NONE;
-  int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
-  if(!PactGearCatalog.hasG(f,g))return NONE;
-  // The affix seed is assigned once by the existing gear migration; durability,
-  // enchantment, upgrade, tooltip and equivalent same-slot copies are not swaps.
-  if(item.m_41783_()==null||!item.m_41783_().m_128441_(PactGearAffixes.SEED))PactGearAffixes.ensure(item);
-  return p.m_150109_().f_35977_+"/"+PactGearAffixes.id(item)+"/"+f+"/"+g+"/"+PactGearAffixes.seed(item);
- }
- static long afterChange(long deadline,long time,int seconds,boolean changed){
-  if(!changed||deadline<=time||seconds<=0)return deadline;
-  return Math.max(deadline,time+1000L*seconds);
- }
+ // A single absolute deadline is shared by all equipped G weapons.
+ // Switching, dropping, relogging or replacing a stack cannot restart or shorten it.
+ static long afterChange(long deadline,long time,int seconds,boolean changed){return deadline;}
  static long observe(ServerPlayer p,ItemStack item,long time){
-  var data=Pact.d(p);long deadline=data.m_128454_(PactGearCombat.READY);
-  String current=selection(p,item),before=data.m_128461_(SELECTION);
-  // A missing key is a legacy save, not an observed swap. Initialize once.
-  if(!current.equals(before)){
-   data.m_128359_(SELECTION,current);
-   int seconds=current.equals(NONE)?0:PactGearCatalog.cd(PactGearAffixes.family(item),PactGearAffixes.grade(item));
-   long updated=afterChange(deadline,time,seconds,!before.isEmpty());
-   if(updated!=deadline){data.m_128356_(PactGearCombat.READY,updated);deadline=updated;}
-  }
-  return Math.max(0,deadline-time);
+  return Math.max(0,Pact.d(p).m_128454_(PactGearCombat.READY)-time);
  }
  static long ready(ServerPlayer p){return observe(p,PactGearCombat.selected(p),System.currentTimeMillis());}
  static void start(ServerPlayer p,ItemStack item,int seconds){

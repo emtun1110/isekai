@@ -83,6 +83,8 @@ public final class PactGearClient{
  static Level trailWorld;
  private record Ribbon(double x,double y,double z,long born,int motion,List<PactGearFxPlan.Quad> quads){}
  private static final ArrayDeque<Ribbon> ribbons=new ArrayDeque<>();
+ private record Flight(PactGearFxPlan.Cast cast,long born){}
+ private static final ArrayDeque<Flight> flights=new ArrayDeque<>();
  private static final LinkedHashSet<UUID> heardArrows=new LinkedHashSet<>();
  private record SoundCue(int actor,double x,double y,double z,int family,int grade,boolean major,int priority){}
  private record SoundKey(int actor,String id){}
@@ -91,7 +93,7 @@ public final class PactGearClient{
  private static int mode,remaining;
  private static long budgetTick=Long.MIN_VALUE;
  private static final PactFxFair.Cursor heldFair=new PactFxFair.Cursor(),dropFair=new PactFxFair.Cursor();
- private static void reset(){PactGearArrowState.clear();ribbons.clear();heardArrows.clear();sounds.clear();lastSound.clear();heldFair.clear();dropFair.clear();budgetTick=Long.MIN_VALUE;}
+ private static void reset(){PactGearArrowState.clear();ribbons.clear();flights.clear();heardArrows.clear();sounds.clear();lastSound.clear();heldFair.clear();dropFair.clear();budgetTick=Long.MIN_VALUE;}
  private static Level sync(){
   var mc=Minecraft.m_91087_();Level world=mc.f_91073_==null||mc.f_91074_==null?null:(Level)(Object)mc.f_91073_;
   if(world!=trailWorld){reset();trailWorld=world;}return world;
@@ -102,7 +104,7 @@ public final class PactGearClient{
  static void receiveArrow(UUID id,int f,int g){if(sync()!=null)PactGearArrowState.receive(id,f,g);}
  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){trailWorld=null;reset();}
  static int density(){return CelestialFxSettings.get().density(Minecraft.m_91087_().f_91066_.m_231929_().m_231551_().m_35965_());}
- static void settingsChanged(){ribbons.clear();sounds.clear();budgetTick=Long.MIN_VALUE;}
+ static void settingsChanged(){ribbons.clear();flights.clear();sounds.clear();budgetTick=Long.MIN_VALUE;}
  private static boolean enabled(CelestialFxPreferences.Layer layer){return CelestialFxSettings.enable(layer);}
  private static boolean claim(Level level){if(remaining<=0||!PactClientFxBudget.claim(level,level.m_46467_(),false))return false;remaining--;return true;}
  private static void ribbon(double x,double y,double z,long born,List<PactGearFxPlan.Quad> quads){if(quads.isEmpty())return;if(ribbons.size()>=10)ribbons.removeFirst();ribbons.addLast(new Ribbon(x,y,z,born,CelestialFxMotion.effective(CelestialFxSettings.get().motion(),density()),quads));}
@@ -136,11 +138,17 @@ public final class PactGearClient{
   // actual local actor and nearest cues. Remaining fresh cues drain later.
   var pending=PactGearArrowState.takeCasts(5,System.nanoTime(),player.m_19879_(),player.m_20185_(),player.m_20186_(),player.m_20189_());
   for(int i=0;i<pending.size();i++){
-   var cast=pending.get(i);sound(cast.actor(),cast.x(),cast.y(),cast.z(),cast.family(),cast.grade(),true,cast.actor()==player.m_19879_()?0:2);
-   if(!enabled(CelestialFxPreferences.Layer.CAST))continue;
+   var cast=pending.get(i);boolean major=cast.kind()==PactGearFxPlan.G||cast.kind()==PactGearFxPlan.GUARD;
+   sound(cast.actor(),cast.x(),cast.y(),cast.z(),cast.family(),cast.grade(),major,cast.actor()==player.m_19879_()?(major?0:1):(major?2:3));
+   // Air swing and ordinary launch obey the existing ordinary-impact switch,
+   // so disabling the layer or selecting minimal density never adds hidden cost.
+   if(!enabled(major?CelestialFxPreferences.Layer.CAST:CelestialFxPreferences.Layer.IMPACT))continue;
    ribbon(cast.x(),cast.y(),cast.z(),level.m_46467_(),PactGearFxPlan.ribbon(cast,mode));
    int available=Math.min(remaining,PactClientFxBudget.availableGeneric(level,level.m_46467_()));
-   particles(level,cast.x(),cast.y(),cast.z(),PactGearFxPlan.frame(cast),PactGearFxPlan.fairQuota(available,pending.size()-i,PactGearFxPlan.allowance(cast.grade(),mode)));
+   int quota=PactGearFxPlan.allowance(cast.grade(),mode);if(!major)quota=Math.max(7,quota/2);
+   if(cast.kind()==PactGearFxPlan.NORMAL_LAUNCH){
+    if(flights.size()>=8)flights.removeFirst();flights.addLast(new Flight(cast,level.m_46467_()));
+   }else particles(level,cast.x(),cast.y(),cast.z(),PactGearFxPlan.frame(cast),PactGearFxPlan.fairQuota(available,pending.size()-i,quota));
   }
  }
  private static void vertex(VertexConsumer v,Matrix4f mat,PactGearFxPlan.Vertex p,double x,double y,double z,float fade){int c=p.color();v.m_252986_(mat,(float)(x+p.x()),(float)(y+p.y()),(float)(z+p.z())).m_6122_(c>>16&255,c>>8&255,c&255,(int)(255*p.alpha()*fade)).m_5752_();}
@@ -161,7 +169,7 @@ public final class PactGearClient{
   var mc=Minecraft.m_91087_();var level=sync();if(level==null)return;var player=(Player)(Object)mc.f_91074_;
   long age=level.m_46467_();if(age==budgetTick)return;budgetTick=age;
   mode=density();remaining=PactGearFxPlan.budget(mode);sounds.clear();ribbons.removeIf(r->age<r.born()||age-r.born()>=CelestialFxMotion.lifetime(r.motion()));
-  casts(level,player);ordinary(level,player);
+  casts(level,player);ordinary(level,player);flightHeads(level);
   if(tick%2==0)arrows(level,player);
   flushSound(level,player);
   if(tick%5!=0)return;
@@ -189,6 +197,18 @@ public final class PactGearClient{
    ribbon(fx.x(),fx.y(),fx.z(),level.m_46467_(),PactGearFxPlan.ordinaryRibbon(f,g,fx.yaw(),fx.magic(),mode));
    int available=Math.min(remaining,PactClientFxBudget.availableGeneric(level,level.m_46467_()));
    particles(level,fx.x(),fx.y(),fx.z(),PactGearFxPlan.ordinary(f,g,fx.yaw(),fx.magic()),PactGearFxPlan.fairQuota(available,pending.size()-i,Math.max(7,PactGearFxPlan.allowance(g,mode)/2)));
+  }
+ }
+ // Render a compact moving orb/ring along the authoritative endpoint over just
+ // a few ticks. It obeys ordinary FX and the same shared particle budget.
+ private static void flightHeads(Level level){
+  if(!enabled(CelestialFxPreferences.Layer.IMPACT)){flights.clear();return;}
+  long age=level.m_46467_();flights.removeIf(f->age<f.born||age-f.born>PactGearFxPlan.flightTicks(f.cast));
+  int pending=flights.size();
+  for(var f:flights){
+   var c=f.cast;int available=Math.min(remaining,PactClientFxBudget.availableGeneric(level,age));
+   var pts=PactGearFxPlan.flightHead(c,age-f.born,mode);
+   particles(level,c.x(),c.y(),c.z(),pts,PactGearFxPlan.fairQuota(available,pending--,mode==0?8:mode==1?6:4));
   }
  }
  private static void arrows(Level level,Player player){

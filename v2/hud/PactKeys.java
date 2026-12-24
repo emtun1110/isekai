@@ -31,6 +31,14 @@ public final class PactKeys {
    e.setSwingHand(false);e.setCanceled(true);
    PactWire.shadowHolding=false;PactWire.jobRequest(4,26,0,0);
   }
+  @SubscribeEvent public static void normalAttack(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered e){
+   if(!e.isAttack())return;var mc=Minecraft.m_91087_();
+   if(mc.f_91074_==null||mc.f_91080_!=null||mc.f_91073_==null)return;
+   var item=mc.f_91074_.m_21205_();int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
+   if(!PactGearCatalog.weapon(f)||!PactGearCatalog.valid(f,g)||PactGearVisualProfile.bow(f))return;
+   if(PactGearCatalog.hasNormalLaunch(f)){e.setSwingHand(true);e.setCanceled(true);}
+   PactWire.requestNormal();
+  }
   @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
    if(e.phase!=TickEvent.Phase.END)return;
    var mc=Minecraft.m_91087_();

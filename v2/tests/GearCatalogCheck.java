@@ -34,7 +34,7 @@ public final class GearCatalogCheck {
     require((PactGearCatalog.power(f,g,0)>0)==active&&PactGearCatalog.mana(f,g)==0&&(PactGearCatalog.cd(f,g)>0)==active,"active values coherence");
     require(!active||PactGearCatalog.weapon(f)&&g>=5&&f!=12,"active main weapon only");
     var ps=PactGearCatalog.passives(f,g);
-    require(ps.size()<=2&&(!active||ps.size()==1),"passive slots");
+    require(ps.size()<=2&&(!active||ps.size()==1||PactGearCatalog.newActive(f)),"passive slots");
     if(PactGearCatalog.weapon(f)){
      require(!ps.isEmpty(),"real weapon passive");
      require(g==1||PactGearCatalog.normalBonus(f,g)>=PactGearCatalog.normalBonus(f,g-1),"nondecreasing ordinary power");
@@ -80,7 +80,12 @@ public final class GearCatalogCheck {
   require(PactGearCatalog.synergy(8,7,21,7,List.of())==3,"staff and mana ring optional synergy");
   require(PactGearCatalog.synergy(7,4,16,7,List.of())==0&&PactGearCatalog.synergy(7,7,16,4,List.of())==0,"low grades do not resonate");
   require(PactGearCatalog.synergy(7,7,14,7,List.of())==0&&PactGearCatalog.synergy(7,7,7,7,List.of())==0,"no unrelated weapon or armor resonance");
-  require(actives>=5&&single>=2&&dual>=5,"active/passive diversity");
+  require(actives==17&&single>=2&&dual>=3,"active/passive diversity");
+  for(int f:new int[]{8,9,19,34,40,41})for(int g=1;g<=12;g++){
+   require(PactGearCatalog.hasNormalLaunch(f)&&PactGearCatalog.normalPower(f,g,0)>0&&PactGearCatalog.normalRange(f,g)>=11,"normal ranged role");
+   require(g==1||PactGearCatalog.normalPower(f,g,0)>PactGearCatalog.normalPower(f,g-1,0),"normal grade progression");
+  }
+  for(int f=1;f<=46;f++)if(PactGearCatalog.weapon(f))require(PactGearCatalog.weaponSignature(f,12)!=null,"derived role stat");
   var close=PactGearCatalog.evaluate(7,7,new PactGearCatalog.AttackContext(1,9,.7,1,true,false,false));
   var far=PactGearCatalog.evaluate(7,7,new PactGearCatalog.AttackContext(1,100,.7,1,true,false,false));
   require(close.bonus()==0&&far.bonus()>0,"Cung Sao Băng ranged threshold");

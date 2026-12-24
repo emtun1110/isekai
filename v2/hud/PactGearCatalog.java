@@ -34,7 +34,7 @@ final class PactGearCatalog{
  f("Lưỡi hái Dạ Khúc","Thu Hồn","Hút máu có giới hạn.",AT,80,null,AT,LE,CR,CP,HA,PI),
  f("Cung Sao Băng","Tinh Nhãn","Tăng sát thương mũi tên từ xa; 3 đòn tích Tinh Ấn.",RA,110,a("Tinh Tiễn","Tinh tiễn đơn mục tiêu; 3 Tinh Ấn đổi thành Mưa Sao Băng (tối đa 3 mục tiêu).",Shape.FOCUS,16,1,0,-1,105),RA,CR,CP,PI,HA,MV),
  f("Trượng Sương Lam","Băng Liên","Đánh quái mang hàn khí có thưởng.",MA,90,a("Lam Băng Ấn","Vòng băng làm chậm quái thường.",Shape.RING,7,3,5,2,95),MA,SP,MP,RE,CR,GU),
- f("Trượng Hồng Nguyệt","Huyết Ấn","Hồi sức giới hạn khi đánh trúng.",MA,95,null,MA,SP,MP,RE,LE,HE),
+ f("Trượng Hồng Nguyệt","Huyết Ấn","Hồi sức giới hạn khi đánh trúng.",MA,95,a("Huyết Nguyệt Hấp Linh","Hút sinh lực từ một mục tiêu ở xa, hồi HP có trần.",Shape.FOCUS,11,1,0,1,96),MA,SP,MP,RE,LE,HE),
  f("Kiếm","Kiếm ý","Đòn chính xác.",AT,75,null,AT,CR,CP,PI,HA,LE),
  f("Rìu và vũ khí nặng","Trọng kích","Tăng sát thương khi tung đòn.",AT,100,null,AT,PI,CP,ST,GU,HP),
  f("Khiên","Hộ thân","Giảm sát thương khi đỡ đòn.",BL,65,null,BL,GU,ST,RF,HP,RS),
@@ -58,16 +58,16 @@ final class PactGearCatalog{
  f("Đao Liên Hoa","Hoa ấn","Liên kích tích sát thương.",AT,95,null,AT,CR,HA,LE,MV,CP),
  f("Song nguyệt đao","Nguyệt vòng","Đòn liên tục tăng chí mạng.",AT,90,null,AT,CR,CP,HA,MV,LE),
  f("Song đao Xích Ảnh","Xích liên","Đòn dồn liên tục.",AT,82,a("Xích Ảnh Liên Kích","Hai nhịp nhanh, bậc cao ba nhịp.",Shape.FOCUS,5,1,-5,-3,95),AT,HA,CR,CP,LE,MV),
- f("Song sai Băng Tâm","Băng khóa","Định kỳ làm chậm quái thường.",AT,85,null,AT,PI,CR,HA,GU,MV),
- f("Luân Tinh Vân","Tinh vòng","Đánh xa tăng sát thương.",AT,90,a("Tinh Vân Bạo","Luân đao nổ quanh điểm trúng.",Shape.BURST,12,3,5,3,90),AT,CR,CP,PI,MV,HA),
+ f("Song sai Băng Tâm","Băng khóa","Định kỳ làm chậm quái thường.",AT,85,a("Băng Tâm Phong Tỏa","Khóa chậm hai địch quanh mình; ưu tiên khống chế.",Shape.RING,4,2,0,0,82),AT,PI,CR,HA,GU,MV),
+ f("Luân Tinh Vân","Tinh vòng","Đánh xa tăng sát thương.",RA,90,a("Tinh Vân Hồi Toàn","Luân đao dội qua tối đa ba địch quanh điểm trúng.",Shape.BURST,12,3,5,3,90),RA,CR,CP,PI,MV,HA),
  f("Cung Tuyết Linh","Hàn Tiễn","Mỗi ba mũi tên khóa băng.",RA,98,null,RA,PI,MV,CR,HA,GU),
  f("Cung Lôi Vũ","Lôi Ảnh","Liên xạ tích điện.",RA,100,a("Thiên Lôi Tiễn","Sét dồn quanh mục tiêu.",Shape.BURST,15,3,0,2,96),RA,CR,CP,PI,HA,MV),
  f("Cung U Minh","Ảnh Săn","Đòn mở và kết liễu.",RA,105,null,RA,CR,CP,PI,MV,LE),
  f("Kiếm Nhật Thực","Hoàng Hôn","Đòn chí mạng khi địch yếu.",AT,110,a("Nhật Thực Trảm","Chém vòng nhật thực.",Shape.ARC,6,3,0,3,105),AT,CP,PI,GU,HP,CR),
  f("Kiếm Tinh Hà","Tinh Hạch","Nhịp chém xen phá giáp.",AT,94,null,AT,PI,HA,CP,CR,MV),
  f("Trượng Phượng Viêm","Hỏa Tâm","Liên phép dồn hỏa lực.",MA,105,a("Phượng Viêm","Bùng lửa tại mục tiêu.",Shape.BURST,9,3,0,4,103),MA,SP,CR,MP,RE,HP),
- f("Trượng Lôi Vực","Lôi Ấn","Phép mở dồn lực và khóa chậm.",MA,96,null,MA,SP,MP,RE,CR,HE),
- f("Nỏ Hắc Tinh","Vực Tiễn","Xuyên giáp và hạ mục tiêu yếu.",RA,108,null,RA,PI,CP,CR,ST,LE),
+ f("Trượng Lôi Vực","Lôi Ấn","Phép mở dồn lực và khóa chậm.",MA,96,a("Lôi Vực Thiên Dẫn","Luồng lôi phép xuyên tuyến, làm chậm.",Shape.LINE,13,2,0,2,88),MA,SP,MP,RE,CR,HE),
+ f("Nỏ Hắc Tinh","Vực Tiễn","Xuyên giáp và hạ mục tiêu yếu.",RA,108,a("Hắc Tinh Phá Giáp","Một mũi năng lượng xuyên giáp, kết liễu địch yếu.",Shape.FOCUS,18,1,0,5,116),RA,PI,CP,CR,ST,LE),
  f("Mũ Tinh Vệ","Tinh Mạch","Tăng dự trữ mana nghề.",MP,30,null,MP,RE,RS,HP,GU,AR),
  f("Giáp Huyền Vũ","Bích Lũy","Tăng sinh lực bảo hộ.",HP,32,null,HP,AR,GU,RS,ST,RF),
  f("Quần Long Giáp","Long Trụ","Kháng đẩy lùi kiên định.",ST,29,null,ST,AR,GU,HP,MV,RS),
@@ -126,7 +126,7 @@ final class PactGearCatalog{
  static boolean weapon(int f){return f>=1&&f<=11||f>=18&&f<=19||f>=26&&f<=42;}
  static boolean valid(int f,int g){return family(f)!=null&&g>=1&&g<=12;}
  static boolean hasG(int f,int g){
-  return valid(f,g)&&g>=5&&switch(f){case 1,2,5,7,8,19,26,29,32,34,36,38,40->true;default->false;};
+  return valid(f,g)&&g>=5&&switch(f){case 1,2,5,7,8,9,19,26,29,32,33,34,36,38,40,41,42->true;default->false;};
  }
  static Active active(int f,int g){return hasG(f,g)?family(f).active():null;}
  static int power(int f,int g,int u){var a=active(f,g);return a==null?0:enhanced(Math.round(POWER[g-1]*a.powerWeight()/100f),u);}
@@ -141,7 +141,7 @@ final class PactGearCatalog{
  record Proc(int bonus,int pierce,int slowTicks,int leech){boolean triggered(){return bonus>0||pierce>0||slowTicks>0||leech>0;}}
  static Trigger primary(int f){return switch(f){
   case 1->Trigger.THIRD;case 2,30,32->Trigger.CHAIN;case 3,28->Trigger.PIERCE;
-  case 4,33->Trigger.SLOW;case 5,29,34->Trigger.LONG_MELEE;case 6,9->Trigger.DRAIN;
+  case 4,33->Trigger.SLOW;case 5,29->Trigger.LONG_MELEE;case 34->Trigger.RANGED;case 6,9->Trigger.DRAIN;
   case 7,18->Trigger.RANGED;case 8->Trigger.FROST;case 10,27->Trigger.OPEN;
   case 11,31->Trigger.SECOND;case 19->Trigger.THIRD;case 26,38->Trigger.EXECUTE;case 35->Trigger.FROST;case 36,40->Trigger.CHAIN;case 37,41->Trigger.OPEN;case 39,42->Trigger.PIERCE;default->null;
  };}
@@ -159,22 +159,24 @@ final class PactGearCatalog{
   if(!valid(f,g)||primary(f)==null)return List.of();
   var second=secondary(f);boolean dual=g>=7&&second!=null;
   int power=g<=4?2+g:7+(g-5)*2;
-  if(!hasG(f,g)&&g>=5)power+=dual?1:3;
+  if((!hasG(f,g)||newActive(f))&&g>=5)power+=dual?1:3;
   if(dual)return List.of(new Passive(family(f).passive(),primary(f),power),new Passive(secondName(f),second,Math.max(4,power/2)));
   return List.of(new Passive(family(f).passive(),primary(f),power));
  }
  // A separate, modest progression term avoids plateau when affix caps have been reached.
  // It affects only compatible ordinary weapon attacks, never profession or G casts.
  private static final int[] SIGNATURE={0,0,0,2,7,12,18,25,33,42,52,64};
+ static boolean newActive(int f){return f==9||f==33||f==41||f==42;}
  static int normalBonus(int f,int g){
   if(!valid(f,g)||!weapon(f))return 0;
-  return SIGNATURE[g-1]+(g>=5&&!hasG(f,g)?2+(g-5):0);
+  int weight=switch(f){case 4,11,26,28->114;case 3,32,33->94;case 5,29->106;case 7,37,42->108;case 8,9,19,41->98;case 34->100;case 40->110;default->100;};
+  return Math.round(SIGNATURE[g-1]*weight/100f)+(g>=5&&(!hasG(f,g)||newActive(f))?2+(g-5):0);
  }
  // Derived from the existing upgrade and rolled line; no new persistence or set requirement.
  static boolean awakened(int f,int g,int u){return valid(f,g)&&g>=9&&u>=10;}
  static int resonance(int f,int g,List<Line> lines){
   if(!weapon(f)||!valid(f,g)||g<5)return 0;
-  return lines.stream().filter(l->l.stat()==family(f).base()).mapToInt(l->Math.min(6,Math.max(1,l.value()/2))).max().orElse(0);
+  return lines.stream().filter(l->(l.stat()==family(f).base()||f==34&&l.stat()==AT)).mapToInt(l->Math.min(6,Math.max(1,l.value()/2))).max().orElse(0);
  }
  // Single compatible equipped support piece gives a small optional bonus; never stacks.
  static int synergy(int f,int g,int support,int sg,List<Line> lines){
@@ -196,7 +198,7 @@ final class PactGearCatalog{
  static String awakeningName(int f){return switch(f){case 7->"Tinh Vũ";case 26->"Long Viêm";case 12->"Hộ Giới";default->family(f).passive()+" Thức tỉnh";};}
  static boolean suited(int f,boolean ranged,boolean magic){
   if(!weapon(f))return false;
-  return switch(f){case 7,18,35,36,37,42->ranged&&!magic;case 8,9,19,40,41->magic&&!ranged;default->!ranged&&!magic;};
+  return switch(f){case 7,18,34,35,36,37,42->ranged&&!magic;case 8,9,19,40,41->magic&&!ranged;default->!ranged&&!magic;};
  }
  static Proc evaluate(int f,int g,AttackContext c){
   if(!valid(f,g)||!suited(f,c.ranged(),c.magic()))return new Proc(0,0,0,0);
@@ -228,7 +230,7 @@ final class PactGearCatalog{
    case SLOW->"Mỗi đòn thứ 3: +"+n+"% sát thương, làm chậm quái thường "+(24+g*3)/20f+"s.";
    case LONG_MELEE->"Đánh từ 3 ô: +"+n+"% sát thương.";
    case DRAIN->"Hút máu thêm "+Math.min(8,2+n/3)+"% (hồi 3s, có trần).";
-   case RANGED->"Mũi tên trúng từ 8 ô: +"+n+"% sát thương.";
+   case RANGED->"Đòn tầm xa trúng từ 8 ô: +"+n+"% sát thương.";
    case FROST->"Địch bị chậm: +"+n+"% sát thương; mỗi đòn thứ 3 làm chậm quái thường.";
    case OPEN->"Đòn mở vào mục tiêu mới: +"+n+"% sát thương.";
    case SECOND->"Mỗi đòn thứ 2 vào cùng mục tiêu: +"+n+"% sát thương.";
@@ -236,6 +238,42 @@ final class PactGearCatalog{
    case LOW_HP->"Khi bản thân dưới 50% HP: +"+n+"% sát thương.";
   };
  }
+ // Additional deterministic role stat, separate from persisted randomized affixes.
+ static Line weaponSignature(int f,int g){
+  if(!valid(f,g)||!weapon(f))return null;
+  Stat stat=switch(f){
+   case 1,10,27,37->CR;case 2,30,32,33->HA;case 3,5,28,29,39,42->PI;
+   case 4,11,26->ST;case 6,9->LE;case 7,38->CP;case 8,41->RE;
+   case 18,34,35->MV;case 19->MP;case 31->CP;case 36->PI;case 40->SP;default->AT;
+  };
+  int value=2+g/2;if(stat==MP)value*=2;if(stat==LE||stat==RE)value=Math.max(1,value/2);
+  return new Line(stat,value);
+ }
+ record NormalLaunch(int range,int ticks,float base,float growth,int targets,boolean magic,String name){}
+ static NormalLaunch normalLaunch(int f){
+  return switch(f){
+   case 8->new NormalLaunch(12,14,4f,1.05f,1,true,"Hàn châu");
+   case 9->new NormalLaunch(11,13,3.8f,1.05f,1,true,"Huyết châu");
+   case 19->new NormalLaunch(14,15,4.0f,1.0f,1,true,"Tinh châu");
+   case 34->new NormalLaunch(12,12,4.8f,1.05f,2,false,"Luân đao hồi toàn");
+   case 40->new NormalLaunch(12,18,5.2f,1.20f,2,true,"Hỏa cầu");
+   case 41->new NormalLaunch(15,12,4.0f,1.0f,2,true,"Lôi châu");
+   default->null;
+  };
+ }
+ static boolean hasNormalLaunch(int f){return normalLaunch(f)!=null;}
+ static int normalRange(int f,int g){var a=normalLaunch(f);return a==null||!valid(f,g)?0:a.range()+Math.max(0,g-1)/3;}
+ static float normalPower(int f,int g,int upgrade){var a=normalLaunch(f);return a==null||!valid(f,g)?0:(a.base()+a.growth()*(g-1))*(1+Math.max(0,Math.min(20,upgrade))/100f);}
+ static float castWeight(int f,int count,int index){
+  if(count<=1)return 1;
+  if(count==2)return switch(f){case 8,33,34,36,41->index==0?.60f:.40f;case 5,29->index==0?.70f:.30f;default->index==0?.80f:.20f;};
+  return switch(f){case 8,34,36->index==0?.45f:index==1?.33f:.22f;case 5,29->index==0?.65f:index==1?.23f:.12f;default->index==0?.60f:index==1?.25f:.15f;};
+ }
+ static int castPierce(int f,int g){return switch(f){case 5,29->Math.min(30,8+g*2);case 3,28,42->Math.min(45,10+g*2);default->0;};}
+ static int castSlow(int f,int g){return switch(f){case 8->30+g*3;case 33->40+g*3;case 41,36->16+g*2;default->0;};}
+ static int castBurn(int f,boolean charged){return f==40?3:f==26&&charged?2:0;}
+ static float castExecute(int f,double health){return (f==38||f==42)&&health<.35?(f==42?1.22f:1.16f):1f;}
+ static float castLeech(int f,int g){return f==9?.05f+g*.004f:f==6?.03f+g*.003f:0;}
  static int shieldGuard(int g){return g>=5&&g<=12?3+g-5:0;}
  static int shieldReflect(int g){return g>=9&&g<=12?3+g-9:0;}
  // Non-weapon signatures provide real, bounded equipment stats; these are derived,

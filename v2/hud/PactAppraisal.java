@@ -20,6 +20,12 @@ final class PactAppraisal {
   int tower=PactGearIdentity.tower(s);
   return Math.max(tower,s.m_41720_() instanceof ArmorItem?Relics.tier(s):0);
  }
+ static boolean earned(ItemStack s){
+  var tag=s.m_41783_();
+  if(tag==null)return false;
+  return PactAppraisalMath.earnedOrigin(PactGearIdentity.tower(s)>0,tag.m_128461_("vtFloor"),
+    s.m_41720_() instanceof ArmorItem&&Relics.tier(s)>0,tag.m_128461_("ikOrigin"));
+ }
  static boolean requiresSpecialConfirmation(ItemStack s){return rank(s)>=5||PactGearIdentity.paidArtifact(s);}
  static String id(ItemStack s){return String.valueOf(ForgeRegistries.ITEMS.getKey(s.m_41720_()));}
  static boolean eligible(ServerPlayer p,int slot,ItemStack s){return reason(p,slot,s).isEmpty();}
@@ -48,7 +54,7 @@ final class PactAppraisal {
   // not change a unique chapter award just to render an unavailable value.
   if(TreasureToken.is(s))return "Rương Báu • không định giá";
   if(PactGearIdentity.chapterArtifact(s))return "Thưởng chương một lần • "+state+" • không định giá";
-  return (PactGearIdentity.paidArtifact(s)?"Trang bị Mua Sao đặc biệt • ":"")+(rank>0?PactGearDetail.roman(rank)+" • ":"Thường • ")+state+" • phẩm "+PactGearAffixes.saleValue(s)+(CelestialForge.GROUPS.contains(CelestialForge.category(id(s)))?" • ngoại hình không tính giá":"");
+  return (PactGearIdentity.paidArtifact(s)?"Trang bị Mua Sao đặc biệt • ":"")+(rank>0?PactGearDetail.roman(rank)+" • ":"Thường • ")+state+" • phẩm "+PactGearAffixes.saleValue(s)+(rank>=6&&rank<=10?(earned(s)?" • thưởng tháp/quà":" • giới hạn mua lại"):"")+(CelestialForge.GROUPS.contains(CelestialForge.category(id(s)))?" • ngoại hình không tính giá":"");
  }
  static int price(ItemStack s,int n){
   return n<1||n>64||PactGearIdentity.chapterArtifact(s)?0:(int)((long)unitCents(s,false)*n/100);
@@ -81,9 +87,10 @@ final class PactAppraisal {
   boolean gear=PactGearAffixes.family(s)>0;
   int affix=fresh?(gear?Math.min(70,PactGearCatalog.count(PactGearAffixes.grade(s))*5+30):0):PactGearAffixes.saleValue(s)+PactAwake.tier(s)*3+Economy.plus(s)*2+PactAwake.value(s,"V");
   int ench=fresh?0:enchant(s);
-  // The lowest legitimate black-market purchase is 45% of list price. Buyback
-  // never exceeds 70% of that lower bound, even for an upgraded rare item.
-  if(rarity>0)cap=rarity<=10?Bazaar.PRICE[rarity-1]*45*70/100:rarity==11?500000:800000;
+  // Keep market purchases and unknown legacy provenance below their lowest
+  // legitimate purchase, while scarce earned high-rank loot receives a fair
+  // higher value. Both old and modern appraisal paths use this calculation.
+  if(rarity>0)cap=PactAppraisalMath.rarityCap(rarity,rarity<=10?Bazaar.PRICE[rarity-1]:0,earned(s));
   String seedKey=gear?id+"#"+PactGearAffixes.seed(s):id;
   int original=PactAppraisalMath.unitCents(seedKey,base,rarity,affix,ench,hp,cap,fresh&&gear);
   if(rarity>0||fresh)return original;

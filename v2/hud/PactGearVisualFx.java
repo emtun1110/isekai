@@ -39,18 +39,34 @@ public final class PactGearVisualFx{
   var o=p.m_20182_();var look=p.m_20154_();double yaw=Math.atan2(look.f_82481_,look.f_82479_);
   cast(p,new PactGearFxPlan.Cast(PactGearFxPlan.GUARD,p.m_19879_(),dimension(p),12,grade,false,o.f_82479_,o.f_82480_,o.f_82481_,yaw,0,0,0));
  }
+ // Both request-time ordinary FX and the legacy successful-hit fallback share
+ // the same gate. No extra visual event or sound on a hit immediately after a swing.
  static final Map<ServerPlayer,Long> last=new WeakHashMap<>();
- static void ordinary(ServerPlayer p,int f,int g,Vec3 hit,boolean magic,boolean ranged){
-  if(g<5||ranged||!PactGearCatalog.weapon(f))return;
+ static boolean permitOrdinary(ServerPlayer p){
   long t=PactGearAffixes.ticks(p);var old=last.get(p);
-  if(old!=null&&t>=old&&t-old<5)return;last.put(p,t);
-  var viewers=audience(p);
-  if(viewers.isEmpty())return;
-  if(PactWire.channel==null)return;
+  if(old!=null&&t>=old&&t-old<5)return false;last.put(p,t);return true;
+ }
+ static void normalSwing(ServerPlayer p,int f,int g,Vec3 endpoint,boolean launched){
+  if(p==null||p.f_8906_==null||PactWire.channel==null||!p.m_6084_()||endpoint==null)return;
+  var held=p.m_21205_();
+  if(PactGearAffixes.family(held)!=f||PactGearAffixes.grade(held)!=g)return;
+  var o=p.m_20182_();var look=p.m_20154_();double yaw=Math.atan2(look.f_82481_,look.f_82479_);
+  double x=launched?endpoint.f_82479_-o.f_82479_:0,y=launched?endpoint.f_82480_-o.f_82480_:0,z=launched?endpoint.f_82481_-o.f_82481_:0;
+  var cue=new PactGearFxPlan.Cast(launched?PactGearFxPlan.NORMAL_LAUNCH:PactGearFxPlan.NORMAL_SWING,p.m_19879_(),dimension(p),f,g,false,o.f_82479_,o.f_82480_,o.f_82481_,yaw,x,y,z);
+  if(!cue.valid()||!permitOrdinary(p))return;
+  cast(p,cue);
+ }
+ static void ordinary(ServerPlayer p,int f,int g,Vec3 hit,boolean magic,boolean ranged){
+  if(ranged||!PactGearCatalog.weapon(f))return;
+  // Direct melee hits retain the same visual even if an old/modded client did
+  // not send the optional swing request. Native bow trails remain untouched.
+  if(!magic&&PactGearFxPlan.normalMelee(f)){normalSwing(p,f,g,p.m_20182_(),false);return;}
+  // Preserve existing mod-native spell impact FX at the actual hit location.
+  if(g<5||PactWire.channel==null||!permitOrdinary(p))return;
+  var viewers=audience(p);if(viewers.isEmpty())return;
   double yaw=Math.atan2(p.m_20154_().f_82481_,p.m_20154_().f_82479_);
   Vec3 at=magic?hit:p.m_20182_();
   var event=new PactWire.GearImpact(p.m_19879_(),dimension(p),f,g,magic,at.f_82479_,at.f_82480_,at.f_82481_,yaw);
   for(var q:viewers)PactWire.channel.send(PacketDistributor.PLAYER.with(()->q),event);
-
  }
 }

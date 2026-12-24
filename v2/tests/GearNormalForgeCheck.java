@@ -1,0 +1,57 @@
+package vn.isekai;
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+@Mod.EventBusSubscriber(modid="isekai")
+public class GearNormalForgeCheck{
+ static void ck(boolean b,String m){if(!b)throw new AssertionError(m);}
+ @SubscribeEvent public static void run(ServerStartedEvent e){
+  var server=e.getServer();var prior=Star.srv;var w=server.m_129783_();
+  var wire=new GearFreeCastForgeCheck.Wire();var p=GearFreeCastForgeCheck.player(server,wire,"NormalLaunchProbe");
+  double x=w.m_220360_().m_123341_()+.5,z=w.m_220360_().m_123343_()+.5,y=309;
+  Star.srv=server;w.m_6907_().add(p);
+  int tested=0;
+  try{
+   for(int f:new int[]{8,9,19,34,40,41})for(int g:f==19?new int[]{1}:new int[]{1,6,12}){
+    var item=f==19?new ItemStack(Economy.item("irons_spellbooks:ice_staff")):GearFreeCastForgeCheck.weapon(f,g);
+    ck(PactGearAffixes.family(item)==f&&PactGearAffixes.grade(item)==g,"real family/rank");
+    PactGearAffixes.ensure(item);p.m_8061_(EquipmentSlot.MAINHAND,item);p.m_7678_(x,y,z,0,0);
+    var mob=GearFreeCastForgeCheck.target(w,x,y,z+8);var ally=GearFreeCastForgeCheck.target(w,x+.8,y,z+7);ally.m_19880_().add("ally6");
+    var other=GearFreeCastForgeCheck.target(w,x-.8,y,z+6);other.m_19880_().add("ik_room_900");
+    try{
+     long deadline=System.currentTimeMillis()+15000;Pact.d(p).m_128356_(PactGearCombat.READY,deadline);
+     PactGearVisualFx.last.remove(p);PactGearCombat.NORMAL_READY.remove(p);wire.casts.clear();
+     float before=mob.m_21223_(),a=ally.m_21223_(),b=other.m_21223_();
+     ck(PactGearCombat.normalAim(p,f,g).targets().contains(mob),"actual target at 8 blocks "+f+"/"+g);
+     ck(PactGearCombat.normalPress(p)&&mob.m_21223_()<before,"normal ranged hit while G still cooling "+f+"/"+g);
+     ck(Pact.d(p).m_128454_(PactGearCombat.READY)==deadline&&PactGearCombat.ready(p)>0,"normal attack independent of G countdown");
+     ck(wire.casts.size()==1&&wire.casts.get(0).kind()==PactGearFxPlan.NORMAL_LAUNCH,"actual normal launch visual wire");
+     ck(a==ally.m_21223_()&&b==other.m_21223_(),"no friendly or room damage");
+     float after=mob.m_21223_();ck(!PactGearCombat.normalPress(p)&&after==mob.m_21223_(),"rate gate prevents immediate repeat");
+     var attack=new AttackEntityEvent(p,mob);net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(attack);ck(attack.isCanceled(),"ordinary melee cannot bypass launcher cooldown");
+     // On a miss / solid wall the spell still displays a clipped visual, with no damage behind it.
+     PactGearCombat.NORMAL_READY.remove(p);PactGearVisualFx.last.remove(p);wire.casts.clear();
+     var block=new BlockPos((int)Math.floor(x),(int)Math.floor(y+1.6),(int)Math.floor(z+3));var old=w.m_8055_(block);
+     try{
+      w.m_7731_(block,Island.block("stone"),3);ck(PactGearCombat.normalAim(p,f,g).targets().isEmpty(),"wall blocks launch");
+      ck(PactGearCombat.normalPress(p)&&after==mob.m_21223_()&&wire.casts.size()==1,"wall miss visual, no damage");
+      ck(wire.casts.get(0).dz()<=3.5,"ray clipped to actual wall");
+     }finally{w.m_7731_(block,old,3);}
+     tested++;
+    }finally{mob.m_146870_();ally.m_146870_();other.m_146870_();PactGearAffixes.COMBOS.remove(p);}
+   }
+   var blade=GearFreeCastForgeCheck.weapon(1,12);p.m_8061_(EquipmentSlot.MAINHAND,blade);
+   PactGearVisualFx.last.remove(p);wire.casts.clear();long deadline=Pact.d(p).m_128454_(PactGearCombat.READY);
+   ck(PactGearCombat.normalPress(p)&&wire.casts.size()==1&&wire.casts.get(0).kind()==PactGearFxPlan.NORMAL_SWING,"air melee produces actual packet");
+   ck(Pact.d(p).m_128454_(PactGearCombat.READY)==deadline,"air swing no G reset");
+   PactGearCombat.normalPress(p);ck(wire.casts.size()==1,"duplicate ordinary FX throttled");
+   System.out.println("GEAR NORMAL LAUNCH FORGE PASS "+tested+" ACTUAL RANGED PROFILES G INDEPENDENT WALL NO FRIENDLY DAMAGE AIR SWING");
+  }finally{w.m_6907_().remove(p);PactGearCombat.NORMAL_READY.remove(p);PactGearVisualFx.last.remove(p);Star.srv=prior;}
+ }
+}

@@ -26,18 +26,15 @@ public final class GearCooldownForgeCheck {
  static long deadline(ServerPlayer p){return Pact.d(p).m_128454_(PactGearCombat.READY);}
  static void equip(ServerPlayer p,ItemStack stack){p.m_8061_(EquipmentSlot.MAINHAND,stack);PactGearCombat.tick(p);}
  static void assertFull(ServerPlayer p,ItemStack stack,long previous,String what){
-  long now=System.currentTimeMillis();equip(p,stack);long after=deadline(p);
-  long full=1000L*PactGearCatalog.cd(PactGearAffixes.family(stack),PactGearAffixes.grade(stack));
-  check(after>=Math.max(previous,now+full),what+" expected >= "+Math.max(previous,now+full)+" got "+after);
-  check(after<=Math.max(previous,System.currentTimeMillis()+full),what+" no extra extension");
+  equip(p,stack);check(deadline(p)==previous,what+" exact shared deadline");
  }
  @SubscribeEvent public static void run(ServerStartedEvent e){
   var server=e.getServer();var old=Star.srv;
   try{
    // Exact scenario requested, independent of the release's per-grade skill values.
-   check(PactGearCooldown.afterChange(5000,1000,15,true)==16000,"5s to 15s starts full new cooldown");
+   check(PactGearCooldown.afterChange(5000,1000,15,true)==5000,"short to long preserves deadline");
    check(PactGearCooldown.afterChange(15000,1000,5,true)==15000,"15s to 5s cannot shorten");
-   check(PactGearCooldown.afterChange(15000,14000,5,true)==19000,"shorter swap can extend near expiry");
+   check(PactGearCooldown.afterChange(15000,14000,5,true)==15000,"near expiry swap does not restart");
    check(PactGearCooldown.afterChange(5000,1000,15,false)==5000,"no actual change no reset");
    check(PactGearCooldown.afterChange(5000,6000,15,true)==5000,"ready swap no reset");
    check(PactGearCooldown.afterChange(5000,1000,0,true)==5000,"passive never clears");
@@ -53,19 +50,19 @@ public final class GearCooldownForgeCheck {
     Pact.set(p,"mana",0);Pact.set(p,"hud",1);equip(p,fast);
     check(PactGearCombat.cast(p)&&Pact.n(p,"mana")==0,"real no-mana G cast");
     long first=deadline(p);check(PactGearCombat.ready(p)>0,"first actual cooldown");
-    assertFull(p,slow,first,"swap shorter to longer resets to full longer CD");
+    assertFull(p,slow,first,"shorter to longer preserves cast deadline");
     check(!PactGearCombat.cast(p)&&Pact.n(p,"mana")==0,"cast blocked on swapped item");
-    long extended=deadline(p);assertFull(p,fast,extended,"swap longer to shorter never reduces");
+    long extended=deadline(p);assertFull(p,fast,extended,"longer to shorter preserves cast deadline");
     long before=deadline(p);for(int i=0;i<100;i++){PactGearCombat.tick(p);PactGearCombat.ready(p);}check(deadline(p)==before,"same item repeated ticks do not extend");
     equip(p,ItemStack.f_41583_);check(deadline(p)==before&&PactGearCombat.ready(p)>0,"empty hands retain deadline");
     check(PactWire.snapshot(p).contains("G "),"shared HUD shows active cooldown even while hands empty");
     var shield=TowerKit.make(stage,14,12);equip(p,shield);check(deadline(p)==before&&!PactGearCombat.cast(p),"passive shield no reset or cast");
     p.m_8061_(EquipmentSlot.OFFHAND,slow);check(!PactGearCombat.cast(p)&&deadline(p)==before,"offhand cannot clear or cast");
-    assertFull(p,slow,before,"re-equipping active weapon restarts when needed");
+    assertFull(p,slow,before,"re-equipping active weapon preserves time");
     long same=deadline(p);equip(p,slow.m_41777_());check(deadline(p)==same,"identical same-slot logical copy is not a new selection");
-    var other=slow.m_41777_();other.m_41784_().m_128356_(PactGearAffixes.SEED,PactGearAffixes.seed(slow)+1);assertFull(p,other,same,"same family but different gear identity");
+    var other=slow.m_41777_();other.m_41784_().m_128356_(PactGearAffixes.SEED,PactGearAffixes.seed(slow)+1);assertFull(p,other,same,"different gear identity preserves time");
     var inv=p.m_150109_();int oldSlot=inv.f_35977_;int target=(oldSlot+1)%9;inv.m_6836_(target,other.m_41777_());inv.f_35977_=target;
-    long oldTime=deadline(p);PactGearCombat.tick(p);check(deadline(p)>=oldTime&&deadline(p)>=System.currentTimeMillis()+slowCd*1000L-150,"equal copy in new hotbar slot recognized");
+    long oldTime=deadline(p);PactGearCombat.tick(p);check(deadline(p)==oldTime,"hotbar slot change preserves deadline");
     // Preserve state in actual NBT, reconnect / restart actor and death Clone event.
     var bytes=new java.io.ByteArrayOutputStream();net.minecraft.nbt.NbtIo.m_128947_(p.getPersistentData(),bytes);
     var packed=net.minecraft.nbt.NbtIo.m_128939_(new java.io.ByteArrayInputStream(bytes.toByteArray()));var saved=deadline(p);var resumed=player(server,p.m_20148_());resumed.getPersistentData().m_128365_("PlayerPersisted",packed.m_128469_("PlayerPersisted").m_6426_());
@@ -82,6 +79,10 @@ public final class GearCooldownForgeCheck {
     p.m_8061_(EquipmentSlot.MAINHAND,ItemStack.f_41583_);
     check(!PactGearCombat.cast(p)&&deadline(p)==saved,"transient empty attempt retains timer");
     assertFull(p,other,saved,"re-equip same selection after observed empty attempt");
+    // Near-expiry swap/re-equip must never reset the original cast time.
+    long near=System.currentTimeMillis()+900;Pact.d(p).m_128356_(PactGearCombat.READY,near);
+    assertFull(p,fast,near,"near expiry swap");assertFull(p,slow,near,"near expiry return");
+    check(PactGearCombat.ready(p)<=900,"countdown continues naturally");
     // Expired deadline: switching never invents cooldown; repeated casts still mana-free.
     Pact.d(p).m_128356_(PactGearCombat.READY,System.currentTimeMillis()-1000);equip(p,fast);check(PactGearCombat.ready(p)==0,"ready swap starts no cooldown");
     // The earlier real hit may randomly knock the fixture out of the cone.

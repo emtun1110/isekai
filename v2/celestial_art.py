@@ -169,7 +169,14 @@ class Art(Mesh):
    w=2*math.sqrt(49-(y-8)**2) if roundel else min(9.1,(j+1)*1.08,3.8+(13-j)*2.95)
    b(8,y,w,.5,.93,'gold')
    b(8,y,max(.31,w-.74),.5,1.03,'dark' if self.ornate else 'spine')
-  b(8,8,1,5,1.48,'wrap',0,7.18)
+  # Rear of the item faces the player in first person. Give the grip a
+  # clear dark backing and connected mounts instead of a floating bar.
+  b(8,8,2.55,4.98,.46,'shadow',0,7.43)
+  for gy in (6.42,9.58):
+   b(8,gy,1.18,.69,1.5,'gold',0,6.86)
+  b(8,8,.74,3.72,.78,'wrap',0,6.18)
+  for gy in (6.87,9.13):b(8,gy,.86,.28,.83,'goldlight',0,6.18)
+
   if roundel:
    self.ring(8,8,6.32,.23,'goldlight',8.56)
    if self.ornate:
@@ -409,9 +416,7 @@ def camera(k,f,d):
   for hand in ('right','left'):
    t['thirdperson_'+hand+'hand']=dict(rotation=[0,-90,0],translation=[0,.55,1.56],scale=[1.18]*3)
    t['firstperson_'+hand+'hand']=dict(rotation=[0,-90,8],translation=[.4,1,.75],scale=[.72]*3)
- if k=='shield':
-  for hand in ('right','left'):
-   t['thirdperson_'+hand+'hand']=dict(rotation=[0,165 if d else 105,0 if d else 78],translation=[1.45,0,-.54],scale=[1.07]*3)
+ # Shields share the grip-centered first/third person poses from display().
  return t
 
 def model(k,i,g,d=0,f=None):
