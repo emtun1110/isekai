@@ -1,0 +1,68 @@
+name: Publish verified Smart Updater 5.0 only
+on:
+  push:
+    branches: [ship-bat50-0321]
+permissions:
+  contents: read
+concurrency: isekai-updater-release
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            v2
+            qa5
+      - name: Verify exact 5.0 launchers after successful rehearsal
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/build5.py
+          (cd out; sha256sum -c ../qa5/expected.txt)
+      - name: Replace only the three verified launchers and their checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=v0.3.21
+          latest(){ test "$(gh api repos/$GH_REPO/releases/latest --jq .id)" = 495809692; }
+          latest
+          gh release download "$tag" -D original
+          echo '1f515e147c5432b1cccb49a8d1074e9b47ca761860ddcd96740bcb4bcf4199cd  original/SHA256.txt' | sha256sum -c -
+          (cd original; sha256sum -c SHA256.txt)
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          manifest=Path('original/SHA256.txt').read_bytes()
+          for side in ('CLIENT','SERVER','BOTH'):
+              name='CAP-NHAT-'+side+'.bat'
+              def sha(folder): return hashlib.sha256((Path(folder)/name).read_bytes()).hexdigest().encode()
+              assert manifest.count(sha('original'))==1
+              manifest=manifest.replace(sha('original'),sha('out'))
+          Path('out/SHA256.txt').write_bytes(manifest)
+          PY
+          echo "f05e9b89e5278a89b0f631b385a6a943f9de35ea84fe6fe6ed42ba73173925e3  out/SHA256.txt" | sha256sum -c -
+          latest
+          restore(){
+            trap - ERR
+            gh release upload "$tag" original/CAP-NHAT-*.bat original/SHA256.txt --clobber
+            exit 1
+          }
+          trap restore ERR
+          gh release upload "$tag" out/CAP-NHAT-*.bat --clobber
+          gh release upload "$tag" out/SHA256.txt --clobber
+          gh release download "$tag" -D verify -p '*.bat' -p SHA256.txt
+          for f in out/*; do cmp "$f" "verify/${f##*/}"; done
+          trap - ERR
+          latest
