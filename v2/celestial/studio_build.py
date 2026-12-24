@@ -11,10 +11,11 @@ def build():
  a=p.parse_args()
  assert hashlib.sha256(a.base.read_bytes()).hexdigest()=='1bc1d4a1b1ec5bbe0a16878cdc8401d48f95084d36ac527448f50750e6c346e4'
  if a.output.exists():p.error('choose a new output path')
- jars=[a.base]+[f for f in sorted(a.libraries.rglob('*.jar')) if not any(t in f.name for t in ('-slim','-extra','server-','installertools'))]+list(a.mods.glob('*.jar'))
- assert any(f.name.endswith('47.4.28-client.jar') for f in jars)
+ forge=list(a.libraries.rglob('forge-1.20.1-47.4.28-client.jar'))
+ assert len(forge)==1
+ jars=[a.base,*forge]+[f for f in sorted(a.libraries.rglob('*.jar')) if f not in forge and not any(t in f.name for t in ('-slim','-extra','server-','installertools'))]+list(a.mods.glob('*.jar'))
  with tempfile.TemporaryDirectory() as tmp:
-  src=[here.parent/'hud'/(n+'.java') for n in ('CelestialForge','CelestialPlumes','PactGearWingsMixin','CelestialWardrobe','PactGearModelClient','PactGearArmorDetails','CelestialCombatProfile','PactGearAffixes','PactGearCombat','PactGearClient','PactAppraisal','PactAppraisalMath')]
+  src=[here.parent/'hud'/(n+'.java') for n in ('CelestialForge','CelestialPlumes','PactGearWingsMixin','CelestialWardrobe','PactGearModelClient','PactGearArmorDetails','CelestialCombatProfile','PactGearAffixes','PactGearCombat','PactGearClient','PactAppraisal','PactAppraisalMath','CelestialFxPreferences','CelestialFxSettings','CelestialFxScreen','PactGearFxPlan','PactGearDropVisualClient')]
   if a.studio:src.extend([here/'CelestialStudioQA.java',here/'Audit.java'])
   subprocess.run(['java','-jar',str(a.ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,jars)),'-d',tmp,*map(str,src)],check=True)
   files={q.relative_to(tmp).as_posix():q.read_bytes() for q in Path(tmp).rglob('*.class')}

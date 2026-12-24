@@ -55,7 +55,7 @@ final class PactGearFxPlan{
   int n=g>=9?7:5;double len=Math.min(1.85,speed*.8);var out=new ArrayList<Point>(n);
   for(int i=0;i<n;i++){
    double t=i/(n-1.),d=t*len;float size=(float)((g>=9?.64:.49)*(.40+.6*(1-t)));
-   out.add(new Point(-vx/speed*d,-vy/speed*d,-vz/speed*d,i==0||i==1?core(f,g):accent(f,g),size));
+   out.add(new Point(-vx/speed*d,-vy/speed*d,-vz/speed*d,i==0||i==1?core(f,g):g>=9&&i==n-1?0xffdea2:accent(f,g),size));
   }
   return List.copyOf(out);
  }
@@ -222,7 +222,7 @@ final class PactGearFxPlan{
   Vertex priorOuter=null,priorInner=null;
   for(int i=0;i<=n;i++){double t=i/(double)n,angle=yaw+(t-.5)*span,curve=Math.sin(Math.PI*t),rad=r*(.84+.16*curve),y=1.28+(m==Motif.THRUST?.36:major?1.05:.70)*(t-.5)+.18*curve;
    double width=(grade>=9?.42:.28)*curve*(major?1:.75);
-   var outer=new Vertex(rad*Math.cos(angle),y,rad*Math.sin(angle),core,(float)(.90*curve));
+   var outer=new Vertex(rad*Math.cos(angle),y,rad*Math.sin(angle),grade>=9&&i%4==0?mix(core,0xffdc92,1,3):core,(float)(.90*curve));
    var inner=new Vertex((rad-.55*width)*Math.cos(angle),y-.95*width,(rad-.55*width)*Math.sin(angle),edge,(float)(.25*curve));
    if(i>0)out.add(new Quad(priorOuter,outer,inner,priorInner));priorOuter=outer;priorInner=inner;
   }

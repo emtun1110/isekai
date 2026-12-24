@@ -12,6 +12,7 @@ public final class PactGearDropVisualClient {
  }
  public static boolean managed(ItemEntity entity){return grade(entity)>0;}
  public static double clamp(ItemEntity entity,int property,double value){
-  int g=grade(entity);return g>0?PactGearDropVisualProfile.clamp(property,value,g,PactGearClient.density()):value;
+  int g=grade(entity);if(g>0&&!CelestialFxSettings.enable(CelestialFxPreferences.Layer.DROP)&&(property==PactGearDropVisualProfile.ALPHA||property==PactGearDropVisualProfile.GLOW))return 0;
+  return g>0?PactGearDropVisualProfile.clamp(property,value,g,PactGearClient.density()):value;
  }
 }

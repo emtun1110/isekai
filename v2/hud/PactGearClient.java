@@ -101,10 +101,12 @@ public final class PactGearClient{
  static void receiveImpact(PactGearArrowState.Impact f){var world=sync();if(world!=null)PactGearArrowState.impact(f,dimension(world),System.nanoTime());}
  static void receiveArrow(UUID id,int f,int g){if(sync()!=null)PactGearArrowState.receive(id,f,g);}
  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){trailWorld=null;reset();}
- static int density(){return Minecraft.m_91087_().f_91066_.m_231929_().m_231551_().m_35965_();}
+ static int density(){return CelestialFxSettings.get().density(Minecraft.m_91087_().f_91066_.m_231929_().m_231551_().m_35965_());}
+ static void settingsChanged(){ribbons.clear();sounds.clear();budgetTick=Long.MIN_VALUE;}
+ private static boolean enabled(CelestialFxPreferences.Layer layer){return CelestialFxSettings.enable(layer);}
  private static boolean claim(Level level){if(remaining<=0||!PactClientFxBudget.claim(level,level.m_46467_(),false))return false;remaining--;return true;}
  private static void ribbon(double x,double y,double z,long born,List<PactGearFxPlan.Quad> quads){if(quads.isEmpty())return;if(ribbons.size()>=10)ribbons.removeFirst();ribbons.addLast(new Ribbon(x,y,z,born,quads));}
- private static void sound(int actor,double x,double y,double z,int f,int g,boolean major,int priority){sounds.add(new SoundCue(actor,x,y,z,f,g,major,priority));}
+ private static void sound(int actor,double x,double y,double z,int f,int g,boolean major,int priority){if(enabled(CelestialFxPreferences.Layer.AUDIO))sounds.add(new SoundCue(actor,x,y,z,f,g,major,priority));}
  private static double distance(Player player,double x,double y,double z){double a=x-player.m_20185_(),b=y-player.m_20186_(),c=z-player.m_20189_();return a*a+b*b+c*c;}
  private static void flushSound(Level level,Player player){
   if(sounds.isEmpty())return;
@@ -135,6 +137,7 @@ public final class PactGearClient{
   var pending=PactGearArrowState.takeCasts(5,System.nanoTime(),player.m_19879_(),player.m_20185_(),player.m_20186_(),player.m_20189_());
   for(int i=0;i<pending.size();i++){
    var cast=pending.get(i);sound(cast.actor(),cast.x(),cast.y(),cast.z(),cast.family(),cast.grade(),true,cast.actor()==player.m_19879_()?0:2);
+   if(!enabled(CelestialFxPreferences.Layer.CAST))continue;
    ribbon(cast.x(),cast.y(),cast.z(),level.m_46467_(),PactGearFxPlan.ribbon(cast,mode));
    int available=Math.min(remaining,PactClientFxBudget.availableGeneric(level,level.m_46467_()));
    particles(level,cast.x(),cast.y(),cast.z(),PactGearFxPlan.frame(cast),PactGearFxPlan.fairQuota(available,pending.size()-i,PactGearFxPlan.allowance(cast.grade(),mode)));
@@ -164,11 +167,13 @@ public final class PactGearClient{
   if(tick%5!=0)return;
   // Keep held visuals observable both in first person and for nearby players.
   // Never leak a concealed Ảnh Bộ player, and share the existing client budget.
+  if(enabled(CelestialFxPreferences.Layer.HALO)){
   held(level,player);
   var others=level.m_6443_(Player.class,player.m_20191_().m_82400_(16),p->p!=player&&!concealed(p)&&(heldEligible(p.m_21205_())||heldEligible(p.m_21206_())));
   others.sort(Comparator.comparingDouble(player::m_20280_));
   for(var other:heldFair.choose(others,3))held(level,other);
-  if(tick%10!=0)return;
+  }
+  if(tick%10!=0||!enabled(CelestialFxPreferences.Layer.DROP))return;
   var items=level.m_6443_(ItemEntity.class,player.m_20191_().m_82400_(16),d->PactGearAffixes.grade(d.m_32055_())>=5);
   items.sort(Comparator.comparingDouble(player::m_20280_));
   for(var d:dropFair.choose(items,4)){var stack=d.m_32055_();int g=PactGearAffixes.grade(stack),f=PactGearAffixes.family(stack);
@@ -180,12 +185,14 @@ public final class PactGearClient{
   for(int i=0;i<pending.size();i++){
    var fx=pending.get(i);int f=fx.family(),g=fx.grade();
    sound(fx.actor(),fx.x(),fx.y(),fx.z(),f,g,false,fx.actor()==player.m_19879_()?1:3);
+   if(!enabled(CelestialFxPreferences.Layer.IMPACT))continue;
    if(!fx.magic())ribbon(fx.x(),fx.y(),fx.z(),level.m_46467_(),PactGearFxPlan.sweepRibbon(f,g,fx.yaw(),false,mode));
    int available=Math.min(remaining,PactClientFxBudget.availableGeneric(level,level.m_46467_()));
    particles(level,fx.x(),fx.y(),fx.z(),PactGearFxPlan.ordinary(f,g,fx.yaw(),fx.magic()),PactGearFxPlan.fairQuota(available,pending.size()-i,Math.max(7,PactGearFxPlan.allowance(g,mode)/2)));
   }
  }
  private static void arrows(Level level,Player player){
+  if(!enabled(CelestialFxPreferences.Layer.TRAIL)&&!enabled(CelestialFxPreferences.Layer.AUDIO))return;
   var arrows=level.m_6443_(net.minecraft.world.entity.projectile.AbstractArrow.class,player.m_20191_().m_82400_(32),a->PactGearArrowState.get(a.m_20148_())!=null&&a.m_20184_().m_82556_()>.03);
   arrows.sort(Comparator.comparingDouble(player::m_20280_));
   for(var arrow:arrows.stream().limit(mode==2?3:mode==1?5:8).toList()){
@@ -195,6 +202,7 @@ public final class PactGearClient{
     while(heardArrows.size()>256)heardArrows.remove(heardArrows.iterator().next());
     sound(player.m_19879_(),arrow.m_20185_(),arrow.m_20186_(),arrow.m_20189_(),mark.family(),mark.grade(),false,0);
    }
+   if(!enabled(CelestialFxPreferences.Layer.TRAIL))continue;
    var points=PactGearFxPlan.trail(mark.family(),mark.grade(),velocity.f_82479_,velocity.f_82480_,velocity.f_82481_);
    particles(level,arrow.m_20185_(),arrow.m_20186_(),arrow.m_20189_(),points,mode==2?2:mode==1?4:7);
   }
