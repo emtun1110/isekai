@@ -15,9 +15,11 @@ def build():
  assert any(f.name.endswith('47.4.28-client.jar') for f in jars)
  with tempfile.TemporaryDirectory() as tmp:
   src=[here.parent/'hud'/(n+'.java') for n in ('CelestialForge','PactGearModelClient','PactGearArmorDetails')]
-  if a.studio:src.extend([here/'Studio.java',here/'Audit.java'])
+  if a.studio:src.extend([here/'CelestialStudioQA.java',here/'Audit.java'])
   subprocess.run(['java','-jar',str(a.ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,jars)),'-d',tmp,*map(str,src)],check=True)
   files={q.relative_to(tmp).as_posix():q.read_bytes() for q in Path(tmp).rglob('*.class')}
+  with zipfile.ZipFile(a.base) as old:
+   assert not ({'vn/isekai/CelestialStudioQA.class','vn/isekai/Audit.class'} & set(old.namelist()))
   files['vn/isekai/celestial.tsv']=(here/'items.tsv').read_bytes()
   with zipfile.ZipFile(a.base) as orig,zipfile.ZipFile(a.output,'x',8,compresslevel=2) as z:
    class Store:
