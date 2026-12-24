@@ -72,6 +72,13 @@ class Art(Mesh):
      for j in range(3):b(8,y+2+j*1.3,.3,.3,.64,'gemlight',45)
    if k=='greatsword':
     for side in [-1,1]:b(8+side*.82,6.2,.2,3.45,.47,'gold')
+  if self.royal:
+   for side in (-1,1):
+    self.line((8+side*.38,y+.3),(8+side*1.18,y+2.23),.14,'goldlight',8,.32)
+    b(8+side*1.18,y+2.23,.26,.26,.35,'gem',45)
+   if self.g==12:
+    b(8,y+1.48,.34,2.4,.65,'gem')
+    b(8,y+1.54,.12,2.72,.68,'gemlight')
   self.quillons(8,y,.5)
  def arch(self,k):
   b=self.centered;i=self.i;d=self.draw
@@ -102,6 +109,16 @@ class Art(Mesh):
    else:
     b((6+x)/2,8,6+x,.145,.18,'ivory',0,8.53);b(.25,8,.48,.48,.26,'gem',45,8.53)
   if cross:self.star(8,10,.68,.65)
+  else:
+   if i%4==1:self.ring(6,8,1.43,.14,'goldlight',8.43,(3,4))
+   if i%4==2:
+    for s in [-1,1]:self.ring(5.4,8+3.38*s,.79,.16,'accent',8.3,(0,1))
+   if i%4==3:
+    for s in [-1,1]:self.line((6,8+s*1.38),(4.3,8+s*3.08),.28,'gold')
+   if self.g==12:
+    for s in [-1,1]:
+     self.line((5.4,8+s*3.38),(6.6,8+s*4.58),.15,'gemlight',8.4)
+     b(6.6,8+s*4.58,.41,.41,.43,'gem',45)
  def focus(self,k):
   i=self.i;b=self.centered;r=1.57+.12*(i%6);y=12.68
   start=3.9 if k=='wand' else .71
@@ -117,11 +134,50 @@ class Art(Mesh):
     b(x,y-.96,.09,1.96,.14,'chain')
     b(x,y-1.98,.38,.38,.36,'gem',45)
   if self.royal:self.ring(8,y,r+.46,.135,'accent',8.08,(1,5))
+ def aegis(self):
+  b=self.centered
+  roundel=self.i%2==0
+  for j in range(14):
+   y=1.5+j
+   w=2*math.sqrt(49-(y-8)**2) if roundel else min(9.1,(j+1)*1.08,3.8+(13-j)*2.95)
+   b(8,y,w,1,.93,'gold')
+   b(8,y,max(.31,w-.74),1,1.03,'spine')
+  b(8,8,1,5,1.48,'wrap',0,7.18)
+  if roundel:self.ring(8,8,5.92,.26,'edge',8.56)
+  else:
+   for s in [-1,1]:
+    self.line((8,1.46),(8+s*3.98,10.95),.24,'goldlight',8.62)
+    self.line((8,14.64),(8+s*3.98,13),.24,'goldlight',8.62)
+  for a in (0,45) if self.ornate else (0,):
+   for r in (1,-1):
+    b(8,8,.29 if a else .52,7 if a else 11,.26,'goldlight',a,8+.67*r)
+    b(8,8,7 if a else 8,.29 if a else .52,.26,'gold',a,8+.69*r)
+  if self.royal:self.ring(8,8,3.33,.26,'accent',8.84)
+  if self.draw:self.ring(8,8,4.15,.19,'gemlight',9.15)
+  self.star(8,8,1.65,1.01)
+ def lance(self,k):
+  b=self.centered
+  b(8,6.26,.44,11.36,.57,'spine')
+  b(8,4.21,.57,3.67,.62,'wrap')
+  for y in (.84,2.4,6,10.69,11.1):b(8,y,.72,.22,.74,'gold')
+  for j in range(7):
+   w=(1.52 if k=='spear' else 2.08)*(7-j)/7
+   x=8+(.16*j if k=='glaive' else 0)
+   b(x,11.4+j*.64,w,.66,.55,'edge')
+   b(x,11.4+j*.64,w*.5,.66,.59,'accent' if self.ornate else 'steel')
+  if k=='halberd':
+   for s in [-1,1]:
+    self.line((8,11),(8+s*1.88,12.88),.44,'gold')
+    self.line((8+s*1.88,12.88),(8+s*1.88,14.2),.31,'edge')
+  if self.royal:
+   for s in [-1,1]:self.line((8,10.7),(8+s*1.12,8.04),.16,'gem')
  def make(self,k,i):
   self.i=i;b=self.centered
   if k in ('katana','longsword','sword','dagger','cutlass','greatsword','rapier'):self.blade(k);anchor=(8,4.5)
   elif k in ('bow','crossbow','launcher'):self.arch(k);anchor=(8,10) if k!='bow' else (6,8)
   elif k in ('staff','wand','battlestaff'):self.focus(k);anchor=(8,10.84)
+  elif k=='shield':self.aegis();anchor=(8,8)
+  elif k in ('spear','halberd','glaive'):self.lance(k);anchor=(8,10.9)
   else:
    if k in ('trident','claws','gauntlet','mace','skillet'):
     b(8,5,.58,8.6,.63,'wrap');b(8,8.9,3.46,.61,.85,'gold')
@@ -134,11 +190,17 @@ class Art(Mesh):
    else:self.build()
    if k in ('sickle','heavy_special','shredder'):
     for s in (-1,1):b(8+1.5*s,9.5,.38,4,.58,'gold',s*45)
-   anchor=(8,9 if k!='shield' else 9.15)
+   anchor=(6.2,10.8) if k in ('scythe','sickle','warglaive') else (8,8) if k in ('chakram','shredder') else (8,9)
+   if k in ('chakram','shredder'):
+    for a in (0,45):
+     b(8,8,.21,11.26,.33,'goldlight',a)
+     b(8,8,11.26,.21,.33,'gold',a)
+    if self.royal:self.ring(8,8,3.85,.2,'gem',8.3)
    self.quillons(*anchor,1.62 if k=='shield' else 1.04)
   x,y=anchor
   # Signature: four distinct crest constructions, six different spans per house.
-  z=10.06 if k=='shield' else 9.54
+  z=9.47 if k=='shield' else 9.13
+  if k=='shield':b(8,8,.42,2.24,1.1,'gold',0,8.6)
   if k=='bow':y=9.3
   for s in (-1,1):
    l=.55+.128*(i%6);p=(x+s*l,y)
@@ -155,8 +217,10 @@ class Art(Mesh):
 
 def model(k,i,g,d=0,f=None):
  f=f or FORM[k]
+ palette={'bow':(7,35,36,37),'staff':(8,9,40,41),'rapier':(3,39),'longsword':(1,38)}.get(k,(f,))
+ atlas=palette[i%len(palette)]
  return dict(parent='minecraft:block/block',ambientocclusion=False,gui_light='front',
-  textures={'mat':f'isekai:item/gear/f{f}_b{g}','particle':'#mat'},
+  textures={'mat':f'isekai:item/gear/f{atlas}_b{g}','particle':'#mat'},
   display=display(f,d),elements=Art(f,g,d).make(k,i))
 
 def finery(f,g):
@@ -166,11 +230,18 @@ def finery(f,g):
   for s in (-1,1):
    m.line((8,8),(8+s*5.8,13.8),.45,'gold')
    for j in range(6):
-    x=8+s*(.78+j*.91);y=8.8+j*.91
-    length=3.18+j*.54+g*.081
-    b(x+s*.191*length,y-.46*length,.81,length,.49,'steel' if j%2 else 'ivory',s*22.5)
-    b(x+s*.191*length,y-.46*length,.16,length,.56,'accent' if g>=5 else 'gold',s*22.5)
+    x=8+s*(.78+j*.91);y=8.78+j*.91
+    length=(4.82-abs(j-2)*.72)+g*.086
+    for q in range(3):
+     t=(q+.5)*length/3
+     b(x-s*.383*t,y-.924*t,.78-q*.21,length/3+.03,.47,'steel' if j%2 else 'ivory',-s*22.5)
+    b(x-s*.191*length,y-.462*length,.135,length,.53,'accent' if g>=5 else 'gold',-s*22.5)
     if g>=9:b(x,y,.42,.42,.79,'gem',45)
+   if g>=5:m.line((8,7.8),(8+s*6.34,10.42),.22,'gold',8.43)
+   if g>=9:
+    m.line((8+s*1.22,8.92),(8+s*3.72,2.86),.44,'accent',7.6)
+    m.line((8+s*3.72,2.86),(8+s*4.54,2.04),.25,'gold',7.6)
+    b(8+s*4.54,2.04,.42,.42,.52,'gemlight',45,7.6)
   m.star(8,8,1.16,.44)
  elif f in (17,21,22,23,24):
   if f in (23,24):
