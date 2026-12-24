@@ -13,16 +13,22 @@ def compile_updater():
 
 def launcher(side, payload):
     header = r'''@echo off
-::ISEKAI SIDE 4.1
+::ISEKAI SIDE 4.2
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
-title ISEKAI Smart Updater 4.1 - SIDE
+title ISEKAI Celestial Forge - Smart Updater 4.2 - SIDE
 color 0B
-echo ============================================================
-echo    ISEKAI   /   SMART UPDATE 4.1      [ SIDE ]
-echo    SHA-256   +   1 BACKUP   +   AUTO CLEAN
-echo ============================================================
-echo Dong Minecraft va dung server bang stop truoc khi cap nhat.
+echo  +--------------------------------------------------------------+
+echo      I S E K A I     //     C E L E S T I A L   F O R G E
+echo  +--------------------------------------------------------------+
+echo      SMART UPDATER 4.2                 MODE: SIDE
+echo      SHA-256  /  SMART DELTA  /  BACKUP  /  RESTORE
+echo  +--------------------------------------------------------------+
+echo.
+echo  [!] Dong Minecraft va dung server bang stop truoc khi cap nhat.
+echo  [i] Co the chay voi /preview de xem giao dien, khong sua file.
+echo.
+if /i "%~1"=="/preview" set "ISEKAI_PREVIEW=1"
 set "J=java.exe"
 if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "J=%JAVA_HOME%\bin\java.exe"
 if /i "%~1"=="/reset" set "PAIR_RESET=1"
