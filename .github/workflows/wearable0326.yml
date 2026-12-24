@@ -1,0 +1,60 @@
+name: ISEKAI wearable preview - actual Forge client QA
+on:
+  push:
+    branches: [qa-wearable0326]
+permissions:
+  contents: read
+jobs:
+  wearable-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify official baseline and install Forge copies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          mkdir -p old work/qa work/client
+          gh release download v0.3.25 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.25-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.25-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+      - name: Build visual-only candidate, check exact bytes and run full wearable model tests
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          python v2/celestial/armor_overlay.py work/client/overrides/mods/Isekai-0.3.25.jar work/qa/Server work/client work/ecj.jar work/wearable/Isekai-0.3.25-wearable-preview.jar
+          python v2/celestial/check_armor_visual.py work/wearable/Isekai-0.3.25-wearable-preview.jar work/client/overrides/mods/Isekai-0.3.25.jar
+          mkdir -p work/wearable-check
+          CP="work/wearable/Isekai-0.3.25-wearable-preview.jar:$(find work/qa/Server/libraries work/client/libraries -name '*.jar' | paste -sd:)"
+          java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$CP" -d work/wearable-check v2/tests/GearArmorDetailsCheck.java v2/celestial/CelestialWingFitCheck.java v2/celestial/WingMotionCheck.java
+          for c in GearArmorDetailsCheck CelestialWingFitCheck WingMotionCheck; do java -cp "work/wearable-check:$CP" vn.isekai.$c; done
+      - name: Actual game visual proof on isolated server
+        run: |
+          set -euo pipefail
+          python v2/celestial/wearable_client_qa.py work/wearable/Isekai-0.3.25-wearable-preview.jar work/qa/Server work/client work/ecj.jar work/wearable-visual
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wearable-visual-proof
+          path: |
+            work/wearable-visual/*.png
+            work/wearable-visual/*.ok
+            work/wearable-visual/*.log
+            work/wearable-visual/client/wearable-smoke/FAILED.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wearable-preview
+          path: work/wearable/
+          compression-level: 0
