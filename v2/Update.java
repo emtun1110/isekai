@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/4.0").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/4.3").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -107,6 +107,14 @@ public final class Update {
    }
    }
    require(Files.isRegularFile(stage.resolve(bat))&&(!server||targets.contains("CHAY-SERVER.bat")&&targets.contains("Server/SHA256.txt")),"Goi khong dung loai");
+   // Avoid undoing a newer standalone launcher via Smart/full install.
+   Path installedBat=root.resolve(bat);
+   String kind=server?"server":"client";
+   if(Files.isRegularFile(installedBat,LinkOption.NOFOLLOW_LINKS)&&Files.size(installedBat)<4194304){
+    var local=launcherVersion(installedBat,kind);
+    var bundled=launcherVersion(stage.resolve(bat),kind);
+    if(local!=null&&bundled!=null&&local.compareTo(bundled)>0)targets.remove(bat);
+   }
    try(var jars=Files.list(stage.resolve(mods))){
     require(jars.filter(p->p.getFileName().toString().startsWith("Isekai-")).count()==1,"Thieu mod Isekai");
    }
@@ -602,27 +610,154 @@ public final class Update {
  }
  static <T> T retry(java.util.concurrent.Callable<T> action)throws Exception{
   for(int i=1;;i++)try{return action.call();}
-  catch(IOException e){if(i>=3)throw e;System.out.println("Thu lai ket noi...");Thread.sleep(1000L*i);}
+  catch(IOException e){if(i>=3)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static boolean gui(){return !java.awt.GraphicsEnvironment.isHeadless()&&System.getenv("CI")==null&&System.console()!=null;}
+ static final String UI_VERSION="4.3";
+ static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
+ static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
+ static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
+ static String uiStage="Đang chuẩn bị",uiDetail="";static boolean uiPreview=false,uiFailed=false;
+ static final java.awt.Color UI_BG=new java.awt.Color(0x091424),UI_CARD=new java.awt.Color(0x14263d),UI_EDGE=new java.awt.Color(0x2f4865),UI_GOLD=new java.awt.Color(0xf0cc87),UI_ICE=new java.awt.Color(0x7ee7df),UI_TEXT=new java.awt.Color(0xe9f0f8),UI_MUTED=new java.awt.Color(0x9cb0c7);
+ static boolean gui(){return !uiFailed&&!java.awt.GraphicsEnvironment.isHeadless()&&System.getenv("CI")==null&&!"plain".equalsIgnoreCase(System.getenv("ISEKAI_UI"))&&(System.console()!=null||uiPreview&&"1".equals(System.getenv("ISEKAI_FORCE_PREVIEW_GUI")));}
  static javax.swing.JFrame frame;
  static javax.swing.JProgressBar gauge;
+ static javax.swing.JLabel titleLabel,modeLabel,versionLabel,stageLabel,detailLabel,percentLabel,metricsLabel,footerLabel;
+ static javax.swing.JLabel[] stepLabels;
  static boolean rollback;
- static String chooseBuild(String latest,String current){return latest;}
- static void progress(int percent,String text){
+ static String chooseBuild(String latest,String current){uiCurrent=current;return latest;}
+ static String displayMode(String side){return side.equals("both")?"CLIENT + SERVER":side.toUpperCase(Locale.ROOT);}
+ static void uiStart(String side){
+  uiMode=displayMode(side);System.out.println("ISEKAI Smart Updater "+UI_VERSION+" - "+side);
+  System.out.println("  [ CHE DO: "+uiMode+" ]   [ KIEM TRA SHA-256 ]   [ BACKUP AN TOAN ]");
+ }
+ static boolean vt(){return System.console()!=null&&System.getenv("CI")==null&&!"plain".equalsIgnoreCase(System.getenv("ISEKAI_UI"))&&(System.getenv("WT_SESSION")!=null||System.getenv("ANSICON")!=null);}
+ static String color(String s,String code){return vt()?"\u001b["+code+"m"+s+"\u001b[0m":s;}
+ static void uiPhase(int n,String console,String title,String detail){
+  uiStep=Math.max(0,Math.min(5,n));uiStage=title;uiDetail=detail;
+  System.out.println();System.out.println(color(String.format(Locale.ROOT,"  [ %02d / 06 ]  %s",uiStep+1,console),"1;36"));
+  ui(()->{if(frame==null)return;refreshUi();gauge.setIndeterminate(n!=2&&n!=5);if(n==5){gauge.setValue(100);gauge.setIndeterminate(false);percentLabel.setText("100%");}else if(n!=2){percentLabel.setText("…");metricsLabel.setText("Đang xử lý an toàn");}});
+ }
+ static String progressLine(long n,long size,double speed){
+  long done=Math.max(0,n),total=size;double rate=Double.isFinite(speed)&&speed>0?speed:0;
+  int pc=total>0?(int)Math.max(0,Math.min(100,100.0*done/total)):0,full=pc*24/100;
+  String bar=total>0?"["+("#".repeat(full))+(".".repeat(24-full))+"]":"[ DANG TAI             ]";
+  String amount=total>0?String.format(Locale.ROOT,"%.1f / %.1f MiB",done/1048576.,total/1048576.):String.format(Locale.ROOT,"%.1f MiB",done/1048576.);
+  String eta=total>0&&rate>0?Math.max(0,(long)Math.ceil((total-done)/rate))+" s":"--";
+  return String.format(Locale.ROOT,"Da tai %s  %s  |  %s  |  %.1f MiB/s  |  con %s",total>0?pc+"%":"--",bar,amount,rate/1048576.,eta);
+ }
+ static javax.swing.JLabel label(String text,int size,java.awt.Color col,boolean bold){
+  var l=new javax.swing.JLabel(text);l.setForeground(col);l.setFont(new java.awt.Font("SansSerif",bold?java.awt.Font.BOLD:java.awt.Font.PLAIN,size));l.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);return l;
+ }
+ static javax.swing.JPanel panel(java.awt.LayoutManager layout,java.awt.Color col){var p=new javax.swing.JPanel(layout);p.setBackground(col);return p;}
+ static void ui(Runnable action){
   if(!gui())return;
-  javax.swing.SwingUtilities.invokeLater(()->{
-   if(percent<0){if(frame!=null)frame.dispose();frame=null;return;}
-   if(frame==null){
-    frame=new javax.swing.JFrame("ISEKAI   /   SMART 4.0");
-    frame.setDefaultCloseOperation(javax.swing.JFrame.DO_NOTHING_ON_CLOSE);
-    gauge=new javax.swing.JProgressBar();gauge.setStringPainted(true);
-    gauge.setForeground(new java.awt.Color(0,145,129));
-    gauge.setPreferredSize(new java.awt.Dimension(470,56));frame.add(gauge);
-    frame.pack();frame.setLocationRelativeTo(null);frame.setVisible(true);
-   }
-   gauge.setValue(percent);gauge.setString(text);
+  javax.swing.SwingUtilities.invokeLater(()->{try{action.run();}catch(RuntimeException err){uiFailed=true;if(frame!=null)frame.dispose();frame=null;System.err.println("Giao dien do hoa khong kha dung; tiep tuc bang console.");}});
+ }
+ static String uiCurrent="—";
+ static javax.swing.JLabel note;
+ static javax.swing.JLabel[] counters=new javax.swing.JLabel[3];
+ static javax.swing.ImageIcon crest(){
+  var img=new java.awt.image.BufferedImage(80,84,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+  var g=img.createGraphics();g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+  g.translate(36,42);g.setStroke(new java.awt.BasicStroke(1.5f));
+  g.setColor(UI_EDGE);g.drawOval(-30,-30,60,60);g.setColor(UI_ICE);g.drawOval(-23,-23,46,46);
+  for(int j=0;j<4;j++){
+   g.setColor(UI_GOLD);g.fillPolygon(new int[]{0,7,0,-7},new int[]{-36,-6,0,-6},4);
+   g.setColor(UI_BG);g.fillPolygon(new int[]{0,3,0},new int[]{-26,-7,0},3);
+   g.rotate(Math.PI/2);
+  }
+  g.setColor(UI_ICE);g.fillPolygon(new int[]{0,8,0,-8},new int[]{-9,0,9,0},4);g.dispose();
+  return new javax.swing.ImageIcon(img);
+ }
+ static void refreshUi(){
+  if(frame==null)return;
+  modeLabel.setText(uiMode);versionLabel.setText(uiCurrent+"   →   "+uiTag);
+  detailLabel.setToolTipText(uiDetail);
+  note.setText(new String[]{"Đang đọc thông tin phát hành","Xác nhận thư mục trong cửa sổ lệnh","Có thể thu nhỏ cửa sổ trong lúc tải.","Đối chiếu dữ liệu trước khi cài đặt.","Giữ cửa sổ mở cho đến khi hoàn tất.","Đã kết thúc quy trình."}[uiStep]);
+  if(uiStep!=2){for(var c:counters)c.setText("—");}
+  if(uiStep==5){note.setText(uiPreview?"Đây là bản thử giao diện.":"Có thể đóng cửa sổ lệnh.");}
+  stageLabel.setText(uiStage);detailLabel.setText(uiDetail);
+  for(int i=0;i<stepLabels.length;i++){
+   var l=stepLabels[i];l.setText((i<uiStep||uiStep==5?"✓    ":String.format(Locale.ROOT,"%02d   ",i+1))+UI_STEPS[i]);
+   l.setForeground(i==uiStep?UI_GOLD:i<uiStep?UI_ICE:UI_MUTED);l.setBackground(i==uiStep?new java.awt.Color(0x29445a):UI_CARD);
+  }
+  footerLabel.setText(uiPreview?"XEM TRƯỚC  •  Không tải xuống, không sửa file":"SHA-256  •  Sao lưu trước khi thay thế  •  Không reset world");
+ }
+ static void createUi(){
+  frame=new javax.swing.JFrame("ISEKAI  |  CELESTIAL FORGE - SMART "+UI_VERSION);
+  frame.setDefaultCloseOperation(javax.swing.JFrame.HIDE_ON_CLOSE);
+  frame.setResizable(true);frame.setMinimumSize(new java.awt.Dimension(800,510));
+  var root=panel(new java.awt.BorderLayout(0,15),UI_BG);root.setBorder(javax.swing.BorderFactory.createEmptyBorder(22,24,22,24));frame.setContentPane(root);
+  var top=panel(new java.awt.BorderLayout(12,0),UI_BG);top.setPreferredSize(new java.awt.Dimension(730,95));
+  var emblem=crest();frame.setIconImage(emblem.getImage());top.add(new javax.swing.JLabel(emblem),java.awt.BorderLayout.WEST);
+  var heading=panel(new java.awt.GridLayout(3,1,0,1),UI_BG);
+  heading.add(label("C E L E S T I A L    F O R G E",12,UI_GOLD,true));
+  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 4.3    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
+  var badge=panel(new java.awt.GridLayout(2,1,0,5),UI_CARD);badge.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(UI_EDGE),javax.swing.BorderFactory.createEmptyBorder(9,15,9,15)));
+  modeLabel=label(uiMode,13,UI_ICE,true);versionLabel=label("BẢN ĐÍCH   "+uiTag,12,UI_MUTED,false);badge.add(modeLabel);badge.add(versionLabel);top.add(badge,java.awt.BorderLayout.EAST);root.add(top,java.awt.BorderLayout.NORTH);
+  var body=panel(new java.awt.BorderLayout(14,0),UI_BG);
+  var side=panel(new java.awt.GridLayout(6,1,0,5),UI_BG);side.setPreferredSize(new java.awt.Dimension(160,220));stepLabels=new javax.swing.JLabel[6];
+  for(int i=0;i<6;i++){var l=label("",12,UI_MUTED,true);l.setOpaque(true);l.setBackground(UI_CARD);l.setBorder(javax.swing.BorderFactory.createEmptyBorder(0,10,0,6));stepLabels[i]=l;side.add(l);}
+  body.add(side,java.awt.BorderLayout.WEST);
+  var card=panel(new java.awt.BorderLayout(0,10),UI_CARD);card.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(UI_EDGE),javax.swing.BorderFactory.createEmptyBorder(17,19,17,19)));
+  var info=panel(new java.awt.GridLayout(3,1,0,3),UI_CARD);info.setPreferredSize(new java.awt.Dimension(440,74));
+  info.add(label("TRẠNG THÁI CẬP NHẬT",11,UI_GOLD,true));stageLabel=label(uiStage,20,UI_TEXT,true);info.add(stageLabel);detailLabel=label(uiDetail,12,UI_MUTED,false);info.add(detailLabel);
+  card.add(info,java.awt.BorderLayout.NORTH);
+  var middle=panel(null,UI_CARD);middle.setLayout(new javax.swing.BoxLayout(middle,javax.swing.BoxLayout.Y_AXIS));
+  percentLabel=label("—",36,UI_ICE,true);percentLabel.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+  gauge=new javax.swing.JProgressBar(0,100);gauge.setUI(new javax.swing.plaf.basic.BasicProgressBarUI());gauge.setForeground(UI_ICE);gauge.setBackground(new java.awt.Color(0x0a1729));gauge.setBorder(javax.swing.BorderFactory.createLineBorder(UI_EDGE));
+  gauge.setStringPainted(false);gauge.setPreferredSize(new java.awt.Dimension(440,16));gauge.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE,16));gauge.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);metricsLabel=label("Đang chuẩn bị",13,UI_MUTED,false);
+  middle.add(javax.swing.Box.createVerticalGlue());middle.add(percentLabel);middle.add(javax.swing.Box.createVerticalStrut(7));middle.add(gauge);middle.add(javax.swing.Box.createVerticalStrut(10));middle.add(metricsLabel);middle.add(javax.swing.Box.createVerticalGlue());card.add(middle,java.awt.BorderLayout.CENTER);
+  var lower=panel(new java.awt.GridLayout(2,1,0,8),UI_CARD);
+  var values=panel(new java.awt.GridLayout(1,3,10,0),UI_CARD);
+  for(int i=0;i<3;i++){
+   var tile=panel(new java.awt.GridLayout(2,1,0,2),UI_BG);
+   tile.setBorder(javax.swing.BorderFactory.createEmptyBorder(9,12,9,10));
+   tile.add(label(new String[]{"DUNG LƯỢNG","TỐC ĐỘ","CÒN LẠI"}[i],11,UI_MUTED,true));
+   counters[i]=label("—",14,UI_TEXT,true);tile.add(counters[i]);values.add(tile);
+  }
+  lower.add(values);
+  note=label(" ",13,UI_GOLD,false);lower.add(note);
+  card.add(lower,java.awt.BorderLayout.SOUTH);
+  body.add(card,java.awt.BorderLayout.CENTER);root.add(body,java.awt.BorderLayout.CENTER);
+  var end=panel(new java.awt.BorderLayout(),UI_BG);footerLabel=label("",12,UI_MUTED,false);end.add(footerLabel,java.awt.BorderLayout.WEST);
+  end.add(label(uiPreview?"PREVIEW":"LIVE",12,UI_GOLD,true),java.awt.BorderLayout.EAST);root.add(end,java.awt.BorderLayout.SOUTH);
+  frame.setSize(910,540);frame.setLocationRelativeTo(null);refreshUi();frame.setVisible(true);
+ }
+ static void progress(int percent,String text){
+  if(percent==-1){if(!uiPreview&&uiStep==5&&gui()){try{Thread.sleep(1900);}catch(InterruptedException ex){Thread.currentThread().interrupt();}}if(gui()||frame!=null)javax.swing.SwingUtilities.invokeLater(()->{if(frame!=null)frame.dispose();frame=null;});return;}
+  ui(()->{
+   if(frame==null)createUi();refreshUi();
+   gauge.setIndeterminate(percent<0);gauge.setValue(Math.max(0,Math.min(100,percent)));
+   percentLabel.setText(percent<0?"…":percent+"%");
+   String[] stats=text.split(" *• *");
+   if(stats.length==3&&uiStep==2){
+    for(int i=0;i<3;i++){counters[i].setText(stats[i].replaceFirst("^còn ",""));counters[i].setToolTipText(stats[i]);}
+    metricsLabel.setText("Tiến độ tải gói hiện tại");
+   }else metricsLabel.setText(text);
   });
+ }
+ static void uiDownload(String name){uiFile=name;uiPhase(2,"TAI GOI CAP NHAT","Đang tải gói cập nhật",name);progress(0,"Đang kết nối GitHub");}
+ static void demoFrame(int stage,int percent,String console,String title,String detail,String metric){
+  uiPhase(stage,console,title,detail);System.out.println("  "+progressLine(percent*1048576L,100*1048576L,12.5*1048576.));
+  progress(percent,metric);
+ }
+ /** Visual preview is an explicit local-only path. It never selects a save,
+  * opens a release, downloads an asset, creates updater state or applies files. */
+ static void preview(String side)throws Exception{
+  uiPreview=true;uiCurrent="0.3.20";uiTag="v0.3.21";uiStart(side);System.out.println("  PREVIEW ONLY - KHONG CAP NHAT, KHONG CHAM VAO WORLD");
+  if(!gui()){
+   for(int i=0;i<6;i++)demoFrame(i,i==5?100:i*17,PLAIN_STEPS[i],"Mô phỏng","Không sửa dữ liệu","Demo");
+   return;
+  }
+  demoFrame(0,0,"KET NOI","Kết nối bản phát hành","Xem trước - không kết nối mạng","Đang mô phỏng");Thread.sleep(1000);
+  demoFrame(1,0,"CHON BAN","Kiểm tra bản hiện tại","0.3.20   →   0.3.21","Không thay đổi file");Thread.sleep(1000);
+  uiDownload(side.equals("both")?"Smart-Client.zip + Smart-Server.zip":"Smart-"+(side.equals("server")?"Server":"Client")+".zip");
+  for(int i=0;i<=100;i+=2){progress(i,String.format(Locale.ROOT,"%.1f / 100 MiB   •   12.5 MiB/s   •   còn %d s",(double)i,(100-i)/12));Thread.sleep(90);}
+  demoFrame(3,100,"XAC MINH","Đang xác minh SHA-256","Kiểm tra toàn vẹn gói mẫu","Mô phỏng kiểm tra");Thread.sleep(1800);
+  demoFrame(4,100,"CAP NHAT","Đồng bộ và sao lưu","Giữ nguyên world / playerdata","Mô phỏng giao dịch");Thread.sleep(1800);
+  demoFrame(5,100,"HOAN TAT","Sẵn sàng!","Chỉ xem trước. Không có file nào bị sửa.","Mô phỏng hoàn tất");Thread.sleep(2400);
+  progress(-1,"");
  }
  static String mini(Path root,boolean server,String sums,Path index,String full)throws Exception{
   String name=server?"Smart-Server.zip":"Smart-Client.zip";
@@ -659,9 +794,9 @@ public final class Update {
      out.write(buf,0,k);n+=k;
      if(n>=report||n==size){
       double speed=n/Math.max(0.001,(System.nanoTime()-start)/1e9);
-      System.out.printf(Locale.ROOT,"Da tai %s | %.1f MiB/s | %s%n",size>0?(100*n/size)+"%":n/1048576+" MiB",speed/1048576,size>0?"con "+(long)((size-n)/speed)+" s":"");
-      progress(size>0?(int)(100*n/size):0,String.format(Locale.ROOT,"%d%%    •    %.1f MiB/s    •    %d s",size>0?100*n/size:0,speed/1048576,size>0?(long)((size-n)/speed):0));
-      report=n+4194304;
+      System.out.println(progressLine(n,size,speed));
+      progress(size>0?(int)Math.min(100,100.0*n/size):-2,String.format(Locale.ROOT,"%.1f / %s MiB   •   %.1f MiB/s   •   còn %s",n/1048576.,size>0?String.format(Locale.ROOT,"%.1f",size/1048576.):"--",speed/1048576,size>0?Math.max(0,(long)((size-n)/speed))+" s":"--"));
+      report=n+1048576;
      }
     }
     require(size<0||n==size,"Tai chua du");
@@ -691,6 +826,30 @@ public final class Update {
   var result=http.send(request(url),HttpResponse.BodyHandlers.ofFile(dest,StandardOpenOption.WRITE,StandardOpenOption.TRUNCATE_EXISTING));
   require(result.statusCode()==200,"Khong tai duoc BAT");
  }
+ static Runtime.Version launcherVersion(Path path,String side)throws IOException{
+  try(var input=Files.newInputStream(path)){
+   var marker="::ISEKAI "+side+" ";
+   for(String line:new String(input.readNBytes(1024),java.nio.charset.StandardCharsets.ISO_8859_1).split("[\r\n]+")){
+    if(line.matches(marker+"[0-9]+[.][0-9]+"))try{return number(line.substring(marker.length()));}catch(IllegalArgumentException ignored){return null;}
+   }
+  }
+  return null;
+ }
+ static void checkOnly(String side)throws Exception{
+  System.out.println("ISEKAI "+UI_VERSION+" / "+displayMode(side)+" / KIEM TRA - KHONG CAI DAT");
+  String tag=retry(Update::latestTag),dir=base+"download/"+tag+"/";
+  String sums=retry(()->manifest(dir)),name="CAP-NHAT-"+side.toUpperCase(Locale.ROOT)+".bat";
+  String want=expectedBat(sums,name);
+  Path p=Files.createTempFile("isekai-check-",".tmp");
+  try{
+   retry(()->{fetchBat(dir+name,p);return true;});
+   require(hash(p).equalsIgnoreCase(want),"Sai SHA-256 cua BAT");
+   var remote=launcherVersion(p,side);require(remote!=null,"Sai loai BAT");
+   System.out.println("Game Latest "+tag+" | BAT GitHub "+remote+" | SHA-256 OK");
+   int c=remote.compareTo(number(UI_VERSION));
+   System.out.println(c<0?"Ban dang dung moi hon GitHub. Giu nguyen BAT.":c>0?"Co BAT moi. Mo BAT binh thuong de cap nhat.":hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(want)?"BAT trung khop.":"Cung phien ban, khac noi dung.");
+  }finally{Files.deleteIfExists(p);}
+ }
  static boolean replaceBat(Path self,Path next,String digest,String side)throws Exception{
   require(hash(next).equalsIgnoreCase(digest),"Sai SHA-256 cua BAT");
   require(Files.size(next)<4194304,"BAT qua lon");
@@ -699,7 +858,9 @@ public final class Update {
       .filter(line->line.startsWith(marker)).findFirst().orElse("");
   require(header.matches(marker+"[0-9]+[.][0-9]+"),"Sai loai BAT");
   System.out.println("Smart Updater moi: "+header.substring(marker.length()));
-  require(number(header.substring(marker.length())).compareTo(number("4.0"))>=0,"Tu choi ha Updater");
+  if(number(header.substring(marker.length())).compareTo(number(UI_VERSION))<0){
+   System.out.println("Giu Updater "+UI_VERSION+" vi BAT phat hanh cu hon. Tiep tuc kiem tra game.");return false;
+  }
   Path folder=Files.createDirectories(state.resolve("backups").resolve(side));
   Path backup=Files.createTempFile(folder,"updater-", ".bak");
   Files.copy(self,backup,StandardCopyOption.REPLACE_EXISTING);
@@ -749,6 +910,8 @@ public final class Update {
  }
  public static void main(String[] args)throws Exception{
   boolean server=args[0].equals("server");
+  if("1".equals(System.getenv("ISEKAI_PREVIEW"))){preview(args[0]);return;}
+  if("1".equals(System.getenv("ISEKAI_CHECK"))){checkOnly(args[0]);return;}
   Files.createDirectories(state);
   String restart=System.getenv("ISEKAI_RESTART");
   try(var channel=java.nio.channels.FileChannel.open(state.resolve(args[0]+".lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
@@ -777,11 +940,11 @@ public final class Update {
   }
  }
  static void run(String side,boolean server,String restart)throws Exception{
-  System.out.println("ISEKAI Smart Updater 4.1 - "+side);
+  uiStart(side);uiPhase(0,"KET NOI VA KIEM TRA","Kết nối bản phát hành","GitHub · kiểm tra phiên bản");
   if(recoverBeforeSingle(server))return;
   checkRestart(side);
   String tag=retry(Update::latestTag),dir=base+"download/"+tag+"/";
-  String sums=retry(()->manifest(dir));
+  String sums=retry(()->manifest(dir));uiTag=tag;
   String bat="CAP-NHAT-"+side.toUpperCase(Locale.ROOT)+".bat";
   String digest=expectedBat(sums,bat);
   String pack=(server?"Isekai-":"ISEKAI-")+tag.substring(1)+(server?"-Server.zip":"-Client.mrpack");
@@ -799,6 +962,7 @@ public final class Update {
    Path previous=Path.of(Files.readString(memory).strip());
    if(previous.isAbsolute())inspect(saved,previous,server);
   }catch(IOException|InvalidPathException ignored){}
+  uiPhase(1,"CHON BAN CAI DAT","Chọn bản cài đặt","Thu mục game hiện tại");
   Path root=saved.isEmpty()?choose(server,input):saved.keySet().iterator().next();
   if(root==null)return;
   String current=version(root,server);
@@ -821,23 +985,26 @@ public final class Update {
     if(!"Y".equalsIgnoreCase(input.readLine()))return;
     Files.writeString(memory,root.toString());
    }
-   if(same&&!repair){if(server)giftFile(root);tidy(root,server,checkedIndex,null);System.out.println("Da la ban moi nhat");return;}
+   if(same&&!repair){if(server)giftFile(root);tidy(root,server,checkedIndex,null);uiPhase(5,"DA LA BAN MOI NHAT","Đã là bản mới nhất","Không cần tải lại");System.out.println("Da la ban moi nhat");return;}
 
    space(Path.of(System.getProperty("java.io.tmpdir")),root);
    String asset=mini(root,server,checks,checkedIndex,rollback?pack.replace(tag.substring(1),target.substring(1)):pack);
    String expected=expectedBat(checks,asset);
-   System.out.println("Dang tai "+asset);
+   System.out.println("Dang tai "+asset);uiDownload(asset);
    Path archive=Files.createTempFile("isekai-",".zip");
    try{
     retry(()->{download(source+asset,archive);return true;});
+    uiPhase(3,"XAC MINH SHA-256","Xác minh gói cập nhật","Kiểm tra toàn vẹn trước khi cài");
     System.out.println("Kiem tra SHA-256...");
     idle(root,server);
     require(current.equals(version(root,server)),"Thu muc da thay doi");
+    uiPhase(4,"SAO LUU VA DONG BO","Sao lưu và đồng bộ","Giữ dữ liệu người chơi, kiểm tra trước khi thay thế");
     Path fresh=apply(root,server,archive,expected,p->{},true);
     require(target.equals("v"+version(root,server))&&healthy(root,server,checkedIndex),"Kiem tra lai mod");
     Files.deleteIfExists(journal(server));
     if(server)giftFile(root);
     tidy(root,server,checkedIndex,fresh);
+    uiPhase(5,"HOAN TAT","Cập nhật thành công",target+" · đã xác minh mod");
     System.out.println("Hoan tat "+target);
    }finally{Files.deleteIfExists(archive);}
   }

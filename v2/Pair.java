@@ -62,11 +62,13 @@ public final class Pair {
   }
   Update.space(tmp,change[0]?roots[0]:null,change[1]?roots[1]:null);
   for(int i=0;i<2;i++)if(change[i]){
-   String name=files[i];
+   String name=files[i];Update.uiDownload(name);
    Path dst=tmp.resolve(name);
    if(!Files.exists(dst)) { Files.createFile(dst); Update.retry(()->{Update.download(Update.base+"download/"+tag+"/"+name,dst);return true;}); }
+   Update.uiPhase(3,"XAC MINH SHA-256","Xác minh gói cập nhật",name);
    Update.require(Update.hash(dst).equalsIgnoreCase(digest[i]),"Sai SHA-256 "+name);
   }
+  Update.uiPhase(4,"SAO LUU VA DONG BO","Sao lưu và đồng bộ","Giữ dữ liệu Client và Server");
   try(var c=FileChannel.open(roots[0].resolve(".isekai-update.lock"),CREATE,WRITE);var cl=c.tryLock();
       var s=FileChannel.open(roots[1].resolve(".isekai-update.lock"),CREATE,WRITE);var sl=s.tryLock()){
    Update.require(cl!=null&&sl!=null,"Dang co cap nhat khac");
@@ -89,10 +91,13 @@ public final class Pair {
   Path next=Files.createTempFile(state,"pair-",".tmp");
   try(var out=Files.newOutputStream(next)){saved.store(out,null);}
   Files.move(next,pair,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+  Update.uiPhase(5,"HOAN TAT","Client và Server đã đồng bộ",tag+" · đã xác minh mod");
   System.out.println("OK - Client + Server "+tag);
  }
  public static void main(String[] args)throws Exception{
-  System.out.println("ISEKAI Smart Updater 4.1 - both");
+  if("1".equals(System.getenv("ISEKAI_PREVIEW"))){Update.preview("both");return;}
+  if("1".equals(System.getenv("ISEKAI_CHECK"))){Update.checkOnly("both");return;}
+  Update.uiStart("both");Update.uiPhase(0,"KET NOI VA KIEM TRA","Kết nối bản phát hành","GitHub · Client + Server");
   Files.createDirectories(state);
   String restart=System.getenv("ISEKAI_RESTART");
   try(var single=restart==null?lock("both"):null){
@@ -102,7 +107,7 @@ public final class Pair {
    }
    Update.checkRestart("both");
    String tag=Update.retry(Update::latestTag),dir=Update.base+"download/"+tag+"/";
-   String sums=Update.retry(()->Update.manifest(dir));
+   String sums=Update.retry(()->Update.manifest(dir));Update.uiTag=tag;
    String version=tag.substring(1);
    Update.expectedBat(sums,"ISEKAI-"+version+"-Client.mrpack");
    Update.expectedBat(sums,"Isekai-"+version+"-Server.zip");
@@ -115,6 +120,7 @@ public final class Pair {
     if(Files.exists(done))finish();
     Update.recover(false);Update.recover(true);
     var in=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
+    Update.uiPhase(1,"CHON CLIENT VA SERVER","Chọn bản cài đặt","Hai thư mục riêng biệt");
     var roots=select(in,"1".equals(System.getenv("PAIR_RESET")));
     if(roots==null)return;
     Path tmp=Files.createTempDirectory("isekai-pair-");

@@ -1,0 +1,52 @@
+name: Updater 4.3 Windows and release assets
+on:
+  push:
+    branches: [updater-43-windows, updater-43-publish]
+permissions:
+  contents: read
+concurrency: isekai-updater43
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f1b81b4831c9651574de92fb6392562228ae96c8
+          path: baseline
+          persist-credentials: false
+          sparse-checkout: v2
+      - name: Build and verify BATs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          mkdir -p work/classes out
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/updater.py
+          python v2/combined.py CAP-NHAT-BOTH.bat
+          mv CAP-NHAT-*.bat out/
+          sha256sum -c v2/expected43.txt
+          gh release download v0.3.21 -D current
+          (cd current; sha256sum -c SHA256.txt)
+          cp current/*.bat .
+          javac -encoding UTF-8 -d work/classes v2/Update.java v2/Pair.java v2/Check43.java v2/UpdaterUi42Check.java
+          java -cp work/classes UpdaterUi42Check
+          java -cp work/classes Check43
+          python v2/windows43.py
+          for f in out/*.bat; do
+            echo X | cmd.exe //d //c "$(cygpath -w "$f") /preview" > preview.log
+            grep 'PREVIEW ONLY' preview.log
+            grep '100%' preview.log
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bat43
+          path: out/*.bat
