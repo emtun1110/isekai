@@ -246,6 +246,7 @@ public final class Update {
    for(String folder:List.of("Games","Minecraft","PrismLauncher/instances","ModrinthApp/profiles","ISEKAI","Server"))
     scan(found,drive.toPath().resolve(folder),server,5,500);
   }
+  if(Launcher.live!=null)return Launcher.live.pick(found,server);
   int i=0;
   for(var e:found.entrySet())System.out.println("["+(++i)+"] "+e.getKey()+" ("+e.getValue()+")");
   System.out.println("[0] Nhap duong dan khac | Enter de huy");
@@ -610,15 +611,15 @@ public final class Update {
  }
  static <T> T retry(java.util.concurrent.Callable<T> action)throws Exception{
   for(int i=1;;i++)try{return action.call();}
-  catch(IOException e){if(i>=3)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
+  catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="4.3";
+ static final String UI_VERSION="5.0";
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
  static String uiStage="Đang chuẩn bị",uiDetail="";static boolean uiPreview=false,uiFailed=false;
  static final java.awt.Color UI_BG=new java.awt.Color(0x091424),UI_CARD=new java.awt.Color(0x14263d),UI_EDGE=new java.awt.Color(0x2f4865),UI_GOLD=new java.awt.Color(0xf0cc87),UI_ICE=new java.awt.Color(0x7ee7df),UI_TEXT=new java.awt.Color(0xe9f0f8),UI_MUTED=new java.awt.Color(0x9cb0c7);
- static boolean gui(){return !uiFailed&&!java.awt.GraphicsEnvironment.isHeadless()&&System.getenv("CI")==null&&!"plain".equalsIgnoreCase(System.getenv("ISEKAI_UI"))&&(System.console()!=null||uiPreview&&"1".equals(System.getenv("ISEKAI_FORCE_PREVIEW_GUI")));}
+ static boolean gui(){return Launcher.live==null&&!uiFailed&&!java.awt.GraphicsEnvironment.isHeadless()&&System.getenv("CI")==null&&!"plain".equalsIgnoreCase(System.getenv("ISEKAI_UI"))&&(System.console()!=null||uiPreview&&"1".equals(System.getenv("ISEKAI_FORCE_PREVIEW_GUI")));}
  static javax.swing.JFrame frame;
  static javax.swing.JProgressBar gauge;
  static javax.swing.JLabel titleLabel,modeLabel,versionLabel,stageLabel,detailLabel,percentLabel,metricsLabel,footerLabel;
@@ -633,6 +634,7 @@ public final class Update {
  static boolean vt(){return System.console()!=null&&System.getenv("CI")==null&&!"plain".equalsIgnoreCase(System.getenv("ISEKAI_UI"))&&(System.getenv("WT_SESSION")!=null||System.getenv("ANSICON")!=null);}
  static String color(String s,String code){return vt()?"\u001b["+code+"m"+s+"\u001b[0m":s;}
  static void uiPhase(int n,String console,String title,String detail){
+  if(Launcher.live!=null)Launcher.live.phase(n,title,detail);
   uiStep=Math.max(0,Math.min(5,n));uiStage=title;uiDetail=detail;
   System.out.println();System.out.println(color(String.format(Locale.ROOT,"  [ %02d / 06 ]  %s",uiStep+1,console),"1;36"));
   ui(()->{if(frame==null)return;refreshUi();gauge.setIndeterminate(n!=2&&n!=5);if(n==5){gauge.setValue(100);gauge.setIndeterminate(false);percentLabel.setText("100%");}else if(n!=2){percentLabel.setText("…");metricsLabel.setText("Đang xử lý an toàn");}});
@@ -725,6 +727,7 @@ public final class Update {
   frame.setSize(910,540);frame.setLocationRelativeTo(null);refreshUi();frame.setVisible(true);
  }
  static void progress(int percent,String text){
+  if(Launcher.live!=null){if(percent>=0||percent==-2)Launcher.live.rate(percent,text);return;}
   if(percent==-1){if(!uiPreview&&uiStep==5&&gui()){try{Thread.sleep(1900);}catch(InterruptedException ex){Thread.currentThread().interrupt();}}if(gui()||frame!=null)javax.swing.SwingUtilities.invokeLater(()->{if(frame!=null)frame.dispose();frame=null;});return;}
   ui(()->{
    if(frame==null)createUi();refreshUi();
@@ -791,6 +794,7 @@ public final class Update {
     byte[] buf=new byte[131072];
     long n=0,report=0,start=System.nanoTime();
     for(int k;(k=in.read(buf))!=-1;){
+     if(Launcher.live!=null)Launcher.live.gate();
      out.write(buf,0,k);n+=k;
      if(n>=report||n==size){
       double speed=n/Math.max(0.001,(System.nanoTime()-start)/1e9);
@@ -874,6 +878,7 @@ public final class Update {
   Files.move(mark,receipt(side),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
   Files.move(next,self,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
   try{
+   if(Launcher.live!=null)Launcher.live.restarting();
    var cmd=new ProcessBuilder("cmd.exe","/d","/v:off","/c","if","defined","SELF","\"%SELF%\"").inheritIO();
    cmd.environment().put("ISEKAI_PARENT_LOCK","1");
    cmd.environment().put("ISEKAI_RESTART",ready.toString());
@@ -913,7 +918,7 @@ public final class Update {
   if("1".equals(System.getenv("ISEKAI_PREVIEW"))){preview(args[0]);return;}
   if("1".equals(System.getenv("ISEKAI_CHECK"))){checkOnly(args[0]);return;}
   Files.createDirectories(state);
-  String restart=System.getenv("ISEKAI_RESTART");
+  String restart=Launcher.live==null?System.getenv("ISEKAI_RESTART"):Launcher.live.restart();
   try(var channel=java.nio.channels.FileChannel.open(state.resolve(args[0]+".lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
       var held=restart==null||System.getenv("ISEKAI_PARENT_LOCK")==null?channel.tryLock():null){
    require(held!=null||restart!=null&&System.getenv("ISEKAI_PARENT_LOCK")!=null,"Updater dang chay");
@@ -958,13 +963,14 @@ public final class Update {
   Path memory=Path.of(System.getProperty("user.home"),".isekai",side+".txt");
   var input=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
   var saved=new LinkedHashMap<Path,String>();
-  if(!"1".equals(System.getenv("PAIR_RESET"))&&Files.isRegularFile(memory))try{
+  if(!(Launcher.live==null?"1".equals(System.getenv("PAIR_RESET")):Launcher.live.resetPath)&&Files.isRegularFile(memory))try{
    Path previous=Path.of(Files.readString(memory).strip());
    if(previous.isAbsolute())inspect(saved,previous,server);
   }catch(IOException|InvalidPathException ignored){}
   uiPhase(1,"CHON BAN CAI DAT","Chọn bản cài đặt","Thu mục game hiện tại");
   Path root=saved.isEmpty()?choose(server,input):saved.keySet().iterator().next();
   if(root==null)return;
+  if(Launcher.live!=null)Launcher.live.roots=new Path[]{root};
   String current=version(root,server);
   require(current!=null,"Khong dung ban ISEKAI");
   System.out.println("Da chon "+root+" ("+current+")");
@@ -982,9 +988,10 @@ public final class Update {
    if(!same&&!repair&&!rollback)require(gameVersion(tag.substring(1)).compareTo(gameVersion(current))>=0,"Tu choi ha phien ban");
    if(saved.isEmpty()){
     System.out.println("Go Y de nho va tu cap nhat "+root+". Mod rieng se chuyen vao sao luu.");
-    if(!"Y".equalsIgnoreCase(input.readLine()))return;
+    if(Launcher.live!=null?!Launcher.live.confirm(root.toString()):!"Y".equalsIgnoreCase(input.readLine()))return;
     Files.writeString(memory,root.toString());
    }
+   if(Launcher.live!=null&&(!same||repair)&&!Launcher.live.allow(current,target))return;
    if(same&&!repair){if(server)giftFile(root);tidy(root,server,checkedIndex,null);uiPhase(5,"DA LA BAN MOI NHAT","Đã là bản mới nhất","Không cần tải lại");System.out.println("Da la ban moi nhat");return;}
 
    space(Path.of(System.getProperty("java.io.tmpdir")),root);

@@ -38,7 +38,7 @@ public final class Pair {
   }
   System.out.println("Client: "+roots[0]+"\nServer: "+roots[1]);
   System.out.println("Go Y de nho va tu cap nhat ca hai. Mod rieng se chuyen vao sao luu.");
-  if(!"Y".equalsIgnoreCase(in.readLine()))return null;
+  if(Launcher.live!=null?!Launcher.live.confirm(roots[0]+"\n"+roots[1]):!"Y".equalsIgnoreCase(in.readLine()))return null;
   return roots;
  }
  static void install(Path[] roots,String tag,String sums,Path tmp)throws Exception{
@@ -60,6 +60,7 @@ public final class Pair {
     Update.idle(roots[i],i==1);
    }
   }
+  if(Launcher.live!=null&&(change[0]||change[1])&&!Launcher.live.allow(old[0]+" / "+old[1],tag))return;
   Update.space(tmp,change[0]?roots[0]:null,change[1]?roots[1]:null);
   for(int i=0;i<2;i++)if(change[i]){
    String name=files[i];Update.uiDownload(name);
@@ -99,7 +100,7 @@ public final class Pair {
   if("1".equals(System.getenv("ISEKAI_CHECK"))){Update.checkOnly("both");return;}
   Update.uiStart("both");Update.uiPhase(0,"KET NOI VA KIEM TRA","Kết nối bản phát hành","GitHub · Client + Server");
   Files.createDirectories(state);
-  String restart=System.getenv("ISEKAI_RESTART");
+  String restart=Launcher.live==null?System.getenv("ISEKAI_RESTART"):Launcher.live.restart();
   try(var single=restart==null?lock("both"):null){
    try(var c=lock("client");var s=lock("server")){
     if(Files.exists(done))finish();
@@ -121,8 +122,9 @@ public final class Pair {
     Update.recover(false);Update.recover(true);
     var in=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
     Update.uiPhase(1,"CHON CLIENT VA SERVER","Chọn bản cài đặt","Hai thư mục riêng biệt");
-    var roots=select(in,"1".equals(System.getenv("PAIR_RESET")));
+    var roots=select(in,(Launcher.live==null?"1".equals(System.getenv("PAIR_RESET")):Launcher.live.resetPath));
     if(roots==null)return;
+    if(Launcher.live!=null)Launcher.live.roots=roots;
     Path tmp=Files.createTempDirectory("isekai-pair-");
     try{
      String left=Update.version(roots[0],false),right=Update.version(roots[1],true);

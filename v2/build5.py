@@ -1,0 +1,70 @@
+from pathlib import Path
+from zipfile import ZipFile,ZipInfo
+import io,base64,hashlib,subprocess,tempfile
+header=r'''@echo off
+::ISEKAI SIDE 5.0
+setlocal EnableExtensions DisableDelayedExpansion
+pushd "%~dp0" || exit /b 1
+set "SELF=%~f0"
+set "UD="
+set "J=java.exe"
+if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "J=%JAVA_HOME%\bin\java.exe"
+if "%J%"=="java.exe" for /f "delims=" %%J in ('where java.exe 2^>nul') do if not defined JPATH set "JPATH=%%J"
+if "%J%"=="java.exe" if defined JPATH set "J=%JPATH%"
+for %%J in ("%J%") do set "JW=%%~dpJjavaw.exe"
+if /i "%~1"=="/preview" set "ISEKAI_PREVIEW=1"
+if /i "%~1"=="/check" set "ISEKAI_CHECK=1"
+if /i "%~1"=="/reset" set "PAIR_RESET=1"
+if /i "%~1"=="/plain" set "ISEKAI_UI=plain"
+for /f %%G in ('powershell.exe -NoProfile -NonInteractive -Command "[guid]::NewGuid().ToString()"') do set "UD=%TEMP%\isekai-%%G"
+if not defined UD goto failed
+mkdir "%UD%" || goto failed
+powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop';$b=([IO.File]::ReadAllLines($env:SELF) | Where-Object {$_.StartsWith('::DATA ')} | ForEach-Object {$_.Substring(7)}) -join ''; $a=[Convert]::FromBase64String($b); if(([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($a))).Replace('-','') -ne 'DIGEST'){throw 'BAT integrity error'};Add-Type -AssemblyName System.IO.Compression.FileSystem;$z=Join-Path $env:UD 'app.zip';[IO.File]::WriteAllBytes($z,$a);[IO.Compression.ZipFile]::ExtractToDirectory($z,$env:UD);[IO.File]::Delete($z)"
+if errorlevel 1 goto failed
+if defined ISEKAI_CHECK goto console
+if defined ISEKAI_PREVIEW goto console
+if /i "%ISEKAI_UI%"=="plain" goto console
+if not exist "%JW%" goto console
+(
+ if defined ISEKAI_RESTART (
+  start "" /wait "%JW%" -cp "%UD%" Launcher SIDE
+  if errorlevel 1 exit /b 1
+ ) else (
+  start "" "%JW%" -cp "%UD%" Launcher SIDE
+  if errorlevel 1 goto failed
+ )
+ popd
+ exit /b 0
+)
+:console
+(
+ set "ISEKAI_UI=plain"
+ "%J%" -cp "%UD%" Launcher SIDE
+ if errorlevel 42 exit /b 0
+ if errorlevel 1 goto failed
+ popd
+ if not defined CI pause
+ exit /b 0
+)
+:failed
+echo Loi ISEKAI 5.0 - Kiem tra Java 17+, Windows PowerShell va BAT. Dung /plain de chan doan.
+popd
+if not defined CI pause
+exit /b 1
+'''
+def build():
+ out=Path('out');out.mkdir(exist_ok=True)
+ with tempfile.TemporaryDirectory() as d:
+  sources=['v2/'+n+'.java' for n in ['Update','Pair','Launcher','Sky']]
+  subprocess.run(['java','-jar','work/ecj.jar','-17','-encoding','UTF-8','-proc:none','-d',d,*sources],check=True)
+  buf=io.BytesIO()
+  with ZipFile(buf,'w') as z:
+   for p in sorted(Path(d).glob('*.class')):
+    z.writestr(ZipInfo(p.name),p.read_bytes())
+  raw=buf.getvalue();payload=base64.b64encode(raw)
+  body=b''.join(b'::DATA '+payload[i:i+120]+b'\r\n' for i in range(0,len(payload),120))
+  for side in ['client','server','both']:
+   text=header.replace('SIDE',side).replace('DIGEST',hashlib.sha256(raw).hexdigest().upper()).replace('\n','\r\n')
+   (out/('CAP-NHAT-'+side.upper()+'.bat')).write_bytes(text.encode()+body)
+ (out/'SHA256.txt').write_bytes(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in sorted(out.glob('CAP-NHAT-*.bat'))).encode())
+if __name__=='__main__':build()

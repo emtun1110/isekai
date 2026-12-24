@@ -1,0 +1,52 @@
+name: Smart Updater 5.0 Windows QA only
+on:
+  push:
+    branches: [qa-bat50-only]
+permissions:
+  contents: read
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            v2
+            qa5
+      - name: Build verified BATs and prepare clean game copies
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          mkdir -p work
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/build5.py
+          (cd out; sha256sum -c ../qa5/expected.txt)
+          javac qa5/Capture.java
+          echo 'Premain-Class: Capture' > qa5/MF
+          jar cfm qa5/snap.jar qa5/MF -C qa5 Capture.class
+          for v in 0.3.21 0.3.20; do
+            gh release download v$v -D $v
+            (cd $v; sha256sum -c SHA256.txt)
+          done
+      - name: Run live UI twice and verify installations
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python -u qa5/test.py ${{ matrix.side }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Windows-${{ matrix.side }}
+          path: photos/*.png
+          retention-days: 3
