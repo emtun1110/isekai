@@ -3,7 +3,7 @@
 Usage under GitHub Ubuntu CI with Java 17, Xvfb and llvmpipe:
     python v2/celestial/shield_client_qa.py candidate.jar server client ecj.jar output
 The server and client directories must contain installed Forge (setup_client.py),
-the exact official v0.3.24 mods and no save/user data. The script does not fetch
+the exact official v0.3.25 mods and no save/user data. The script does not fetch
 Mojang asset objects, music or sound files; it provides an empty asset index.
 A standalone client QA class is compiled into a test-only copy of the candidate.
 """
@@ -119,7 +119,7 @@ def run(candidate,server,root,ecj,out):
  game=out/'client';game.mkdir()
  mods=game/'mods';mods.mkdir()
  original_client=root/'overrides/mods'
- jar_original=original_client/'Isekai-0.3.24.jar'
+ jar_original=original_client/'Isekai-0.3.25.jar'
  assert jar_original.exists()
  for jar in original_client.glob('*.jar'):
   if jar!=jar_original:shutil.copy2(jar,mods/jar.name)
@@ -129,12 +129,12 @@ def run(candidate,server,root,ecj,out):
                           if 'isekai-' not in p.name.lower() and not any(s in p.name for s in ('-slim','-extra','server-','installertools'))]
  classes=out/'classes';classes.mkdir()
  subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE/'ShieldClientQA.java')],check=True)
- qa_jar=mods/'Isekai-0.3.25.jar';shutil.copy2(candidate,qa_jar)
+ qa_jar=mods/'Isekai-0.3.26.jar';shutil.copy2(candidate,qa_jar)
  with zipfile.ZipFile(qa_jar,'a',zipfile.ZIP_DEFLATED) as z:
   for p in classes.rglob('*.class'):z.write(p,p.relative_to(classes).as_posix())
- original_server=server/'mods/Isekai-0.3.24.jar';assert original_server.exists()
- oldserver=out/'Isekai-0.3.24-server.original';original_server.rename(oldserver)
- qa_server=server/'mods/Isekai-0.3.25.jar';assert not qa_server.exists()
+ original_server=server/'mods/Isekai-0.3.25.jar';assert original_server.exists()
+ oldserver=out/'Isekai-0.3.25-server.original';original_server.rename(oldserver)
+ qa_server=server/'mods/Isekai-0.3.26.jar';assert not qa_server.exists()
  shutil.copy2(candidate,qa_server)
  display=':'+str(90+os.getpid()%100)
  xvfb=sv=cl=None
@@ -165,27 +165,47 @@ def run(candidate,server,root,ecj,out):
    cmd('execute in minecraft:overworld run fill -8 128 -8 8 128 8 minecraft:smooth_stone')
    cmd('gamerule doDaylightCycle false');cmd('time set noon');cmd('weather clear')
    seq=0;screen=game/'shield-smoke'
-   for hand in ('off','main'):
-    cmd('item replace entity ShieldQA weapon.mainhand with minecraft:diamond_sword' if hand=='off' else 'item replace entity ShieldQA weapon.offhand with minecraft:air')
-    cmd('item replace entity ShieldQA weapon.'+('offhand' if hand=='off' else 'mainhand')+' with minecraft:shield{vtGear:14,vtGrade:12} 1')
+   def take(group,hand,camera,pose):
+    nonlocal seq
+    seq+=1;label=f'{seq:02} {hand} {camera} {pose} {group}';stem=label.replace(' ','-')
+    (game/'qa-shield-step.tmp').write_text(label);(game/'qa-shield-step.tmp').replace(game/'qa-shield-step.txt')
+    def checked():
+     if (screen/'FAILED.txt').exists():raise AssertionError((screen/'FAILED.txt').read_text())
+     return (screen/(stem+'.ok')).exists()
+    waitfor(checked,45,'real held frame '+label,(sv,cl,xvfb))
+    png=screen/(group+'-'+stem+'.png')
+    assert png.exists() and png.stat().st_size>1024
+    shutil.copy2(png,out/png.name)
+    marker=screen/(stem+'.ok');shutil.copy2(marker,out/marker.name)
+    print('captured',stem,flush=True)
+   def equip(hand,item,tower):
+    cmd('item replace entity ShieldQA weapon.'+('mainhand' if hand=='off' else 'offhand')+' with minecraft:air')
+    cmd('item replace entity ShieldQA weapon.'+('offhand' if hand=='off' else 'mainhand')+f' with {item}{{vtGear:{tower},vtGrade:12}} 1')
     time.sleep(2)
-    for camera in ('FIRST_PERSON','THIRD_PERSON_BACK','THIRD_PERSON_FRONT'):
-     for pose in ('idle','block'):
-      seq+=1;label=f'{seq:02} {hand} {camera} {pose}';stem=label.replace(' ','-')
-      (game/'qa-shield-step.tmp').write_text(label);(game/'qa-shield-step.tmp').replace(game/'qa-shield-step.txt')
-      def checked():
-       if (screen/'FAILED.txt').exists():raise AssertionError((screen/'FAILED.txt').read_text())
-       return (screen/(stem+'.ok')).exists()
-      waitfor(checked,40,'real shield frame '+label,(sv,cl,xvfb))
-      png=screen/('shield-'+stem+'.png')
-      assert png.exists() and png.stat().st_size>1024
-      shutil.copy2(png,out/png.name)
-      marker=screen/(stem+'.ok');shutil.copy2(marker,out/marker.name)
-      print('captured',stem,flush=True)
+   # Right-dominant player: main and off hand select real right and left
+   # render contexts. Native use is verified before each snapshot.
+   for group,item,tower,use in [('shield','minecraft:shield',14,'block'),('bow','minecraft:bow',7,'draw')]:
+    if group=='bow':cmd('give ShieldQA minecraft:arrow 64')
+    for hand in ('off','main'):
+     equip(hand,item,tower)
+     if group=="shield" and hand=="off":cmd("item replace entity ShieldQA weapon.mainhand with minecraft:diamond_sword")
+     for camera in ('FIRST_PERSON','THIRD_PERSON_BACK','THIRD_PERSON_FRONT'):
+      for pose in ('idle',use):take(group,hand,camera,pose)
+   # Representative actual held family silhouettes. No test model or
+   # UI preview substitute: use normal tier XII Tower-designated items.
+   for group,item,tower in (
+    ('longsword','simplyswords:netherite_longsword',1),
+    ('spear','simplyswords:netherite_spear',5),
+    ('hammer','simplyswords:netherite_greathammer',4),
+    ('staff','irons_spellbooks:ice_staff',8),
+    ('chakram','simplyswords:netherite_chakram',24),
+    ('crossbow','minecraft:crossbow',32)):
+    equip('main',item,tower)
+    for camera in ('FIRST_PERSON','THIRD_PERSON_FRONT'):take(group,'main',camera,'idle')
    shots=list(screen.glob('*.png'))
-   assert len(shots)==12
-   assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in shots})==12,'repeated actual screenshot bytes'
-   print('SHIELD REAL FORGE CLIENT VISUAL SMOKE PASS 12 shots',flush=True)
+   assert len(shots)==36,len(shots)
+   assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in shots})==36,'repeated actual screenshot bytes'
+   print('HELD REAL FORGE CLIENT VISUAL SMOKE PASS 36 shots',flush=True)
   assert not (screen/'FAILED.txt').exists()
  finally:
   if cl and cl.poll() is None:cl.terminate()
