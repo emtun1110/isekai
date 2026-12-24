@@ -11,7 +11,7 @@ server=d/f'Isekai-{version}-Server.zip'
 assert hashlib.sha256(server.read_bytes()).hexdigest()+'  '+server.name in (d/'SHA256.txt').read_text().splitlines()
 with TemporaryDirectory() as tmp, ZipFile(server) as pack:
     subprocess.run(['java','-jar',ecj,'-17','-proc:none','-encoding','UTF-8','-d',tmp,
-                    'v2/Update.java','v2/RepairRpg.java'],check=True)
+                    'v2/Update.java','v2/Launcher.java','v2/Sky.java','v2/Pair.java','v2/RepairRpg.java'],check=True)
     jar=Path(tmp)/'SUA-RPG.jar'
     with ZipFile(jar,'w',ZIP_DEFLATED) as z:
         z.writestr('META-INF/MANIFEST.MF','Manifest-Version: 1.0\r\nMain-Class: RepairRpg\r\n\r\n')

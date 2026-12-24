@@ -63,11 +63,12 @@ popd
 if not defined CI pause
 exit /b 1
 '''
-def build():
- out=Path('out');out.mkdir(exist_ok=True)
+def build(out=Path('out')):
+ root=Path(__file__).resolve().parents[1]
+ out.mkdir(exist_ok=True)
  with tempfile.TemporaryDirectory() as d:
   sources=['v2/'+n+'.java' for n in ['Update','Pair','Launcher','Sky']]
-  subprocess.run(['java','-jar','work/ecj.jar','-17','-encoding','UTF-8','-proc:none','-d',d,*sources],check=True)
+  subprocess.run(['java','-jar','work/ecj.jar','-17','-encoding','UTF-8','-proc:none','-d',d,*sources],cwd=root,check=True)
   buf=io.BytesIO()
   with ZipFile(buf,'w') as z:
    for p in sorted(Path(d).glob('*.class')):

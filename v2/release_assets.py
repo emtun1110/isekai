@@ -35,8 +35,9 @@ def verify(directory, version):
     if version in ("0.3.0","0.3.1","0.3.2","0.3.3","0.3.4","0.3.5","0.3.6","0.3.7","0.3.8","0.3.9","0.3.10","0.3.11","0.3.12","0.3.13","0.3.14","0.3.15","0.3.16","0.3.17","0.3.18","0.3.19","0.3.20","0.3.21") and (directory/'SUA-RPG.zip').exists():
         names=(*names,'SUA-RPG.zip')
     # Only the signed-off 0.3.21 hotfix has different embedded launchers.
-    legacy_hotfix = (version=='0.3.21' and hashlib.sha256((directory/'SHA256.txt').read_bytes()).hexdigest() ==
-                      '1f515e147c5432b1cccb49a8d1074e9b47ca761860ddcd96740bcb4bcf4199cd')
+    legacy_hotfix = (version=='0.3.21' and hashlib.sha256((directory/'SHA256.txt').read_bytes()).hexdigest() in (
+                      '1f515e147c5432b1cccb49a8d1074e9b47ca761860ddcd96740bcb4bcf4199cd',
+                      'f05e9b89e5278a89b0f631b385a6a943f9de35ea84fe6fe6ed42ba73173925e3'))
     modern = tuple(map(int, version.split('.'))) >= (0,3,21) and not legacy_hotfix
     rows = (directory/'SHA256.txt').read_text().splitlines()
     expected = [f'{hashlib.sha256((directory/name).read_bytes()).hexdigest()}  {name}' for name in names]
@@ -46,8 +47,8 @@ def verify(directory, version):
         content=(directory/name).read_bytes()
         if modern:
             marker=re.fullmatch(rb'::ISEKAI '+side.lower().encode()+rb' (\d+)\.(\d+)',content.splitlines()[1])
-            if not marker or tuple(map(int,marker.groups())) < (4,3):
-                raise ValueError('Updater 4.3 or newer required: '+name)
+            if not marker or tuple(map(int,marker.groups())) < (5,0):
+                raise ValueError('Updater 5.0 or newer required: '+name)
         if not content.startswith(b'@echo off\r\n::ISEKAI '+side.lower().encode()+b' ') or b'::DATA ' not in content:
             raise ValueError(name)
     for i,prefix in enumerate(('overrides/','')):
