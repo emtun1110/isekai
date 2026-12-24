@@ -410,14 +410,9 @@ class Art(Mesh):
   return self.elements
 
 def camera(k,f,d):
- t=display(f,d)
- # Geometry is already vertical. The legacy transform assumes a diagonal sprite.
- if k=='bow':
-  for hand in ('right','left'):
-   t['thirdperson_'+hand+'hand']=dict(rotation=[0,-90,0],translation=[0,.55,1.56],scale=[1.18]*3)
-   t['firstperson_'+hand+'hand']=dict(rotation=[0,-90,8],translation=[.4,1,.75],scale=[.72]*3)
- # Shields share the grip-centered first/third person poses from display().
- return t
+ # No separate legacy override: both generators use the same family-aware
+ # authored poses and the engine's actual mirror/active-use transforms.
+ return display(f,d,k)
 
 def model(k,i,g,d=0,f=None):
  f=f or FORM[k]
