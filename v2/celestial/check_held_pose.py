@@ -69,6 +69,14 @@ def test_model(m,f,kind,d):
    if style=='bow':
     assert xmin>.015 and xmax<1.08 and ymin>-1.06 and ymax<1.06,(kind,f,d,hand,progress,(xmin,xmax,ymin,ymax))
     assert ymax-ymin>.65
+    if progress:
+     # In full native view, the model arrow's local -X axis must point
+     # mainly into depth, slightly upward and inward, never horizontally
+     # across the screen. Verify both hand variants at every draw age.
+     R,_,_=applied(m['display']['firstperson_'+name+'hand'],hand)
+     _,N=native(hand,progress,style)
+     arrow=v(mul(N,R),(-1,0,0))
+     assert -arrow[2]/norm(arrow)>.90 and hand*arrow[0]<0 and arrow[1]>0,(kind,f,d,hand,progress,arrow)
    elif style=='cross' and d:
     # A natively charged crossbow moves near center. Keep the model low
     # enough to aim; only the lower stock may crop while charging.

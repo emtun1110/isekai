@@ -619,8 +619,9 @@ def held_display(f,draw,kind=None):
   # (-.2785682,.18344387,.15731531), Rx(-13.935), Ry(35.3),
   # Rz(-9.785), draw-depth translation/scale and YN(45), i.e. Ry(-45). These authored
   # poses compensate that native movement; idle and all draw stages
-  # therefore stay upright, lifted and off the reticle.
-  cfg=((21.0,-33.6,8.9),(1.1,7.3,-6.5),.88) if draw else ((-6,-68,5),(-1.8,7.8,-3.7),.88)
+  # therefore stay upright and off the reticle. Active yaw points the
+  # arrow into camera depth instead of presenting a flat sideways bow.
+  cfg=((43.9,-62.8,9.5),(0,7.3,-6.5),.91) if draw else ((-6,-68,5),(-1.8,7.8,-3.7),.88)
   third_rot=(5,-60,0) if draw else (90,-22,0)
   ts=1.22
  elif style=='cross':
@@ -650,7 +651,7 @@ def held_display(f,draw,kind=None):
   # for the off hand, not just the vanilla mirrored JSON transform.
   view_rot=first_rot
   if style=='bow' and sgn<0:
-   view_rot=(-159,33.6,171.1) if draw else (174,68,175)
+   view_rot=(-136.1,62.8,170.5) if draw else (174,68,175)
   result['firstperson_'+hand+'hand']={'rotation':list(view_rot),'translation':list(t),'scale':[fs]*3}
  return result
 

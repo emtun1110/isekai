@@ -184,7 +184,7 @@ def run(candidate,server,root,ecj,out):
     print('captured',stem,flush=True)
    def equip(hand,item,tower):
     cmd('item replace entity ShieldQA weapon.'+('mainhand' if hand=='off' else 'offhand')+' with minecraft:air')
-    cmd('item replace entity ShieldQA weapon.'+('offhand' if hand=='off' else 'mainhand')+f' with {item}{{vtGear:{tower},vtGrade:12}} 1')
+    cmd('item replace entity ShieldQA weapon.'+('offhand' if hand=='off' else 'mainhand')+f' with {item}'+(f'{{vtGear:{tower},vtGrade:12}}' if tower else '')+' 1')
     time.sleep(2)
    # Right-dominant player: main and off hand select real right and left
    # render contexts. Native use is verified before each snapshot.
@@ -206,10 +206,17 @@ def run(candidate,server,root,ecj,out):
     ('crossbow','minecraft:crossbow',32)):
     equip('main',item,tower)
     for camera in ('FIRST_PERSON','THIRD_PERSON_FRONT'):take(group,'main',camera,'idle')
+   # Capture start and mid draw on both hands, then a strictly vanilla
+   # untagged bow in the same game and lighting for visual comparison.
+   for hand in ('off','main'):
+    equip(hand,'minecraft:bow',7)
+    for pose in ('draw-early','draw-mid'):take('bow',hand,'FIRST_PERSON',pose)
+   equip('main','minecraft:bow',None)
+   for pose in ('idle','draw'):take('vanilla_bow','main','FIRST_PERSON',pose)
    shots=list(screen.glob('*.png'))
-   assert len(shots)==36,len(shots)
-   assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in shots})==36,'repeated actual screenshot bytes'
-   print('HELD REAL FORGE CLIENT VISUAL SMOKE PASS 36 shots',flush=True)
+   assert len(shots)==42,len(shots)
+   assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in shots})==42,'repeated actual screenshot bytes'
+   print('HELD REAL FORGE CLIENT VISUAL SMOKE PASS 42 shots',flush=True)
   assert not (screen/'FAILED.txt').exists()
  finally:
   if cl and cl.poll() is None:cl.terminate()

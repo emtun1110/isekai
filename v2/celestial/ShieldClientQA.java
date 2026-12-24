@@ -39,9 +39,9 @@ public final class ShieldClientQA {
    if(!cmd.equals(requested)){
     String[] a=cmd.split(" ");
     if(a.length!=5||!a[0].matches("[0-9]{2}")||!a[1].matches("main|off")||
-       !a[3].matches("idle|block|draw")||!CelestialForge.GROUPS.contains(a[4]))throw new AssertionError("Bad held gear QA command");
+       !a[3].matches("idle|block|draw|draw-early|draw-mid")||!CelestialForge.GROUPS.contains(a[4])&&!a[4].equals("vanilla_bow"))throw new AssertionError("Bad held gear QA command");
     requested=cmd;label=String.join("-",a);itemHand=a[1];camera=CameraType.valueOf(a[2]);state=a[3];group=a[4];hold=!state.equals("idle");
-    if(state.equals("block")&&!group.equals("shield")||state.equals("draw")&&!group.equals("bow"))throw new AssertionError("Invalid use state "+cmd);
+    if(state.equals("block")&&!group.equals("shield")||state.startsWith("draw")&&!group.equals("bow")&&!group.equals("vanilla_bow"))throw new AssertionError("Invalid use state "+cmd);
     stable=0;ready=false;mc.f_91066_.m_92157_(camera);
    }
    // Real game use input only. Release immediately after capture so switching
@@ -49,7 +49,16 @@ public final class ShieldClientQA {
    if(saved.equals(requested)){mc.f_91066_.f_92095_.m_7249_(false);return;}
    mc.f_91066_.f_92095_.m_7249_(hold);
    var stack=itemHand.equals("main")?p.m_21205_():p.m_21206_();
-   if(!PactGearModelClient.designated(stack)||mc.f_91066_.m_92176_()!=camera){stable=0;ready=false;return;}
+   boolean vanilla=group.equals("vanilla_bow");
+   if(mc.f_91066_.m_92176_()!=camera){stable=0;ready=false;return;}
+   if(vanilla){
+    if(!(stack.m_41720_() instanceof net.minecraft.world.item.BowItem)||PactGearModelClient.designated(stack)||PactGearModelClient.model(stack,p)!=null){stable=0;ready=false;return;}
+    boolean active=p.m_6117_()&&p.m_21211_()==stack;
+    if(state.equals("draw")?(!active||p.m_21252_()<20):p.m_6117_()){stable=0;ready=false;return;}
+    if(++stable>=12)ready=true;
+    return;
+   }
+   if(!PactGearModelClient.designated(stack)){stable=0;ready=false;return;}
    var opt=CelestialForge.preview(stack);
    if(opt.isEmpty()||!opt.get().group().equals(group)||opt.get().tier()!=12){stable=0;ready=false;return;}
    var key=opt.get();
@@ -57,13 +66,17 @@ public final class ShieldClientQA {
    int d=0;
    if(state.equals("block")){
     if(!active||!p.m_21254_()){stable=0;ready=false;return;}d=1;
-   }else if(state.equals("draw")){
-    if(!active||p.m_21252_()<20){stable=0;ready=false;return;}d=3;
+   }else if(state.startsWith("draw")){
+    int age=p.m_21252_();
+    int lo=state.equals("draw-early")?3:state.equals("draw-mid")?10:20;
+    int hi=lo==3?7:lo==10?14:Integer.MAX_VALUE;
+    if(!active||age<lo||age>hi){stable=0;ready=false;return;}
+    d=lo==3?1:lo==10?2:3;
    }else if(p.m_6117_()){stable=0;ready=false;return;}
    var loc=new ResourceLocation("isekai","item/celestial/"+group+"/"+CelestialForge.DESIGNS.indexOf(key.design())+"_"+key.tier()+"_"+d);
    var expected=PactGearModelClient.models.get(loc);
    if(expected==null||PactGearModelClient.model(stack,p)!=expected)throw new AssertionError("Baked/selected held model mismatch: "+loc);
-   if(++stable>=12&&!saved.equals(requested)){ready=true;}
+   if(++stable>=(state.equals("draw-early")||state.equals("draw-mid")?1:12)&&!saved.equals(requested)){ready=true;}
   }catch(Throwable ex){fail(ex);}
  }
  @SubscribeEvent(priority=EventPriority.LOWEST) public static void capture(RenderGuiEvent.Post e){
