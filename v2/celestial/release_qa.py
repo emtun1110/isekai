@@ -15,8 +15,8 @@ with tempfile.TemporaryDirectory() as td:
  p=Path(td); d=p/'classes';d.mkdir()
  subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,libs)),'-d',str(d),str(here/'NativeCombatForgeCheck.java'),str(here/'Audit.java'),*[str(here.parent/'tests'/(s+'.java')) for s in tests]],check=True)
  pure=p/'pure';pure.mkdir()
- subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,libs)),'-d',str(pure),str(here/'CombatProfileCheck.java'),str(here/'FxPreferencesCheck.java'),str(here/'WingMotionCheck.java'),*[str(here.parent/'tests'/(s+'.java')) for s in ('GearVfxPlanCheck','GearVfxRobustCheck','GearCatalogCheck')]],check=True)
- for name in ('CombatProfileCheck','FxPreferencesCheck','WingMotionCheck','GearVfxPlanCheck','GearVfxRobustCheck','GearCatalogCheck'):
+ subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,libs)),'-d',str(pure),str(here/'CombatProfileCheck.java'),str(here/'FxPreferencesCheck.java'),str(here/'WingMotionCheck.java'),str(here/'FxMotionCheck.java'),*[str(here.parent/'tests'/(s+'.java')) for s in ('GearVfxPlanCheck','GearVfxRobustCheck','GearCatalogCheck')]],check=True)
+ for name in ('CombatProfileCheck','FxPreferencesCheck','WingMotionCheck','FxMotionCheck','GearVfxPlanCheck','GearVfxRobustCheck','GearCatalogCheck'):
   subprocess.run(['java','-cp',os.pathsep.join(map(str,[pure,*libs])),'vn.isekai.'+name],check=True)
  old.rename(p/old.name)
  try:

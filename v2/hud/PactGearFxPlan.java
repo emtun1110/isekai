@@ -205,6 +205,23 @@ final class PactGearFxPlan{
    out.add(new Quad(new Vertex(a.x,a.y,a.z,a.color,.68f),new Vertex(b.x,b.y,b.z,b.color,.68f),new Vertex(e.x,e.y,e.z,accent(12,c.grade),.20f),new Vertex(d.x,d.y,d.z,accent(12,c.grade),.20f)));}
   return List.copyOf(out);
  }
+ /** A normal magic impact is a smaller actual hit-centred seal, not an
+  * invented G cast. Remains cosmetic and within the original 0.76 radius. */
+ static List<Quad> ordinaryRibbon(int f,int g,double yaw,boolean magic,int mode){
+  if(!magic&&motif(f)!=Motif.SEAL)return sweepRibbon(f,g,yaw,false,mode);
+  if(mode>=2||g<5||g>12||!PactGearCatalog.weapon(f)||!finite(yaw))return List.of();
+  int n=mode==0?16:8;double r=.76;int core=core(f,g),edge=accent(f,g);
+  var out=new ArrayList<Quad>();
+  for(int i=0;i<n;i++){
+   double a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n;
+   out.add(new Quad(circle(0,1.1,0,yaw,r,a,core,.80f),circle(0,1.1,0,yaw,r,b,core,.80f),circle(0,1.1,0,yaw,r-.045,b,edge,.36f),circle(0,1.1,0,yaw,r-.045,a,edge,.36f)));
+  }
+  for(int i=0;i<4;i++){
+   double a=i*Math.PI*.5,b=a+Math.PI*.5;
+   out.add(new Quad(circle(0,1.1,0,yaw,.52,a,core,.76f),circle(0,1.1,0,yaw,.52,b,core,.76f),circle(0,1.1,0,yaw,.48,b,edge,.30f),circle(0,1.1,0,yaw,.48,a,edge,.30f)));
+  }
+  return List.copyOf(out);
+ }
  static List<Quad> sweepRibbon(int family,int grade,double yaw,boolean major,int mode){
   if(mode>=2||grade<5||grade>12||!PactGearCatalog.weapon(family)||!finite(yaw))return List.of();
   return sweepRibbonSegments(family,grade,yaw,major,mode==0?24:12);

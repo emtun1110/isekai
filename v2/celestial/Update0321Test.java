@@ -5,7 +5,7 @@ import java.io.IOException;
 class Update0321Test {
  static void check(boolean ok,String label){if(!ok)throw new AssertionError(label);}
  public static void main(String[] args)throws Exception{
-  Path home=Files.createTempDirectory("isekai020");
+  Path home=Files.createTempDirectory("isekai020").toRealPath();
   System.setProperty("user.home",home.toString());
   try{
    for(boolean server:new boolean[]{true,false}){

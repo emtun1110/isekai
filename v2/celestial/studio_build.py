@@ -17,7 +17,7 @@ def build():
  assert len(forge)==1
  jars=[a.base,*forge]+[f for f in sorted(a.libraries.rglob('*.jar')) if f not in forge and not any(t in f.name for t in ('-slim','-extra','server-','installertools'))]+list(a.mods.glob('*.jar'))
  with tempfile.TemporaryDirectory() as tmp:
-  src=[here.parent/'hud'/(n+'.java') for n in ('CelestialForge','CelestialPlumes','PactGearWingsMixin','CelestialWardrobe','PactGearModelClient','PactGearArmorDetails','CelestialCombatProfile','PactGearAffixes','PactGearCombat','PactGearClient','PactAppraisal','PactAppraisalMath','CelestialFxPreferences','CelestialFxSettings','CelestialFxScreen','PactGearFxPlan','PactGearDropVisualClient','PactWire','PactKeys')]
+  src=[here.parent/'hud'/(n+'.java') for n in ('CelestialForge','CelestialPlumes','PactGearWingsMixin','CelestialWardrobe','PactGearModelClient','PactGearArmorDetails','CelestialCombatProfile','PactGearAffixes','PactGearCombat','PactGearClient','PactAppraisal','PactAppraisalMath','CelestialFxMotion','CelestialFxPreferences','CelestialFxSettings','CelestialFxScreen','PactGearFxPlan','PactGearDropVisualClient','PactWire','PactKeys')]
   if a.studio:src.extend([here/'CelestialStudioQA.java',here/'Audit.java'])
   subprocess.run(['java','-jar',str(a.ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,jars)),'-d',tmp,*map(str,src)],check=True)
   files={q.relative_to(tmp).as_posix():q.read_bytes() for q in Path(tmp).rglob('*.class')}

@@ -145,15 +145,16 @@ public final class CelestialPlumes {
   var v=net.minecraft.client.renderer.entity.ItemRenderer.m_115184_(buffers,RenderType.m_110473_(atlas[g]),false,x.m_41790_());
   // Gentle idle breathing, stride-linked stagger, and bank into turns; velocity
   // opens the wing fan on a glide, without changing the player's actual flight.
-  float beat=(float)Math.sin(age*.094+p.m_19879_()*.4)*(.039f+m.gait*.055f)*(1-.77f*glide);
+  float cinematic=CelestialFxMotion.effective(CelestialFxSettings.get().motion(),PactGearClient.density())==2?1.55f:1f;
+  float beat=cinematic*(float)Math.sin(age*.094+p.m_19879_()*.4)*(.039f+m.gait*.055f)*(1-.77f*glide);
   for(int s=-1;s<=1;s+=2){
-   float step=(float)Math.sin(stride*.65+s*Math.PI*.45)*m.gait*(1-glide)*.035f;
+   float step=(float)Math.sin(stride*.65+s*Math.PI*.45)*m.gait*(1-glide)*.035f*cinematic;
    float yaw=mix(mix(.63f,.98f,fold),.12f-.07f*m.airspeed,glide)+beat+step;
    float pitch=mix(.08f,.52f,fold)-.035f*m.airspeed*glide;
-   float roll=s*mix(.17f+beat*.45f+step,-.22f,glide)+m.bank*(.07f+.15f*glide);
+   float roll=s*mix(.17f+beat*.45f+step,-.22f,glide)+m.bank*(.07f+.15f*glide)*cinematic;
    // A subtle, continuous flex of the outer vanes makes a turn read as motion
    // rather than a rigid accessory. Differing left/right flex is intentional.
-   float flex=(beat*.55f+step*.65f+s*m.bank*.065f*glide+m.airspeed*.026f)* (1-.65f*fold);
+   float flex=(beat*.55f+step*.65f+s*m.bank*.065f*glide+m.airspeed*.026f)* (1-.65f*fold)*cinematic;
    pose.m_85836_();
    pose.m_252880_(s*.058f,mix(.165f,.37f,fold),.215f);
    pose.m_252781_(new Quaternionf().rotationXYZ(pitch,-s*yaw,roll));

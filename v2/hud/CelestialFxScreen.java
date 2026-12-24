@@ -3,63 +3,144 @@ import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
-/** Local preview of the very same bounded geometry used in gameplay. */
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import org.joml.Matrix4f;
+/** Actual cosmetic mesh and particles projected into a local interactive studio.
+ * No outgoing gameplay packet or additional world particles. */
 final class CelestialFxScreen extends Screen {
- static final int BG=0xff091326,CARD=0xff132740,EDGE=0xff345477,GOLD=0xffe7c58a,ICE=0xff7ddde9,WHITE=0xffe9f3fc,MUTED=0xff90a6c1;
- static final String[] PRESETS={"Đẹp","Cân bằng","Nhẹ","Tắt"};
+ static final int BG=0xff080f20,CARD=0xff111e35,EDGE=0xff35516c,GOLD=0xffedcd8b,ICE=0xff8de1ef,WHITE=0xffe9f3fc,MUTED=0xffa4b3c9;
+ static final String[] PRESETS={"Đẹp","Cân bằng","Nhẹ","Tắt"},MOTION={"Tĩnh","Mượt","Điện ảnh"};
  static final String[] LAYERS={"Chiêu G / kết giới","Vệt chém / phép","Đuôi mũi tên","Hào quang cầm tay","Lấp lánh đồ rơi","Âm thanh trang bị"};
  static final String[] VIEWS={"Kiếm khí","Tinh tiễn","Pháp trận","Kết giới","Hào quang","Đồ rơi"};
+ static final String[] DESC={"Lưỡi sáng mở dần theo nhát chém","Vệt tinh tiễn thuôn theo vận tốc","Vòng ấn và đường phù văn sáng dần","Vòm phòng thủ phản hồi theo đòn","Hạt sáng liên tục tuần hoàn","Ánh hiếm xoay quanh vật phẩm"};
+ static final CelestialFxPreferences.Layer[] VIEW_LAYERS={CelestialFxPreferences.Layer.IMPACT,CelestialFxPreferences.Layer.TRAIL,CelestialFxPreferences.Layer.CAST,CelestialFxPreferences.Layer.CAST,CelestialFxPreferences.Layer.HALO,CelestialFxPreferences.Layer.DROP};
  record Hit(int x,int y,int w,int h,Runnable fn){}
  final List<Hit> buttons=new ArrayList<>();int view=0,grade=12;String notice="Xem trước trực tiếp • Chỉ ảnh hưởng máy bạn";
- CelestialFxScreen(){super(Component.m_237113_("Celestial Forge · Hiệu ứng"));}
+ long started=System.nanoTime();double pausedAt;boolean paused=false;
+ CelestialFxScreen(){super(Component.m_237113_("Celestial Forge · Xưởng hiệu ứng"));}
  public boolean m_7043_(){return false;}
  public void m_7379_(){Minecraft.m_91087_().m_91152_(null);}
- void set(CelestialFxPreferences.Value v){notice=CelestialFxSettings.write(v)?"Đã lưu thiết lập trên client.":"Không lưu được, giữ thiết lập trước.";}
+ double time(){return paused?pausedAt:(System.nanoTime()-started)/1e9;}
+ void replay(){started=System.nanoTime();pausedAt=0;paused=false;}
+ void pause(){if(paused){started=System.nanoTime()-(long)(pausedAt*1e9);paused=false;}else{pausedAt=time();paused=true;}}
+ void set(CelestialFxPreferences.Value v){notice=CelestialFxSettings.write(v)?"Đã lưu cấu hình trên client.":"Không lưu được, giữ thiết lập trước.";}
  void button(PactOverlay p,int x,int y,int w,int h,String label,boolean active,int mx,int my,Runnable fn){
-  boolean over=mx>=x&&mx<x+w&&my>=y&&my<y+h;p.rect(x,y,w,h,active?0xff244e62:over?0xff203c58:0xff172b46);
-  p.rect(x,y,w,1,active?GOLD:EDGE);p.label(label,x+5,y+Math.max(2,(h-9)/2),w-10,active?0xffffdf9d:WHITE);buttons.add(new Hit(x,y,w,h,fn));
+  if(w<8||h<8)return;
+  boolean over=mx>=x&&mx<x+w&&my>=y&&my<y+h;
+  p.rect(x,y,w,h,active?0xff233f52:over?0xff243750:0xff152338);
+  p.rect(x,y,w,1,active?GOLD:EDGE);if(active)p.rect(x,y,2,h,GOLD);
+  p.label(label,x+5,y+Math.max(2,(h-9)/2),w-9,active?0xffffe4af:WHITE);buttons.add(new Hit(x,y,w,h,fn));
  }
- static void line(PactOverlay p,int x,int y,int X,int Y,int color){int dx=Math.abs(X-x),dy=-Math.abs(Y-y),sx=x<X?1:-1,sy=y<Y?1:-1,er=dx+dy;for(int k=0;k<900;k++){p.rect(x,y,1,1,color);if(x==X&&y==Y)break;int d=er*2;if(d>=dy){er+=dy;x+=sx;}if(d<=dx){er+=dx;y+=sy;}}}
- List<PactGearFxPlan.Point> points(double time){
-  var setting=CelestialFxSettings.get();return switch(view){
-   case 0->setting.enabled(CelestialFxPreferences.Layer.IMPACT)?PactGearFxPlan.ordinary(1,grade,0,false):List.of();
-   case 1->setting.enabled(CelestialFxPreferences.Layer.TRAIL)?PactGearFxPlan.trail(7,grade,.8,.10,.12):List.of();
-   case 2->setting.enabled(CelestialFxPreferences.Layer.CAST)?PactGearFxPlan.frame(new PactGearFxPlan.Cast(8,grade,false,0,0,0,0,0,0,0)):List.of();
-   case 3->setting.enabled(CelestialFxPreferences.Layer.CAST)?PactGearFxPlan.frame(new PactGearFxPlan.Cast(PactGearFxPlan.GUARD,0,"minecraft:overworld",12,grade,false,0,0,0,0,0,0,0)):List.of();
-   case 4->{var list=new ArrayList<PactGearFxPlan.Point>();if(setting.enabled(CelestialFxPreferences.Layer.HALO))for(int i=0;i<16;i++){var v=PactGearCatalog.signaturePoint(1,grade,i,16,time);list.add(new PactGearFxPlan.Point(v.x(),v.y()+1.1,v.z(),v.color(),.45f));}yield List.copyOf(list);}
-   default->setting.enabled(CelestialFxPreferences.Layer.DROP)?PactGearFxPlan.drop(1,grade,setting.density(0),time):List.of();
+ static int rgba(int rgb,double a){return ((int)(255*CelestialFxMotion.clamp(a))<<24)|(rgb&0xffffff);}
+ static double sx(double x,double z,int view){return view==0?z*.94+x*.32:view==1?x:z*.96+x*.25;}
+ static double sy(double x,double y,double z,int view){return y-1+(view==0?x*.38:view==1?0:x*.10);}
+ List<PactGearFxPlan.Point> points(double t,int mode){
+  var setting=CelestialFxSettings.get();if(!setting.enabled(VIEW_LAYERS[view]))return List.of();
+  return switch(view){
+   case 0->PactGearFxPlan.ordinary(1,grade,0,false);
+   case 1->PactGearFxPlan.trail(7,grade,1.9,.12,0);
+   case 2->PactGearFxPlan.frame(new PactGearFxPlan.Cast(8,grade,false,0,0,0,0,0,0,0));
+   case 3->PactGearFxPlan.frame(new PactGearFxPlan.Cast(PactGearFxPlan.GUARD,0,"minecraft:overworld",12,grade,false,0,0,0,0,0,0,0));
+   case 4->{var list=new ArrayList<PactGearFxPlan.Point>();int n=PactGearFxPlan.heldPoints(grade,mode,false,true);for(int i=0;i<n;i++){var v=PactGearCatalog.signaturePoint(1,grade,i,n,t*2.3);list.add(new PactGearFxPlan.Point(v.x(),v.y()+1.1,v.z(),v.color(),.45f));}yield List.copyOf(list);}
+   default->PactGearFxPlan.drop(1,grade,mode,t*3.0);
   };
  }
+ List<PactGearFxPlan.Quad> mesh(int mode){
+  if(!CelestialFxSettings.get().enabled(VIEW_LAYERS[view]))return List.of();
+  return switch(view){
+   case 0->PactGearFxPlan.sweepRibbon(1,grade,0,false,mode);
+   case 2->PactGearFxPlan.ribbon(new PactGearFxPlan.Cast(8,grade,false,0,0,0,0,0,0,0),mode);
+   case 3->PactGearFxPlan.ribbon(new PactGearFxPlan.Cast(PactGearFxPlan.GUARD,0,"minecraft:overworld",12,grade,false,0,0,0,0,0,0,0),mode);
+   default->List.of();
+  };
+ }
+ static void v(VertexConsumer sink,Matrix4f mat,double x,double y,int color,double a){sink.m_252986_(mat,(float)x,(float)y,0).m_6122_(color>>16&255,color>>8&255,color&255,(int)(255*CelestialFxMotion.clamp(a))).m_5752_();}
+ void vertex(VertexConsumer sink,Matrix4f mat,PactGearFxPlan.Vertex q,double cx,double cy,double scale){v(sink,mat,cx+sx(q.x(),q.z(),view)*scale,cy-sy(q.x(),q.y(),q.z(),view)*scale,q.color(),Math.min(1,q.alpha()*1.25));}
+ static void box(VertexConsumer sink,Matrix4f mat,double x,double y,double w,double h,int c,double a){
+  v(sink,mat,x,y+h,c,a);v(sink,mat,x+w,y+h,c,a);v(sink,mat,x+w,y,c,a);v(sink,mat,x,y,c,a);
+ }
+ static void diamond(VertexConsumer sink,Matrix4f mat,double x,double y,double r,int color,double opacity){
+  v(sink,mat,x,y+r,color,opacity*.2);v(sink,mat,x+r,y,color,opacity*.2);v(sink,mat,x,y-r,color,opacity*.2);v(sink,mat,x-r,y,color,opacity*.2);
+  double a=r*.39;v(sink,mat,x,y+a,color,opacity);v(sink,mat,x+a,y,0xffffff,opacity);v(sink,mat,x,y-a,color,opacity);v(sink,mat,x-a,y,0xffffff,opacity);
+ }
  void preview(PactOverlay p,int x,int y,int w,int h){
-  if(w<16||h<16)return;p.rect(x,y,w,h,0xff0c1b30);
-  int cx=x+w/2,cy=y+h/2;for(int i=-3;i<=3;i++){int step=Math.max(10,w/9);int gx=cx+i*step;if(gx>=x&&gx<x+w)p.rect(gx,y,1,h,0xff162e45);}for(int i=0;i<h;i+=18)p.rect(x,y+i,w,1,0xff162e45);
-  double t=(System.nanoTime()%12_000_000_000L)/1_000_000_000.0;var points=points(t);int mode=PactGearClient.density();int count=Math.min(points.size(),PactGearFxPlan.allowance(grade,mode));
-  if(count==0){p.label("Lớp đang tắt",x+6,cy-5,w-12,MUTED);return;}
-  double radius=Math.max(.8,points.stream().mapToDouble(q->Math.max(Math.abs(q.x()),Math.max(Math.abs(q.y()-1),Math.abs(q.z())))).max().orElse(1));double scale=Math.min(w*.39,h*.37)/radius;
-  double angle=view==0||view==1?t*.35:0;double sin=Math.sin(angle),cos=Math.cos(angle);
-  for(int i=0;i<count;i++){
-   var q=points.get(PactGearFxPlan.densityIndex(i,count,points.size()));double a=q.x()*cos-q.z()*sin,b=q.x()*sin+q.z()*cos;
-   int px=cx+(int)((a+b*.25)*scale),py=cy-(int)((q.y()-1+b*.20)*scale);int r=Math.max(1,Math.min(4,(int)(q.size()*4)));if(px-r<x||px+r>=x+w||py-r<y||py+r>=y+h)continue;
-   int color=0xff000000|q.color();p.rect(px-r*2,py,4*r+1,1,(color&0xffffff)|0x70000000);p.rect(px,py-r*2,1,4*r+1,(color&0xffffff)|0x70000000);p.rect(px-r,py-r,2*r+1,2*r+1,color);p.rect(px,py,1,1,0xfff7ffff);
-  }
-  p.label(count+" điểm • giới hạn "+PactGearFxPlan.budget(mode)+" / tick",x+5,y+h-11,w-10,MUTED);
+  if(w<40||h<40)return;
+  var g=p.g;g.m_280024_(x,y,x+w,y+h,0xff0e2037,0xff080f20);
+  p.rect(x,y,w,1,EDGE);p.rect(x,y+h-1,w,1,EDGE);p.rect(x,y,1,h,EDGE);p.rect(x+w-1,y,1,h,EDGE);
+  int cx=x+w/2,cy=y+h/2+3;
+  // Sparse technical backdrop, subtle stage and four corner ticks.
+  for(int i=1;i<8;i++)p.rect(x+i*w/8,y+17,1,Math.max(1,h-34),0x262b5672);
+  for(int i=1;i<5;i++)p.rect(x+2,y+i*h/5,w-4,1,0x26385b75);
+  p.rect(cx-12,cy+Math.min(25,h/5),24,1,0x6659819a);
+  for(int xx:new int[]{x+1,x+w-11})for(int yy:new int[]{y+1,y+h-2})p.rect(xx,yy,10,1,GOLD);
+  var settings=CelestialFxSettings.get();int mode=PactGearClient.density(),motion=CelestialFxMotion.effective(settings.motion(),mode);
+  double t=time(),phase=CelestialFxMotion.cycle(t*20,24),age=phase/24*CelestialFxMotion.lifetime(motion);
+  boolean continuous=view>=4||view==1;boolean enabled=settings.enabled(VIEW_LAYERS[view]);var pts=points(t,mode);var mesh=mesh(mode);
+  int count=Math.min(pts.size(),PactGearFxPlan.allowance(grade,mode));
+  double scale=view==0?Math.min(w*.39,h*.46)/1.55:view==2?Math.min(w*.36,h*.36)/1.28:view==3?Math.min(w*.35,h*.35)/.73:Math.min(w*.40,h*.36)/(view==1?1.20:.64);
+  if(enabled&&(count>0||!mesh.isEmpty())){
+   g.m_280588_(x+2,y+28,x+w-2,y+h-15);
+   try{
+    var type=RenderType.m_285907_();var sink=g.m_280091_().m_6299_(type);var mat=g.m_280168_().m_85850_().m_252922_();
+    // Uses the identical phased mesh as world rendering, not another designer's approximation.
+    for(int i=0;i<mesh.size();i++){var q=CelestialFxMotion.sample(mesh.get(i),i,mesh.size(),age,motion);if(q!=null){vertex(sink,mat,q.a(),cx,cy,scale);vertex(sink,mat,q.b(),cx,cy,scale);vertex(sink,mat,q.c(),cx,cy,scale);vertex(sink,mat,q.d(),cx,cy,scale);}}
+    double sweep=continuous?1:Math.max(.15,1-CelestialFxMotion.smooth((phase-8)/15.0));
+    double travel=view==1?(CelestialFxMotion.cycle(t,1.35)/1.35-.25)*w*.48:0;
+    for(int i=0;i<count;i++){
+     var q=pts.get(PactGearFxPlan.densityIndex(i,count,pts.size()));
+     double progress=continuous?1:CelestialFxMotion.progress(phase+.3,motion);
+     if(!continuous&&motion>0&&i/(double)Math.max(1,count)>progress+.10)continue;
+     double px=cx+sx(q.x(),q.z(),view)*scale+travel,py=cy-sy(q.x(),q.y()+(view==1?1:view==5?.70:0),q.z(),view)*scale;
+     double shimmer=motion==0?1:.73+.27*Math.sin(t*8+i*.75),r=Math.max(1.5,Math.min(6,q.size()*7))*shimmer;
+     diamond(sink,mat,px,py,r,q.color(),sweep*(.72+.28*shimmer));
+     if(motion==2&&i%3==0){box(sink,mat,px-r*1.5,py-.45,r*3,.9,q.color(),sweep*.35);box(sink,mat,px-.45,py-r*1.5,.9,r*3,q.color(),sweep*.29);}
+    }
+    g.m_280091_().m_109912_(type);
+   }finally{g.m_280618_();}
+  }else p.label(enabled?"Bậc này chưa có hiệu ứng":"Lớp hiệu ứng đang tắt",x+8,cy-6,w-16,MUTED);
+  p.label("✦ "+VIEWS[view]+" · "+CelestialForge.TIERS.get(grade-1),x+6,y+5,w-12,GOLD);
+  p.label(DESC[view],x+6,y+16,w-12,MUTED);
+  int progress=(int)(Math.max(0,w-10)*(continuous?CelestialFxMotion.cycle(t,1.35)/1.35:phase/24));
+  p.rect(x+5,y+h-4,w-10,2,0xff2c4158);p.rect(x+5,y+h-4,progress,2,ICE);
+  p.label("Mesh "+mesh.size()+" • "+count+" hạt • "+PactGearFxPlan.budget(mode)+"/tick",x+6,y+h-15,w-12,MUTED);
  }
  public void m_88315_(GuiGraphics g,int mx,int my,float partial){
-  buttons.clear();var p=new PactOverlay(g,Minecraft.m_91087_().f_91062_);int W=g.m_280182_(),H=g.m_280206_();p.rect(0,0,W,H,0xe9091326);
-  int w=Math.min(630,Math.max(160,W-20)),h=Math.min(330,Math.max(150,H-14)),x=(W-w)/2,y=(H-h)/2;
-  p.rect(x,y,w,h,BG);p.rect(x,y,w,2,GOLD);p.label("✦ CELESTIAL FORGE / HIỆU ỨNG",x+10,y+9,w-20,GOLD);p.label("Alt+V • Tùy chỉnh cục bộ, không đổi chỉ số",x+10,y+24,w-20,MUTED);
-  int left=x+10,top=y+40,inner=w-20,col=Math.max(1,(inner-9)/4);var v=CelestialFxSettings.get();
-  for(int i=0;i<4;i++){int n=i;button(p,left+i*(col+3),top,col,19,PRESETS[i],v.mode()==i,mx,my,()->set(CelestialFxSettings.get().preset(n)));}
-  boolean wide=inner>=360;int panelW=wide?Math.min(215,inner*42/100):inner,btnH=wide?20:15;int controlY=top+25;
-  for(int i=0;i<6;i++){var layer=CelestialFxPreferences.Layer.values()[i];int c=wide?0:i%2,r=wide?i:i/2,cw=wide?panelW:(panelW-4)/2;button(p,left+c*(cw+4),controlY+r*(btnH+3),cw,btnH,(v.enabled(layer)?"✓ ":"× ")+LAYERS[i],v.enabled(layer),mx,my,()->set(CelestialFxSettings.get().toggle(layer)));}
-  int px=wide?left+panelW+8:left,py=wide?controlY:controlY+3*(btnH+3)+2,pw=wide?inner-panelW-8:inner;
-  int th=18;int avail=y+h-29-py; if(avail>=40){
-   button(p,px,py,Math.max(34,(pw-4)/2),th,"‹ "+VIEWS[view]+" ›",true,mx,my,()->view=(view+1)%VIEWS.length);
-   button(p,px+(pw-4)/2+4,py,Math.max(34,(pw-4)/2),th,"Bậc "+CelestialForge.TIERS.get(grade-1),true,mx,my,()->grade=grade==12?1:grade+1);
-   preview(p,px,py+th+4,pw,avail-th-4);
+  buttons.clear();var p=new PactOverlay(g,Minecraft.m_91087_().f_91062_);int W=g.m_280182_(),H=g.m_280206_();
+  p.rect(0,0,W,H,0xe6081020);
+  int w=Math.min(710,Math.max(160,W-16)),h=Math.min(380,Math.max(150,H-12)),x=(W-w)/2,y=(H-h)/2,inner=w-20;
+  p.rect(x,y,w,h,BG);p.rect(x,y,w,2,GOLD);p.rect(x,y+2,w,1,0xff626341);
+  p.label("✦ CELESTIAL FORGE  /  XƯỞNG HIỆU ỨNG",x+10,y+9,w-20,GOLD);
+  p.label("Alt+V  •  Chuyển động điện ảnh · Không đổi chỉ số",x+10,y+24,w-20,MUTED);
+  int left=x+10,top=y+40,col=(inner-9)/4;var v=CelestialFxSettings.get();
+  for(int i=0;i<4;i++){int n=i;button(p,left+i*(col+3),top,col,22,PRESETS[i],v.mode()==i,mx,my,()->set(CelestialFxSettings.get().preset(n)));}
+  boolean wide=inner>=370;int panelW=wide?Math.min(205,inner*35/100):inner,btnH=wide?20:14;int controlY=top+27;
+  if(wide)p.label("LỚP HIỆU ỨNG",left,controlY+2,panelW,GOLD);
+  int layerY=controlY+(wide?15:0);
+  for(int i=0;i<6;i++){var layer=CelestialFxPreferences.Layer.values()[i];int c=wide?0:i%2,r=wide?i:i/2,cw=wide?panelW:(panelW-4)/2;button(p,left+c*(cw+4),layerY+r*(btnH+3),cw,btnH,(v.enabled(layer)?"✓ ":"× ")+LAYERS[i],v.enabled(layer),mx,my,()->set(CelestialFxSettings.get().toggle(layer)));}
+  int my0=layerY+(wide?6:3)*(btnH+3)+4;
+  if(wide)p.label("CHUYỂN ĐỘNG",left,my0,panelW,GOLD);
+  int motionY=my0+(wide?14:0),mw=(panelW-6)/3;
+  if(motionY+20<y+h-23)for(int i=0;i<3;i++){int n=i;button(p,left+i*(mw+3),motionY,mw,19,MOTION[i],v.motion()==i,mx,my,()->set(CelestialFxSettings.get().withMotion(n)));}
+  if(wide&&motionY+34<y+h-23){int active=CelestialFxMotion.effective(v.motion(),PactGearClient.density());p.label("Hiệu lực: "+MOTION[active],left,motionY+25,panelW,ICE);if(motionY+47<y+h-23&&active<v.motion())p.label("Giới hạn theo hạt/FPS Minecraft",left,motionY+38,panelW,MUTED);}
+  int px=wide?left+panelW+8:left,py=wide?controlY:motionY+24,pw=wide?inner-panelW-8:inner;
+  int tw=(pw-6)/3,tabH=18;
+  if(y+h-25-py>=86){
+   for(int i=0;i<6;i++){int n=i;button(p,px+(i%3)*(tw+3),py+(i/3)*(tabH+3),tw,tabH,VIEWS[i],view==i,mx,my,()->{view=n;replay();});}
+   int controls=py+2*(tabH+3)+3;
+   button(p,px,controls,27,19,"−",false,mx,my,()->{grade=grade==1?12:grade-1;replay();});
+   int gradeW=Math.max(36,(pw-130)/2);
+   button(p,px+30,controls,gradeW,19,"Bậc "+CelestialForge.TIERS.get(grade-1),true,mx,my,()->{grade=grade==12?1:grade+1;replay();});
+   button(p,px+33+gradeW,controls,27,19,"+",false,mx,my,()->{grade=grade==12?1:grade+1;replay();});
+   int end=px+63+gradeW,bw=(px+pw-end-3)/2;
+   button(p,end,controls,bw,19,paused?"Tiếp":"Dừng",false,mx,my,this::pause);
+   button(p,end+bw+3,controls,bw,19,"Phát lại",false,mx,my,this::replay);
+   // Correct grade controls share playback row, not the tab row.
+   preview(p,px,controls+23,pw,y+h-33-(controls+23));
   }
-  p.label(notice,left,y+h-16,Math.max(50,inner-62),ICE);button(p,x+w-65,y+h-22,55,16,"Đóng",false,mx,my,this::m_7379_);
+  p.label(notice,left,y+h-17,Math.max(50,inner-62),ICE);
+  button(p,x+w-65,y+h-22,55,16,"Đóng",false,mx,my,this::m_7379_);
  }
  public boolean m_6375_(double x,double y,int b){if(b==0)for(var hit:buttons)if(x>=hit.x&&x<hit.x+hit.w&&y>=hit.y&&y<hit.y+hit.h){hit.fn.run();return true;}return false;}
 }
