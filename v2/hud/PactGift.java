@@ -27,17 +27,17 @@ public final class PactGift {
  record Reward(int[] amounts,int limit,int prior,Instant expiry){}
  static void init(Path path)throws IOException{
   try{
-   Files.writeString(path,"# ISEKAI Giftcode 2.0 • UTF-8\n",StandardOpenOption.CREATE_NEW);
+   Files.writeString(path,"# ISEKAI Giftcode 3.0 • UTF-8\n# CODE=500 xu,16 minecraft:diamond | luot=50\n",StandardOpenOption.CREATE_NEW);
   }catch(FileAlreadyExistsException ok){}
  }
  @SubscribeEvent public static void start(ServerStartingEvent e){
   cache=null;
   ledger=null;
   System.out.println("ISEKAI Giftcode 2.0 • "+file.toAbsolutePath());
-  try{init(file);config(file);}catch(IOException ex){System.err.println("ISEKAI giftcode.txt "+ex);}
+  try{init(file);}catch(IOException ex){System.err.println("ISEKAI giftcode.txt "+ex);}
   try{journal(journalPath(e.getServer()));}catch(IOException ex){System.err.println("ISEKAI Giftcode "+ex);}
  }
- @SubscribeEvent public static void register(RegisterCommandsEvent e){
+ public static void register(RegisterCommandsEvent e){
   e.getDispatcher().register(Commands.m_82127_("giftreload").requires(src->src.m_6761_(3)).executes(c->{
    cache=null;
    try{

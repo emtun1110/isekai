@@ -116,6 +116,10 @@ public class PactWire {
   channel.send(PacketDistributor.PLAYER.with(()->player),new Book("%"+type+(rare?"1":"0")+text));
  }
  record Feature(int id,int serial){}
+ private static final Map<Object,Long> giftRequests=Collections.synchronizedMap(new WeakHashMap<>());
+ private static boolean allowGift(Object connection){
+  if(connection==null)return false;long now=System.nanoTime();synchronized(giftRequests){Long old=giftRequests.get(connection);if(old!=null&&now-old<250_000_000L)return false;giftRequests.put(connection,now);return true;}
+ }
  static int featureSerial;
  static volatile String featureReply;
  record Harbor(int key,int slot){}
@@ -176,6 +180,7 @@ public class PactWire {
    channel.send(PacketDistributor.PLAYER.with(()->q),packet);
  }
  static void receive(String value){
+  if(value.startsWith("~J")){PactGiftScreen.receive(value.substring(2));return;}
   if(value.startsWith("~Q")){PactAppraisalScreen.receive(value.substring(2));return;}
   if(value.startsWith("~h")){PactShadowFxClient.accept(value.substring(2));return;}
   if(value.startsWith("~B")){PactBossFxClient.accept(value.substring(2));return;}
@@ -221,7 +226,19 @@ public class PactWire {
  record WeaponPress(){}
  static void requestWeapon(){if(channel!=null)channel.sendToServer(new WeaponPress());}
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"206","206"::equals,"206"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"207","207"::equals,"207"::equals);
+  channel.registerMessage(14,PactGiftUi.Request.class,(r,b)->{b.m_130130_(r.op());b.m_130130_(r.serial());b.m_130072_(r.code(),48);},
+   b->new PactGiftUi.Request(b.m_130242_(),b.m_130242_(),b.m_130136_(48)),(r,c)->{
+    var ctx=c.get();var p=ctx.getSender();Object connection=p==null?null:p.f_8906_;
+    if(r.valid()&&allowGift(connection))ctx.enqueueWork(()->{if(uiCurrent(p,connection)){
+     String result;String state;
+     try{
+      result=switch(r.op()){case 0->"Mã nhận một lần";case 1->PactGift3.perform(p,r.code());case 2->"Đã lấy "+PactGift3.deliver(p)+" vật phẩm";default->"Thao tác không hợp lệ";};
+      state=PactGift3.state(p);
+     }catch(RuntimeException ex){result="Không thể mở hộp thư. Hãy báo quản trị viên.";state="";}
+     channel.send(PacketDistributor.PLAYER.with(()->p),new Book("~J"+r.serial()+"|"+result+"|"+state));
+    }});ctx.setPacketHandled(true);
+   },Optional.of(NetworkDirection.PLAY_TO_SERVER));
   channel.registerMessage(13,PactUiInput.Request.class,(f,b)->{b.m_130130_(f.kind());b.m_130130_(f.a());b.m_130130_(f.b());b.m_130130_(f.c());b.m_130130_(f.d());},
    b->new PactUiInput.Request(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{
     var ctx=c.get();var p=ctx.getSender();Object connection=p==null?null:p.f_8906_;

@@ -394,6 +394,7 @@ final class PactAtlas extends Screen {
   if(tab==0&&k.isEmpty()&&!directory){
    for(Entry e:all)if(e.tab()==0&&(e.cmd().equals("@43")||e.cmd().equals("@44")))shownRows.add(e);
    for(int dest:HOME)for(Entry e:all)if(e.tab()==0&&e.cmd().equals("@"+dest)){shownRows.add(e);break;}
+   shownRows.add(entry(0,PactGiftScreen.ENTRY,"Giftcode • Quà tặng"));
    shownRows.add(entry(17,DIRECTORY,"Tất cả"));
    for(Entry e:all)if(e.cmd().equals(PactMenuHub.ENTRY)){shownRows.add(e);break;}
    return;
@@ -854,6 +855,7 @@ final class PactAtlas extends Screen {
   p.label("<",r-95,b-16,14,gold);p.label((page+1)+" / "+(last()+1),r-77,b-16,50,paper);p.label(">",r-21,b-16,14,gold);
  }
  void pick(Entry e){
+  if(e.cmd().equals(PactGiftScreen.ENTRY)){PactGiftScreen.open(this);return;}
   if(e.cmd().equals("@appraisal")){PactAppraisalScreen.open(this);return;}
   String cmd=e.cmd();
   if(cmd.startsWith("khue travel ")&&PactTravel.command(cmd.substring(5))){

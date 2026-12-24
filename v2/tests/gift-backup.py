@@ -10,7 +10,7 @@ with TemporaryDirectory() as tmp:
     with ZipFile(sys.argv[1]) as server:
         assert 'Server/giftcode.txt' not in server.namelist()
         server.extract('Server/backup/Backup.class',tmp)
-    data={'world/level.dat':b'world','world/isekai-giftcode.log':b'receipt',
+    data={'world/level.dat':b'world','world/isekai-giftcode.log':b'receipt','world/isekai-giftcode-v3.log':b'gift3-receipt',
           'server.properties':b'level-name=world','giftcode.txt':b'# private\r\n'}
     for name,content in data.items():
         (root/name).write_bytes(content)

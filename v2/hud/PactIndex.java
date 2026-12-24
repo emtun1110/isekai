@@ -33,7 +33,9 @@ final class PactIndex {
    add(item.tab(),"mua "+i+" #;"+item.label()+" • "+item.price()+" xu");
   }
   add(30,"hoi vb;Vạn Bảo • chợ cũ|hoi farm;Bán nông sản|@22;Đấu giá|@13;Giao dịch sao|@21;Nhận hàng|@29;Vòng quay");
-  add(38,"@21;Quà điểm danh trong thư");
+  add(38,"@21;Quà điểm danh trong thư|@giftcode3;Giftcode • Quà tặng");
+  add(0,"@giftcode3;Giftcode • Quà tặng");
+  add(21,"@giftcode3;Giftcode • Quà tặng");
   add(29,"hoi vbbag;Kho quà|hoi vbchance;Tỷ lệ thưởng|@38;Điểm danh|hoi vbticket;Đổi vé|hoi vbopen0;Rương Gỗ|hoi vbopen1;Rương Bạc|hoi vbopen2;Rương Sao|hoi vbh0;Lịch sử");
   for(int i:new int[]{38,36,37,8,3,1,2,19,20,30,29,11,21,4,16,17,18,25,26,27,28,5,6,7,9,10,12,13,14,15,22,23,24})add(0,"@"+i+";"+tabs[i]);
   add(0,PactMenuHub.ENTRY+";Mây Đào");
