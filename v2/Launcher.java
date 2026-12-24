@@ -8,12 +8,14 @@ import java.awt.image.BufferedImage;
 import java.util.*;
 import javax.swing.*;
 public class Launcher extends JPanel {
+ private static final long serialVersionUID=1L;
+ final boolean preview="1".equals(System.getenv("ISEKAI_PREVIEW"));
  static final int W=1120,H=714,BG=0x091322,P=0x101f32,B=0x24364c,T=0xf1f5fc,M=0xa3b5ce,A=0x61e3cd,G=0xffd394;
  JFrame win;Graphics2D g;BufferedImage sky=new Sky().render();
- int page=0,mode=0,scenario=0,task=0,tick=0,mx=-1,my=-1,frame=0,focus=-1;
+ int page=0,mode=0,mx=-1,my=-1,frame=0,focus=-1;
  boolean done=false,fail=false;
  volatile boolean[] opts={true,true,false,true,false,true,false};
- String[] modes={"Client","Server","Cả hai"},nav={"Tổng quan","Cập nhật","Sửa chữa","Lịch sử","Cài đặt"},cases={"Mới nhất","Có bản mới","Thiếu mod","Mất mạng"};
+ String[] modes={"Client","Server","Cả hai"},nav={"Tổng quan","Cập nhật","Sửa chữa","Lịch sử","Cài đặt"};
  ArrayList<String> logs=new ArrayList<>();
  record Hit(Rectangle rect,Runnable action){}
  ArrayList<Hit> hits=new ArrayList<>();
@@ -111,7 +113,7 @@ public class Launcher extends JPanel {
  return opts[1]||force||ask(()->JOptionPane.showConfirmDialog(win,from+"   →   "+to+"\nTải và đồng bộ mod ngay? Mod riêng có thể được sao lưu.","Cập nhật hoặc sửa chữa",0,3)==0);
  }
  void restarting(){SwingUtilities.invokeLater(()->win.setVisible(false));}
- void open(Path p){try{if(!Files.exists(p))throw new IOException("Chưa có nhật ký lỗi.");Desktop.getDesktop().open(p.toFile());}catch(Exception e){JOptionPane.showMessageDialog(win,e.getMessage());}}
+ void open(Path p){if(preview)return;try{if(!Files.exists(p))throw new IOException("Chưa có nhật ký lỗi.");Desktop.getDesktop().open(p.toFile());}catch(Exception e){JOptionPane.showMessageDialog(win,e.getMessage());}}
  void folder(){Path[] a=roots;if(a.length==0){start(true,false);return;}for(Path p:a)open(p);}
  void log(String s){logs.add(0,java.time.LocalTime.now().withNano(0)+"   •   "+s);if(logs.size()>6)logs.remove(6);}
  void start(boolean reset,boolean repair){
@@ -131,7 +133,7 @@ public class Launcher extends JPanel {
  }catch(Exception ignored){}
  String err=error,ver=v,n=num;
  SwingUtilities.invokeLater(()->{
- if(!win.isVisible())win.setVisible(true);
+ if(preview){stage="Xem trước 5.0";detail="Ngoại tuyến • Không thay đổi game";}if(!win.isVisible())win.setVisible(true);
  busy=paused=false;version=ver;count=n;last=Update.uiTag;done=success&&!cancel&&err==null;fail=err!=null&&!cancel;
  if(!done){stage=fail?"Không thể hoàn tất":"Đã dừng";why=fail?err:"Đã hủy thao tác";
  detail=fail?"Xem chi tiết trong mục Lịch sử":"Có thể kiểm tra lại khi sẵn sàng";}
@@ -171,15 +173,15 @@ public class Launcher extends JPanel {
  for(int i=0;i<6;i++)text("0"+(i+1)+"  "+steps[i],284+i*131,269,13,i==step?A:M,true);
  String[] vals=metric.split("   •   ");
  for(int i=0;i<3;i++){int x=284+262*i;rect(x,305,250,99,16,BG);label((vals.length==3?new String[]{"Đã tải","Tốc độ","Thời gian"}:new String[]{"Chế độ","Java","Cập nhật"})[i],x+20,337);text(vals.length==3?vals[i]:new String[]{modeName(),""+Runtime.version().feature(),"Smart / Full"}[i],x+20,378,17,T,true);}
- if(busy&&step==2){
+ if(!preview&&busy&&step==2){
  btn(paused?"Tiếp tục":"Tạm dừng",284,496,179,51,A,()->{if(busy&&step==2)paused=!paused;});
- btn("Hủy tải",482,496,164,51,B,()->{if(busy&&step==2){cancel=true;paused=false;}});
+ btn("Hủy tải",482,496,164,51,B,()->{if(!preview&&busy&&step==2){cancel=true;paused=false;}});
  label("Chỉ tạm dừng hoặc hủy trong lúc tải gói game.",285,587);
  }else if(!busy)btn("Kiểm tra cập nhật",284,496,210,51,A,()->start(false,false));
  else label("Không đóng ứng dụng trong khi xác minh hoặc cài đặt.",284,510);
  }
  Path prefs(){return Update.state.resolve("desktop5-"+side+".properties");}
- void save(){
+ void save(){if(preview)return;
  try{Files.createDirectories(Update.state);Properties p=new Properties();for(int i=0;i<opts.length;i++)p.setProperty("option"+i,""+opts[i]);try(var o=Files.newOutputStream(prefs())){p.store(o,null);}}
  catch(Exception e){JOptionPane.showMessageDialog(win,e.getMessage());}
  }
@@ -205,7 +207,7 @@ public class Launcher extends JPanel {
  g.translate(ox,oy);g.scale(scale,scale);g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
  hits.clear();side();
  text(page==5?"Thư mục mẫu":nav[page],252,52,23,T,true);
- rect(774,23,175,39,39,0x153b45);center(busy?"ĐANG XỬ LÝ":done?"ĐÃ XÁC MINH":fail?"CẦN KIỂM TRA":"ISEKAI   /   5.0",861,47,12,A);
+ rect(774,23,175,39,39,0x153b45);center(preview?"XEM TRƯỚC":busy?"ĐANG XỬ LÝ":done?"ĐÃ XÁC MINH":fail?"CẦN KIỂM TRA":"ISEKAI   /   5.0",861,47,12,A);
  btn("Đóng",965,22,127,41,B,this::close);
  if(page==0)home();else if(page<3)progress();else other();
  label("GitHub   /   emtun1110/isekai     •     Smart Update     •     SHA-256",253,700);
@@ -222,7 +224,7 @@ public class Launcher extends JPanel {
  if(e.getKeyCode()==27)go(0);
  if(!hits.isEmpty()&&e.getKeyCode()==9){mx=my=-1;focus=Math.floorMod(focus+(e.isShiftDown()?-1:1),hits.size());}
  if(e.getKeyCode()==10&&focus>=0&&focus<hits.size())hits.get(focus).action.run();repaint();}});
- if(Files.isRegularFile(prefs()))try(var in=Files.newInputStream(prefs())){Properties p=new Properties();p.load(in);for(int i=0;i<opts.length;i++)opts[i]=Boolean.parseBoolean(p.getProperty("option"+i,""+opts[i]));}catch(Exception ignored){}
+ if(!preview&&Files.isRegularFile(prefs()))try(var in=Files.newInputStream(prefs())){Properties p=new Properties();p.load(in);for(int i=0;i<opts.length;i++)opts[i]=Boolean.parseBoolean(p.getProperty("option"+i,""+opts[i]));}catch(Exception ignored){}
  log("Mở Smart Updater 5.0");
  win=new JFrame("ISEKAI 5.0 | "+side);
  win.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);win.addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){close();}});win.setContentPane(this);
@@ -231,7 +233,7 @@ public class Launcher extends JPanel {
  setPreferredSize(new Dimension((int)(W*q),(int)(H*q)));win.pack();win.setLocationRelativeTo(null);win.setVisible(true);
  new javax.swing.Timer(80,e->{frame++;if(busy||page==0&&opts[3]&&!opts[6])repaint();}).start();
  boolean reset=opts[2]||"1".equals(System.getenv("PAIR_RESET"));
- if(reset||opts[0]||restartPath!=null)start(reset,false);
+ if(preview||reset||opts[0]||restartPath!=null)start(reset,false);
  }
  public static void main(String[] args)throws Exception{
  String ud=System.getenv("UD");
@@ -241,7 +243,7 @@ public class Launcher extends JPanel {
  dir.toFile().deleteOnExit();
  try(var files=Files.list(dir)){files.filter(f->f.toString().endsWith(".class")).forEach(f->f.toFile().deleteOnExit());}
  }}
- if("plain".equalsIgnoreCase(System.getenv("ISEKAI_UI"))||"1".equals(System.getenv("ISEKAI_CHECK"))||"1".equals(System.getenv("ISEKAI_PREVIEW"))){
+ if("plain".equalsIgnoreCase(System.getenv("ISEKAI_UI"))||"1".equals(System.getenv("ISEKAI_CHECK"))){
  if(args[0].equals("both"))Pair.main(args);else Update.main(args);return;}
  SwingUtilities.invokeAndWait(()->new Launcher(args[0]));
  }

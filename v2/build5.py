@@ -7,6 +7,7 @@ setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
 set "SELF=%~f0"
 set "UD="
+set "JPATH="
 set "J=java.exe"
 if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "J=%JAVA_HOME%\bin\java.exe"
 if "%J%"=="java.exe" for /f "delims=" %%J in ('where java.exe 2^>nul') do if not defined JPATH set "JPATH=%%J"
@@ -22,7 +23,7 @@ mkdir "%UD%" || goto failed
 powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop';$b=([IO.File]::ReadAllLines($env:SELF) | Where-Object {$_.StartsWith('::DATA ')} | ForEach-Object {$_.Substring(7)}) -join ''; $a=[Convert]::FromBase64String($b); if(([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($a))).Replace('-','') -ne 'DIGEST'){throw 'BAT integrity error'};Add-Type -AssemblyName System.IO.Compression.FileSystem;$z=Join-Path $env:UD 'app.zip';[IO.File]::WriteAllBytes($z,$a);[IO.Compression.ZipFile]::ExtractToDirectory($z,$env:UD);[IO.File]::Delete($z)"
 if errorlevel 1 goto failed
 if defined ISEKAI_CHECK goto console
-if defined ISEKAI_PREVIEW goto console
+if defined ISEKAI_PREVIEW if defined CI goto console
 if /i "%ISEKAI_UI%"=="plain" goto console
 if not exist "%JW%" goto console
 (
@@ -60,7 +61,7 @@ def build():
   buf=io.BytesIO()
   with ZipFile(buf,'w') as z:
    for p in sorted(Path(d).glob('*.class')):
-    z.writestr(ZipInfo(p.name),p.read_bytes())
+    info=ZipInfo(p.name);info.create_system=0;z.writestr(info,p.read_bytes())
   raw=buf.getvalue();payload=base64.b64encode(raw)
   body=b''.join(b'::DATA '+payload[i:i+120]+b'\r\n' for i in range(0,len(payload),120))
   for side in ['client','server','both']:
