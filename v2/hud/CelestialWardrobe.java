@@ -48,7 +48,8 @@ public final class CelestialWardrobe {
    try{
     var p=new Properties();choices.forEach((k,v)->p.setProperty(k,v.toString()));
     try(var out=Files.newOutputStream(t)){p.store(out,"ISEKAI cosmetic preferences only");}
-    Files.move(t,FILE,StandardCopyOption.REPLACE_EXISTING);
+    try{Files.move(t,FILE,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
+    catch(AtomicMoveNotSupportedException ex){Files.move(t,FILE,StandardCopyOption.REPLACE_EXISTING);}
    }finally{Files.deleteIfExists(t);}
   }catch(IOException ex){set(id,old);return message("Không lưu được ngoại hình. Đã giữ thiết lập cũ.");}
   return message(id+" · "+(n<0?"Mẫu gốc":CelestialForge.DESIGNS.get(n/12)+" · "+CelestialForge.TIERS.get(n%12)+" (chỉ ngoại hình)"));
