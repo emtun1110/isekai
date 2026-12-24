@@ -9,7 +9,7 @@ import org.joml.Quaternionf;
 
 /** Render-only articulated wing fans. Dimensions are in model pixels. */
 public final class CelestialPlumes {
- private record Vertex(float x,float y,float z,float u,float v,int rgb){}
+ private record Vertex(float x,float y,float z,float u,float v,int rgb,boolean lit){}
  private static final ResourceLocation[] atlas=new ResourceLocation[13];
  private static final List<List<Vertex>> fans=new ArrayList<>();
  private static final int WHITE=1,SILVER=0,BLUE=2,GOLD=4,PALE=5,ICE=8,CORE=9;
@@ -21,7 +21,7 @@ public final class CelestialPlumes {
   }
  }
  private static void point(List<Vertex> out,double x,double y,double z,int m,double u,double v,int color){
-  out.add(new Vertex((float)x/16,(float)y/16,(float)z/16,(float)((m%4+u)*.25),(float)((m/4+v)*.25),color));
+  out.add(new Vertex((float)x/16,(float)y/16,(float)z/16,(float)((m%4+u)*.25),(float)((m/4+v)*.25),color,m==CORE||m==ICE));
  }
  // A long tapered lozenge, with two bevels on each side of the central ridge.
  private static void facet(List<Vertex> out,double x,double y,double X,double Y,double w,double z,int m,int edge){
@@ -88,6 +88,12 @@ public final class CelestialPlumes {
   }
   facet(out,5.3,-4.4,5.3,2.5,1.88,3.3,GOLD,PALE);
   facet(out,5.3,-3.94,5.3,1.54,1.31,3.81,ICE,CORE);
+  if(g>=9){
+   facet(out,5.3,-3.54,5.3,1.36,.54,4.5,CORE,CORE);
+   facet(out,3.28,-1.85,7.32,-1.85,.24,4.54,ICE,CORE);
+   facet(out,.15,.3,.15,5.52,1.09,3.78,GOLD,PALE);
+   facet(out,.15,.72,.15,4.65,.61,4.22,ICE,CORE);
+  }
   return List.copyOf(out);
  }
  public static boolean render(LivingEntity entity,ItemStack x,PoseStack pose,MultiBufferSource buffers,int light,float age,float walk){
@@ -103,10 +109,11 @@ public final class CelestialPlumes {
    pose.m_85836_();
    pose.m_252880_(s*.058f,crouch?.37f:.165f,.215f);
    pose.m_252781_(new Quaternionf().rotationXYZ(crouch?.52f:.08f,-s*((fly?.12f:crouch?.98f:.63f)+beat),s*(fly?-.22f:.17f+beat*.45f)));
+   if(crouch)pose.m_85841_(.93f,.77f,.94f);
    var mat=pose.m_85850_();
    for(var a:fans.get(g)){
     v.m_252986_(mat.m_252922_(),s*a.x,a.y,a.z).m_6122_(a.rgb>>16,(a.rgb>>8)&255,a.rgb&255,255)
-     .m_7421_(a.u,a.v).m_86008_(655360).m_85969_(light).m_252939_(mat.m_252943_(),0,0,1).m_5752_();
+     .m_7421_(a.u,a.v).m_86008_(655360).m_85969_(a.lit&&g>=9?15728880:light).m_252939_(mat.m_252943_(),0,0,1).m_5752_();
    }
    pose.m_85849_();
   }
