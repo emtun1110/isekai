@@ -9,6 +9,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import org.joml.Matrix4f;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderTooltipEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
@@ -42,13 +51,85 @@ public final class PactGearClient{
  }
  static long tick;
  static Level trailWorld;
+ private record Ribbon(double x,double y,double z,long born,List<PactGearFxPlan.Quad> quads){}
+ private static final ArrayDeque<Ribbon> ribbons=new ArrayDeque<>();
+ private static final LinkedHashSet<UUID> heardArrows=new LinkedHashSet<>();
+ private record SoundCue(int actor,double x,double y,double z,int family,int grade,boolean major,int priority){}
+ private record SoundKey(int actor,String id){}
+ private static final ArrayList<SoundCue> sounds=new ArrayList<>(18);
+ private static final LinkedHashMap<SoundKey,Long> lastSound=new LinkedHashMap<>();
+ private static int mode,remaining;
+ private static long budgetTick=Long.MIN_VALUE;
+ private static void reset(){PactGearArrowState.clear();ribbons.clear();heardArrows.clear();sounds.clear();lastSound.clear();budgetTick=Long.MIN_VALUE;}
+ private static Level sync(){
+  var mc=Minecraft.m_91087_();Level world=mc.f_91073_==null||mc.f_91074_==null?null:(Level)(Object)mc.f_91073_;
+  if(world!=trailWorld){reset();trailWorld=world;}return world;
+ }
+ private static String dimension(Level world){return world.m_46472_().m_135782_().toString();}
+ static void receiveCast(PactGearFxPlan.Cast f){var world=sync();if(world!=null)PactGearArrowState.cast(f,dimension(world),System.nanoTime());}
+ static void receiveImpact(PactGearArrowState.Impact f){var world=sync();if(world!=null)PactGearArrowState.impact(f,dimension(world),System.nanoTime());}
+ static void receiveArrow(UUID id,int f,int g){if(sync()!=null)PactGearArrowState.receive(id,f,g);}
+ @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){trailWorld=null;reset();}
+ static int density(){return Minecraft.m_91087_().f_91066_.m_231929_().m_231551_().m_35965_();}
+ private static boolean claim(Level level){if(remaining<=0||!PactClientFxBudget.claim(level,level.m_46467_(),false))return false;remaining--;return true;}
+ private static void ribbon(double x,double y,double z,long born,List<PactGearFxPlan.Quad> quads){if(quads.isEmpty())return;if(ribbons.size()>=10)ribbons.removeFirst();ribbons.addLast(new Ribbon(x,y,z,born,quads));}
+ private static void sound(int actor,double x,double y,double z,int f,int g,boolean major,int priority){sounds.add(new SoundCue(actor,x,y,z,f,g,major,priority));}
+ private static double distance(Player player,double x,double y,double z){double a=x-player.m_20185_(),b=y-player.m_20186_(),c=z-player.m_20189_();return a*a+b*b+c*c;}
+ private static void flushSound(Level level,Player player){
+  if(sounds.isEmpty())return;
+  long age=level.m_46467_();sounds.sort(Comparator.comparingInt(SoundCue::priority).thenComparingDouble(s->distance(player,s.x,s.y,s.z)));
+  var selected=new ArrayList<SoundCue>();var seen=new HashSet<SoundKey>();
+  for(var s:sounds){if(selected.size()>=6)break;var cue=PactGearFxPlan.sound(s.family,s.grade,s.major);var key=new SoundKey(s.actor,cue.id());
+   var prior=lastSound.get(key);if(!seen.add(key)||prior!=null&&age>=prior&&age-prior<=2)continue;
+   selected.add(s);lastSound.put(key,age);
+  }
+  while(lastSound.size()>64)lastSound.remove(lastSound.keySet().iterator().next());
+  for(var s:selected){var cue=PactGearFxPlan.sound(s.family,s.grade,s.major);var event=ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("isekai",cue.id()));
+   if(event!=null)level.m_7785_(s.x,s.y,s.z,event,SoundSource.PLAYERS,cue.volume()*(mode==2?.65f:mode==1?.85f:1)*PactGearFxPlan.audioGain(selected.size(),s.actor==player.m_19879_()),cue.pitch(),false);
+  }
+  sounds.clear();
+ }
+ private static void particles(Level level,double x,double y,double z,List<PactGearFxPlan.Point> points,int count){
+  int n=Math.min(points.size(),Math.min(count,remaining));
+  for(int i=0;i<n;i++){
+   var pt=points.get(PactGearFxPlan.densityIndex(i,n,points.size()));double a=x+pt.x(),b=y+pt.y(),c=z+pt.z();var block=BlockPos.m_274561_(a,b,c);
+   if(!level.m_46805_(block)||!level.m_8055_(block).m_60795_())continue;
+   if(!claim(level))return;
+   level.m_7106_(PactSignals.dust(pt.color(),pt.size()),a,b,c,0,0,0);
+  }
+ }
+ private static void casts(Level level,Player player){
+  // Search the entire bounded backlog, not only the oldest five, for the
+  // actual local actor and nearest cues. Remaining fresh cues drain later.
+  var pending=PactGearArrowState.takeCasts(5,System.nanoTime(),player.m_19879_(),player.m_20185_(),player.m_20186_(),player.m_20189_());
+  for(int i=0;i<pending.size();i++){
+   var cast=pending.get(i);sound(cast.actor(),cast.x(),cast.y(),cast.z(),cast.family(),cast.grade(),true,cast.actor()==player.m_19879_()?0:2);
+   ribbon(cast.x(),cast.y(),cast.z(),level.m_46467_(),PactGearFxPlan.ribbon(cast,mode));
+   int available=Math.min(remaining,PactClientFxBudget.availableGeneric(level,level.m_46467_()));
+   particles(level,cast.x(),cast.y(),cast.z(),PactGearFxPlan.frame(cast),PactGearFxPlan.fairQuota(available,pending.size()-i,PactGearFxPlan.allowance(cast.grade(),mode)));
+  }
+ }
+ private static void vertex(VertexConsumer v,Matrix4f mat,PactGearFxPlan.Vertex p,double x,double y,double z,float fade){int c=p.color();v.m_252986_(mat,(float)(x+p.x()),(float)(y+p.y()),(float)(z+p.z())).m_6122_(c>>16&255,c>>8&255,c&255,(int)(255*p.alpha()*fade)).m_5752_();}
+ @SubscribeEvent public static void render(RenderLevelStageEvent event){
+  if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES||ribbons.isEmpty()||density()>=2)return;
+  var mc=Minecraft.m_91087_();if(mc.f_91073_==null||trailWorld!=(Object)mc.f_91073_)return;
+  long now=trailWorld.m_46467_();var camera=event.getCamera().m_90583_();
+  var type=RenderType.m_269166_();var buffers=mc.m_91269_().m_110104_();var v=buffers.m_6299_(type);var mat=event.getPoseStack().m_85850_().m_252922_();
+  for(var scene:ribbons){double age=now-scene.born()+event.getPartialTick();if(age<0||age>=8)continue;
+   float fade=(float)Math.max(0,1-age/8.);double x=scene.x()-camera.f_82479_,y=scene.y()-camera.f_82480_,z=scene.z()-camera.f_82481_;
+   if(x*x+y*y+z*z>48*48)continue;int skip=1;
+   for(int i=0;i<scene.quads().size();i+=skip){var q=scene.quads().get(i);vertex(v,mat,q.a(),x,y,z,fade);vertex(v,mat,q.b(),x,y,z,fade);vertex(v,mat,q.c(),x,y,z,fade);vertex(v,mat,q.d(),x,y,z,fade);}
+  }
+  buffers.m_109912_(type);
+ }
  @SubscribeEvent public static void ground(TickEvent.ClientTickEvent e){
   if(e.phase!=TickEvent.Phase.END)return;tick++;
-  var mc=Minecraft.m_91087_();if(mc.f_91073_==null||mc.f_91074_==null){if(trailWorld!=null){trailWorld=null;PactGearArrowState.clear();}return;}
-  var level=(Level)(Object)mc.f_91073_;var player=(Player)(Object)mc.f_91074_;
-  if(trailWorld!=level){if(trailWorld!=null)PactGearArrowState.clear();trailWorld=level;}
-  ordinary(level,player);
+  var mc=Minecraft.m_91087_();var level=sync();if(level==null)return;var player=(Player)(Object)mc.f_91074_;
+  long age=level.m_46467_();if(age==budgetTick)return;budgetTick=age;
+  mode=density();remaining=PactGearFxPlan.budget(mode);sounds.clear();ribbons.removeIf(r->age<r.born()||age-r.born()>=8);
+  casts(level,player);ordinary(level,player);
   if(tick%2==0)arrows(level,player);
+  flushSound(level,player);
   if(tick%5!=0)return;
   // Keep held visuals observable both in first person and for nearby players.
   // Never leak a concealed Ảnh Bộ player, and share the existing client budget.
@@ -60,48 +141,32 @@ public final class PactGearClient{
   var items=level.m_6443_(ItemEntity.class,player.m_20191_().m_82400_(16),d->PactGearAffixes.grade(d.m_32055_())>=5);
   items.sort(Comparator.comparingDouble(player::m_20280_));
   int count=0;
-  for(var d:items){if(count++>=4)break;int g=PactGearAffixes.grade(d.m_32055_()),n=g>=10?14:8;
-   for(int i=0;i<n;i++){
-    if(!PactClientFxBudget.claim(level,level.m_46467_(),false))return;
-    var at=PactGearCatalog.revealPoint(g,i,n,tick*.05);int c=at.color();
-    var dust=new DustParticleOptions(new Vector3f((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f),g>=10?1.2f:.75f);
-    level.m_7106_(dust,d.m_20185_()+.40*at.x(),d.m_20186_()+.12+.45*at.y(),d.m_20189_()+.40*at.z(),0,.01,0);
-   }
+  for(var d:items){if(count++>=4)break;var stack=d.m_32055_();int g=PactGearAffixes.grade(stack),f=PactGearAffixes.family(stack);
+   particles(level,d.m_20185_(),d.m_20186_(),d.m_20189_(),PactGearFxPlan.drop(f,g,mode,tick*.05),mode==0?6:mode==1?3:1);
   }
  }
  private static void ordinary(Level level,Player player){
-  for(int k=0;k<8;k++){
-   var fx=PactGearArrowState.nextImpact();if(fx==null)return;
-   double dx=fx.x()-player.m_20185_(),dy=fx.y()-player.m_20186_(),dz=fx.z()-player.m_20189_();
-   if(dx*dx+dy*dy+dz*dz>48*48)continue;
-   int f=fx.family(),g=fx.grade(),n=PactGearVisualProfile.slashPoints(g);
-   for(int i=0;i<n;i++){
-    if(!PactClientFxBudget.claim(level,level.m_46467_(),false))return;
-    PactGearCatalog.Fx pt;
-    if(fx.magic()){
-     double a=i*Math.PI*2/n,rad=.6+(g-5)*.09;
-     pt=new PactGearCatalog.Fx(rad*Math.cos(a),.3+1.45*i/(n-1.),rad*Math.sin(a),i%3==0?PactGearCatalog.palette(g).glow():PactGearCatalog.signatureColor(f,g));
-    }else pt=PactGearVisualProfile.slash(f,g,i,n,fx.yaw());
-    int col=pt.color();var dust=new DustParticleOptions(new Vector3f((col>>16&255)/255f,(col>>8&255)/255f,(col&255)/255f),g>=9?1.5f:1.1f);
-    level.m_7106_(dust,fx.x()+pt.x(),fx.y()+pt.y(),fx.z()+pt.z(),0,0,0);
-   }
+  var pending=PactGearArrowState.takeImpacts(5,System.nanoTime(),player.m_19879_(),player.m_20185_(),player.m_20186_(),player.m_20189_());
+  for(int i=0;i<pending.size();i++){
+   var fx=pending.get(i);int f=fx.family(),g=fx.grade();
+   sound(fx.actor(),fx.x(),fx.y(),fx.z(),f,g,false,fx.actor()==player.m_19879_()?1:3);
+   if(!fx.magic())ribbon(fx.x(),fx.y(),fx.z(),level.m_46467_(),PactGearFxPlan.sweepRibbon(f,g,fx.yaw(),false,mode));
+   int available=Math.min(remaining,PactClientFxBudget.availableGeneric(level,level.m_46467_()));
+   particles(level,fx.x(),fx.y(),fx.z(),PactGearFxPlan.ordinary(f,g,fx.yaw(),fx.magic()),PactGearFxPlan.fairQuota(available,pending.size()-i,Math.max(7,PactGearFxPlan.allowance(g,mode)/2)));
   }
  }
  private static void arrows(Level level,Player player){
   var arrows=level.m_6443_(net.minecraft.world.entity.projectile.AbstractArrow.class,player.m_20191_().m_82400_(32),a->PactGearArrowState.get(a.m_20148_())!=null&&a.m_20184_().m_82556_()>.03);
   arrows.sort(Comparator.comparingDouble(player::m_20280_));
-  for(var arrow:arrows.stream().limit(8).toList()){
-   var mark=PactGearArrowState.get(arrow.m_20148_());if(mark==null)continue;
-   var velocity=arrow.m_20184_();double speed=Math.sqrt(velocity.m_82556_());if(speed<.17)continue;
-   int f=mark.family(),g=mark.grade(),n=PactGearVisualProfile.trailPoints(g);
-   for(int i=0;i<n;i++){
-    if(!PactClientFxBudget.claim(level,level.m_46467_(),false))return;
-    double t=i/(double)Math.max(1,n-1),dist=t*Math.min(2.5,speed*1.4),a=t*6.283+tick*.4+f;
-    int col=i%3==0?PactGearCatalog.palette(g).glow():PactGearCatalog.signatureColor(f,g);
-    double ring=g>=9?.10+.13*t:.06;
-    var dust=new DustParticleOptions(new Vector3f((col>>16&255)/255f,(col>>8&255)/255f,(col&255)/255f),g>=9?1.1f:.75f);
-    level.m_7106_(dust,arrow.m_20185_()-velocity.f_82479_/speed*dist+ring*Math.cos(a),arrow.m_20186_()-velocity.f_82480_/speed*dist+ring*Math.sin(a),arrow.m_20189_()-velocity.f_82481_/speed*dist+ring*Math.sin(a*2),0,0,0);
+  for(var arrow:arrows.stream().limit(mode==2?3:mode==1?5:8).toList()){
+   var mark=PactGearArrowState.get(arrow.m_20148_());if(mark==null)continue;var velocity=arrow.m_20184_();
+   // A real newly launched local arrow gets one modest family accent; later tracking and other players keep normal vanilla audio.
+   if(arrow.m_19749_()==player&&arrow.f_19797_<=5&&velocity.m_82556_()>.03&&heardArrows.add(arrow.m_20148_())){
+    while(heardArrows.size()>256)heardArrows.remove(heardArrows.iterator().next());
+    sound(player.m_19879_(),arrow.m_20185_(),arrow.m_20186_(),arrow.m_20189_(),mark.family(),mark.grade(),false,0);
    }
+   var points=PactGearFxPlan.trail(mark.family(),mark.grade(),velocity.f_82479_,velocity.f_82480_,velocity.f_82481_);
+   particles(level,arrow.m_20185_(),arrow.m_20186_(),arrow.m_20189_(),points,mode==2?2:mode==1?4:7);
   }
  }
  private static boolean concealed(Player p){return !p.m_6084_()||p.m_20145_()||PactShadowVeilClient.hidden(p);}
@@ -112,10 +177,11 @@ public final class PactGearClient{
   hand(level,player,player.m_21206_(),-side);
  }
  private static void hand(Level level,Player actor,ItemStack item,int side){
-  int grade=PactGearAffixes.grade(item),f=PactGearAffixes.family(item),n=PactGearCatalog.heldPoints(grade);
-  if(n==0||!(PactGearCatalog.weapon(f)||f==12||f==20))return;
+  int grade=PactGearAffixes.grade(item),f=PactGearAffixes.family(item);
+  if(!(PactGearCatalog.weapon(f)||f==12||f==20)||grade<5)return;
   boolean awakened=PactGearCatalog.awakened(f,grade,PactAwake.tier(item));
-  if(awakened)n=Math.min(8,n+2);
+  int n=PactGearFxPlan.heldPoints(grade,mode,f==12,awakened);
+  if(n==0)return;
   Vec3 eye=actor.m_146892_(),look=actor.m_20154_();
   double horiz=Math.hypot(look.f_82479_,look.f_82481_);
   double dx=horiz>1e-4?look.f_82479_/horiz:0,dz=horiz>1e-4?look.f_82481_/horiz:1;
@@ -125,12 +191,12 @@ public final class PactGearClient{
    cy=eye.f_82480_+look.f_82480_*.80-.30,
    cz=eye.f_82481_+look.f_82481_*.80+rightZ*side*.43;
   for(int i=0;i<n;i++){
-   if(!PactClientFxBudget.claim(level,level.m_46467_(),false))return;
-   var pt=PactGearCatalog.signaturePoint(f,grade,i,n,tick*.075);
-   int c=awakened&&i%3==0?0xffe7a6:pt.color();
+   if(!claim(level))return;
+   var pt=PactGearCatalog.signaturePoint(f,grade,i,Math.max(2,n),tick*.075);
+   int c=awakened&&i==0?0xffe7a6:i%2==0?PactGearFxPlan.core(f,grade):PactGearFxPlan.accent(f,grade);
    double form=awakened?1.25:1;
    double x=cx+form*(rightX*pt.x()+dx*pt.z()),y=cy+pt.y()*form,z=cz+form*(rightZ*pt.x()+dz*pt.z());
-   var dust=new DustParticleOptions(new Vector3f((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f),grade>=10?.85f:.55f);
+   var dust=new DustParticleOptions(new Vector3f((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f),grade>=10?.58f:.40f);
    level.m_7106_(dust,x,y,z,0,.025,0);
   }
  }

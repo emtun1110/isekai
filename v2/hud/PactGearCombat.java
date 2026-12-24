@@ -55,17 +55,6 @@ final class PactGearCombat{
   // during rendering). Convert the eye ray's endpoint to the same space.
   if(a.shape()==Shape.LINE||a.shape()==Shape.FOCUS){effect(p,f,g,end.m_82520_(0,-1.1,0));return;}
   effect(p,f,g,end);
-  if(a.shape()==Shape.BURST){
-   // A short bounded travel cue for an aimed burst into open air. Its
-   // existing ring is still centered at the ray endpoint, not a fake mob.
-   Vec3 eye=p.m_146892_();var room=PactEncounter.room(p);
-   int color=f<FAMILY_COLOR.length?FAMILY_COLOR[f]:PactGearCatalog.palette(g).glow();
-   var dust=PactSignals.dust(color,.85f);
-   for(var q:p.m_284548_().m_6907_()){
-    if(q.f_8906_==null||q.m_20280_(p)>1024||PactEncounter.room(q)!=room)continue;
-    for(int i=1;i<=8;i++){double t=i/8.;var point=eye.m_165921_(end,t);PactSignals.particle(q,dust,point.f_82479_,point.f_82480_,point.f_82481_,1);}
-   }
-  }
  }
  static boolean cast(ServerPlayer p){
   if(p==null)return false;
@@ -101,8 +90,7 @@ final class PactGearCombat{
   }
   PactGearCooldown.start(p,item,cd);
   Pact.combat(p);if(p.f_8906_!=null)Isekai.bar(p,"§dG • "+(charged?(f==7?"Mưa Sao Băng":"Long Viêm"):ac.name())+" • "+cd+"s");
-  effect(p,f,g,targets.get(0).m_20182_());
-  if(charged)signatureBurst(p,f,g,targets.get(0).m_20182_());
+  effect(p,f,g,targets.get(0).m_20182_(),charged);
   if(PactGearCatalog.hits(f,g)>1){
    int hits=PactGearCatalog.hits(f,g);float per=(float)power/hits;var m=targets.get(0);
    deal(p,m,per);var room=PactEncounter.room(p);
@@ -135,43 +123,12 @@ final class PactGearCombat{
   deal(p,c.target,c.per);effect(p,c.family,c.grade,c.target.m_20182_());
   if(c.remaining<=1)CHAINS.remove(p);else CHAINS.put(p,new Chain(c.target,c.item,c.family,c.grade,c.remaining-1,c.per,c.next+11,c.level,c.room,c.phase));
  }
- static final int[] FAMILY_COLOR={0,0xffc76a,0xab9bff,0xb0ffed,0xff753a,0x55cffe,0xbb66ff,0xffe7a3,0x7ce7ff,0xff5368,0xe2e9fc,0xaa7460,0x73ddff,0,0,0,0,0,0xeddc65,0x79b1ff,0,0,0,0,0,0,0xff6a2b,0xdfffff,0xcc9963,0x3dd8b7,0xff9bd9,0x9c7dff,0xe45355,0xb3f0fc,0xe7dfff};
- static void effect(ServerPlayer p,int family,int grade,Vec3 at){
-  var a=PactGearCatalog.active(family,grade);if(a==null)return;
-  Vec3 from=p.m_20182_(),look=p.m_20154_();int base=family<FAMILY_COLOR.length?FAMILY_COLOR[family]:PactGearCatalog.palette(grade).glow();
-  int points=grade>=10?30:grade>=5?22:14;
-  for(var q:p.m_284548_().m_6907_()){
-   if(q.f_8906_==null||q.m_20280_(p)>1024||PactEncounter.room(q)!=PactEncounter.room(p))continue;
-   for(int i=0;i<points;i++){
-    double t=i/(double)(points-1),ang=t*Math.PI*2;double x,y,z;
-    if(a.shape()==Shape.LINE||a.shape()==Shape.FOCUS){
-     x=from.f_82479_+(at.f_82479_-from.f_82479_)*t;y=from.f_82480_+1.1+(at.f_82480_-from.f_82480_)*t+(.17*Math.sin(ang*3));z=from.f_82481_+(at.f_82481_-from.f_82481_)*t;
-    }else{
-     double yaw=Math.atan2(look.f_82481_,look.f_82479_);double angle=a.shape()==Shape.ARC?yaw+(t-.5)*Math.PI:ang;
-     double rad=1.0+Math.min(4,a.range())*.6;
-     if(family==4)rad*=i%2==0?.8:1.15;
-     if(grade==10)rad*=1+.12*Math.sin(ang*3);
-     if(grade==11)rad*=1+.15*Math.cos(ang*4);
-     if(grade==12)rad*=1+.18*Math.sin(ang*7);
-     var center=a.shape()==Shape.BURST?at:from; x=center.f_82479_+rad*Math.cos(angle);z=center.f_82481_+rad*Math.sin(angle);y=center.f_82480_+(family==8?.20+.50*Math.abs(Math.sin(ang*3)):.75+.45*Math.sin(ang));
-    }
-    int color=grade==12?PactGearCatalog.nameColor(12,i):grade>=10&&i%2==0?PactGearCatalog.palette(grade).glow():base;
-    PactSignals.particle(q,PactSignals.dust(color,grade>=10?1.2f:.8f),x,y,z,1);
-   }
-  }
-  if(p.f_8906_!=null)Isekai.cmd(p,"playsound minecraft:"+switch(family){case 4,11,28->"block.anvil.land";case 8,33->"block.glass.break";case 7,18,34->"block.amethyst_block.chime";case 12->"item.shield.block";default->"block.note_block.chime";}+" hostile @s ~ ~ ~ 0.55 1.1");
- }
- // Actual charged form: descending starlight for the bow, a flame spiral for Long Hỏa.
- static void signatureBurst(ServerPlayer p,int family,int grade,Vec3 at){
-  var room=PactEncounter.room(p);
-  var viewers=p.m_284548_().m_6907_().stream().filter(q->q.f_8906_!=null&&q.m_20280_(p)<=1024&&PactEncounter.room(q)==room).limit(5).toList();
-  for(int i=0;i<18;i++){
-   double t=i/17.,a=i*2.39996323,r=family==7?1.65*Math.sqrt(t):.25+1.5*t;
-   double x=at.f_82479_+Math.cos(a)*r,z=at.f_82481_+Math.sin(a)*r,
-    y=at.f_82480_+(family==7?3.4-3*t:.3+1.3*t);
-   var dust=PactSignals.dust(family==7?(i%3==0?0xffefb0:0x8be8ff):(i%3==0?0xffbf4d:0xff4720),1.15f);
-   for(var q:viewers)PactSignals.particle(q,dust,x,y,z,1);
-  }
+ static void effect(ServerPlayer p,int family,int grade,Vec3 at){effect(p,family,grade,at,false);}
+ static void effect(ServerPlayer p,int family,int grade,Vec3 at,boolean charged){
+  if(PactGearCatalog.active(family,grade)==null||PactWire.channel==null)return;
+  Vec3 from=p.m_20182_(),look=p.m_20154_();double yaw=Math.atan2(look.f_82481_,look.f_82479_);
+  var event=new PactGearFxPlan.Cast(PactGearFxPlan.G,p.m_19879_(),PactGearVisualFx.dimension(p),family,grade,charged,from.f_82479_,from.f_82480_,from.f_82481_,yaw,at.f_82479_-from.f_82479_,at.f_82480_-from.f_82480_,at.f_82481_-from.f_82481_);
+  PactGearVisualFx.cast(p,event);
  }
  static final Map<ServerPlayer,Long> LAST_TRACE=new WeakHashMap<>();
  static void trace(ServerPlayer p,int family,int grade,Vec3 at,boolean proc){
@@ -180,24 +137,16 @@ final class PactGearCombat{
   long now=PactGearAffixes.ticks(p);var last=LAST_TRACE.get(p);
   if(last!=null&&now>=last&&now-last<6)return; // multi-hit, cleave, reflect all share one budget
   LAST_TRACE.put(p,now);
-  var room=PactEncounter.room(p);
-  var recipients=p.m_284548_().m_6907_().stream().filter(q->q.f_8906_!=null&&q.m_20280_(p)<=1024&&PactEncounter.room(q)==room)
-   .sorted(Comparator.comparingDouble(p::m_20280_)).limit(5).toList();
+  var recipients=PactGearVisualFx.audience(p);
   if(recipients.isEmpty())return;
-  for(int i=0;i<n;i++){
-   var pt=PactGearCatalog.signaturePoint(family,grade,i,n,now*.04);
-   double scale=proc?1.9:1.2;
-   double x=at.f_82479_+pt.x()*scale,y=at.f_82480_+.8+pt.y()*scale,z=at.f_82481_+pt.z()*scale;
-   var dust=PactSignals.dust(pt.color(),proc?1.1f:.72f);
-   for(var q:recipients)PactSignals.particle(q,dust,x,y,z,1);
+  for(var pt:PactGearFxPlan.trace(family,grade,proc,now*.04)){
+   var dust=PactSignals.dust(pt.color(),pt.size());
+   for(var q:recipients)PactSignals.particle(q,dust,at.f_82479_+pt.x(),at.f_82480_+pt.y(),at.f_82481_+pt.z(),1);
   }
  }
  static void reveal(ServerPlayer p,int grade){
   if(p.f_8906_==null||grade<5)return;
-  for(int i=0;i<30;i++){
-   var at=PactGearCatalog.revealPoint(grade,i,30,0);
-   PactSignals.particle(p,PactSignals.dust(at.color(),grade>=10?1.5f:1),p.m_20185_()+at.x(),p.m_20186_()+at.y(),p.m_20189_()+at.z(),1);
-  }
+  for(var at:PactGearFxPlan.reveal(grade))PactSignals.particle(p,PactSignals.dust(at.color(),at.size()),p.m_20185_()+at.x(),p.m_20186_()+at.y(),p.m_20189_()+at.z(),1);
   Isekai.bar(p,"§6✦ "+PactGearCatalog.rarity(grade)+" • Trang bị quý");
  }
 }

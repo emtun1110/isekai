@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib, json, os, re, shutil, subprocess, sys
 from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[1]
-NEW='0.3.18'
+NEW='0.3.19'
 base,server=map(lambda x:Path(x).resolve(),sys.argv[1:3])
 with ZipFile(base) as z:
     assert hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()=='cfce1a3168972d4bdfa01a489cd4cbeca801e646bca17bae1f3cd8a8ca07b552'
@@ -46,7 +46,7 @@ keep.update(('PactGearCatalog','PactGearAffixes','PactGearCombat','PactGearLoot'
 keep.update(('PactGearCooldown','PactGearDurability','PactGearDurabilityClient','PactGearIdentity'))
 keep.update(('PactAppraisalShop','PactAppraisalLayout'))
 keep.update(('PactDailyMarket','PactDailyShop','PactConversionMath','PactConversionCap'))
-keep.update(('PactGearVisualProfile','PactGearArrowState','PactGearVisualFx','PactGearModelClient'))
+keep.update(('PactGearVisualProfile','PactGearArrowState','PactGearVisualFx','PactGearModelClient','PactGearAudio','PactGearFxPlan','PactGearArmorDetails','PactGearArmorDetailClient','PactGearDropVisualProfile','PactGearDropVisualClient','PactGearGuiLod','PactGearGuiLodProfile'))
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
 # Compile the pure profile API for the boss scene plan; the tower patch installs its class later.
 src.append(Path('v2/hud/TowerProfiles.java'))
@@ -68,10 +68,10 @@ mixins=json.loads(data['isekai.structures.mixins.json'])
 assert mixins['package']=='vn.isekai.mixin'
 mixins.setdefault('mixins',[]).extend(['ShadowVeilMotionMixin','ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','PactGearSmithingMixin','PactGearRepairMixin','PactGearAnvilMixin','PactGearGrindstoneMixin','PactGearCraftingMixin','PactGearCuttingMixin','PactGearFusionMixin'])
 mixins.setdefault('client',[]).extend(['ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin'])
-mixins['client'].extend(['PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin'])
+mixins['client'].extend(['PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin','PactGearWingsMixin','PactGearLootBeamMixin'])
 data['isekai.structures.mixins.json']=json.dumps(mixins).encode()
 data['assets/isekai/key-profile.tsv']=Path('v2/key-profile.tsv').read_bytes()
-for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin','PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin','PactGearSmithingMixin','PactGearRepairMixin','PactGearAnvilMixin','PactGearGrindstoneMixin','PactGearCraftingMixin','PactGearCuttingMixin','PactGearFusionMixin'):
+for name in ('ChampionsKubeMixin','ChampionsTowerMixin','ChampionsXpMixin','PactWildConversionMixin','ShadowVeilMotionMixin','ShadowVeilRenderMixin','ShadowSceneCameraMixin','ShadowVeilXaeroRadarMixin','ShadowVeilXaeroMiniTrackerMixin','ShadowVeilXaeroWorldTrackerMixin','PactKeyDefaultAccessor','PactOptionsKeyProfileMixin','PactGearItemModelMixin','PactGearArrowModelMixin','PactGearArmorGlowMixin','PactGearWingsMixin','PactGearLootBeamMixin','PactGearSmithingMixin','PactGearRepairMixin','PactGearAnvilMixin','PactGearGrindstoneMixin','PactGearCraftingMixin','PactGearCuttingMixin','PactGearFusionMixin'):
     relative='vn/isekai/mixin/'+name+'.class'
     data[relative]=(classes/relative).read_bytes()
 # Patch the pinned legacy bytecode once, after compiling the new payout helper.
@@ -130,7 +130,7 @@ data['vn/isekai/ClientHud.class']=legacy_key.read_bytes()
 
 toml=data['META-INF/mods.toml']
 assert toml.count(b'version="0.1.1"')==2
-data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.18"').replace("M mở Mây Đào".encode(),"N mở Sổ Dị Giới".encode())
+data['META-INF/mods.toml']=toml.replace(b'version="0.1.1"',b'version="0.3.19"').replace("M mở Mây Đào".encode(),"N mở Sổ Dị Giới".encode())
 subprocess.run([sys.executable,'v2/tests/champions_pack.py','work/champions.jar',str(out)],check=True)
 with ZipFile(out/'generated/champions-data.zip') as pack:
     for path in pack.namelist():
@@ -203,6 +203,8 @@ import tower_masks
 tower_masks.install(data)
 import gear_models
 gear_models.install(data)
+import gear_audio
+gear_audio.append(data)
 with TemporaryDirectory(dir=out) as scratch:
     stage=Path(scratch)
     prototype=stage/'combined-input.jar'

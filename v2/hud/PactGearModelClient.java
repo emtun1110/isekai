@@ -14,6 +14,20 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class PactGearModelClient{
  static volatile Map<ResourceLocation,BakedModel> models=Map.of();
+ // Immutable indexed state table replaced only after a real resource
+ // bake. Hotbar/world/item-frame renders never parse or allocate model IDs.
+ private static volatile Map<BakedModel,BakedModel> guiByModel=Map.of();
+ private static volatile BakedModel[][][] states=new BakedModel[PactGearVisualProfile.MAX_FAMILY+1][13][4];
+ private static final ResourceLocation[][] ARROWS=resources(0),ARMOR_BASE=resources(1),ARMOR_GLOW=resources(2),WINGS=resources(3);
+ private static ResourceLocation[][] resources(int type){
+  var out=new ResourceLocation[PactGearVisualProfile.MAX_FAMILY+1][13];
+  for(int f=1;f<=PactGearVisualProfile.MAX_FAMILY;f++)for(int g=1;g<=12;g++){
+   String path=switch(type){case 0->PactGearVisualProfile.arrow(f,g);case 1->PactGearVisualProfile.armorBase(f,g);case 2->PactGearVisualProfile.armorTexture(f,g);default->PactGearVisualProfile.wings(f,g);};
+   if(path!=null)out[f][g]=loc(path);
+  }
+  return out;
+ }
+ private static ResourceLocation resource(ResourceLocation[][] values,int f,int g){return f<1||f>=values.length||g<1||g>=values[f].length?null:values[f][g];}
  private static ResourceLocation loc(String path){return new ResourceLocation("isekai",path);}
  @SubscribeEvent public static void additional(ModelEvent.RegisterAdditional e){
   for(String name:PactGearVisualProfile.models())e.register(loc(name));
@@ -22,31 +36,62 @@ public final class PactGearModelClient{
   var found=new HashMap<ResourceLocation,BakedModel>();
   var missing=e.getModelManager().m_119409_();
   for(String name:PactGearVisualProfile.models()){var key=loc(name);var model=e.getModels().get(key);if(model!=null&&model!=missing)found.put(key,model);}
-  models=Map.copyOf(found);
+  var next=new BakedModel[PactGearVisualProfile.MAX_FAMILY+1][13][4];
+  for(int f=1;f<=PactGearVisualProfile.MAX_FAMILY;f++)for(int g=1;g<=PactGearVisualProfile.maxGrade(f);g++)for(int d=0;d<=PactGearVisualProfile.maxDraw(f);d++){
+   next[f][g][d]=found.get(loc(PactGearVisualProfile.model(f,g,d)));
+  }
+  var gui=new IdentityHashMap<BakedModel,BakedModel>();
+  for(var m:found.values()){var small=PactGearGuiLod.wrap(m);if(small!=m)gui.put(m,small);}
+  guiByModel=Collections.unmodifiableMap(gui);
+  states=next;models=Map.copyOf(found);
+ }
+ static boolean customized(ItemStack item){
+  var tag=item.m_41783_();
+  if(tag==null)return false;
+  if(tag.m_128441_("CustomModelData"))return true;
+  if(item.m_41720_() instanceof net.minecraft.world.item.ShieldItem&&tag.m_128441_("BlockEntityTag"))return true; // original banner art
+  return item.m_41720_() instanceof net.minecraft.world.item.ArmorItem&&tag.m_128469_("display").m_128441_("color"); // original dyed leather
+ }
+ static boolean designated(ItemStack item){
+  return PactGearVisualProfile.designated(PactGearIdentity.tower(item)>0,item.m_41720_() instanceof net.minecraft.world.item.ArmorItem&&Relics.tier(item)>0,customized(item));
  }
  public static BakedModel model(ItemStack item,LivingEntity entity){
-  if(item.m_41783_()!=null&&item.m_41783_().m_128441_("CustomModelData"))return null; // preserve an existing resource-pack override
+  if(!designated(item))return null; // ordinary vanilla/mod items keep their current model
   int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
   if(!PactGearVisualProfile.visual(f,g))return null;
   int d=0;
   if(item.m_41720_() instanceof net.minecraft.world.item.CrossbowItem&&net.minecraft.world.item.CrossbowItem.m_40932_(item))d=3;
   if(PactGearVisualProfile.bow(f)&&entity!=null&&entity.m_6117_()&&entity.m_21211_()==item){
-   d=PactGearVisualProfile.draw(entity.m_21252_());
+   d=item.m_41720_() instanceof net.minecraft.world.item.CrossbowItem?PactGearVisualProfile.crossbowDraw(entity.m_21252_(),net.minecraft.world.item.CrossbowItem.m_40939_(item)):PactGearVisualProfile.draw(entity.m_21252_());
   }
-  String path=PactGearVisualProfile.model(f,g,d);
-  return path==null?null:models.get(loc(path));
+  if(PactGearVisualProfile.shield(f)&&entity!=null&&entity.m_6117_()&&entity.m_21211_()==item)d=1;
+  return states[f][g][Math.min(PactGearVisualProfile.maxDraw(f),d)];
+ }
+ public static BakedModel guiModel(BakedModel model,net.minecraft.world.item.ItemDisplayContext context,com.mojang.blaze3d.vertex.PoseStack pose){
+  if(context!=net.minecraft.world.item.ItemDisplayContext.GUI)return model;
+  var lod=guiByModel.get(model);if(lod==null)return model;
+  var mat=pose.m_85850_().m_252922_();double scale=Math.max(Math.hypot(mat.m00(),mat.m01()),Math.hypot(mat.m10(),mat.m11()));
+  double screen=net.minecraft.client.Minecraft.m_91087_().m_91268_().m_85449_();
+  return PactGearGuiLodProfile.smallIcon(scale,screen)?lod:model;
  }
  public static ResourceLocation arrow(Arrow entity){
   var m=PactGearArrowState.get(entity.m_20148_());if(m==null)return null;
-  String path=PactGearVisualProfile.arrow(m.family(),m.grade());
-  return path==null?null:loc(path);
+  return resource(ARROWS,m.family(),m.grade());
+ }
+ public static ResourceLocation armorBase(ItemStack item,ResourceLocation original,String type){
+  if(type!=null||original==null||!original.toString().startsWith("minecraft:textures/models/armor/")||
+      !PactGearAffixes.id(item).startsWith("minecraft:")||!designated(item))return null;
+  return resource(ARMOR_BASE,PactGearAffixes.family(item),PactGearAffixes.grade(item));
+ }
+ public static ResourceLocation wings(ItemStack item,ResourceLocation original){
+  if(original==null||!original.toString().equals("minecraft:textures/entity/elytra.png")||!designated(item))return null;
+  return resource(WINGS,PactGearAffixes.family(item),PactGearAffixes.grade(item));
  }
  public static ResourceLocation armor(LivingEntity entity,EquipmentSlot slot){
   if(entity.m_20145_()||PactShadowVeilClient.hidden(entity))return null;
   var item=entity.m_6844_(slot);
   // Only native humanoid armor uses this overlay UV; custom mod geometry stays intact.
-  if(!PactGearAffixes.id(item).startsWith("minecraft:"))return null;
-  String path=PactGearVisualProfile.armorTexture(PactGearAffixes.family(item),PactGearAffixes.grade(item));
-  return path==null?null:loc(path);
+  if(!PactGearAffixes.id(item).startsWith("minecraft:")||!designated(item))return null;
+  return resource(ARMOR_GLOW,PactGearAffixes.family(item),PactGearAffixes.grade(item));
  }
 }

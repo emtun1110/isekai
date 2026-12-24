@@ -1,7 +1,7 @@
 set -eu
 cd "$(dirname "$0")/../.."
 lib=work/run/Server/libraries
-jar=output/V2/Isekai-0.3.18.jar
+jar=output/V2/Isekai-0.3.19.jar
 cp="work/champions.jar:$(echo work/run/Server/mods/L_Enders_Cataclysm-*.jar):$(echo work/run/Server/mods/FarmersDelight-*.jar):$(echo work/run/Server/mods/curios-*.jar):$(echo work/run/Server/mods/rpgleveling-*.jar):$(echo work/run/Server/mods/irons_spellbooks-*.jar):$jar:output/V2/classes341:$(echo "$lib"/net/minecraftforge/forge/*/*-server.jar):$(find -L "$lib" -name '*.jar'|paste -sd:)"
 rm -rf output/check222
 mkdir -p output/check222
@@ -15,7 +15,7 @@ java -cp "output/check222:$cp" vn.isekai.TowerClockCheck
 python3 - <<'PY'
 import pathlib,shutil,zipfile
 f='output/probe.jar'
-shutil.copy('output/V2/Isekai-0.3.18.jar',f)
+shutil.copy('output/V2/Isekai-0.3.19.jar',f)
 with zipfile.ZipFile(f,'a') as z:
  for c in [p for g in ('PhaseOneDiskCheck.class','Upgrade222*.class','MobLevelForgeCheck.class','WildRangedForgeCheck*.class','RoundRetryForgeCheck*.class','GearAffixForgeCheck*.class','GearPreservationForgeCheck*.class','GearStationsForgeCheck*.class','GearCraftingForgeCheck*.class','GearCuttingForgeCheck*.class','GearFusionForgeCheck*.class','GearCooldownForgeCheck*.class','GearFreeCastForgeCheck*.class','AppraisalForgeCheck*.class','AppraisalShopForgeCheck*.class','AppraisalRecoveryForgeCheck*.class','DailyShop341Check.class','ConversionForgeCheck*.class','CuttingEconomyForgeCheck*.class','NpcForgeCheck.class','HomeReturnForgeCheck*.class','VanMayTravelForgeCheck*.class','JobSkillsForgeCheck*.class','TowerManaForgeCheck*.class','PartyJobForgeCheck*.class','CareerCombatForgeCheck*.class','MenuReceiptForgeCheck*.class','ShadowUltimateForgeCheck*.class','ShadowDashForgeCheck*.class','ShadowMarkForgeCheck*.class','EquipmentForgeCheck*.class','PingTargetForgeCheck*.class','TowerDiversityForgeCheck*.class','TowerVictoryForgeCheck*.class') for p in pathlib.Path('output/check222/vn/isekai').glob(g)]:z.write(c,'vn/isekai/'+c.name)
 PY
@@ -91,6 +91,12 @@ java -cp "output/check222:$cp" vn.isekai.PhaseOneCheck
 
 java -cp "output/check222:$cp" vn.isekai.GearCatalogCheck
 java -cp "output/check222:$cp" vn.isekai.GearVisualProfileCheck
+java -cp "output/check222:$cp" vn.isekai.GearVfxPlanCheck
+java -cp "output/check222:$cp" vn.isekai.GearVfxRobustCheck
+java -cp "output/check222:$cp" vn.isekai.GearArmorDetailsCheck
+java -cp "output/check222:$cp" vn.isekai.GearDropVisualCheck
+java -cp "output/check222:$cp" vn.isekai.GearImpactVisualCheck
+java -cp "output/check222:$cp" vn.isekai.GearGuiLodCheck
 java -cp "output/check222:$cp" vn.isekai.AppraisalMathCheck
 java -cp "output/check222:$cp" vn.isekai.AppraisalLayoutCheck
 bash v2/tests/appraisal-screen.sh

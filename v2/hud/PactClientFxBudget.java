@@ -13,6 +13,8 @@ final class PactClientFxBudget {
  private static void reset(Object level,long age){
   if(level!=world||age!=tick){world=level;tick=age;total=generic=boss=0;}
  }
+ // Read-only view of the current shared cosmetic budget used for fair distribution.
+ static synchronized int availableGeneric(Object level,long age){reset(level,age);return Math.max(0,Math.min(240-total,144-generic));}
  static synchronized boolean claim(Object level,long age,boolean shadow){
   reset(level,age);
   if(total>=240||!shadow&&generic>=144)return false;

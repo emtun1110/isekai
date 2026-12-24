@@ -202,17 +202,21 @@ public class PactWire {
  static volatile long received;
  static final Map<UUID,String> cache=new HashMap<>();
  record GearArrow(UUID arrow,int family,int grade){}
- record GearImpact(int family,int grade,boolean magic,double x,double y,double z,double yaw){}
+ record GearImpact(int actor,String dimension,int family,int grade,boolean magic,double x,double y,double z,double yaw){}
  record WeaponPress(){}
  static void requestWeapon(){if(channel!=null)channel.sendToServer(new WeaponPress());}
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"203","203"::equals,"203"::equals);
-  channel.registerMessage(10,GearImpact.class,(f,b)->{b.m_130130_(f.family);b.m_130130_(f.grade);b.writeBoolean(f.magic);b.writeDouble(f.x);b.writeDouble(f.y);b.writeDouble(f.z);b.writeDouble(f.yaw);},
-   b->new GearImpact(b.m_130242_(),b.m_130242_(),b.readBoolean(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble()),(f,c)->{
-   var ctx=c.get();ctx.enqueueWork(()->PactGearArrowState.impact(new PactGearArrowState.Impact(f.family,f.grade,f.magic,f.x,f.y,f.z,f.yaw)));ctx.setPacketHandled(true);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"204","204"::equals,"204"::equals);
+  channel.registerMessage(12,PactGearFxPlan.Cast.class,(f,b)->{b.m_130130_(f.kind());b.m_130130_(f.actor());b.m_130072_(f.dimension(),128);b.m_130130_(f.family());b.m_130130_(f.grade());b.writeBoolean(f.charged());b.writeDouble(f.x());b.writeDouble(f.y());b.writeDouble(f.z());b.writeDouble(f.yaw());b.writeDouble(f.dx());b.writeDouble(f.dy());b.writeDouble(f.dz());},
+   b->new PactGearFxPlan.Cast(b.m_130242_(),b.m_130242_(),b.m_130136_(128),b.m_130242_(),b.m_130242_(),b.readBoolean(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble()),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->PactGearClient.receiveCast(f));ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+  channel.registerMessage(10,GearImpact.class,(f,b)->{b.m_130130_(f.actor);b.m_130072_(f.dimension,128);b.m_130130_(f.family);b.m_130130_(f.grade);b.writeBoolean(f.magic);b.writeDouble(f.x);b.writeDouble(f.y);b.writeDouble(f.z);b.writeDouble(f.yaw);},
+   b->new GearImpact(b.m_130242_(),b.m_130136_(128),b.m_130242_(),b.m_130242_(),b.readBoolean(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble()),(f,c)->{
+   var ctx=c.get();ctx.enqueueWork(()->PactGearClient.receiveImpact(new PactGearArrowState.Impact(f.actor,f.dimension,f.family,f.grade,f.magic,f.x,f.y,f.z,f.yaw)));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
   channel.registerMessage(9,GearArrow.class,(f,b)->{b.m_130077_(f.arrow);b.m_130130_(f.family);b.m_130130_(f.grade);},b->new GearArrow(b.m_130259_(),b.m_130242_(),b.m_130242_()),(f,c)->{
-   var ctx=c.get();ctx.enqueueWork(()->PactGearArrowState.receive(f.arrow,f.family,f.grade));ctx.setPacketHandled(true);
+   var ctx=c.get();ctx.enqueueWork(()->PactGearClient.receiveArrow(f.arrow,f.family,f.grade));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
   channel.registerMessage(11,PactAppraisalShop.Frame.class,PactAppraisalShop::encode,PactAppraisalShop::decode,(f,c)->{
    var ctx=c.get();ctx.enqueueWork(()->PactAppraisalScreen.receive(f));ctx.setPacketHandled(true);

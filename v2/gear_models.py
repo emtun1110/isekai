@@ -42,171 +42,219 @@ def colors(f,g):
  a=rgb(ACCENTS[f]);r=rgb(GLOW[g]);dark=mix(a,rgb(0x141426),.72)
  mid=mix(a,r,.20+(g-1)*.035);lit=mix(mid,rgb(0xffffff),.55);edge=mix(mid,rgb(0x0d111e),.55)
  return dark,mid,lit,edge,r
-def art(f,g,draw=0):
- c=Canvas(48,48);d,m,l,e,r=colors(f,g)
- def blade(points):
-  c.poly(points,e); center=(sum(x for x,y in points)/len(points),sum(y for x,y in points)/len(points))
-  c.poly([(center[0]+(x-center[0])*.86,center[1]+(y-center[1])*.86) for x,y in points],m)
- def shaft(a,b,w=5):
-  c.line(a,b,w+2,d);c.line(a,b,w,m);c.line((a[0]+1,a[1]),(b[0]+1,b[1]),1,l)
- def gem(x,y,size=3):
-  c.poly([(x,y-size),(x+size,y),(x,y+size),(x-size,y)],d)
-  c.poly([(x,y-size+1),(x+size-1,y),(x,y+size-1),(x-size+1,y)],r)
-  c.dot(x,y-1,l)
- if f in BOW:
-  # Grip lower-left, limbs arc towards upper right. Draw states bend limbs/string and add a unique arrow.
-  a=(11,38);b=(36,12);gr=(24,25)
-  variant=f%4;pull=draw*2
-  if f==42:
-   # A true crossbow silhouette: horizontal limbs cross a long diagonal stock.
-   shaft((10,40),(34,15),8)
-   limb=[(7,14),(15,10),(24,21),(35,32),(43,29)]
-   for u,v in zip(limb,limb[1:]):c.line(u,v,6,d);c.line(u,v,4,m);c.line(u,v,1,l)
-   stock=(27+draw*2,24+draw*2);c.line(limb[0],stock,1,r);c.line(stock,limb[-1],1,r)
-   gem(24,22,4);gem(14,12,3);gem(39,31,3)
-   if g>=9:
-    blade([(5,15),(2,6),(11,11),(16,8),(13,19)])
-    blade([(40,26),(46,20),(46,36),(36,35)])
-   if draw:c.line(stock,(13,11),2,l);blade([(10,8),(20,12),(14,19)]);gem(stock[0],stock[1],2)
-  else:
-   # Each bow has a silhouette: celestial crescent, crystalline fork, zigzag lightning or hooked umbral.
-   limbs={
-    7:[(10,42),(5,31),(10,20),(20,10),(32,5),(42,10)],
-    18:[(10,42),(8,30),(14,18),(25,9),(34,7),(42,10)],
-    35:[(9,42),(12,33),(3,26),(13,20),(19,7),(30,11),(35,2),(42,10)],
-    36:[(10,42),(3,33),(16,30),(8,20),(24,16),(19,7),(34,2),(42,10)],
-    37:[(13,42),(6,44),(3,34),(6,25),(16,15),(25,8),(37,4),(43,10),(40,15)]
-   }
-   limb=limbs[f].copy();limb[0]=(limb[0][0]+pull,limb[0][1]-pull);limb[-1]=(limb[-1][0]-pull,limb[-1][1]+pull)
-   for u,v in zip(limb,limb[1:]):c.line(u,v,6+(g>=9),d);c.line(u,v,4,m);c.line(u,v,1,l)
-   s=(31+pull,29+pull)
-   c.line(limb[0],s,1,r if g>=5 else l);c.line(s,limb[-1],1,r if g>=5 else l)
-   gem(limb[len(limb)//2][0],limb[len(limb)//2][1],3)
-   if f==7:
-    for dx,dy in ((-3,0),(3,0),(0,-3),(0,3)):c.line((24,9),(24+dx,9+dy),1,l)
-   if f==35:blade([(9,24),(0,21),(7,17),(14,19)])
-   if f==36:blade([(12,30),(4,23),(17,23),(20,30)])
-   if f==37:blade([(4,33),(1,24),(7,28),(12,22),(10,34)])
-   if g>=5:gem(*limb[1],3);gem(*limb[-2],3)
-   if g>=9:
-    blade([(6,20),(1,13),(10,16),(16,10),(14,21)])
-    blade([(30,5),(36,1),(37,7),(46,7),(40,13)])
-   if draw:
-    c.line(s,(12,12),2,l);blade([(10,9),(20,13),(14,19)])
-    c.line(s,(s[0]+4,s[1]+4),3,m)
- elif f in STAFF:
-  shaft((7,41),(31,15),5)
-  variant=f%4;gem(34,12,7 if g>=9 else 5)
-  for ang in range(0,360,90 if g<5 else 60):
-   a=math.radians(ang+variant*17);x=34+9*math.cos(a);y=12+9*math.sin(a)
-   blade([(34,12),(x-2,y-2),(x,y),(x+2,y+2)])
-  if f==40:
-   blade([(30,13),(27,3),(35,7),(42,2),(40,12),(45,16),(35,16)]);gem(34,11,4)
-  if f==41:
-   blade([(30,16),(32,6),(38,3),(36,10),(43,10),(32,22),(34,15)]);c.line((32,16),(38,7),2,l)
-  if g>=9:
-   c.line((24,9),(28,2),2,r);c.line((39,20),(45,15),2,r);gem(33,11,3)
- elif f in ARMOR:
-  slot=f-43 if f>=43 else f-13
-  shapes=[[(8,24),(9,13),(17,6),(31,6),(39,13),(40,24),(30,31),(28,21),(20,21),(18,31)],
-    [(7,14),(16,7),(22,12),(26,12),(32,7),(41,14),(38,29),(33,27),(33,42),(15,42),(15,27),(10,29)],
-    [(13,7),(35,7),(36,39),(28,42),(24,23),(20,42),(12,39)],
-    [(11,10),(23,10),(23,33),(27,36),(27,42),(8,42),(8,36),(11,29),(26,10),(38,10),(38,29),(41,36),(41,42),(29,42),(29,36),(31,33)]]
-  blade(shapes[slot]);gem(24,16+slot*2,4);c.line((14,19),(21,25),2,l);c.line((34,19),(27,25),2,l)
-  if g>=5:
-   for x in (13,34):gem(x,28,3)
-  if g>=9:
-   for x in (13,34):blade([(x-4,12),(x,3),(x+4,12),(x,18)])
- elif f==12:
-  blade([(9,7),(39,7),(41,23),(34,35),(24,44),(14,35),(7,23)])
-  c.line((24,10),(24,37),3,l);c.line((12,22),(36,22),3,l);gem(24,23,7)
-  if g>=9:
-   for x in (13,35):gem(x,13,4);gem(x,30,4)
- elif f in {17,21,22,23,24,25}:
-  # jewelry and wing silhouettes, separate from weapon sprites
-  if f==25:
-   blade([(24,18),(4,5),(3,17),(11,35),(24,29),(37,35),(45,17),(44,5)])
-   for x in (12,36):c.line((x,13),(24,28),2,l)
-  else:
-   c.disk(24,27,13,d);c.disk(24,27,10,m);c.disk(24,27,6,(0,0,0,0));gem(24,13,7)
-   if g>=5:gem(11,27,3);gem(37,27,3)
-  if g>=9:gem(24,38,4)
+def material_colors(f,g):
+ """Concept-led metals, with restrained family accents and rank identity."""
+ a=rgb(ACCENTS[f]);tier=rgb(GLOW[g])
+ silver=rgb(0xd1e0ed);gold=rgb(0xe2bd72);navy=rgb(0x385780)
+ if g<=4:
+  steel=mix(rgb(0xa2b2c6),silver,(g-1)/4)
+  gold=mix(rgb(0x8e7250),gold,(g-1)/3)
+  spine=mix(rgb(0x536276),a,.12+.055*g)
+  wood=mix(rgb(0x493627),rgb(0xa57c51),.35)
+  gem=mix(a,silver,.22);edge=mix(steel,rgb(0xffffff),.55)
+  dark=rgb(0x26313e)
  else:
-  # Distinct martial categories: polearm, axe/hammer, crescent and sword
-  shaft((7,41),(22,26),5)
-  if f in {4,11,28,20}:
-   shaft((10,38),(31,17),5);blade([(17,11),(27,4),(43,7),(44,22),(34,29),(22,22),(18,26)])
-   c.line((22,12),(37,9),3,l)
-  elif f in {5,29,30}:
-   shaft((7,41),(35,13),4);blade([(28,11),(43,3),(40,19),(35,25),(29,20)]);c.line((33,15),(40,7),2,l)
-  elif f in {6,31,34}:
-   shaft((7,41),(28,19),5);blade([(19,11),(35,4),(45,7),(37,12),(31,18),(28,28),(21,23)])
-   c.line((22,13),(40,8),2,l)
-   if f==34:c.disk(30,18,10,e);c.disk(30,18,7,m);c.disk(30,18,4,(0,0,0,0))
-  elif f==38:
-   blade([(14,28),(18,15),(30,5),(43,3),(37,11),(38,22),(23,36)]);c.line((21,27),(34,10),3,l);gem(29,17,4)
-  elif f==39:
-   blade([(18,31),(21,20),(40,3),(44,3),(43,8),(25,28)]);c.line((22,25),(41,5),2,l);gem(23,24,3)
-  else:
-   width=4+(f%4)*2+(g>=9)*2
-   blade([(16-width//2,29-width//2),(32-width//2,13-width//2),(43,4),(39+width//3,17+width//3),(23+width//2,34+width//2)])
-   c.line((21,27),(39,8),2,l)
-   if f in {2,27,32,33}:blade([(20,23),(34,6),(43,3),(37,12),(26,29)])
-  c.line((10,23),(25,38),5,d);c.line((11,24),(24,37),3,m);gem(17,31,3)
-  if g>=5:gem(25,23,3)
-  if g>=9:
-   blade([(18,25),(12,13),(23,19),(31,11),(28,24)]);gem(28,20,4)
- # Progressively richer small runic notches, varied by family and exact tier.
- if g>=3:
-  for i in range(g//2):
-   x=4+i*4;y=45-(f+i*3)%5
-   c.dot(x,y,l if i%2==0 else m)
- if g>=9:
-  for i in range(g-7):
-   x=4+i*3;y=4+(f+i*7)%8
-   c.disk(x,y,1.2,rgb(RAINBOW[(f+i)%7]) if g==12 else r)
+  steel=mix(silver,a,.07 if g<9 else .14)
+  spine=mix(navy,a,.09+.01*g)
+  wood=rgb(0x926b44);gem=mix(a,tier,.12);edge=mix(steel,rgb(0xffffff),.48)
+  dark=rgb(0x101d31)
+ if f==35 and g>=5:
+  steel=mix(steel,rgb(0xb9f0f7),.40);spine=mix(spine,rgb(0x38637e),.42)
+ if f==36 and g>=5:spine=mix(spine,rgb(0x3e356c),.26)
+ if f==37 and g>=5:
+  spine=mix(rgb(0x27162f),spine,.28);gem=mix(a,rgb(0xc4a4ff),.32)
+ if g==10:
+  gold=mix(gold,rgb(0xb45444),.23);spine=mix(navy,rgb(0x551d35),.27);gem=mix(a,rgb(0xff6460),.50)
+ if g==11:
+  gold=rgb(0xe3e8ef);spine=rgb(0x384156);gem=mix(a,rgb(0xcaf1ff),.40);steel=rgb(0x9aa3b3)
+ if g==12:
+  gold=rgb(0xe0c890);spine=rgb(0x3e4f7a);gem=mix(a,rgb(0x9cecff),.40);steel=rgb(0xc3d8e3)
+ if f in ARMOR and g>=5:
+  spine=mix(rgb(0x29496f),a,.12 if g<9 else .06);gold=rgb(0xd4b573);steel=rgb(0xc9dae6);edge=rgb(0xe5edf4);gem=mix(a,rgb(0x74e9ff),.52 if g<9 else .72)
+ return {
+  "steel":steel,"edge":edge,"spine":spine,"shadow":mix(steel,dark,.45),
+  "gold":gold,"goldlight":mix(gold,rgb(0xfff3ce),.56),"wood":wood,"wrap":mix(wood,dark,.40),
+  "gem":gem,"gemlight":mix(gem,rgb(0xf1ffff),.70),"dark":dark,"ivory":rgb(0xf3e5c6),
+  "accent":mix(gem,a,.30),"accent2":rgb(RAINBOW[f%7]) if g==12 else mix(gem,tier,.4),
+  "chain":mix(steel,gold,.45),"rune":mix(gem,rgb(0xffffff),.3)
+ }
+
+def material_atlas(f,g):
+ from gear_geometry import MATERIALS
+ c=Canvas(64,64);palette=material_colors(f,g)
+ for i,name in enumerate(MATERIALS):
+  x=(i%4)*16;y=(i//4)*16;base=palette[name]
+  # Each face samples the same original material cell. Tiny deterministic
+  # faceted highlights, bevel and etched strokes, not random speckle.
+  for yy in range(16):
+   for xx in range(16):
+    light=(15-yy)/15*.07+(xx/15)*.025
+    col=mix(base,rgb(0xffffff),light)
+    if yy in (0,15) or xx in (0,15):col=mix(col,palette["dark"],.14)
+    if name in ("steel","edge","gold","goldlight","chain") and xx==2:col=mix(col,palette["edge"],.18)
+    if name in ("wood","wrap") and (yy+f)%5==0:col=mix(col,palette["dark"],.13)
+    if name in ("spine","dark") and (xx-yy+f)%13==0:col=mix(col,palette["accent"],.055)
+    if name in ("gem","gemlight","accent2") and xx+yy<8:col=mix(col,palette["gemlight"],.32)
+    if name=="rune" and (xx==yy or xx+yy==15):col=mix(col,palette["gemlight"],.36)
+    c.dot(x+xx,y+yy,col)
  return c.png()
+
 def arrow(f,g):
- c=Canvas(32,32);d,m,l,e,r=colors(f,g)
- # Arrow renderer samples 16x10 top-left UV for side + end faces.
- c.rect(0,0,16,5,d);c.rect(0,2,16,1,l);c.rect(0,1,11,1,m);c.rect(0,3,11,1,m)
- for x in range(12,16):c.rect(x,0,1,5,r if (x+f)%2==0 else l)
- for x in range(5,11,2):c.dot(x,1,r);c.dot(x,3,r)
- c.rect(0,5,5,5,m);c.rect(1,6,3,3,r);c.dot(2,7,l)
- if g>=9:
-  c.rect(0,0,12,1,r);c.rect(0,4,12,1,r)
+ """Vanilla arrow mesh/physics remain intact. Alpha trims side UV to a
+ slender one-pixel illuminated shaft; a concise head and fletch read clearly."""
+ c=Canvas(32,32);p=material_colors(f,g)
+ # Side UV x0..15/y0..4: fletching at x0, pointed head at x15.
+ for x in range(3,14):c.dot(x,2,p['gemlight'] if g>=5 else p['edge'])
+ for x in (0,1,2):
+  c.dot(x,2,p['steel']);c.dot(x,1,p['edge']);c.dot(x,3,p['edge'])
+ c.dot(0,0,p['accent']);c.dot(0,4,p['accent'])
+ for x in (13,14):c.dot(x,1,p['accent']);c.dot(x,3,p['accent'])
+ c.dot(15,2,p['gemlight']);c.dot(14,2,p['edge'])
+ # End face UV only a narrow cross, never an opaque 5x5 square.
+ c.dot(2,7,p['gemlight']);c.dot(1,7,p['steel']);c.dot(3,7,p['steel'])
+ c.dot(2,6,p['steel']);c.dot(2,8,p['steel'])
  return c.png()
+
+def armor_faces(slot):
+ head=[(8,0,8,8),(16,0,8,8),(8,8,8,8),(0,8,8,8),(16,8,8,8),(24,8,8,8)]
+ body=[(20,16,8,4),(28,16,8,4),(20,20,8,12),(16,20,4,12),(28,20,4,12),(32,20,8,12)]
+ arms=[(44,16,4,4),(48,16,4,4),(44,20,4,12),(40,20,4,12),(48,20,4,12),(52,20,4,12)]
+ leg=[(4,16,4,4),(8,16,4,4),(4,20,4,12),(0,20,4,12),(8,20,4,12),(12,20,4,12)]
+ return head if slot==0 else body+arms if slot==1 else leg+body if slot==2 else leg
+
+def armor_mask(slot,x,y,i,j,w,h):
+ # Native humanoid UV: preserve the visible skin/face proportions, sleeves,
+ # separate leggings and boot cuffs. Original armor never paints the eyes
+ # or the full arm/leg merely because a face is present in the UV layout.
+ if slot==0 and y==0 and x==16:return False
+ if slot==0 and y==8:
+  if x==8:return j<3 or (j==3 and i in (0,3,4,7)) or (j<=4 and i in (0,7))
+  if x in (0,16):return j<5 or j<7 and i in (0,1,6,7)
+  if x==24:return j<7
+ if slot==1:
+  if x in (40,44,48,52) and y==20:return j<6 or j<9 and i in (0,3)
+  if x==20 and y==20:return j>1 or i in (0,1,6,7)
+ if slot==2:
+  if y==16 and x==8:return False
+  if x in (0,4,8,12) and y==20:return j<10
+  if y==20 and x in (16,20,28,32):return j>=8
+ if slot==3:
+  return y==16 and x==8 or y==20 and j>=7
+ return True
+
+def armor_base(f,g):
+ # Double-resolution native UV allows a single thin gold edge rather than
+ # a quarter-width band on the actual four-pixel arm. All worn armor
+ # retains ordinary face/arm/leg UV and transparency.
+ c=Canvas(128,64);p=material_colors(f,g);slot=f-43 if f>=43 else f-13;named=f>=43
+ for x,y,w,h in armor_faces(slot):
+  W,H=w*2,h*2
+  main=p['spine'] if g>=5 else p['steel']
+  for j in range(H):
+   for i in range(W):
+    if not armor_mask(slot,x,y,i//2,j//2,w,h):continue
+    edge=(i in (0,W-1) or j in (0,H-1))
+    col=mix(main,p['dark'],.11 if i<W*.14 else .04 if i<W*.6 else .13)
+    if g<5:
+     if edge:col=p['shadow']
+     if i==1 or j==1:col=p['edge']
+    else:
+     if edge:col=p['gold'] if j in (0,H-1) else p['shadow']
+     if j==1 and 1<=i<W-1:col=p['edge']
+     if slot==0 and y==8 and x==8:
+      # Forehead and separate silver temple plates, face cutout untouched.
+      if 1<=j<=4 and (1<=i<=6 or 9<=i<=14):col=p['steel']
+      if j in (1,5) and 2<=i<=13:col=p['gold']
+      if (i,j) in ((7,1),(8,1),(6,3),(9,3),(7,5),(8,5)):col=p['goldlight']
+      if i in (7,8) and 2<=j<=4:col=p['gemlight'] if j==2 else p['gem']
+     elif slot==0 and y==8 and x in (0,16,24):
+      if 1<=j<=5 and 1<=i<W-1:col=p['steel']
+      if j==6 and 2<=i<W-2:col=p['shadow']
+      if j==7 and 1<=i<W-1:col=p['gold']
+      if j==4 and i in (2,W-3):col=p['accent']
+     elif slot==1 and x==20 and y==20:
+      # Two bright sloped silver breastplates. The navy center and dark
+      # seams create a real V-shaped silhouette; narrow gold border.
+      dist=abs(i-(W-1)/2)
+      if 2<=j<=11 and 1.7<=dist<=6.8-(j-2)*.27:col=p['steel']
+      if 3<=j<=12 and abs(dist-(6.8-(j-2)*.27))<.65:col=p['gold']
+      if 7<=j<=10 and 1.7<=dist<=2.8:col=p['shadow']
+      if 4<=j<=13 and abs(i-7.5)+abs(j-8.5)<=4.0:col=p['goldlight']
+      if 5<=j<=12 and abs(i-7.5)+abs(j-8.5)<=2.5:col=p['gemlight'] if j<=8 else p['gem']
+      if 15<=j<=17 and 3<=i<=12:col=p['steel'] if i in (3,12) else p['spine']
+      if j==21 and 1<=i<W-1:col=p['gold']
+     elif slot==1 and x in (40,44,48,52) and y==20:
+      if 1<=j<=7 and 1<=i<W-1:col=p['steel']
+      if j in (4,8):col=p['shadow']
+      if j==0 or j==9:col=p['gold']
+      if j in (10,11) and i in (3,4):col=p['gem']
+     elif slot==2 and w==4 and y==20:
+      if 3<=j<=11 and 1<=i<W-1:col=p['steel']
+      if j in (4,12):col=p['shadow']
+      if j in (2,13):col=p['gold']
+      if 9<=j<=12 and i in (3,4):col=p['gem'] if named else p['spine']
+     elif slot==3 and y==20:
+      if j in (14,15):col=p['gold'] if j==14 else p['shadow']
+      if 16<=j<=20 and 1<=i<W-1:col=p['steel']
+      if j==21:col=p['shadow']
+      if j==23:col=p['gold'] if named else p['edge']
+     elif h>=8:
+      if j in (2,3,H-5) and 1<=i<W-1:col=p['steel']
+      if j==H//2 and i==W//2:col=p['gem']
+     if g>=9 and j==2 and i in (2,W-3):col=p['goldlight']
+    c.dot(x*2+i,y*2+j,col)
+ return c.png()
+
 def armor(f,g):
- c=Canvas(64,32);d,m,l,e,r=colors(f,g)
- # Thin rune strips on native humanoid armor UV faces; transparent elsewhere.
- slot=f-43 if f>=43 else f-13
- faces=([(8,8,8,8),(0,8,8,8),(16,8,8,8),(24,8,8,8),(40,8,8,8),(32,8,8,8),(48,8,8,8),(56,8,8,8)] if slot==0 else
-  [(20,20,8,12),(16,20,4,12),(28,20,4,12),(32,20,8,12),(44,20,4,12),(40,20,4,12),(48,20,4,12),(52,20,4,12)] if slot==1 else
-  [(4,20,4,12),(0,20,4,12),(8,20,4,12),(12,20,4,12),(20,20,8,12),(28,20,4,12),(32,20,8,12)] if slot==2 else
-  [(4,20,4,12),(0,20,4,12),(8,20,4,12),(12,20,4,12)])
- for x,y,w,h in faces:
-  yy=y+(2 if slot<2 else h-4);c.rect(x,yy,w,1,r)
-  if g>=7:c.rect(x+w//2,yy-1,1,3,l)
-  if g>=9:c.rect(x,yy+2,w,1,m);c.dot(x+w//2,yy+3,l)
+ c=Canvas(128,64);p=material_colors(f,g);slot=f-43 if f>=43 else f-13
+ # Sparse true emissive gem highlights only where matching opaque gear
+ # exists; the face opening, lower bare skin and cloth remain unlit.
+ for x,y,w,h in armor_faces(slot):
+  if h<8:continue
+  cx=x*2+w
+  cy=y*2+(3 if slot==0 else 8 if slot==1 and x==20 else 10 if slot==1 else 10 if slot==2 else 17)
+  points=[(cx,cy,p['gemlight'])]
+  if g>=7:points += [(cx,cy+1,p['gem'])]
+  if g>=9 and w>=8:points += [(cx-1,cy,p['accent'])]
+  for xx,yy,col in points:
+   if armor_mask(slot,x,y,(xx-x*2)//2,(yy-y*2)//2,w,h):c.dot(xx,yy,col)
  return c.png()
-BOW_DISPLAY={
- "thirdperson_righthand":{"rotation":[-80,260,-40],"translation":[-1,-2,2.5],"scale":[.9,.9,.9]},
- "thirdperson_lefthand":{"rotation":[-80,-280,40],"translation":[-1,-2,2.5],"scale":[.9,.9,.9]},
- "firstperson_righthand":{"rotation":[0,-90,25],"translation":[1.13,3.2,1.13],"scale":[.68,.68,.68]},
- "firstperson_lefthand":{"rotation":[0,90,-25],"translation":[1.13,3.2,1.13],"scale":[.68,.68,.68]}}
+
+def wings(g):
+ c=Canvas(64,32);p=material_colors(25,g)
+ # Native elytra wing UV is a tapered silhouette plus thin hinge; draw an
+ # original navy/steel feather pattern on the compatible surface.
+ poly=[(31,0),(39,0),(42,2),(43,5),(44,9),(45,13),(45,21),(38,21),(37,17),(35,12),(34,7),(32,4)]
+ c.poly(poly,p['spine'] if g>=5 else p['steel'])
+ for a,b in zip(poly,poly[1:]+poly[:1]):c.line(a,b,1,p['gold'] if g>=3 else p['edge'])
+ c.rect(22,10,2,12,p['gold'] if g>=5 else p['shadow'])
+ for i in range(4):
+  c.line((35+i,5+i*2),(40+i*.95,18),1,p['steel'] if g<5 else p['accent'])
+ if g>=5:
+  c.poly([(39,7),(41,10),(39,13),(37,10)],p['gold'])
+  c.poly([(39,8),(40,10),(39,12),(38,10)],p['gem'])
+ if g>=9:
+  c.dot(39,10,p['gemlight']);c.dot(44,17,p['accent2'])
+ return c.png()
+
 def expected():
  for f in range(1,FAMILIES+1):
   for g in range(1,11 if f in ARMOR else 13):
-   if g<5 and f<35:continue
-   for draw in range(4 if f in BOW else 1):
+   for draw in range(4 if f in BOW else 2 if f==12 else 1):
     yield f,g,draw,f'f{f}_b{g}'+(f'_d{draw}' if draw else '')
+
 def install(data):
+ import gear_geometry as geo
  for f,g,draw,key in expected():
-  model={'parent':'minecraft:item/generated' if f in BOW|ARMOR|{12,17,21,22,23,24,25} else 'minecraft:item/handheld',
-    'textures':{'layer0':'isekai:item/gear/'+key}}
-  if f in BOW:model['display']=BOW_DISPLAY
+  base=f'f{f}_b{g}'
+  texture='isekai:item/gear/'+base
+  model=geo.native_model(f,g,draw,texture)
   data['assets/isekai/models/item/gear/'+key+'.json']=json.dumps(model,separators=(',',':')).encode()
-  data['assets/isekai/textures/item/gear/'+key+'.png']=art(f,g,draw)
-  if f in BOW and draw==0 and g>=5:data[f'assets/isekai/textures/entity/gear/arrow_f{f}_b{g}.png']=arrow(f,g)
-  if f in ARMOR and g>=5:data[f'assets/isekai/textures/models/armor/gear_f{f}_b{g}.png']=armor(f,g)
+  if draw==0:
+   data['assets/isekai/textures/item/gear/'+base+'.png']=material_atlas(f,g)
+   if f in BOW and g>=5:data[f'assets/isekai/textures/entity/gear/arrow_f{f}_b{g}.png']=arrow(f,g)
+   if f==25:data[f'assets/isekai/textures/entity/gear/wings_b{g}.png']=wings(g)
+   if f in ARMOR:
+    data[f'assets/isekai/textures/models/armor/base_f{f}_b{g}.png']=armor_base(f,g)
+    if g>=5:data[f'assets/isekai/textures/models/armor/gear_f{f}_b{g}.png']=armor(f,g)
  print('GEAR NATIVE RESOURCE BUILD PASS',len(list(expected())),'MODELS')
