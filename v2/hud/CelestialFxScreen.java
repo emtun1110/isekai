@@ -35,7 +35,7 @@ final class CelestialFxScreen extends Screen {
  }
  static int rgba(int rgb,double a){return ((int)(255*CelestialFxMotion.clamp(a))<<24)|(rgb&0xffffff);}
  static double sx(double x,double z,int view){return view==0?z*.94+x*.32:view==1?x:z*.96+x*.25;}
- static double sy(double x,double y,double z,int view){return y-1+(view==0?x*.38:view==1?0:x*.10);}
+ static double sy(double x,double y,double z,int view){return y-1+(view==0?x*.15:view==1?0:x*.10);}
  List<PactGearFxPlan.Point> points(double t,int mode){
   var setting=CelestialFxSettings.get();if(!setting.enabled(VIEW_LAYERS[view]))return List.of();
   return switch(view){
@@ -58,6 +58,15 @@ final class CelestialFxScreen extends Screen {
  }
  static void v(VertexConsumer sink,Matrix4f mat,double x,double y,int color,double a){sink.m_252986_(mat,(float)x,(float)y,0).m_6122_(color>>16&255,color>>8&255,color&255,(int)(255*CelestialFxMotion.clamp(a))).m_5752_();}
  void vertex(VertexConsumer sink,Matrix4f mat,PactGearFxPlan.Vertex q,double cx,double cy,double scale){v(sink,mat,cx+sx(q.x(),q.z(),view)*scale,cy-sy(q.x(),q.y(),q.z(),view)*scale,q.color(),Math.min(1,q.alpha()*1.25));}
+ void drawQuad(VertexConsumer sink,Matrix4f mat,PactGearFxPlan.Quad q,double cx,double cy,double scale){
+  var a=q.a();var b=q.b();var c=q.c();var d=q.d();
+  double[] xs={sx(a.x(),a.z(),view),sx(b.x(),b.z(),view),sx(c.x(),c.z(),view),sx(d.x(),d.z(),view)};
+  double[] ys={-sy(a.x(),a.y(),a.z(),view),-sy(b.x(),b.y(),b.z(),view),-sy(c.x(),c.y(),c.z(),view),-sy(d.x(),d.y(),d.z(),view)};
+  double area=0;for(int i=0;i<4;i++){int n=(i+1)%4;area+=xs[i]*ys[n]-xs[n]*ys[i];}
+  // GUI quads are front-facing in one winding; world mesh may face away
+  // from the studio camera. Reverse the projected winding, not the geometry.
+  vertex(sink,mat,a,cx,cy,scale);vertex(sink,mat,area>0?d:b,cx,cy,scale);vertex(sink,mat,c,cx,cy,scale);vertex(sink,mat,area>0?b:d,cx,cy,scale);
+ }
  static void box(VertexConsumer sink,Matrix4f mat,double x,double y,double w,double h,int c,double a){
   v(sink,mat,x,y+h,c,a);v(sink,mat,x+w,y+h,c,a);v(sink,mat,x+w,y,c,a);v(sink,mat,x,y,c,a);
  }
@@ -85,7 +94,7 @@ final class CelestialFxScreen extends Screen {
    try{
     var type=RenderType.m_285907_();var sink=g.m_280091_().m_6299_(type);var mat=g.m_280168_().m_85850_().m_252922_();
     // Uses the identical phased mesh as world rendering, not another designer's approximation.
-    for(int i=0;i<mesh.size();i++){var q=CelestialFxMotion.sample(mesh.get(i),i,mesh.size(),age,motion);if(q!=null){vertex(sink,mat,q.a(),cx,cy,scale);vertex(sink,mat,q.b(),cx,cy,scale);vertex(sink,mat,q.c(),cx,cy,scale);vertex(sink,mat,q.d(),cx,cy,scale);}}
+    for(int i=0;i<mesh.size();i++){var q=CelestialFxMotion.sample(mesh.get(i),i,mesh.size(),age,motion);if(q!=null)drawQuad(sink,mat,q,cx,cy,scale);}
     double sweep=continuous?1:Math.max(.15,1-CelestialFxMotion.smooth((phase-8)/15.0));
     double travel=view==1?(CelestialFxMotion.cycle(t,1.35)/1.35-.25)*w*.48:0;
     for(int i=0;i<count;i++){

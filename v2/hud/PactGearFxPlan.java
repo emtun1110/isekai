@@ -186,13 +186,13 @@ final class PactGearFxPlan{
   }
   if(a.shape()==PactGearCatalog.Shape.RING||a.shape()==PactGearCatalog.Shape.BURST){
    double cx=a.shape()==PactGearCatalog.Shape.BURST?c.dx:Math.cos(c.yaw)*1.35,cy=a.shape()==PactGearCatalog.Shape.BURST?c.dy:1.1,cz=a.shape()==PactGearCatalog.Shape.BURST?c.dz:Math.sin(c.yaw)*1.35;
-   double rad=1.28,width=.035;for(int i=0;i<n;i++){
+   double rad=1.28,width=c.grade>=9?.082:.06;for(int i=0;i<n;i++){
     double t=2*Math.PI*i/n,u=2*Math.PI*(i+1)/n;
-    out.add(new Quad(circle(cx,cy,cz,c.yaw,rad,t,core,.82f),circle(cx,cy,cz,c.yaw,rad,u,core,.82f),circle(cx,cy,cz,c.yaw,rad-width,u,edge,.44f),circle(cx,cy,cz,c.yaw,rad-width,t,edge,.44f)));
+    out.add(new Quad(circle(cx,cy,cz,c.yaw,rad,t,core,.82f),circle(cx,cy,cz,c.yaw,rad,u,core,.82f),circle(cx,cy,cz,c.yaw,rad-width,u,edge,.56f),circle(cx,cy,cz,c.yaw,rad-width,t,edge,.56f)));
    }
    for(int i=0;i<8;i++){
     double t=Math.PI*i/4,u=t+Math.PI/4,r1=rad*(i%2==0?.64:.21),r2=rad*(i%2==0?.21:.64);
-    out.add(new Quad(circle(cx,cy,cz,c.yaw,r1,t,core,.87f),circle(cx,cy,cz,c.yaw,r2,u,core,.87f),circle(cx,cy,cz,c.yaw,r2-.035,u,edge,.35f),circle(cx,cy,cz,c.yaw,r1-.035,t,edge,.35f)));
+    out.add(new Quad(circle(cx,cy,cz,c.yaw,r1,t,core,.87f),circle(cx,cy,cz,c.yaw,r2,u,core,.87f),circle(cx,cy,cz,c.yaw,r2-.065,u,edge,.47f),circle(cx,cy,cz,c.yaw,r1-.065,t,edge,.47f)));
    }
   }
   return List.copyOf(out);
@@ -214,7 +214,7 @@ final class PactGearFxPlan{
   var out=new ArrayList<Quad>();
   for(int i=0;i<n;i++){
    double a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n;
-   out.add(new Quad(circle(0,1.1,0,yaw,r,a,core,.80f),circle(0,1.1,0,yaw,r,b,core,.80f),circle(0,1.1,0,yaw,r-.045,b,edge,.36f),circle(0,1.1,0,yaw,r-.045,a,edge,.36f)));
+   out.add(new Quad(circle(0,1.1,0,yaw,r,a,core,.80f),circle(0,1.1,0,yaw,r,b,core,.80f),circle(0,1.1,0,yaw,r-.065,b,edge,.48f),circle(0,1.1,0,yaw,r-.065,a,edge,.48f)));
   }
   for(int i=0;i<4;i++){
    double a=i*Math.PI*.5,b=a+Math.PI*.5;

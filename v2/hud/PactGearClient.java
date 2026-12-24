@@ -150,9 +150,9 @@ public final class PactGearClient{
   long now=trailWorld.m_46467_();var camera=event.getCamera().m_90583_();
   var type=RenderType.m_269166_();var buffers=mc.m_91269_().m_110104_();var v=buffers.m_6299_(type);var mat=event.getPoseStack().m_85850_().m_252922_();
   for(var scene:ribbons){double age=now-scene.born()+event.getPartialTick();if(age<0||age>=CelestialFxMotion.lifetime(scene.motion()))continue;
-   float fade=1f;double x=scene.x()-camera.f_82479_,y=scene.y()-camera.f_82480_,z=scene.z()-camera.f_82481_;
+   float fade=scene.motion()==0?(float)Math.max(0,1-age/8.):1f;double x=scene.x()-camera.f_82479_,y=scene.y()-camera.f_82480_,z=scene.z()-camera.f_82481_;
    if(x*x+y*y+z*z>48*48)continue;int skip=1;
-   for(int i=0;i<scene.quads().size();i+=skip){var q=CelestialFxMotion.sample(scene.quads().get(i),i,scene.quads().size(),age,scene.motion());if(q==null)continue;vertex(v,mat,q.a(),x,y,z,fade);vertex(v,mat,q.b(),x,y,z,fade);vertex(v,mat,q.c(),x,y,z,fade);vertex(v,mat,q.d(),x,y,z,fade);}
+   for(int i=0;i<scene.quads().size();i+=skip){var q=scene.motion()==0?scene.quads().get(i):CelestialFxMotion.sample(scene.quads().get(i),i,scene.quads().size(),age,scene.motion());if(q==null)continue;vertex(v,mat,q.a(),x,y,z,fade);vertex(v,mat,q.b(),x,y,z,fade);vertex(v,mat,q.c(),x,y,z,fade);vertex(v,mat,q.d(),x,y,z,fade);}
   }
   buffers.m_109912_(type);
  }
