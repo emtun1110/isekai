@@ -34,18 +34,30 @@ def verify(directory, version):
     names = assets(version)
     if version in ("0.3.0","0.3.1","0.3.2","0.3.3","0.3.4","0.3.5","0.3.6","0.3.7","0.3.8","0.3.9","0.3.10","0.3.11","0.3.12","0.3.13","0.3.14","0.3.15","0.3.16","0.3.17","0.3.18","0.3.19","0.3.20","0.3.21") and (directory/'SUA-RPG.zip').exists():
         names=(*names,'SUA-RPG.zip')
+    # Only the signed-off 0.3.21 hotfix has different embedded launchers.
+    legacy_hotfix = (version=='0.3.21' and hashlib.sha256((directory/'SHA256.txt').read_bytes()).hexdigest() ==
+                      '1f515e147c5432b1cccb49a8d1074e9b47ca761860ddcd96740bcb4bcf4199cd')
+    modern = tuple(map(int, version.split('.'))) >= (0,3,21) and not legacy_hotfix
     rows = (directory/'SHA256.txt').read_text().splitlines()
     expected = [f'{hashlib.sha256((directory/name).read_bytes()).hexdigest()}  {name}' for name in names]
     if sorted(rows)!=sorted(expected):
         raise ValueError('Incomplete, duplicate or incorrect SHA256.txt')
     for side,name in zip(SIDES,BATS):
         content=(directory/name).read_bytes()
+        if modern:
+            marker=re.fullmatch(rb'::ISEKAI '+side.lower().encode()+rb' (\d+)\.(\d+)',content.splitlines()[1])
+            if not marker or tuple(map(int,marker.groups())) < (4,3):
+                raise ValueError('Updater 4.3 or newer required: '+name)
         if not content.startswith(b'@echo off\r\n::ISEKAI '+side.lower().encode()+b' ') or b'::DATA ' not in content:
             raise ValueError(name)
     for i,prefix in enumerate(('overrides/','')):
         with ZipFile(directory/names[i]) as z:
-            if z.read(prefix+BATS[i])!=(directory/BATS[i]).read_bytes():
+            if not legacy_hotfix and z.read(prefix+BATS[i])!=(directory/BATS[i]).read_bytes():
                 raise ValueError('Pack mismatch: '+names[i])
+        if modern:
+            with ZipFile(directory/('Smart-Server.zip' if i else 'Smart-Client.zip')) as smart:
+                if smart.read(prefix+BATS[i])!=(directory/BATS[i]).read_bytes():
+                    raise ValueError('Smart launcher mismatch: '+BATS[i])
     return [str(directory/name) for name in (*names,'SHA256.txt')]
 
 if __name__=='__main__':

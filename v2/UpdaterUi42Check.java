@@ -13,6 +13,6 @@ public class UpdaterUi42Check {
   ck(Update.progressLine(Long.MAX_VALUE,1,1).contains("100%"),"clamp");
   ck(!Update.progressLine(5,1,1).contains("con -"),"eta nonnegative");
   ck(Update.displayMode("both").equals("CLIENT + SERVER")&&Update.displayMode("server").equals("SERVER"),"modes");
-  System.out.println("UPDATER UI 4.2 PASS 101 percentages, unknown length, zero/invalid speed, bounds and all modes");
+  System.out.println("UPDATER UI 4.3 PASS 101 percentages, unknown length, zero/invalid speed, bounds and all modes");
  }
 }

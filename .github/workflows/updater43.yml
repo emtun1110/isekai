@@ -1,7 +1,7 @@
-name: Updater 4.3 Windows and release assets
+name: Updater 4.3 Windows regression (read only)
 on:
   push:
-    branches: [updater-43-windows, updater-43-publish]
+    branches: [qa-main-bat43]
 permissions:
   contents: read
 concurrency: isekai-updater43
@@ -37,11 +37,13 @@ jobs:
           sha256sum -c v2/expected43.txt
           gh release download v0.3.21 -D current
           (cd current; sha256sum -c SHA256.txt)
-          cp current/*.bat .
+          gh release download v0.3.20 -p '*.bat' -D legacy
+          cp legacy/*.bat .
           javac -encoding UTF-8 -d work/classes v2/Update.java v2/Pair.java v2/Check43.java v2/UpdaterUi42Check.java
           java -cp work/classes UpdaterUi42Check
           java -cp work/classes Check43
           python v2/windows43.py
+          python v2/windows375.py
           for f in out/*.bat; do
             echo X | cmd.exe //d //c "$(cygpath -w "$f") /preview" > preview.log
             grep 'PREVIEW ONLY' preview.log
@@ -51,51 +53,3 @@ jobs:
         with:
           name: bat43
           path: out/*.bat
-  publish:
-    if: github.ref == 'refs/heads/updater-43-publish'
-    needs: windows
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: bat43
-          path: out
-      - name: Replace only the three verified launchers and their checksums
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          tag=v0.3.21
-          latest(){ test "$(gh api repos/$GH_REPO/releases/latest --jq .id)" = 495809692; }
-          latest
-          gh release download "$tag" -D original
-          echo 'ce38c8ee06f7c333c9bfe573e7bfb126b846f5683f60c22e5c6f93ff82fc9142  original/SHA256.txt' | sha256sum -c -
-          (cd original; sha256sum -c SHA256.txt)
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          manifest=Path('original/SHA256.txt').read_bytes()
-          for side in ('CLIENT','SERVER','BOTH'):
-              name='CAP-NHAT-'+side+'.bat'
-              def sha(folder): return hashlib.sha256((Path(folder)/name).read_bytes()).hexdigest().encode()
-              assert manifest.count(sha('original'))==1
-              manifest=manifest.replace(sha('original'),sha('out'))
-          Path('out/SHA256.txt').write_bytes(manifest)
-          PY
-          latest
-          restore(){
-            trap - ERR
-            gh release upload "$tag" original/CAP-NHAT-*.bat original/SHA256.txt --clobber
-            exit 1
-          }
-          trap restore ERR
-          gh release upload "$tag" out/CAP-NHAT-*.bat --clobber
-          gh release upload "$tag" out/SHA256.txt --clobber
-          gh release download "$tag" -D verify -p '*.bat' -p SHA256.txt
-          for f in out/*; do cmp "$f" "verify/${f##*/}"; done
-          trap - ERR
-          latest

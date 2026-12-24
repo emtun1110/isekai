@@ -46,7 +46,7 @@ source = source[:source.index(' static String latestTag')] + '''
  static void fetchBat(String url,Path dest)throws Exception{
    Files.copy(Path.of("candidate"),dest,StandardCopyOption.REPLACE_EXISTING);
  }
-''' + source[source.index(' static String expectedBat'):source.index(' static void fetchBat')] + source[source.index(' static boolean replaceBat'):]
+''' + source[source.index(' static String expectedBat'):source.index(' static void fetchBat')] + source[source.index(' static Runtime.Version launcherVersion'):]
 real=compile_updater()
 with tempfile.TemporaryDirectory() as tmp:
     folder=Path(tmp)/'Desktop & Test'
@@ -77,11 +77,11 @@ with tempfile.TemporaryDirectory() as tmp:
         assert run(original).returncode==0 and not list(folder.glob(bat.name+'*.bak'))
         assert b'Sai SHA-256 cua BAT' in run(original,'0'*64).stdout and bat.read_bytes()==original
         assert b'Sai loai BAT' in run(launcher('server' if side=='client' else 'client',real)).stdout and bat.read_bytes()==original
-        result=run(f'@echo off\r\n::ISEKAI {side} 4.0\r\nexit /b 1\r\n'.encode())
+        result=run(f'@echo off\r\n::ISEKAI {side} 4.3\r\nexit /b 1\r\n'.encode())
         assert b'Da khoi phuc BAT cu' in result.stdout and bat.read_bytes()==original
-        assert b'Tu choi ha Updater' in run(original.replace(b'4.1',b'3.0')).stdout
+        assert b'Giu Updater 4.3' in run(original.replace(b'4.3',b'3.0')).stdout
         (folder/'candidate').unlink()
-        (folder/'manifest').write_text((folder/'manifest').read_text().replace(hashlib.sha256(original.replace(b'4.1',b'3.0')).hexdigest(),'0'*64))
+        (folder/'manifest').write_text((folder/'manifest').read_text().replace(hashlib.sha256(original.replace(b'4.3',b'3.0')).hexdigest(),'0'*64))
         failed=subprocess.run(['cmd.exe','/d','/c',bat.name],cwd=folder,input=b'X\r\n',stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=150)
         print('interrupted download',side,failed.returncode,failed.stdout)
         assert failed.stdout.count(b'Thu lai ket noi')==2 and b'Cap nhat that bai' in failed.stdout and bat.read_bytes()==original

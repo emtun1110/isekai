@@ -3,7 +3,7 @@ No real player save is opened. Native mods, launcher, and recovery assets are
 preserved. Smart delta replaces only the ISEKAI mod and indexed metadata."""
 from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
-import hashlib,json,sys,shutil,re,subprocess
+import hashlib,json,sys,re,subprocess
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from release_assets import assets,verify,catalog,BATS
 OLD,NEW='0.3.20','0.3.21'
@@ -15,6 +15,10 @@ def run(old,jar,out,ecj):
   assert z.testzip() is None and z.read('META-INF/mods.toml').count(b'version="0.3.21"')==2
   assert 'vn/isekai/CelestialFxScreen.class' in z.namelist() and 'vn/isekai/CelestialCombatProfile.class' in z.namelist()
   assert not any('/CelestialStudioQA' in x or '/Audit.class' in x or x.endswith('/NativeCombatForgeCheck.class') for x in z.namelist())
+ # Regenerate the launchers even when the native mod set is reused.
+ root=Path(__file__).resolve().parents[2]
+ subprocess.run([sys.executable,str(root/'v2/updater.py')],cwd=out,check=True)
+ subprocess.run([sys.executable,'v2/combined.py',str(out.resolve()/BATS[2])],cwd=root,check=True)
  for side,prefix in enumerate(('overrides/','Server/')):
   srcName=assets(OLD)[side];newPack=out/assets(NEW)[side];modified={}
   with ZipFile(old/srcName) as src:
@@ -23,7 +27,9 @@ def run(old,jar,out,ecj):
    assert not any(re.search(r'(^|/)(world|world_nether|world_the_end|saves|playerdata)(/|$)',p) for p in src.namelist()),'clean media required'
    for name in src.namelist():
     data=src.read(name)
-    if name==prefix+'mods/'+oldname:modified[name]=(prefix+'mods/'+newname,binary)
+    if name==('' if side else 'overrides/')+BATS[side]:
+     modified[name]=(name,(out/BATS[side]).read_bytes())
+    elif name==prefix+'mods/'+oldname:modified[name]=(prefix+'mods/'+newname,binary)
     elif name==prefix+'DANH-SACH-MOD.tsv':
      rows=data.decode().splitlines();indices=[i for i,s in enumerate(rows) if s.startswith('mods/'+oldname+'\t')];assert len(indices)==1
      fragments=rows[indices[0]].split('\t');fragments[:3]=['mods/'+newname,str(len(binary)),hashlib.sha512(binary).hexdigest()];fragments=[x.replace(OLD,NEW) for x in fragments];rows[indices[0]]='\t'.join(fragments);modified[name]=(name,('\n'.join(rows)+'\n').encode())
@@ -50,7 +56,6 @@ def run(old,jar,out,ecj):
     for name in prev.namelist():
      if name=='SMART.tsv':continue
      actual=modified.get(name,(name,None))[0];assert actual in full.namelist(),actual;smart.writestr(actual,full.read(actual))
- for name in BATS:shutil.copyfile(old/name,out/name)
  (out/'MODS.txt').write_bytes(catalog(out,NEW));names=assets(NEW)
  (out/'SHA256.txt').write_text(''.join(f'{sha((out/x).read_bytes())}  {x}\n' for x in names),encoding='ascii')
  subprocess.run([sys.executable,'v2/repair_rpg.py',str(out.resolve()),NEW,str(ecj.resolve())],cwd=Path(__file__).resolve().parents[2],check=True)

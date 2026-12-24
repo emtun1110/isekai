@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as t:
     for side in ('CLIENT','SERVER','BOTH'):
         name='CAP-NHAT-'+side+'.bat'
         def fixture(v):
-            launcher=(root/('current' if v=='41' else 'out')/name).read_bytes()
+            launcher=(root/('legacy' if v=='41' else 'out')/name).read_bytes()
             assert b'::DATA ' in launcher
             data=base64.b64encode((d/v/('pair.jar' if side=='BOTH' else 'Update.class')).read_bytes())
             return launcher.split(b'\r\n::DATA ')[0]+b'\r\n'+b''.join(b'::DATA '+data[i:i+120]+b'\r\n' for i in range(0,len(data),120))
