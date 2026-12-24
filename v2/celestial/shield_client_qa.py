@@ -203,7 +203,18 @@ def run(candidate,server,root,ecj,out):
     ('hammer','simplyswords:netherite_greathammer',4),
     ('staff','irons_spellbooks:ice_staff',8),
     ('chakram','simplyswords:netherite_chakram',24),
-    ('crossbow','minecraft:crossbow',32)):
+    ('crossbow','minecraft:crossbow',32),
+    ('katana','simplyswords:netherite_katana',2),
+    ('rapier','simplyswords:netherite_rapier',3),
+    ('scythe','simplyswords:netherite_scythe',6),
+    ('greatsword','simplyswords:netherite_claymore',16),
+    ('cutlass','simplyswords:netherite_cutlass',17),
+    ('greataxe','simplyswords:netherite_greataxe',18),
+    ('halberd','simplyswords:netherite_halberd',19),
+    ('glaive','simplyswords:netherite_glaive',20),
+    ('warglaive','simplyswords:netherite_warglaive',21),
+    ('twinblade','simplyswords:netherite_twinblade',22),
+    ('sai','simplyswords:netherite_sai',23)):
     equip('main',item,tower)
     for camera in ('FIRST_PERSON','THIRD_PERSON_FRONT'):take(group,'main',camera,'idle')
    # Capture start and mid draw on both hands, then a strictly vanilla
@@ -213,10 +224,35 @@ def run(candidate,server,root,ecj,out):
     for pose in ('draw-early','draw-mid'):take('bow',hand,'FIRST_PERSON',pose)
    equip('main','minecraft:bow',None)
    for pose in ('idle','draw'):take('vanilla_bow','main','FIRST_PERSON',pose)
+   # 14 wardrobe-only cosmetic groups, selected via the exact client
+   # preference API and normal native item rendering (never fake NBT).
+   for group,item in (
+    ('axe','minecraft:netherite_axe'),
+    ('battlestaff','simplyswords:magiblade'),
+    ('claws','cataclysm:tidal_claws'),
+    ('dagger','aquaculture:diamond_fillet_knife'),
+    ('gauntlet','cataclysm:gauntlet_of_guard'),
+    ('heavy_special','cataclysm:the_annihilator'),
+    ('launcher','cataclysm:laser_gatling'),
+    ('mace','simplyswords:frostfall'),
+    ('shredder','cataclysm:meat_shredder'),
+    ('sickle','simplyswords:livyatan'),
+    ('skillet','farmersdelight:skillet'),
+    ('sword','minecraft:netherite_sword'),
+    ('trident','minecraft:trident'),
+    ('wand','irons_spellbooks:hither_thither_wand')):
+    equip('main',item,None)
+    for camera in ('FIRST_PERSON','THIRD_PERSON_FRONT'):take(group,'main',camera,'wardrobe')
+   # Native crossbow charge and charged state (actual vanilla item use).
+   equip('main','minecraft:crossbow',32)
+   take('crossbow','main','FIRST_PERSON','charge')
+   cmd('item replace entity ShieldQA weapon.mainhand with minecraft:crossbow{vtGear:32,vtGrade:12,Charged:1b,ChargedProjectiles:[{id:"minecraft:arrow",Count:1b}]} 1')
+   time.sleep(2)
+   for camera in ('FIRST_PERSON','THIRD_PERSON_FRONT'):take('crossbow','main',camera,'loaded')
    shots=list(screen.glob('*.png'))
-   assert len(shots)==42,len(shots)
-   assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in shots})==42,'repeated actual screenshot bytes'
-   print('HELD REAL FORGE CLIENT VISUAL SMOKE PASS 42 shots',flush=True)
+   assert len(shots)==95,len(shots)
+   assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in shots})==95,'repeated actual screenshot bytes'
+   print('HELD REAL FORGE CLIENT VISUAL SMOKE PASS 95 shots',flush=True)
   assert not (screen/'FAILED.txt').exists()
  finally:
   if cl and cl.poll() is None:cl.terminate()

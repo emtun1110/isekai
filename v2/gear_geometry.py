@@ -580,6 +580,22 @@ FIRST_POSE={
  'compact':((-3,-53,12),(-1.2,6.9,-2.6),.94),
  'wheel':((-5,-45,8),(-2,5.2,-3),.81),
 }
+# Fine-tune silhouettes that must not share a generic upright sword grip.
+# First-person pose (rotation, translation, size), third-person rotation/size.
+CATEGORY_POSE={
+ 'spear':(((-28,-72,15),(-1.6,6.9,-3.1),1.10),(65,-46,8),1.26),
+ 'halberd':(((-20,-67,12),(-1.7,6.7,-3.0),1.08),(70,-48,8),1.24),
+ 'glaive':(((-25,-69,13),(-1.6,6.9,-3.0),1.10),(65,-46,8),1.26),
+ 'trident':(((-28,-70,12),(-1.8,6.8,-3.1),1.08),(70,-48,8),1.22),
+ 'staff':(((-8,-70,16),(-2.0,6.7,-3.7),1.08),(79,-43,8),1.26),
+ 'battlestaff':(((-10,-70,16),(-1.9,6.7,-3.5),1.08),(79,-43,8),1.26),
+ 'claws':(((-48,-20,4),(-1.6,5.3,-2.7),.98),(-65,-8,4),1.02),
+ 'gauntlet':(((-50,-15,4),(-1.7,4.8,-2.5),.96),(-70,-8,4),1.02),
+ 'launcher':(((-69,-16,2),(-1.9,5.6,-2.9),.96),(12,-18,0),1.05),
+ 'skillet':(((-26,-40,6),(-1.6,5.6,-3.0),.94),(60,-30,6),1.02),
+ 'shredder':(((-20,-46,8),(-1.8,5.8,-3.1),.94),(67,-40,6),1.04),
+ 'twinblade':(((-10,-64,16),(-1.5,7.4,-3.4),1.03),(71,-44,10),1.16),
+}
 def _rotate_xyz(pt,angles):
  # JOML rotationXYZ applies Z then Y then X to column vectors.
  x,y,z=pt
@@ -636,6 +652,8 @@ def held_display(f,draw,kind=None):
   third_rot=(75,-58,12)
   ts={'blade':1.15,'pole':1.26,'heavy':1.15,'compact':1.02,'wheel':.96}[style]
   if style=='wheel':third_rot=(90,155,0)
+  key=kind if kind else ('staff' if f in STAFF else 'spear' if f in SPEAR else 'twinblade' if f==32 else None)
+  if key in CATEGORY_POSE:cfg,third_rot,ts=CATEGORY_POSE[key]
  first_rot,t,fs=cfg
  grip=_grip(f,kind,style)
  # The first-person arm is already hidden by Minecraft's native renderer;
