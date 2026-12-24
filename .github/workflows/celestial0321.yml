@@ -1,0 +1,154 @@
+name: ISEKAI 0.3.21 Celestial Forge
+on:
+  push:
+    branches: [qa-celestial-release-0321]
+permissions:
+  contents: read
+concurrency:
+  group: isekai-release-0321
+  cancel-in-progress: false
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install verified previous release and Forge libraries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          mkdir -p old staging work/qa work/client
+          gh release download v0.3.20 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.20-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.20-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+      - name: Build clean candidate and test dedicated Forge
+        run: |
+          set -euo pipefail
+          python v2/celestial/studio_build.py work/client/overrides/mods/Isekai-0.3.20.jar work/client/libraries work/client/overrides/mods work/ecj.jar work/Isekai-0.3.21.jar --release
+          python v2/celestial/release_qa.py work/Isekai-0.3.21.jar work/qa/Server work/client work/ecj.jar work/forge-0321.log
+          python v2/celestial/pack_celestial.py old work/Isekai-0.3.21.jar staging work/ecj.jar
+          mkdir -p work/upgrade
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/CleanTest.java v2/celestial/Update0321Test.java v2/celestial/Pair0321Test.java
+          java -cp work/upgrade Update0321Test old staging
+          java -cp work/upgrade Pair0321Test old staging
+          python v2/tests/offline-rpg.py staging 0.3.21
+          python v2/tests/gift-backup.py staging/Isekai-0.3.21-Server.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-0321-log
+          path: work/forge-0321.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISEKAI-0.3.21
+          path: staging
+          compression-level: 0
+  windows:
+    needs: build-test
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.21
+          path: staging
+      - name: Verify Windows updater, staged package and original BATs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.20 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          mkdir -p work/upgrade
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/CleanTest.java v2/celestial/Update0321Test.java v2/celestial/Pair0321Test.java
+          java -cp work/upgrade Update0321Test old staging
+          java -cp work/upgrade Pair0321Test old staging
+          python v2/windows375.py
+  publish:
+    needs: [build-test, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.21
+          path: staging
+      - name: Publish verified distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.20
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 270f043b00fe5c87ec68bd0c15b6d751354c1313
+          mapfile -t assets < <(python -c 'from pathlib import Path; from v2.release_assets import verify; print(*verify(Path("staging"),"0.3.21"),sep=chr(10))')
+          test "${#assets[@]}" = 10
+          gh release create v0.3.21 "${assets[@]}" --target "$GITHUB_SHA" --latest --title 'ISEKAI 0.3.21 • Celestial Forge' --notes-file v2/RELEASE-0321.md
+          test "$(gh release view v0.3.21 --json assets --jq '.assets | length')" = 10
+  live-upgrade:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify real published upgrade and retained saves
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python v2/live_triple.py ${{ matrix.side }} 0.3.20 0.3.21
+  promote-main:
+    needs: live-upgrade
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.21
+          path: staging
+      - name: Public asset integrity and safe fast-forward
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.3.21 -D public-release
+          (cd public-release; sha256sum -c SHA256.txt)
+          diff staging/SHA256.txt public-release/SHA256.txt
+          cmp staging/SHA256.txt public-release/SHA256.txt
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.21
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 270f043b00fe5c87ec68bd0c15b6d751354c1313
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.21 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api repos/emtun1110/isekai/git/refs/heads/main -X PATCH -f sha="$GITHUB_SHA" -F force=false
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"

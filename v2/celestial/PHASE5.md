@@ -12,3 +12,6 @@ Ngày 24-12-2026, Java 17, Forge 47.4.28, Minecraft 1.20.1. Tất cả world và
 
 ## Cổng downstream
 Chỉ phát hành sau build lại sạch trên GitHub Actions, test dedicated Forge, updater Windows và kiểm SHA. Sau phát hành chạy updater thực tế CLIENT/SERVER/BOTH và xác minh public assets trước fast-forward main. Bản 0.3.20 vẫn Latest trong khi chờ kiểm thử prepublish.
+
+## Xác nhận khởi động lại
+Mở world QA đã lưu bằng chính JAR sạch có SHA ở trên, vào game thành công, Alt+V mở lúc 14:46:54 ICT. Chế độ Nhẹ và tắt riêng lớp âm thanh được giữ nguyên byte config sau khởi động lại. Ảnh chụp F2 thực tế, không phải concept.
