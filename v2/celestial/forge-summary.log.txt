@@ -1,0 +1,5 @@
+[05:17:09] [Yggdrasil Key Fetcher/ERROR] [mojang/YggdrasilServicesKeyInfo]: Failed to request yggdrasil public key
+[05:17:31] [Server thread/INFO] [STDOUT/]: [vn.isekai.Audit:run:70]: CF RESULTS 9504 keys 202 equipment 121 weapons 6 materials
+[05:17:31] [Server thread/INFO] [STDOUT/]: [vn.isekai.Audit:run:82]: CF PASS
+[05:17:33] [iron431-patreon-service/ERROR] [io.re.ir.IronsLib/]: Failed to handle Data response: java.net.ConnectException
+[05:17:39] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved

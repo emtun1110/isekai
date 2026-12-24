@@ -48,6 +48,7 @@ keep.update(('PactAppraisalShop','PactAppraisalLayout'))
 keep.update(('PactUiInput','PactFxFair','PactTooltipBounds','PactMarket','PactLegacyIdentity'))
 keep.update(('PactDailyMarket','PactDailyShop','PactConversionMath','PactConversionCap'))
 keep.update(('PactGearVisualProfile','PactGearArrowState','PactGearVisualFx','PactGearModelClient','PactGearAudio','PactGearFxPlan','PactGearArmorDetails','PactGearArmorDetailClient','PactGearDropVisualProfile','PactGearDropVisualClient','PactGearGuiLod','PactGearGuiLodProfile'))
+keep.add("CelestialForge")
 src=[Path('v2/hud')/(x+'.java') for x in sorted(keep)]
 # Compile the pure profile API for the boss scene plan; the tower patch installs its class later.
 src.append(Path('v2/hud/TowerProfiles.java'))
@@ -62,6 +63,7 @@ subprocess.run(['java' ,'-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','
 with ZipFile(base) as z:
     assert z.testzip() is None
     data={name:z.read(name) for name in z.namelist()}
+data['vn/isekai/celestial.tsv']=Path('v2/celestial/items.tsv').read_bytes()
 for p in (classes/'vn/isekai').glob('*.class'):
     if p.stem.split('$')[0] in keep:
         data[p.relative_to(classes).as_posix()]=p.read_bytes()
