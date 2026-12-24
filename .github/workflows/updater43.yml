@@ -33,6 +33,7 @@ jobs:
           python v2/updater.py
           python v2/combined.py CAP-NHAT-BOTH.bat
           mv CAP-NHAT-*.bat out/
+          python v2/verify43.py
           sha256sum -c v2/expected43.txt
           gh release download v0.3.21 -D current
           (cd current; sha256sum -c SHA256.txt)
@@ -50,3 +51,51 @@ jobs:
         with:
           name: bat43
           path: out/*.bat
+  publish:
+    if: github.ref == 'refs/heads/updater-43-publish'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bat43
+          path: out
+      - name: Replace only the three verified launchers and their checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=v0.3.21
+          latest(){ test "$(gh api repos/$GH_REPO/releases/latest --jq .id)" = 495809692; }
+          latest
+          gh release download "$tag" -D original
+          echo 'ce38c8ee06f7c333c9bfe573e7bfb126b846f5683f60c22e5c6f93ff82fc9142  original/SHA256.txt' | sha256sum -c -
+          (cd original; sha256sum -c SHA256.txt)
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          manifest=Path('original/SHA256.txt').read_bytes()
+          for side in ('CLIENT','SERVER','BOTH'):
+              name='CAP-NHAT-'+side+'.bat'
+              def sha(folder): return hashlib.sha256((Path(folder)/name).read_bytes()).hexdigest().encode()
+              assert manifest.count(sha('original'))==1
+              manifest=manifest.replace(sha('original'),sha('out'))
+          Path('out/SHA256.txt').write_bytes(manifest)
+          PY
+          latest
+          restore(){
+            trap - ERR
+            gh release upload "$tag" original/CAP-NHAT-*.bat original/SHA256.txt --clobber
+            exit 1
+          }
+          trap restore ERR
+          gh release upload "$tag" out/CAP-NHAT-*.bat --clobber
+          gh release upload "$tag" out/SHA256.txt --clobber
+          gh release download "$tag" -D verify -p '*.bat' -p SHA256.txt
+          for f in out/*; do cmp "$f" "verify/${f##*/}"; done
+          trap - ERR
+          latest
