@@ -9,17 +9,18 @@ from check_shield_pose import applied,vertices,mul,v,add,sub,scale,r,xyz,norm,ch
 def native(sign,progress=0,style='',charged=False):
  # Exact settled ItemInHandRenderer arm pose. Native BOW and CROSSBOW
  # draw transforms from Forge 1.20.1's Minecraft implementation (fjt).
+ # Official mapping a.c is Axis.YN (negative Y), not YP.
  b=(sign*.56,-.52,-.72);M=xyz(0,0,0)
  if style=='bow' and progress:
   b=add(b,(-sign*.2785682,.18344387,.15731531))
   R=mul(mul(r('x',-13.935),r('y',sign*35.3)),r('z',sign*-9.785))
   b=add(b,v(R,(0,0,progress*.04)))
-  M=mul(mul(R,((1,0,0),(0,1,0),(0,0,1+progress*.2))),r('y',sign*45))
+  M=mul(mul(R,((1,0,0),(0,1,0),(0,0,1+progress*.2))),r('y',-sign*45))
  elif style=='cross' and progress:
   b=add(b,(-sign*.4785682,-.094387,.05731531))
   R=mul(mul(r('x',-11.935),r('y',sign*65.3)),r('z',sign*-9.785))
   b=add(b,v(R,(0,0,progress*.04)))
-  M=mul(mul(R,((1,0,0),(0,1,0),(0,0,1+progress*.2))),r('y',sign*45))
+  M=mul(mul(R,((1,0,0),(0,1,0),(0,0,1+progress*.2))),r('y',-sign*45))
  elif style=='cross' and charged:
   # A loaded native crossbow held in the main hand gets its additional
   # translate and yaw. The other hand's plain idle path is checked too.

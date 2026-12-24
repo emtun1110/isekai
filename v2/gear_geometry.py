@@ -617,12 +617,12 @@ def held_display(f,draw,kind=None):
  if style=='bow':
   # Forge 1.20.1 uses vanilla's separate active bow branch: translation
   # (-.2785682,.18344387,.15731531), Rx(-13.935), Ry(35.3),
-  # Rz(-9.785), draw-depth translation/scale and Ry(45). These authored
+  # Rz(-9.785), draw-depth translation/scale and YN(45), i.e. Ry(-45). These authored
   # poses compensate that native movement; idle and all draw stages
   # therefore stay upright, lifted and off the reticle.
-  cfg=((-28.3,-129,-25.9),(6.5,7.3,1.1),.88) if draw else ((-6,-68,5),(-1.8,7.8,-3.7),.88)
-  third_rot=(5,-60,0) if draw else (90,-60,0)
-  ts=1.07
+  cfg=((21.0,-33.6,8.9),(1.1,7.3,-6.5),.88) if draw else ((-6,-68,5),(-1.8,7.8,-3.7),.88)
+  third_rot=(5,-60,0) if draw else (90,-22,0)
+  ts=1.22
  elif style=='cross':
   # Charge and loaded state 3 share a model but use different native
   # view animations. The stock points ahead, with a conservative lower
@@ -633,7 +633,7 @@ def held_display(f,draw,kind=None):
  else:
   cfg=FIRST_POSE[style]
   third_rot=(75,-58,12)
-  ts={'blade':1.05,'pole':1.12,'heavy':1.07,'compact':.96,'wheel':.90}[style]
+  ts={'blade':1.15,'pole':1.26,'heavy':1.15,'compact':1.02,'wheel':.96}[style]
   if style=='wheel':third_rot=(90,155,0)
  first_rot,t,fs=cfg
  grip=_grip(f,kind,style)
