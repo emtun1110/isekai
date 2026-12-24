@@ -1,0 +1,123 @@
+name: Official ISEKAI 0.3.25 and BAT 6.1
+on:
+  push:
+    branches: [publish-combat0325-validated]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: isekai-combat-official
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify all pinned QA gates and exact staged files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 51642101570 --json conclusion,headSha --jq '.conclusion+" "+.headSha')" = "success a601280ed780dbb391a9559c78178cd4c059e945"
+          test "$(gh run view 51642423069 --json conclusion,headSha --jq '.conclusion+" "+.headSha')" = "success 94f63765a72e063e245b3a626b4df37c7b3d0594"
+          gh api repos/emtun1110/isekai/actions/runs/51642101570/jobs --jq '[.jobs[] | select(.conclusion=="success") | .name]' > verified-jobs.json
+          python -c 'import json; assert {"forge","bat-repeat (CLIENT)","bat-repeat (SERVER)","bat-repeat (BOTH)","windows-package"} <= set(json.load(open("verified-jobs.json")))'
+          gh run download 51642101570 -n ISEKAI-0.3.25 -D staging
+          (cd staging; sha256sum -c SHA256.txt)
+          python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("staging"),"0.3.25"))==10'
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.24
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 3d39ff3707e290afd72ed54aa9744fc1eb5f0dd3
+          ! gh release view v0.3.25
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-0325-manifest
+          path: staging/SHA256.txt
+      - name: Publish all 10 files as official 0.3.25
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.24
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 3d39ff3707e290afd72ed54aa9744fc1eb5f0dd3
+          ! gh release view v0.3.25
+          mapfile -t assets < <(python -c 'from pathlib import Path; from v2.release_assets import verify; print(*verify(Path("staging"),"0.3.25"),sep=chr(10))')
+          test "${#assets[@]}" = 10
+          gh release create v0.3.25 "${assets[@]}" --target "$GITHUB_SHA" --latest --title 'ISEKAI 0.3.25 • Đại tu vũ khí · BAT 6.1' --notes-file v2/RELEASE-0325.md
+          test "$(gh release view v0.3.25 --json assets --jq '.assets|length')" = 10
+  live-upgrade:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: qa6
+      - name: Download and verify real release archives
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.24 -D oldgame
+          gh release download v0.3.25 -D public
+          (cd oldgame; sha256sum -c SHA256.txt)
+          (cd public; sha256sum -c SHA256.txt)
+          mkdir oldbat
+          cp oldgame/CAP-NHAT-*.bat oldbat/
+          javac -encoding UTF-8 qa6/Capture.java
+          echo 'Premain-Class: Capture' > qa6/MF
+          jar cfm qa6/snap.jar qa6/MF -C qa6 Capture.class
+      - name: Actual 6.0 to 6.1 and game migration with repeated GUI operations
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python -u qa6/migrate_live.py ${{ matrix.side }} 6.0 0.3.25
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -u qa6/migrate_live.py ${{ matrix.side }} 6.0 0.3.24 0.3.25
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-0325-${{ matrix.side }}
+          path: photos/
+  promote-main:
+    needs: live-upgrade
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-0325-manifest
+          path: stage
+      - name: Validate all 10 public assets and fast-forward main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.3.25 -D public
+          (cd public; sha256sum -c SHA256.txt)
+          cmp stage/SHA256.txt public/SHA256.txt
+          python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("public"),"0.3.25"))==10'
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.25
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 3d39ff3707e290afd72ed54aa9744fc1eb5f0dd3
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.25 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api repos/emtun1110/isekai/git/refs/heads/main -X PATCH -f sha="$GITHUB_SHA" -F force=false
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
