@@ -9,6 +9,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 final class PactGiftItems {
  static ItemStack prototype(PactGiftConfig.Item i){
   if(i.family()==0){
+   if(i.id().startsWith("chest:")||i.id().equals("isekai:treasure_chest"))throw new IllegalArgumentException("Rương phải cấp bằng phiếu sở hữu");
    var key=new ResourceLocation(i.id());
    if(!ForgeRegistries.ITEMS.containsKey(key))throw new IllegalArgumentException("ID không tồn tại: "+i.id());
    var item=ForgeRegistries.ITEMS.getValue(key);
@@ -42,6 +43,7 @@ final class PactGiftItems {
   var result=new ArrayList<ItemStack>();
   // Validate every option before consuming a use, even unselected choices.
   for(var group:r.items()){
+   if(group.size()==1&&TreasureGift.is(group.get(0)))continue;
    for(var option:group)prototype(option);
    var spec=group.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(group.size()));
    int left=spec.count();

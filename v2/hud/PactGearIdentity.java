@@ -28,7 +28,7 @@ public final class PactGearIdentity {
  public static boolean smithingSpecialResult(ItemStack base,ItemStack out){
   return !specialArtifact(base)||!out.m_41619_()&&specialArtifact(out)&&Objects.equals(base.m_41783_(),out.m_41783_());
  }
- public static boolean specialArtifact(ItemStack x){return chapterArtifact(x)||paidArtifact(x);}
+ public static boolean specialArtifact(ItemStack x){return chapterArtifact(x)||paidArtifact(x)||TreasureToken.is(x);}
  static int raw(ItemStack x){
   if(x==null||x.m_41619_()||x.m_41613_()!=1||x.m_41783_()==null)return 0;
   var t=x.m_41783_();int id=t.m_128451_("vtGear"),g=t.m_128451_("vtGrade");return TowerKit.valid(id,g)?g:0;

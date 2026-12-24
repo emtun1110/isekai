@@ -28,7 +28,9 @@ final class PactGiftConfig {
   }
   var m=ITEM.matcher(s);
   if(!m.matches()||m.group(2).startsWith("tower:")||num(m.group(1))>MAX_ITEMS)throw bad("ID vật phẩm");
-  return new Item(num(m.group(1)),m.group(2),0,0,0,0,0,0);
+  String id=m.group(2);int count=num(m.group(1));
+  if(id.equals("isekai:treasure_chest")||id.startsWith("chest:")&&(!id.matches("chest:[a-z0-9_-]{1,48}")||count>16))throw bad("rương");
+  return new Item(count,id,0,0,0,0,0,0);
  }
  static Reward parse(String raw){
   if(raw.length()>16384)throw bad("dòng quá dài");
@@ -60,6 +62,7 @@ final class PactGiftConfig {
     String[] choices=s.substring(7,s.length()-1).split(";",-1);if(choices.length<2||choices.length>MAX_GROUPS)throw bad("random");
     for(String choice:choices)options.add(item(choice));
    }else options.add(item(s));
+   if(options.size()!=1&&options.stream().anyMatch(i->i.id().startsWith("chest:")))throw bad("rương không nằm trong random");
    total+=options.stream().mapToInt(Item::count).max().orElseThrow();
    if(total>MAX_ITEMS||groups.size()>=MAX_GROUPS)throw bad("quá nhiều vật phẩm");
    groups.add(List.copyOf(options));

@@ -43,6 +43,7 @@ public final class PactSaga {
    Isekai.say(p,"§d"+chapters[c]+" • +"+(3*(c+1))+" mảnh Tinh Vân");
    set(p,"chapter010",++c);
    if(c==3)set(p,"aura010",1);
+   PactTreasure.earned(p,"event:season:"+season()+":chapter:"+c,c==3?"event":"grade_ii");
   }
  }
  static void guild(ServerPlayer p){

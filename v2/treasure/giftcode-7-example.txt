@@ -1,0 +1,9 @@
+# Bộ Giftcode MỚI dành cho bản chính thức 0.3.23.
+# Mỗi người một lần mỗi mã. Không cần reset hay thay các mã cũ.
+TANTHU0323 = 1000 xu, 5 vethuong, 32 minecraft:cooked_beef, 32 minecraft:iron_ingot
+VIPRUONG2026 = 3000 xu, 7 vethuong, 3 vecaocap, 1 chest:gift_v, 8 minecraft:golden_apple
+ISEKAIRUONGBAU = 2000 xu, 5 vethuong, 2 vecaocap, 1 chest:gift_v, 16 minecraft:diamond
+CHANBOMOQUA = 1000 xu, 3 vethuong, 1 vecaocap, 64 minecraft:cooked_beef, 8 minecraft:golden_apple, 32 minecraft:experience_bottle
+FREE0323 = 500 xu, 2 vethuong, 32 minecraft:bread, 64 minecraft:torch, 16 minecraft:iron_ingot
+NOELRUONG2026 = 1500 xu, 4 vethuong, 2 vecaocap, 16 minecraft:gold_ingot
+VONGTINH0323 = 1000 xu, 4 vethuong, 2 vecaocap, 1 chest:gift_v, 32 minecraft:experience_bottle

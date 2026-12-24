@@ -49,16 +49,19 @@ public final class PactGift3 {
  }
  static int reload(Path path)throws IOException{
   var c=read(path);int invalid=c.bad.size();
-  for(var r:c.codes.values())try{for(var group:r.items())for(var item:group)PactGiftItems.prototype(item);}catch(IllegalArgumentException e){invalid++;}
+  for(var r:c.codes.values())try{TreasureGift.validate(r);}catch(IllegalArgumentException e){invalid++;}
   return invalid;
  }
  static PactGiftJournal log(ServerPlayer p)throws IOException{
   if(journal==null)journal=new PactGiftJournal(PactGiftJournal.path(p.m_20194_().m_129843_(net.minecraft.world.level.storage.LevelResource.f_78182_)));
   return journal;
  }
- static byte[] snapshot(PactGiftConfig.Reward r)throws IOException{
+ static byte[] snapshot(PactGiftConfig.Reward r)throws IOException{return snapshot(r,null,null);}
+ static byte[] snapshot(PactGiftConfig.Reward r,UUID owner,String code)throws IOException{
   CompoundTag tag=new CompoundTag();tag.m_128405_("coins",r.coins());tag.m_128405_("ticket",r.ticket());tag.m_128405_("gold",r.gold());var list=new ListTag();
   for(var x:PactGiftItems.materialize(r))list.add(x.m_41739_(new CompoundTag()));
+  TreasureGift.freeze(r,owner,code,tag,list);
+  if(list.size()>512)throw new IllegalArgumentException("Quá nhiều ô quà");
   tag.m_128365_("items",list);
   ByteArrayOutputStream buf=new ByteArrayOutputStream();NbtIo.m_128947_(tag,buf);byte[] raw=buf.toByteArray();
   if(raw.length>PactGiftJournal.MAX_SNAPSHOT)throw new IllegalArgumentException("Gói quà quá lớn");return raw;
@@ -66,7 +69,8 @@ public final class PactGift3 {
  static CompoundTag unpack(byte[] raw)throws IOException{
   return NbtIo.m_128939_(new ByteArrayInputStream(raw));
  }
- static String preflight(CompoundTag w,CompoundTag q){
+ static String preflight(CompoundTag w,CompoundTag q,UUID owner){
+  try{TreasureGift.merge(w.m_6426_(),q,owner);}catch(IOException|IllegalArgumentException ex){return "Dữ liệu rương không hợp lệ hoặc đầy."; }
   int coin=q.m_128451_("coins"),a=q.m_128451_("ticket"),b=q.m_128451_("gold");
   if(coin<0||a<0||b<0||a>1000000||b>1000000)return "Quà không hợp lệ.";
   var bag=PactGift.child(w,"vanbao14");
@@ -94,12 +98,12 @@ public final class PactGift3 {
    if(!r.allowed(p.m_36316_().getName(),id))return "Mã không dành cho bạn.";
    if(r.expiry()!=null&&!now.isBefore(r.expiry()))return "Mã đã hết hạn.";
    if(log.total(code)==Integer.MAX_VALUE||(r.limit()>0&&log.total(code)>=r.limit()))return "Mã đã hết lượt.";
-   try{order=snapshot(r);}catch(IllegalArgumentException ex){return "Quà không hợp lệ. Báo admin kiểm tra.";}
-   q=unpack(order);String error=preflight(w,q);if(error!=null)return error;
+   try{order=snapshot(r,id,code);}catch(IllegalArgumentException ex){return "Quà không hợp lệ. Báo admin kiểm tra.";}
+   q=unpack(order);String error=preflight(w,q,id);if(error!=null)return error;
    log.reserve(code,id,order);
-  }else{q=unpack(order);String error=preflight(w,q);if(error!=null)return error;}
+  }else{q=unpack(order);String error=preflight(w,q,id);if(error!=null)return error;}
   // Apply to a detached copy; only one player-save root swap, together with receipt.
-  var copy=w.m_6426_();var bag=PactGift.child(copy,"vanbao14");
+  var copy=w.m_6426_();TreasureGift.merge(copy,q,id);var bag=PactGift.child(copy,"vanbao14");
   int coin=q.m_128451_("coins"),a=q.m_128451_("ticket"),b=q.m_128451_("gold");
   if(coin>0){var amount=coins(copy,coin);copy.m_128359_("big_coin",amount.toString());copy.m_128405_("coin",amount.min(BigInteger.valueOf(Integer.MAX_VALUE)).intValue());}
   if(a>0)bag.m_128405_("ticket",bag.m_128451_("ticket")+a);
@@ -172,6 +176,7 @@ public final class PactGift3 {
   d.register(Commands.m_82127_("giftcatalog").requires(src->src.m_6761_(3)).executes(c->{
    try{var rows=new ArrayList<String>();rows.add("# ID vật phẩm thật • số lượng theo ô");
     ForgeRegistries.ITEMS.getKeys().stream().sorted(Comparator.comparing(Object::toString)).forEach(k->rows.add(k.toString()));
+    rows.add("# Rương thưởng • chest:ID; xem treasure.txt");PactTreasure.config.current().keySet().stream().sorted().forEach(k->rows.add("chest:"+k));
     rows.add("# Dòng trang bị Vọng Tinh • tower:ID@I-XII");for(int f=1;f<TowerKit.ITEMS.length;f++)if(TowerKit.ITEMS[f]!=null)rows.add("tower:"+f+" • "+TowerKit.ITEMS[f].name());
     Files.write(Path.of("giftcode-items.txt"),rows);c.getSource().m_288197_(()->Component.m_237113_("Đã xuất giftcode-items.txt"),false);return 1;
    }catch(IOException ex){return 0;}}));

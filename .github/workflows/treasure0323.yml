@@ -1,0 +1,177 @@
+name: ISEKAI 0.3.23 Rương Báu Dị Giới
+on:
+  push:
+    branches: [qa-treasure-release-0323]
+permissions:
+  contents: read
+concurrency:
+  group: isekai-release-0323
+  cancel-in-progress: false
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install exact verified official 0.3.22 baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          mkdir -p old staging work/qa work/client
+          gh release download v0.3.22 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.22-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.22-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+      - name: Build, local media and genuine Forge migration plus regression
+        run: |
+          set -euo pipefail
+          python v2/treasure/build.py work/client/overrides/mods/Isekai-0.3.22.jar work/qa/Server work/client work/ecj.jar work/treasure-build
+          python v2/treasure/pack.py old work/treasure-build/Isekai-Treasure-candidate.jar staging work/ecj.jar
+          python v2/treasure/verify_package.py old staging work/treasure-build/Isekai-Treasure-candidate.jar
+          python v2/treasure/forge_qa.py work/treasure-build/Isekai-Treasure-candidate.jar work/treasure-build/Isekai-Treasure-qa.jar work/qa/Server work/client work/ecj.jar work/gift-logs
+          mkdir -p work/upgrade
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/CleanTest.java v2/treasure/Update0323TreasureTest.java v2/treasure/Pair0323TreasureTest.java
+          java -cp work/upgrade Update0323TreasureTest old staging
+          java -cp work/upgrade Pair0323TreasureTest old staging
+          python v2/tests/offline-rpg.py staging 0.3.23
+          python v2/tests/gift-backup.py staging/Isekai-0.3.23-Server.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gift-0323-forge-logs
+          path: work/gift-logs/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISEKAI-0.3.23
+          path: staging
+          compression-level: 0
+  windows:
+    needs: build-test
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.23
+          path: staging
+      - name: Verify Windows local upgrade and unchanged 5.0 launcher
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.22 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt; sha256sum -c ../qa5/expected.txt)
+          mkdir -p work/upgrade
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/CleanTest.java v2/treasure/Update0323TreasureTest.java v2/treasure/Pair0323TreasureTest.java
+          java -cp work/upgrade Update0323TreasureTest old staging
+          java -cp work/upgrade Pair0323TreasureTest old staging
+          python v2/tests/offline-rpg.py staging 0.3.23
+  publish:
+    needs: [build-test, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.23
+          path: staging
+      - name: Publish staged verified release only if base remains unchanged
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.22
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = aab6d9a657f230d9f923362fb668722cf383bf17
+          ! gh release view v0.3.23
+          mapfile -t assets < <(python -c 'from pathlib import Path; from v2.release_assets import verify; print(*verify(Path("staging"),"0.3.23"),sep=chr(10))')
+          test "${#assets[@]}" = 10
+          gh release create v0.3.23 "${assets[@]}" --target "$GITHUB_SHA" --latest --title 'ISEKAI 0.3.23 • Rương Báu Dị Giới' --notes-file v2/treasure/TREASURE-0323.md
+          test "$(gh release view v0.3.23 --json assets --jq '.assets | length')" = 10
+  live-upgrade:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download the actual public 5.0 launchers and complete packs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          for v in 0.3.22 0.3.23; do
+            gh release download v$v -D $v
+            (cd $v; sha256sum -c SHA256.txt)
+          done
+          mkdir -p out
+          cp 0.3.23/CAP-NHAT-*.bat out/
+          (cd out; sha256sum -c ../qa5/expected.txt)
+          javac qa5/Capture.java
+          echo 'Premain-Class: Capture' > qa5/MF
+          jar cfm qa5/snap.jar qa5/MF -C qa5 Capture.class
+      - name: Update on real public release, verify repeated update and repair
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python -u v2/treasure/live50.py ${{ matrix.side }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Windows-gift-0323-${{ matrix.side }}
+          path: photos/*.png
+          retention-days: 3
+  promote-main:
+    needs: live-upgrade
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.23
+          path: staging
+      - name: Download and validate all public files before safe fast-forward
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.3.23 -D public-release
+          (cd public-release; sha256sum -c SHA256.txt)
+          cmp staging/SHA256.txt public-release/SHA256.txt
+          python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("public-release"),"0.3.23"))==10'
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.23
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = aab6d9a657f230d9f923362fb668722cf383bf17
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.23 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api repos/emtun1110/isekai/git/refs/heads/main -X PATCH -f sha="$GITHUB_SHA" -F force=false
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"

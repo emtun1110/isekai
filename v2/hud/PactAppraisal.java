@@ -26,6 +26,7 @@ final class PactAppraisal {
  static String reason(ServerPlayer p,int slot,ItemStack s){
   if(slot<0||slot>=36)return "Đang trang bị";
   if(s.m_41619_())return "Ô trống";
+  if(TreasureToken.is(s))return "Rương Báu chỉ nhận thưởng • không được bán";
   if(slot==p.m_150109_().f_35977_||s==p.m_21205_()||s==p.m_21206_())return "Đang cầm trên tay";
   if(PactGearIdentity.chapterArtifact(s))return "Kiếm chương thưởng một lần • không được bán";
   if(Pact.locked(s))return "Món đã khóa";
@@ -45,6 +46,7 @@ final class PactAppraisal {
   String state="bền "+(max>0?Math.max(0,max-s.m_41773_())+"/"+max:"—")+" • nâng +"+upgrade+" • phù phép "+enchant(s);
   // saleValue() seeds previously unassessed gear; even a rejected quote must
   // not change a unique chapter award just to render an unavailable value.
+  if(TreasureToken.is(s))return "Rương Báu • không định giá";
   if(PactGearIdentity.chapterArtifact(s))return "Thưởng chương một lần • "+state+" • không định giá";
   return (PactGearIdentity.paidArtifact(s)?"Trang bị Mua Sao đặc biệt • ":"")+(rank>0?PactGearDetail.roman(rank)+" • ":"Thường • ")+state+" • phẩm "+PactGearAffixes.saleValue(s)+(CelestialForge.GROUPS.contains(CelestialForge.category(id(s)))?" • ngoại hình không tính giá":"");
  }
@@ -59,6 +61,7 @@ final class PactAppraisal {
   return item.m_41619_()?0:unitCents(item,true);
  }
  private static int unitCents(ItemStack s,boolean fresh){
+  if(TreasureToken.is(s))return 0;
   String id=id(s);int rarity=rank(s),max=s.m_41776_();
   int material=switch(id){
    case "minecraft:diamond"->28;case "minecraft:netherite_scrap"->90;case "minecraft:netherite_ingot"->300;

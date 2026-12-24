@@ -226,7 +226,8 @@ public class PactWire {
  record WeaponPress(){}
  static void requestWeapon(){if(channel!=null)channel.sendToServer(new WeaponPress());}
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"207","207"::equals,"207"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"209","209"::equals,"209"::equals);
+  TreasureNet.register(channel);
   channel.registerMessage(14,PactGiftUi.Request.class,(r,b)->{b.m_130130_(r.op());b.m_130130_(r.serial());b.m_130072_(r.code(),48);},
    b->new PactGiftUi.Request(b.m_130242_(),b.m_130242_(),b.m_130136_(48)),(r,c)->{
     var ctx=c.get();var p=ctx.getSender();Object connection=p==null?null:p.f_8906_;

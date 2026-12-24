@@ -315,6 +315,8 @@ public final class PactWild {
   data.m_128379_(LEVEL_FINAL,source.m_128471_(LEVEL_FINAL));
   data.m_128473_(STATS_LEVEL); // recalculate stable RPG UUIDs for the new species
   if(source.m_128441_(PAID))data.m_128379_(PAID,source.m_128471_(PAID));
+  if(source.m_128471_(TreasureDrops.NATURAL))data.m_128379_(TreasureDrops.NATURAL,true);
+  if(source.m_128471_(TreasureDrops.ROLLED))data.m_128379_(TreasureDrops.ROLLED,true);
   if(source.m_128441_(EXTRA))data.m_128356_(EXTRA,source.m_128454_(EXTRA));
   if(source.m_128441_(CREDIT))data.m_128365_(CREDIT,source.m_128437_(CREDIT,10).m_6426_());
   if(old.m_19880_().contains(PactWildEvents.BOSS))next.m_19880_().add(PactWildEvents.BOSS);
