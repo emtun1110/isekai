@@ -1,6 +1,6 @@
 """Visual-only centered first-person pose of the charged Minecraft crossbow."""
 from pathlib import Path
-import hashlib,json,os,subprocess,sys,tempfile,zipfile,math
+import copy,hashlib,json,os,subprocess,sys,tempfile,zipfile,math
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'v2'),str(ROOT/'v2/celestial')]
 from gear_geometry import held_display
@@ -46,7 +46,7 @@ def build(old,server,client,ecj,new):
   assert {x.relative_to(p).as_posix() for x in p.rglob('*.class')}=={SELECTOR}
   new.parent.mkdir(parents=True,exist_ok=True)
   with zipfile.ZipFile(old) as src,zipfile.ZipFile(new,'x',zipfile.ZIP_DEFLATED,compresslevel=4) as dst:
-   for info in src.infolist():dst.writestr(info,(p/info.filename).read_bytes() if info.filename==SELECTOR else src.read(info.filename))
+   for info in src.infolist():dst.writestr(copy.copy(info),(p/info.filename).read_bytes() if info.filename==SELECTOR else src.read(info.filename))
    for k,source in PAIRS.items():dst.writestr(k,json.dumps(variant(json.loads(src.read(source))),separators=(',',':')).encode())
  verify(old,new)
 if __name__=='__main__':
