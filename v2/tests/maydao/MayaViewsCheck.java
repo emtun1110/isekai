@@ -13,6 +13,10 @@ final class SmartDesk{
  void button(String cmd,String label,int x,int y,int w,int h,int c,int icon,boolean active){box(x,y,w,h,c);zones.add(cmd);}
  void label(String s,int a,int b,int w,int c){box(a,b,w,9,c);labels.add(s);}
 }
+class PactLegacyCrates{
+ static String count(String s){var m=java.util.regex.Pattern.compile("(\\d+)$").matcher(s);return m.find()?m.group(1):"";}
+ static void icon(SmartDesk d,boolean box,int i,int cx,int cy,int size){d.box(cx-size/2,cy-size/2,size,size,0);}
+}
 class Lantern {static boolean hot(SmartDesk d,int x,int y,int w,int h){return false;}}
 class DeskGuide {static int fallback;static void results(SmartDesk d){fallback++;}}
 class PactMayDao {
@@ -33,7 +37,7 @@ public class MayaViewsCheck {
    for(int i=0;i<8;i++)SmartDesk.reply.add(row("Quà "+i+" • "+(i==0?100:0)+" / "+(i==1?100:0)+" / "+(i==2?100:0)+" %",""));
    SmartDesk.reply.addAll(List.of(row("Gỗ 0","vbopen0"),row("Bạc 2","vbopen1"),row("Sao 1","vbopen2"),row("Kho quà","vbbag")));
    PactMayaViews.results(d);
-   must(d.zones.contains("~crate1")&&!d.zones.contains("vbopen0")&&d.zones.contains("vbbag"),"empty type and data tabs");
+   must(d.zones.contains("~crate1")&&!d.zones.contains("vbopen0")&&d.zones.contains("vbbag")&&d.labels.containsAll(List.of("Gỗ • 0","Bạc • 2","Sao • 1")),"empty type, data tabs and all counts");
    must(PactMayaViews.localClick(d,"~crate1")&&d.zones.isEmpty(),"tab selection changes only local state");
    PactMayaViews.results(d);
    must(d.zones.contains("vbopen1")&&!d.zones.contains("vbopen2"),"only selected type can open");

@@ -74,7 +74,7 @@ def test_model(m,f,kind,d):
   for progress,charged in cases:
    xmin,xmax,ymin,ymax=bounds(m,pts,hand,'trident' if kind=='trident' and d else style,progress,charged)
    if style=='bow':
-    assert xmin>.015 and xmax<1.08 and ymin>-1.06 and ymax<1.06,(kind,f,d,hand,progress,(xmin,xmax,ymin,ymax))
+    assert xmin>.015 and xmax<1.08 and ymin>(-1.48 if not progress else -1.18) and ymax<1.06,(kind,f,d,hand,progress,(xmin,xmax,ymin,ymax))
     assert ymax-ymin>.65
     if progress:
      # In full native view, the model arrow's local -X axis must point

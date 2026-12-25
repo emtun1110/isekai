@@ -36,21 +36,27 @@ final class PactMayaViews {
   for(int i=0;i<3;i++){int t=i;if(loot.stream().mapToInt(x->x.rate(t)).sum()!=100)return false;}
   int selected=chosen.getOrDefault(d,0),x=d.x+9,y=d.y+26,w=d.w-18,b=d.y+d.h;
   int col=w/3;
-  for(int i=0;i<3;i++)button(d,"~crate"+i,"Rương "+boxes[i],x+i*col,y,col-3,16,i==selected?jade:dim);
+  for(int i=0;i<3;i++){
+   int xx=x+i*col,cc=i==selected?jade:dim;
+   frame(d,xx,y,col-3,16,i==selected?hoverFill:soft);
+   d.button("~crate"+i,"",xx,y,col-3,16,cc,-1,false);
+   PactLegacyCrates.icon(d,true,i,xx+7,y+8,12);
+   String count=PactLegacyCrates.count(options.get("vbopen"+i).label());
+   d.label(boxes[i]+" • "+(count.isEmpty()?"?":count),xx+16,y+4,col-20,cc);
+  }
   int step=Math.min(20,(b-y-32)/9);
   for(int i=0;i<8;i++){
    var row=loot.get(i);int top=y+21+i*step,rate=row.rate(selected);
    d.box(x,top,w,step-1,i%2==0?ink:soft);
-   d.label(row.name(),x+4,top+(step-8)/2,w-49,rate>0?white:dim);
+   PactLegacyCrates.icon(d,false,i,x+9,top+(step-1)/2,Math.min(16,step-2));
+   d.label(row.name(),x+19,top+(step-8)/2,w-64,rate>0?white:dim);
    d.label(rate+"%",x+w-36,top+(step-8)/2,33,rate>0?jade:dim);
   }
   int bw=(w-10)/3;
-  String existing=options.get("vbopen"+selected).label();
-  var m=java.util.regex.Pattern.compile("(\\d+)$").matcher(PactMayaData.clean(existing));
-  String count=m.find()?m.group(1):"";
+  String count=PactLegacyCrates.count(options.get("vbopen"+selected).label());
   button(d,"!home","‹ Về bảng",x,b-23,bw,18,dim);
   button(d,"vbbag","Kho quà",x+bw+5,b-23,bw,18,gold);
-  button(d,"0".equals(count)?"":"vbopen"+selected,"0".equals(count)?"Hết rương":"Mở "+boxes[selected]+(count.isEmpty()?"":" • "+count),x+2*(bw+5),b-23,bw,18,jade);
+  button(d,count.isEmpty()||"0".equals(count)?"":"vbopen"+selected,count.isEmpty()?"Chờ dữ liệu":"0".equals(count)?"Hết rương":"Mở "+boxes[selected]+" • "+count,x+2*(bw+5),b-23,bw,18,jade);
   return true;
  }
  static boolean quote(SmartDesk d,List<SmartDesk.Row> rows){

@@ -57,7 +57,8 @@ final class PactTowerVariety {
    // Let Expedition run the exact original command once, including its ordinary fallback and loot.
    // We only decorate the one entity that appeared in this room during this call.
    List<LivingEntity> before=boss?List.of():foes(level,room);
-   int result=Expedition.summon(level,room,command,boss,slot);
+   int result=PactMutants.summon(level,room,command,boss,elite,slot);
+   if(result<=0)result=Expedition.summon(level,room,command,boss,slot);
    if(result<=0)return result;
    LivingEntity actor=room.chief;
    if(!boss){
@@ -70,6 +71,7 @@ final class PactTowerVariety {
      ||elite!=actor.m_19880_().contains("ik_elite")||boss!=actor.m_19880_().contains("ik_chief"))return result;
    String name=p.name();
    if(boss||elite)name+=" • "+actor.m_7755_().getString();
+   if(PactMutants.towerElite(actor))name="Tinh anh đột biến • "+PactMutants.name(actor)+" • "+p.name();
    actor.m_6593_(Component.m_237113_(name));
    actor.m_19880_().add(MARK);
    if(!boss){

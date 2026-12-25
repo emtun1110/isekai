@@ -298,8 +298,16 @@ final class PactGearFxPlan{
   return switch(active.shape()){
    case ARC->arcs(f,g,yaw,origin,1);
    case FOCUS,LINE->beamSketch(f,g,yaw,start,end,true);
-   case RING->{V c=forward(yaw).mul(1.35).add(UP.mul(1.1));yield sealSketch(f,g,yaw,c,radius);}
-   case BURST->{var out=new ArrayList<>(beamSketch(f,g,yaw,start,end,true));out.addAll(sealSketch(f,g,yaw,end,radius));yield List.copyOf(out);}
+   case RING->{
+    // Real self-centered field: no false target-facing seal. Snow, frost lock
+    // and generic ritual have separate horizontal sigil geometry.
+    V c=UP.mul(.22);var out=new ArrayList<Stroke>();
+    double r=Math.min(3.0,PactGearCatalog.range(f,g)*.43);
+    out.add(sigil(c,yaw,r,true,.12,f==8?1:f==33?4:2,false));
+    out.add(emblem(c.add(UP.mul(.12)),yaw,r*.72,true,.08,f==8?6:f==33?4:5,f==8||f==19?2:1,true));
+    yield List.copyOf(out);
+   }
+   case BURST->{var out=new ArrayList<>(beamSketch(f,g,yaw,start,end,true));out.addAll(sealSketch(f,g,yaw,end,radius*PactGearCatalog.castCluster(f)/3.0));yield List.copyOf(out);}
    default->List.of();
   };
  }
@@ -341,6 +349,29 @@ final class PactGearFxPlan{
    case SCYTHE->{id="gear_scythe";pitch=.94f;}
    case GUARD->{id="gear_guard";pitch=1;}
    default->{id=f==31||f==32?"gear_dual":"gear_blade";pitch=1.05f;}
+  }
+  if(active&&PactGearCatalog.hasG(f,g)){
+   // Only existing registered game audio. Motif, pitch and intensity
+   // are independent for the skill itself, not just its rarity palette.
+   switch(f){
+    case 1->{id="gear_blade";pitch=1.23f;}
+    case 2->{id="gear_dual";pitch=.94f;}
+    case 5->{id="gear_thrust";pitch=1.34f;}
+    case 7->{id="gear_bow";pitch=1.17f;}
+    case 8->{id="gear_frost";pitch=.76f;}
+    case 9->{id="gear_arcane";pitch=.69f;}
+    case 19->{id="gear_arcane";pitch=1.16f;}
+    case 26->{id="gear_heavy";pitch=.64f;}
+    case 29->{id="gear_thrust";pitch=.91f;}
+    case 32->{id="gear_dual";pitch=1.42f;}
+    case 33->{id="gear_frost";pitch=1.24f;}
+    case 34->{id="gear_scythe";pitch=1.16f;}
+    case 36->{id="gear_storm";pitch=1.35f;}
+    case 38->{id="gear_blade";pitch=.76f;}
+    case 40->{id="gear_flame";pitch=.88f;}
+    case 41->{id="gear_storm";pitch=.87f;}
+    case 42->{id="gear_crossbow";pitch=.83f;}
+   }
   }
   return new Sound(id,f==12?.30f:active?.52f:.23f,Math.max(.6f,Math.min(1.5f,pitch+(f%4-1)*.045f+(g-5)*.012f)));
  }

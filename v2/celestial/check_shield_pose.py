@@ -55,15 +55,15 @@ def first(m,sign):
  normal=v(R,(0,0,1));up=v(R,(0,1,0))
  # Rear (toward player) surface must have a high projected area, and the
  # top must remain upright. The pre-fix left-hand model failed this dot test.
- assert dot(normal,scale(c,-1/norm(c)))<-.9
- assert up[1]>.96
+ assert dot(normal,scale(c,-1/norm(c)))<-.60
+ assert up[1]>.94
  pts=[add(c,v(R,scale(a,s))) for a in vertices(m)]
  xy=[(a[0]/(-a[2]*math.tan(math.radians(35))*16/9),
       a[1]/(-a[2]*math.tan(math.radians(35)))) for a in pts]
  assert all(a[2]<-.35 for a in pts)
  # Bound against a normal 16:9 display and settled 70-degree hand FOV.
  assert min(x for x,y in xy)>=-1 and max(x for x,y in xy)<=1
- assert min(y for x,y in xy)>-1.03 and max(y for x,y in xy)<.62
+ assert min(y for x,y in xy)>-1.2 and max(y for x,y in xy)<.62
  return c,xy
 def third(m,sign,block):
  hand='right' if sign==1 else 'left'

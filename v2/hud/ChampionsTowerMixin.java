@@ -21,7 +21,7 @@ public abstract class ChampionsTowerMixin {
     private void isekai$keepTowerStats(EntityJoinLevelEvent event, CallbackInfo ci) {
         if (!(event.getEntity() instanceof Mob mob)) return;
         var data=mob.getPersistentData();
-        if (!PactWild.managed(mob)) {ci.cancel();return;}
+        if (!PactWild.managed(mob)&&!vn.isekai.PactMutants.towerElite(mob)) {ci.cancel();return;}
         if(data.m_128451_("ikWildStars")>0){
             if(!mob.m_9236_().m_5776_()){
                 float before=mob.m_21233_(),hp=mob.m_21223_();
@@ -56,7 +56,7 @@ public abstract class ChampionsTowerMixin {
     @Inject(method="onLivingJoinWorld", at=@At("RETURN"), require=1)
     private void isekai$recordOrdinaryRoll(EntityJoinLevelEvent event, CallbackInfo ci) {
         if (!(event.getEntity() instanceof Mob mob)||mob.m_9236_().m_5776_()||
-            !PactWild.managed(mob)||mob.getPersistentData().m_128451_("ikWildStars")>0||
+            (!PactWild.managed(mob)&&!vn.isekai.PactMutants.towerElite(mob))||mob.getPersistentData().m_128451_("ikWildStars")>0||
             mob.getPersistentData().m_128451_("rpgleveling_level")<10)return;
         // The base mod leaves a failed roll empty. Record a tier-0 result to
         // stop relogging/chunk reloads from repeatedly rolling a Champion.

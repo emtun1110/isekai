@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/7.0").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/7.1").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -64,6 +64,26 @@ public final class Update {
   System.out.println("Sua maxLevel ve 500. Giu ban cu trong backup.");
   Files.writeString(incoming,fixed);
  }
+ static final Map<String,String> EXTERNAL_MODS=Map.of(
+  "MutantMonsters-v8.0.8-1.20.1-Forge.jar","9a1835dd388a04c37acb1384e7c39650804103b3dd9d4b3910fd49022d18a4bf\thttps://cdn.modrinth.com/data/derP0ten/versions/CUgYzMnF/MutantMonsters-v8.0.8-1.20.1-Forge.jar",
+  "PuzzlesLib-v8.1.36-1.20.1-Forge.jar","103f1d46c16023e346802a9b2024db885cf8dc3a43ee5106bcd5ed8165073efd\thttps://cdn.modrinth.com/data/QAGBst4M/versions/hOfDHA4g/PuzzlesLib-v8.1.36-1.20.1-Forge.jar");
+ static boolean externalMod(String name,String digest){String pinned=EXTERNAL_MODS.get(name);return pinned!=null&&pinned.startsWith(digest+"\t");}
+ static void externalMods(ZipFile zip,Path mods,Path stage)throws Exception{
+  var entry=zip.getEntry("EXTERNAL-MODS.tsv");if(entry==null)return;
+  require(entry.getSize()>0&&entry.getSize()<=4096,"Danh sách mod ngoài không hợp lệ");
+  Set<String> seen=new HashSet<>();
+  try(var in=zip.getInputStream(entry);var r=new BufferedReader(new InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8))){
+   for(String line:r.lines().toList()){
+    String[] a=line.split("\\t",3);
+    require(a.length==3&&EXTERNAL_MODS.getOrDefault(a[0],"").equals(a[1]+"\t"+a[2])&&seen.add(a[0]),"Mod ngoài không đúng bản đã xác minh");
+    Path dest=stage.resolve(a[0]),current=mods.resolve(a[0]);require(!Files.exists(dest,LinkOption.NOFOLLOW_LINKS),"Mod ngoài trùng");
+    if(Files.isRegularFile(current,LinkOption.NOFOLLOW_LINKS)&&hash(current).equalsIgnoreCase(a[1]))Files.copy(current,dest);
+    else {Files.createFile(dest);retry(()->{download(a[2],dest);return true;});}
+    require(hash(dest).equalsIgnoreCase(a[1]),"Sai SHA-256 mod ngoài "+a[0]);
+   }
+  }
+  require(seen.equals(EXTERNAL_MODS.keySet()),"Thiếu mod phụ");
+ }
  static void apply(Path root,boolean server,Path archive,String expected)throws Exception{
   apply(root,server,archive,expected,p->{} );
  }
@@ -92,6 +112,7 @@ public final class Update {
      try(var in=zip.getInputStream(e)){Files.copy(in,out);}
      if(!jar)targets.add(n);
     }
+   externalMods(zip,root.resolve(mods),stage.resolve(mods));
    var delta=zip.getEntry("SMART.tsv");
    if(delta!=null){
     try(var reader=new BufferedReader(new InputStreamReader(zip.getInputStream(delta),java.nio.charset.StandardCharsets.UTF_8))){
@@ -614,7 +635,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="7.0";
+ static final String UI_VERSION="7.1";
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -695,7 +716,7 @@ public final class Update {
   var emblem=crest();frame.setIconImage(emblem.getImage());top.add(new javax.swing.JLabel(emblem),java.awt.BorderLayout.WEST);
   var heading=panel(new java.awt.GridLayout(3,1,0,1),UI_BG);
   heading.add(label("C E L E S T I A L    F O R G E",12,UI_GOLD,true));
-  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 7.0    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
+  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 7.1    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
   var badge=panel(new java.awt.GridLayout(2,1,0,5),UI_CARD);badge.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(UI_EDGE),javax.swing.BorderFactory.createEmptyBorder(9,15,9,15)));
   modeLabel=label(uiMode,13,UI_ICE,true);versionLabel=label("BẢN ĐÍCH   "+uiTag,12,UI_MUTED,false);badge.add(modeLabel);badge.add(versionLabel);top.add(badge,java.awt.BorderLayout.EAST);root.add(top,java.awt.BorderLayout.NORTH);
   var body=panel(new java.awt.BorderLayout(14,0),UI_BG);
@@ -768,7 +789,7 @@ public final class Update {
   if(!sums.contains("  "+name))return full;
   for(String line:Files.readAllLines(index)){
    String[] a=line.split("\t",3);
-   if(a.length!=3||!a[0].equals(server?"SERVER":"CLIENT")||a[2].startsWith("Isekai-"))continue;
+   if(a.length!=3||!a[0].equals(server?"SERVER":"CLIENT")||a[2].startsWith("Isekai-")||externalMod(a[2],a[1]))continue;
    Path file=root.resolve(server?"Server/mods":"mods").resolve(a[2]);
    if(!file.normalize().getParent().equals(root.resolve(server?"Server/mods":"mods"))||!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||!hash(file).equalsIgnoreCase(a[1]))return full;
   }

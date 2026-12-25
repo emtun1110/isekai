@@ -8,12 +8,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ClipContext;
 import vn.isekai.PactGearCatalog.Shape;
-/** Server-owned casts, shared cooldown, no equipment swap exploit. */
+/** Server-owned casts with per-weapon cooldowns. */
 final class PactGearCombat{
  static final String READY="gearReady37";
  static final ThreadLocal<Boolean> OWN=ThreadLocal.withInitial(()->false);
  static boolean ownDamage(){return OWN.get();}
- record Chain(Mob target,ItemStack item,int family,int grade,int remaining,float per,long next,net.minecraft.server.level.ServerLevel level,Isekai.Room room,int phase){}
+ record Chain(Mob target,ItemStack item,int family,int grade,int remaining,int hits,float power,long next,net.minecraft.server.level.ServerLevel level,Isekai.Room room,int phase){}
  static final Map<ServerPlayer,Chain> CHAINS=new WeakHashMap<>();
  static ItemStack selected(ServerPlayer p){
   var main=p.m_21205_();int f=PactGearAffixes.family(main);
@@ -29,12 +29,13 @@ final class PactGearCombat{
   var valid=new ArrayList<Target>();
   for(Mob m:all){double x=m.m_20185_()-eye.f_82479_,y=m.m_20186_()+m.m_20206_()*.5-eye.f_82480_,z=m.m_20189_()-eye.f_82481_;
    double dist=Math.sqrt(x*x+y*y+z*z),dot=dist<.01?1:(dx*x+dy*y+dz*z)/dist;
-   if(aim(ac.shape(),dot,dist,m.m_20205_()))valid.add(new Target(m,dot,dist));
+   if(aimFamily(f,ac.shape(),dot,dist,m.m_20205_()))valid.add(new Target(m,dot,dist));
   }
-  valid.sort(ac.shape()==Shape.FOCUS||ac.shape()==Shape.BURST?Comparator.comparingDouble(Target::dot).reversed().thenComparingDouble(Target::dist):Comparator.comparingDouble(Target::dist));
+  if(f==38)valid.sort(Comparator.comparingDouble((Target t)->t.m.m_21223_()/Math.max(1f,t.m.m_21233_())).thenComparingDouble(Target::dist));
+  else valid.sort(ac.shape()==Shape.FOCUS||ac.shape()==Shape.BURST?Comparator.comparingDouble(Target::dot).reversed().thenComparingDouble(Target::dist):Comparator.comparingDouble(Target::dist));
   if(ac.shape()==Shape.BURST&&!valid.isEmpty()){
    Mob center=valid.get(0).m();var result=new ArrayList<Mob>();result.add(center);
-   all.stream().filter(m->m!=center&&m.m_20280_(center)<=9&&center.m_142582_(m)).sorted(Comparator.comparingDouble(center::m_20280_)).limit(ac.targets()-1).forEach(result::add);
+   all.stream().filter(m->m!=center&&m.m_20280_(center)<=PactGearCatalog.castCluster(f)*PactGearCatalog.castCluster(f)&&center.m_142582_(m)).sorted(Comparator.comparingDouble(center::m_20280_)).limit(ac.targets()-1).forEach(result::add);
    return List.copyOf(result);
   }
   return valid.stream().limit(ac.targets()).map(Target::m).toList();
@@ -46,6 +47,12 @@ final class PactGearCombat{
   if(shape==Shape.RING)return true;
   if(shape==Shape.LINE){double lateral=distance*Math.sqrt(Math.max(0,1-Math.min(1,dot*dot)));return dot>=.88&&lateral<=1.15+Math.min(1,Math.max(0,width)*.5);}
   return dot>=(shape==Shape.FOCUS||shape==Shape.BURST?.72:.18);
+ }
+ static boolean aimFamily(int f,Shape shape,double dot,double distance,double width){
+  if(shape==null||!Double.isFinite(dot)||!Double.isFinite(distance)||!Double.isFinite(width)||distance<0)return false;
+  if(shape==Shape.RING)return true;
+  if(shape==Shape.LINE){double lateral=distance*Math.sqrt(Math.max(0,1-Math.min(1,dot*dot)));return dot>=.88&&lateral<=PactGearCatalog.castLineWidth(f)+Math.min(1,Math.max(0,width)*.5);}
+  return dot>=PactGearCatalog.castAimDot(f);
  }
  // FOCUS is a target-selection shape, not inherently a lock-on. The
  // two multi-hit chains really retain a target; the uncharged bow does not.
@@ -68,8 +75,9 @@ final class PactGearCombat{
  }
  static boolean cast(ServerPlayer p){
   if(p==null)return false;
-  // Observe even rejected attempts, including a transient passive/empty selection
-  // between player ticks, without ever starting a cooldown for an unready cast.
+  // Cancel a retained target sequence immediately when another physical weapon
+  // is selected, even when the G packet arrives before the next player tick.
+  var chain=CHAINS.get(p);if(chain!=null&&selected(p)!=chain.item)CHAINS.remove(p);
   long remaining=ready(p);
   if(!PactJobCombat.canCast(p)||p.m_5833_()||busy(p))return fail(p,"Không thể dùng kỹ năng trang bị lúc này.");
   var item=selected(p);int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
@@ -80,7 +88,7 @@ final class PactGearCombat{
   var targets=targets(p,f,g);
   if(targets.isEmpty()){
    if(requiresTarget(f,g))return fail(p,"Chưa có mục tiêu hợp lệ cho liên kích.");
-   // A real directional/area cast can miss. Use the same shared timer and
+   // A real directional/area cast can miss. Use the selected weapon timer and
    // visible cue, but never synthesize a hit, chain, charge spend or target.
    PactGearCooldown.start(p,item,cd);Pact.combat(p);
    if(p.f_8906_!=null)Isekai.bar(p,"§dG • "+ac.name()+" • "+cd+"s");
@@ -102,15 +110,15 @@ final class PactGearCombat{
   Pact.combat(p);if(p.f_8906_!=null)Isekai.bar(p,"§dG • "+(charged?(f==7?"Mưa Sao Băng":"Long Viêm"):ac.name())+" • "+cd+"s");
   effect(p,f,g,targets.get(0).m_20182_(),charged);
   if(PactGearCatalog.hits(f,g)>1){
-   int hits=PactGearCatalog.hits(f,g);float per=(float)power/hits;var m=targets.get(0);
-   deal(p,m,per);var room=PactEncounter.room(p);
-   CHAINS.put(p,new Chain(m,item,f,g,hits-1,per,PactGearAffixes.ticks(p)+11,p.m_284548_(),room,room==null?0:room.phase));
+   int hits=PactGearCatalog.hits(f,g);var m=targets.get(0);
+   deal(p,m,power*PactGearCatalog.chainWeight(f,hits,0));var room=PactEncounter.room(p);
+   CHAINS.put(p,new Chain(m,item,f,g,hits-1,hits,power,PactGearAffixes.ticks(p)+PactGearCatalog.chainTicks(f),p.m_284548_(),room,room==null?0:room.phase));
   }else for(int i=0;i<targets.size();i++){
    var m=targets.get(i);float weight=PactGearCatalog.castWeight(f,targets.size(),i);
-   float hit=power*weight*PactGearCatalog.castExecute(f,m.m_21223_()/Math.max(1f,m.m_21233_()));
+   float hit=power*weight*PactGearCatalog.castExecute(f,m.m_21223_()/Math.max(1f,m.m_21233_()))*PactGearCatalog.castSelf(f,p.m_21223_()/Math.max(1f,p.m_21233_()));
    int pierce=PactGearCatalog.castPierce(f,g);if(pierce>0)hit=PactJobCombat.piercing(hit,m.m_21230_(),(float)m.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22285_),pierce);
    boolean landed=deal(p,m,hit);
-   if(landed)castStatus(m,f,g,charged);
+   if(landed){castStatus(m,f,g,charged);castDisplace(p,m,f,i);}
    if(landed&&charged)trace(p,f,g,m.m_20182_(),true);
    if(landed&&PactGearCatalog.castLeech(f,g)>0)p.m_5634_(Math.min(p.m_21233_()*.04f,hit*PactGearCatalog.castLeech(f,g)));
   }
@@ -120,6 +128,13 @@ final class PactGearCombat{
   if(Titan.alive.containsKey(m))return;
   int slow=PactGearCatalog.castSlow(f,g);if(slow>0)m.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_,slow,0));
   int burn=PactGearCatalog.castBurn(f,charged);if(burn>0)m.m_20254_(burn);
+  int weakness=PactGearCatalog.castWeakness(f,g);if(weakness>0)Pact.debuff(m,"weakness",weakness,0);
+ }
+ static void castDisplace(ServerPlayer p,Mob m,int f,int index){
+  double push=PactGearCatalog.castPush(f,index);
+  if(push<=0||Titan.alive.containsKey(m)||PactEncounter.room(p)!=null||m.m_19880_().contains("ik_chief")||m.m_19880_().contains("ik_boss"))return;
+  double x=m.m_20185_()-p.m_20185_(),z=m.m_20189_()-p.m_20189_(),len=Math.max(1,Math.hypot(x,z));
+  m.m_5997_(x*push/len,.08,z*push/len);m.f_19864_=true;
  }
  // Normal launcher input contains no target or coordinates. The server derives the ray, held item and damage.
  record NormalAim(Vec3 end,List<Mob> targets){}
@@ -145,11 +160,15 @@ final class PactGearCombat{
  }
  static final Map<ServerPlayer,Long> NORMAL_READY=new WeakHashMap<>();
  static boolean normalPress(ServerPlayer p){
+  if(p==null)return false;
+  var held=p.m_21205_();return normalPress(p,false,PactGearAffixes.family(held),PactGearAffixes.grade(held));
+ }
+ static boolean normalPress(ServerPlayer p,boolean offhand,int requestedFamily,int requestedGrade){
   if(p==null||!PactJobCombat.canCast(p)||p.m_5833_()||busy(p)||p.m_6117_())return false;
-  ItemStack item=p.m_21205_();int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
-  if(!PactGearCatalog.weapon(f)||!PactGearCatalog.valid(f,g)||PactGearVisualProfile.bow(f))return false;
+  ItemStack item=offhand?p.m_21206_():p.m_21205_();int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
+  if(f!=requestedFamily||g!=requestedGrade||!PactOrdinaryInput.actual(true,PactGearCatalog.weapon(f)&&PactGearCatalog.valid(f,g),PactGearVisualProfile.bow(f),offhand,PactGearCatalog.hasNormalLaunch(f)))return false;
   if(!PactGearCatalog.hasNormalLaunch(f)){
-   PactGearVisualFx.normalSwing(p,f,g,p.m_20182_(),false);return true;
+   PactGearVisualFx.normalSwing(p,f,g,p.m_20182_(),false,offhand);return true;
   }
   var profile=PactGearCatalog.normalLaunch(f);
   long now=System.nanoTime();Long ready=NORMAL_READY.get(p);if(ready!=null&&now<ready)return false;
@@ -195,8 +214,8 @@ final class PactGearCombat{
   if(!PactJobCombat.canCast(p)||PactShadowVeil.active(p)||selected(p)!=c.item||p.m_284548_()!=c.level||PactEncounter.room(p)!=c.room||c.room!=null&&c.room.phase!=c.phase||
     !PactGearAffixes.hostile(p,c.target)||!p.m_142582_(c.target)||p.m_20280_(c.target)>64){CHAINS.remove(p);return;}
   if(PactGearAffixes.ticks(p)<c.next)return;
-  deal(p,c.target,c.per);effect(p,c.family,c.grade,c.target.m_20182_());
-  if(c.remaining<=1)CHAINS.remove(p);else CHAINS.put(p,new Chain(c.target,c.item,c.family,c.grade,c.remaining-1,c.per,c.next+11,c.level,c.room,c.phase));
+  deal(p,c.target,c.power*PactGearCatalog.chainWeight(c.family,c.hits,c.hits-c.remaining));effect(p,c.family,c.grade,c.target.m_20182_());
+  if(c.remaining<=1)CHAINS.remove(p);else CHAINS.put(p,new Chain(c.target,c.item,c.family,c.grade,c.remaining-1,c.hits,c.power,c.next+PactGearCatalog.chainTicks(c.family),c.level,c.room,c.phase));
  }
  static void effect(ServerPlayer p,int family,int grade,Vec3 at){effect(p,family,grade,at,false);}
  static void effect(ServerPlayer p,int family,int grade,Vec3 at,boolean charged){

@@ -46,9 +46,10 @@ public final class PactGearVisualFx{
   long t=PactGearAffixes.ticks(p);var old=last.get(p);
   if(old!=null&&t>=old&&t-old<5)return false;last.put(p,t);return true;
  }
- static void normalSwing(ServerPlayer p,int f,int g,Vec3 endpoint,boolean launched){
+ static void normalSwing(ServerPlayer p,int f,int g,Vec3 endpoint,boolean launched){normalSwing(p,f,g,endpoint,launched,false);}
+ static void normalSwing(ServerPlayer p,int f,int g,Vec3 endpoint,boolean launched,boolean offhand){
   if(p==null||p.f_8906_==null||PactWire.channel==null||!p.m_6084_()||endpoint==null)return;
-  var held=p.m_21205_();
+  var held=offhand?p.m_21206_():p.m_21205_();
   if(PactGearAffixes.family(held)!=f||PactGearAffixes.grade(held)!=g)return;
   var o=p.m_20182_();var look=p.m_20154_();double yaw=Math.atan2(look.f_82481_,look.f_82479_);
   double x=launched?endpoint.f_82479_-o.f_82479_:0,y=launched?endpoint.f_82480_-o.f_82480_:0,z=launched?endpoint.f_82481_-o.f_82481_:0;

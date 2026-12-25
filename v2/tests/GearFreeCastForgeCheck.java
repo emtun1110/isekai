@@ -56,7 +56,7 @@ public final class GearFreeCastForgeCheck {
   PactGearAffixes.ensure(item);return item;
  }
  static void ready(ServerPlayer p,Wire wire,ItemStack item){
-  PactGearCombat.CHAINS.remove(p);Pact.d(p).m_128356_(PactGearCombat.READY,0);
+  PactGearCombat.CHAINS.remove(p);Pact.d(p).m_128473_(PactGearCombat.READY);Pact.d(p).m_128473_(PactGearCooldown.LEDGER);item.m_41784_().m_128473_(PactGearCooldown.ITEM_READY);
   p.m_8061_(EquipmentSlot.MAINHAND,item);PactGearCombat.tick(p);Pact.set(p,"mana",0);wire.particles.clear();wire.casts.clear();
  }
  static Zombie target(ServerLevel w,double x,double y,double z){

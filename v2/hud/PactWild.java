@@ -179,7 +179,7 @@ public final class PactWild {
  static void prepare(ServerLevel l,Mob m){
   var id=ForgeRegistries.ENTITY_TYPES.getKey(m.m_6095_());
   var d=m.getPersistentData();
-  if(id==null||!id.m_135827_().equals("minecraft")||!TYPES.contains(id.m_135815_())||protectedMob(m)
+  if(id==null||!(id.m_135827_().equals("minecraft")&&TYPES.contains(id.m_135815_())||PactMutants.hostile(m))||protectedMob(m)
      ||d.m_128441_("rpgleveling_level")||d.m_128441_("ChampionsData")||m.m_8077_())return;
   var rng=ThreadLocalRandom.current();
   double dist=distance(l,m.m_20185_(),m.m_20189_());

@@ -18,6 +18,11 @@ public final class PactKeys {
   String[] labels={"Kỹ năng","Nhiệm vụ","Tổ đội","Kỹ năng vũ khí","Bật/tắt HUD","Kho","Chiêu 1","Chiêu 2","Chiêu 3","Chiêu 4","Tuyệt kỹ","Đánh dấu","Tinh bàn","Lướt","Đỡ","Bùng nộ","Cứu trợ"};
   for(int i=0;i<keys.length;i++)e.register(keys[i]=new KeyMapping("Khế Ước • "+labels[i],PactKeyProfile.isekaiCode(labels[i]),"Isekai 3.0"));
  }
+ // Better Combat owns its actual combat swing lifecycle; register the public
+ // callback once after its client setup, not the raw mouse input event.
+ @SubscribeEvent public static void setupOrdinary(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){
+  if(net.minecraftforge.fml.ModList.get().isLoaded("bettercombat"))e.enqueueWork(PactBetterCombatFx::install);
+ }
  @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
  public static final class Listen {
   private static final PactPingXaero pingMap=new PactPingXaero();
@@ -31,13 +36,16 @@ public final class PactKeys {
    e.setSwingHand(false);e.setCanceled(true);
    PactWire.shadowHolding=false;PactWire.jobRequest(4,26,0,0);
   }
-  @SubscribeEvent public static void normalAttack(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered e){
+  @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST) public static void normalAttack(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered e){
    if(!e.isAttack())return;var mc=Minecraft.m_91087_();
    if(mc.f_91074_==null||mc.f_91080_!=null||mc.f_91073_==null)return;
    var item=mc.f_91074_.m_21205_();int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
-   if(!PactGearCatalog.weapon(f)||!PactGearCatalog.valid(f,g)||PactGearVisualProfile.bow(f))return;
+   if(!PactOrdinaryInput.actual(true,PactGearCatalog.weapon(f)&&PactGearCatalog.valid(f,g),PactGearVisualProfile.bow(f),false,PactGearCatalog.hasNormalLaunch(f)))return;
+   boolean better=net.minecraftforge.fml.ModList.get().isLoaded("bettercombat")&&PactBetterCombatFx.owns(item);
+   boolean block=mc.f_91077_!=null&&mc.f_91077_.m_6662_()==net.minecraft.world.phys.HitResult.Type.BLOCK;
+   if(!PactOrdinaryInput.vanilla(better,block))return;
    if(PactGearCatalog.hasNormalLaunch(f)){e.setSwingHand(true);e.setCanceled(true);}
-   PactWire.requestNormal();
+   PactWire.requestNormal(false,f,g);
   }
   @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
    if(e.phase!=TickEvent.Phase.END)return;

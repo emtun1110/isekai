@@ -201,12 +201,12 @@ public final class GearAffixForgeCheck{
      check(ally.m_21223_()==a&&other.m_21223_()==b,"no friendly/other-room hits");
      if((f==2||f==22)&&rarity==7&&mob.m_6084_()){
       var chain=PactGearCombat.CHAINS.get(actor);check(chain!=null,"sequence queued");float after=mob.m_21223_();
-      PactGearCombat.CHAINS.put(actor,new PactGearCombat.Chain(chain.target(),chain.item(),chain.family(),chain.grade(),chain.remaining(),chain.per(),0L,chain.level(),chain.room(),chain.phase()));
+      PactGearCombat.CHAINS.put(actor,new PactGearCombat.Chain(chain.target(),chain.item(),chain.family(),chain.grade(),chain.remaining(),chain.hits(),chain.power(),0L,chain.level(),chain.room(),chain.phase()));
       mob.f_19802_=0;PactGearCombat.tick(actor);
       check(mob.m_21223_()<after||!mob.m_6084_(),"second strike lands after interval");
      }
      int mana=Pact.n(actor,"mana");actor.m_8061_(EquipmentSlot.MAINHAND,TowerKit.make(stage,f==1?2:1,rarity));
-     check(!PactGearCombat.cast(actor)&&Pact.n(actor,"mana")==mana,"swap cannot bypass cooldown");PactGearCombat.tick(actor);check(!PactGearCombat.CHAINS.containsKey(actor),"swap cancels chain");
+     PactGearCombat.tick(actor);check(PactGearCombat.ready(actor)==0&&Pact.n(actor,"mana")==mana,"new weapon has independent G readiness");check(!PactGearCombat.CHAINS.containsKey(actor),"swap cancels chain");actor.m_8061_(EquipmentSlot.MAINHAND,weapon);check(PactGearCombat.ready(actor)>0&&!PactGearCombat.cast(actor),"returning old weapon preserves cooldown");
      casts++;
     }finally{mob.m_146870_();ally.m_146870_();other.m_146870_();if(chargedFixture)secondary.m_146870_();}
    }

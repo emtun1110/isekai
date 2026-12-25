@@ -3,9 +3,9 @@ import java.util.*;
 final class CombatBalance0326Check {
  static void check(boolean yes,String why){if(!yes)throw new AssertionError(why);}
  public static void main(String[]args){
-  check(PactGearCooldown.afterChange(6000,1000,2000,15)==16000,"short to long original clock");
-  check(PactGearCooldown.afterChange(16000,1000,15999,15)==16000,"repeat swap never refreshes");
-  check(PactGearCooldown.afterChange(6000,1000,6000,15)==6000,"expired cast not resurrected");
+  check(PactGearCooldown.deadline(6000,16000)==16000,"journal preserves same item identity");
+  check(PactGearCooldown.remaining(16000,15999)==1,"absolute clock continues");
+  check(PactGearCooldown.remaining(6000,6000)==0,"expired cast not resurrected");
   UUID a=new UUID(1,1),b=new UUID(1,2),c=new UUID(1,3),idle=new UUID(1,4);
   var w=Map.of(a,1800d,b,15d,c,3d,idle,0d);
   var result=PactWild.split(1256,w);

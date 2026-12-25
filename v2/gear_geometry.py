@@ -549,10 +549,10 @@ def shield_display(draw):
  # poses; the block pose also compensates the arm's ~54° lift.
  if draw:
   third={'rotation':[36,150,0],'translation':[.79,.83,-1.14],'scale':[.90]*3}
-  first={'rotation':[-7,158,-7],'translation':[-2.8,4.9,-2],'scale':[.61]*3}
+  first={'rotation':[-9,142,-7],'translation':[-1.9,5.3,-2.4],'scale':[.54]*3}
  else:
   third={'rotation':[90,155,0],'translation':[.70,1.40,0],'scale':[.90]*3}
-  first={'rotation':[-6,148,6],'translation':[-.5,3.9,-2],'scale':[.49]*3}
+  first={'rotation':[-10,130,8],'translation':[.1,2.7,-2.4],'scale':[.41]*3}
  return {view+'_'+hand+'hand':{k:list(v) for k,v in pose.items()}
          for view,pose in [('firstperson',first),('thirdperson',third)]
          for hand in ('right','left')}
@@ -637,9 +637,11 @@ def held_display(f,draw,kind=None):
   # poses compensate that native movement; idle and all draw stages
   # therefore stay upright and off the reticle. Active yaw points the
   # arrow into camera depth instead of presenting a flat sideways bow.
-  cfg=((43.9,-62.8,9.5),(0,7.3,-6.5),.91) if draw else ((-6,-68,5),(-1.8,7.8,-3.7),.88)
+  cfg=((43.9,-62.8,9.5),(.3,6.1,-6.5),.97) if draw else ((-6,-68,19),(-.4,3.9,-3.2),1.00)
+  if not kind and not draw:cfg=((-6,-68,13),(-.8,5.3,-3.7),.86)
+  if not kind and draw:cfg=((43.9,-62.8,9.5),(0,7.3,-6.5),.93)
   third_rot=(5,-60,0) if draw else (90,-22,0)
-  ts=1.22
+  ts=1.30
  elif style=='cross':
   # The charged state 4 copies state 3 geometry and compensates native
   # main-hand view animation to center its rendered stock. Keep a lower
@@ -669,6 +671,15 @@ def held_display(f,draw,kind=None):
    third_rot=(0,-90,10)
    ts=1.46 if style=='pole' else 1.32 if style=='heavy' else 1.28
  first_rot,t,fs=cfg
+ # Increase physical presence without moving the grip or changing any entity
+ # reach, hitbox, icon, GUI, dropped transform, mesh or native model.
+ if style not in ('bow','cross'):
+  fs=round(fs*(1.10 if style in ('blade','pole','heavy') else 1.08),3)
+  ts=round(ts*1.10,3)
+  t=(t[0]+.25,t[1]+.4,t[2]-.3)
+ elif style=='cross' and draw!=4:
+  fs=round(fs*1.06,3)
+  ts=round(ts*1.09,3)
  grip=_grip(f,kind,style)
  # The first-person arm is already hidden by Minecraft's native renderer;
  # third-person grip position is exact in authored item units.
@@ -683,7 +694,7 @@ def held_display(f,draw,kind=None):
   # for the off hand, not just the vanilla mirrored JSON transform.
   view_rot=first_rot
   if style=='bow' and sgn<0:
-   view_rot=(-136.1,62.8,170.5) if draw else (174,68,175)
+   view_rot=(-136.1,62.8,170.5) if draw else (174,68,161 if kind else 167)
   result['firstperson_'+hand+'hand']={'rotation':list(view_rot),'translation':list(t),'scale':[fs]*3}
  return result
 

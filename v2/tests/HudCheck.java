@@ -269,22 +269,17 @@ public class HudCheck extends GuiGraphics {
    PactWire.profile=new String[25];java.util.Arrays.fill(PactWire.profile,"");
    PactWire.profile[24]="1700000000,1700000005,1,9,0,0,0,";
    PactWire.updated=System.nanoTime();a.select(29);a.paint(p,1,1);
-   if(!g.text.contains("Bỏ qua [Space]"))throw new AssertionError("missing skip button");
-   a.m_6375_(a.left+a.width-31,a.top+a.height-13,0);
-   if(a.skippedEnd!=1700000005)throw new AssertionError("click failed to skip");
+   if(g.text.stream().anyMatch(t->t.contains("Bỏ qua")||t.contains("Space")))throw new AssertionError("skip still present");
+   a.m_6375_(a.left+a.width-31,a.top+a.height-13,0);a.m_7933_(32,0,0);
    g.text.clear();a.paint(p,1,1);
-   if(!g.text.contains("Đã bỏ hoạt ảnh • Đang chờ kết quả"))throw new AssertionError("skip must wait for server result");
+   if(!a.orbitActive()||!g.text.contains("Đang quay…"))throw new AssertionError("skip interrupted server spin");
    PactWire.profile[24]="1700000005,1700000005,0,9,1700000009,5,1,Kiếm mẫu";
    PactWire.updated=System.nanoTime();g.text.clear();a.paint(p,1,1);
-   if(!g.text.contains("Kiếm mẫu")||g.text.contains("Bỏ qua [Space]"))throw new AssertionError("no static reveal after skip");
-   PactWire.profile[24]="1700000010,1700000015,5,9,0,0,0,";
-   PactWire.updated=System.nanoTime();g.text.clear();a.paint(p,1,1);
-   if(!g.text.contains("Bỏ qua [Space]"))throw new AssertionError("next spin began already skipped");
    a.m_7933_(32,0,0);
-   if(a.skippedEnd!=1700000015)throw new AssertionError("Space failed to skip");
+   if(!g.text.contains("Kiếm mẫu")||!a.orbitActive())throw new AssertionError("result skipped");
   }
   PactWire.profile=new String[0];
-  System.out.println("ORBIT SKIP PASS");
+  System.out.println("ORBIT NO SKIP PASS");
  }
  static void checkAllWheelOdds(){
   var g=new HudCheck(420,300);
@@ -304,8 +299,8 @@ public class HudCheck extends GuiGraphics {
    a.pick(a.shownRows.stream().filter(e->e.cmd().equals(id)).findFirst().orElseThrow());
    a.pick(a.shownRows.stream().filter(e->e.cmd().equals("@odds36")).findFirst().orElseThrow());
    g.text.clear();a.paint(p,0,0);
-   int lines=(int)g.text.stream().filter(l->l.matches("[0-9]+([.][0-9]+)?%")).count();
-   if(lines!=PactOrbit.odds(t).length||
+   int lines=PactOrbitCatalog.rows(t,0).size();
+   if(lines!=PactOrbitCatalog.size(t)||
       g.text.stream().anyMatch(l->l.matches("B[0-9]+ .*")))throw new AssertionError("odds rows "+t+" count="+lines);
   }
   PactWire.profile=new String[0];
@@ -439,7 +434,7 @@ public class HudCheck extends GuiGraphics {
     var oldPage=a.page;
     a.pick(odds);
     g.text.clear();a.paint(pen,5,5);
-    if(!g.text.contains("Tỷ lệ mỗi lượt • độc lập")||a.choice!=null||!a.pending.isEmpty()||
+    if(g.text.stream().noneMatch(z->z.contains("TẤT CẢ QUÀ"))||a.choice!=null||!a.pending.isEmpty()||
        g.text.stream().anyMatch(s->s.matches("B[0-9]+ .*")))throw new AssertionError("odds page "+group.cmd());
     a.back();
     if(a.page!=oldPage||a.shownRows.stream().noneMatch(e->e.cmd().equals("@odds36")))throw new AssertionError("back from odds");

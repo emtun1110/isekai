@@ -191,7 +191,7 @@ public final class PactGearAffixes{
    else out.add("Nội tại: "+v.passive()+" • Chỉ số nền và dòng phụ khi trang bị.");
   }
   var active=PactGearCatalog.active(f,g);
-  if(active!=null){out.add("G • "+active.name()+" • "+PactGearCatalog.cd(f,g)+" giây • hồi chung không reset khi đổi đồ, không dùng mana");
+  if(active!=null){out.add("G • "+active.name()+" • "+PactGearCatalog.cd(f,g)+" giây • hồi riêng món này, không reset khi đổi đồ, không dùng mana");
    out.add(active.desc()+" • Sát thương cơ bản: "+PactGearCatalog.power(f,g,u)+" (chỉ tay chính).");}
   return out;
  }

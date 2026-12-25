@@ -224,17 +224,17 @@ public class PactWire {
  record GearArrow(UUID arrow,int family,int grade){}
  record GearImpact(int actor,String dimension,int family,int grade,boolean magic,double x,double y,double z,double yaw){}
  record WeaponPress(){}
- record NormalPress(){}
- static void requestNormal(){if(channel!=null)channel.sendToServer(new NormalPress());}
+ record NormalPress(boolean offhand,int family,int grade){}
+ static void requestNormal(boolean offhand,int family,int grade){if(channel!=null)channel.sendToServer(new NormalPress(offhand,family,grade));}
  private static final Map<Object,Long> normalRequests=Collections.synchronizedMap(new WeakHashMap<>());
  static boolean allowNormal(Object connection){if(connection==null)return false;long now=System.nanoTime();synchronized(normalRequests){Long before=normalRequests.get(connection);if(before!=null&&now-before<70_000_000L)return false;normalRequests.put(connection,now);return true;}}
  static void requestWeapon(){if(channel!=null)channel.sendToServer(new WeaponPress());}
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"210","210"::equals,"210"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"211","211"::equals,"211"::equals);
   TreasureNet.register(channel);
-  channel.registerMessage(17,NormalPress.class,(f,b)->{},b->new NormalPress(),(f,c)->{
+  channel.registerMessage(17,NormalPress.class,(f,b)->{b.writeBoolean(f.offhand());b.m_130130_(f.family());b.m_130130_(f.grade());},b->new NormalPress(b.readBoolean(),b.m_130242_(),b.m_130242_()),(f,c)->{
    var ctx=c.get();var p=ctx.getSender();Object conn=p==null?null:p.f_8906_;
-   if(allowNormal(conn))ctx.enqueueWork(()->{if(uiCurrent(p,conn))PactGearCombat.normalPress(p);});ctx.setPacketHandled(true);
+   if(PactGearCatalog.valid(f.family(),f.grade())&&allowNormal(conn))ctx.enqueueWork(()->{if(uiCurrent(p,conn))PactGearCombat.normalPress(p,f.offhand(),f.family(),f.grade());});ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_SERVER));
   channel.registerMessage(14,PactGiftUi.Request.class,(r,b)->{b.m_130130_(r.op());b.m_130130_(r.serial());b.m_130072_(r.code(),48);},
    b->new PactGiftUi.Request(b.m_130242_(),b.m_130242_(),b.m_130136_(48)),(r,c)->{

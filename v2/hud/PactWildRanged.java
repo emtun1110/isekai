@@ -20,7 +20,7 @@ import com.rpgleveling.data.MobRulesManager;
 public final class PactWildRanged{
  static final String MARK="ikWildRangedV1";
  static boolean overworld(ServerLevel l){return l==l.m_7654_().m_129783_();}
- enum Kind { ARROW, POTION, FIREBALL, FANG, SPELL_FANG, MAGIC_MISSILE, ICICLE, FIRECRACKER, CORAL_SPEAR, CORAL_BARDICHE, WATCHER_LASER }
+ enum Kind { ARROW, POTION, FIREBALL, FANG, SPELL_FANG, MAGIC_MISSILE, ICICLE, FIRECRACKER, CORAL_SPEAR, CORAL_BARDICHE, WATCHER_LASER, MUTANT_ARROW }
  static Kind kind(Entity shot){
   var id=ForgeRegistries.ENTITY_TYPES.getKey(shot.m_6095_());
   if(id==null)return null;
@@ -32,6 +32,7 @@ public final class PactWildRanged{
   if(shot.getClass()==com.github.L_Ender.cataclysm.entity.projectile.ThrownCoral_Spear_Entity.class)return Kind.CORAL_SPEAR;
   if(shot.getClass()==com.github.L_Ender.cataclysm.entity.projectile.ThrownCoral_Bardiche_Entity.class)return Kind.CORAL_BARDICHE;
   if(shot.getClass()==com.github.L_Ender.cataclysm.entity.projectile.Laser_Beam_Entity.class)return Kind.WATCHER_LASER;
+  if(id.toString().equals("mutantmonsters:mutant_arrow")&&shot instanceof AbstractArrow)return Kind.MUTANT_ARROW;
   if(!id.m_135827_().equals("minecraft"))return null;
   if(shot instanceof AbstractArrow)return Kind.ARROW;
   if(shot instanceof ThrownPotion)return Kind.POTION;
@@ -45,6 +46,7 @@ public final class PactWildRanged{
   if(id==null)return false;
   return switch(kind){
    case ARROW,POTION->true;
+   case MUTANT_ARROW->id.toString().equals("mutantmonsters:mutant_skeleton");
    case FIREBALL->id.toString().equals("minecraft:blaze");
    case FANG->id.toString().equals("minecraft:evoker");
    case SPELL_FANG->id.toString().equals("irons_spellbooks:archevoker")||id.toString().equals("irons_spellbooks:necromancer");
@@ -57,6 +59,7 @@ public final class PactWildRanged{
  }
  static boolean sourceMatches(Kind kind,net.minecraft.world.damagesource.DamageSource src){
   return switch(kind){
+   case MUTANT_ARROW->src.m_276093_(net.minecraft.resources.ResourceKey.m_135785_(net.minecraft.resources.ResourceKey.<net.minecraft.world.damagesource.DamageType>m_135788_(new net.minecraft.resources.ResourceLocation("minecraft","damage_type")),new net.minecraft.resources.ResourceLocation("mutantmonsters","mutant_arrow")))||src.m_276093_(net.minecraft.world.damagesource.DamageTypes.f_268739_);
    case POTION,FANG->src.m_276093_(net.minecraft.world.damagesource.DamageTypes.f_268530_);
    case ARROW->src.m_276093_(net.minecraft.world.damagesource.DamageTypes.f_268739_)||
     src.m_276093_(net.minecraft.world.damagesource.DamageTypes.f_268714_);
