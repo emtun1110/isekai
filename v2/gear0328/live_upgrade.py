@@ -32,7 +32,7 @@ def files():
 before=files()
 (d/'logging.properties').write_text('handlers=java.util.logging.FileHandler\njava.util.logging.FileHandler.pattern=network%u.log\njava.util.logging.FileHandler.formatter=java.util.logging.SimpleFormatter\n.level=INFO\n')
 agent=P('v2/gear0328/capture.jar').resolve()
-env=dict(os.environ,QA_MODE=test,JAVA_TOOL_OPTIONS=f'-Duser.home="{home}" -Djava.util.logging.config.file=logging.properties -Djdk.httpclient.HttpClient.log=requests -javaagent:"{agent}"')
+env=dict(os.environ,QA_MODE=test,QA_PIN='v0.3.28',JAVA_TOOL_OPTIONS=f'-Duser.home="{home}" -Djava.util.logging.config.file=logging.properties -Djdk.httpclient.HttpClient.log=requests -javaagent:"{agent}"')
 def requests():return '\n'.join(p.read_text(errors='replace') for p in d.glob('network*.log'))
 def wait(marker,seconds=240):
  for _ in range(seconds):
@@ -46,7 +46,7 @@ if test!='migrate':
  wait('idle.ok');assert files()==before and 'REQUEST:' not in requests() and not list(state.glob('*.lock')),requests()
  assert sha(bat)==sha(source/name)
  print(side,test,'NO AUTO START PASS (legacy preference true; zero HTTP, lock, game writes)',flush=True)
- (d/'continue.ok').touch();wait('compare.ok');assert files()==before and not any('/Smart-' in line or '.mrpack' in line for line in requests().splitlines() if 'GET ' in line),requests()
+ (d/'continue.ok').touch();wait('compare.ok');assert (d/'pin.ok').is_file();assert 'https://github.com/emtun1110/isekai/releases/tag/v0.3.28 GET' in requests();assert files()==before and not any('/Smart-' in line or '.mrpack' in line for line in requests().splitlines() if 'GET ' in line),requests()
  (d/'apply.ok').touch()
 wait('repair-ready.ok',420)
 if test=='upgrade':

@@ -4,7 +4,44 @@ import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import java.io.*;
+import java.lang.instrument.*;
+import java.security.ProtectionDomain;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
 public class Capture0328 {
+ // QA only. Keep the public Latest pointing at the stable release: replace
+ // exactly one constant in the disposable launcher JVM, not the BAT bytes,
+ // and actually GET the candidate tag page using the unchanged URL parser.
+ static final String LATEST="https://github.com/emtun1110/isekai/releases/latest";
+ static final String CANDIDATE="https://github.com/emtun1110/isekai/releases/tag/v0.3.28";
+ static byte[] pin(byte[] src)throws IOException{
+  var in=new DataInputStream(new ByteArrayInputStream(src));
+  var bytes=new ByteArrayOutputStream(src.length+32);var out=new DataOutputStream(bytes);
+  int magic=in.readInt();if(magic!=0xcafebabe)throw new IOException("Not class");
+  out.writeInt(magic);out.writeInt(in.readInt());
+  int count=in.readUnsignedShort(); out.writeShort(count);int replaced=0;
+  for(int i=1;i<count;i++){
+   int tag=in.readUnsignedByte();out.writeByte(tag);
+   if(tag==1){
+    int n=in.readUnsignedShort();byte[] str=in.readNBytes(n);
+    if(java.util.Arrays.equals(str,LATEST.getBytes(StandardCharsets.US_ASCII))){str=CANDIDATE.getBytes(StandardCharsets.US_ASCII);replaced++;}
+    out.writeShort(str.length);out.write(str);
+   } else {
+    int n=switch(tag){case 3,4,9,10,11,12,17,18->4;case 5,6->8;case 7,8,16,19,20->2;case 15->3;default->throw new IOException("Unknown CP tag "+tag);};
+    out.write(in.readNBytes(n));if(tag==5||tag==6)i++;
+   }
+  }
+  if(replaced!=1)throw new IOException("Expected one exact Latest URL, got "+replaced);
+  in.transferTo(out);out.flush();return bytes.toByteArray();
+ }
+ static class Pin implements ClassFileTransformer{
+  public byte[] transform(ClassLoader l,String name,Class<?> c,ProtectionDomain d,byte[] src){
+   if(!"Update".equals(name))return null;
+   try{byte[] result=pin(src);Files.writeString(Path.of("pin.ok"),"Exact QA tag URL in disposable JVM\n",StandardOpenOption.CREATE,StandardOpenOption.APPEND);return result;}
+   catch(Throwable e){try(var w=new PrintWriter("error.txt")){e.printStackTrace(w);}catch(Exception ignored){}Runtime.getRuntime().halt(7);return null;}
+  }
+ }
+ public static void main(String[] args)throws Exception{Files.write(Path.of(args[1]),pin(Files.readAllBytes(Path.of(args[0]))));}
  static int state=0;static long idle=0;static String mode=System.getenv("QA_MODE");
  static Object field(Object o,String key)throws Exception{var f=o.getClass().getDeclaredField(key);f.setAccessible(true);return f.get(o);}
  static Object call(Object o,String key)throws Exception{var m=o.getClass().getDeclaredMethod(key);m.setAccessible(true);return m.invoke(o);}
@@ -49,5 +86,5 @@ public class Capture0328 {
   if(state==7&&!busy){check(done,"repair failed");snap(f,"repair-done");new File("finished.ok").createNewFile();state=8;return;}
   if(state==8){f.dispatchEvent(new WindowEvent(f,WindowEvent.WINDOW_CLOSING));}
  }
- public static void premain(String unused){new Thread(()->{try{while(true){Thread.sleep(200);SwingUtilities.invokeAndWait(()->{confirm();for(Frame w:Frame.getFrames())if(w instanceof JFrame f&&f.isShowing()&&(f.getTitle().startsWith("ISEKAI 7.0")||f.getTitle().startsWith("ISEKAI 7.1")))try{act(f);}catch(Throwable e){e.printStackTrace();try{snap(f,"error");try(var out=new PrintWriter(new File("error.txt"))){e.printStackTrace(out);}}catch(Exception ignored){}System.exit(5);}});}}catch(Exception e){e.printStackTrace();System.exit(6);}},"QA capture").start();}
+ public static void premain(String unused, Instrumentation inst){if("v0.3.28".equals(System.getenv("QA_PIN")))inst.addTransformer(new Pin());new Thread(()->{try{while(true){Thread.sleep(200);SwingUtilities.invokeAndWait(()->{confirm();for(Frame w:Frame.getFrames())if(w instanceof JFrame f&&f.isShowing()&&(f.getTitle().startsWith("ISEKAI 7.0")||f.getTitle().startsWith("ISEKAI 7.1")))try{act(f);}catch(Throwable e){e.printStackTrace();try{snap(f,"error");try(var out=new PrintWriter(new File("error.txt"))){e.printStackTrace(out);}}catch(Exception ignored){}System.exit(5);}});}}catch(Exception e){e.printStackTrace();System.exit(6);}},"QA capture").start();}
 }
