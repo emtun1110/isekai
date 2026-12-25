@@ -1,0 +1,158 @@
+name: ISEKAI 0.3.27 - merged audited release QA
+on:
+  push:
+    branches: [qa-equipment0327]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  combine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify both official versions and merge exact visual-only delta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 51694043917 --json conclusion,headSha --jq '.conclusion+" "+.headSha')" = "success 4de19a9116f3095721e267e778c633d0843495cc"
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.26
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 9eea85ad9c43607d3194eff001d640f60df95400
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.26 --jq .object.sha)" = 9eea85ad9c43607d3194eff001d640f60df95400
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p baseline old work/visual work/combined
+          gh run download 51694043917 -n ISEKAI-0.3.26-equipment-preview -D work/visual
+          (cd work/visual; sha256sum -c SHA256.txt)
+          gh release download v0.3.25 -D baseline -p ISEKAI-0.3.25-Client.mrpack
+          gh release download v0.3.26 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          unzip -p baseline/ISEKAI-0.3.25-Client.mrpack overrides/mods/Isekai-0.3.25.jar > work/base.jar
+          unzip -p old/ISEKAI-0.3.26-Client.mrpack overrides/mods/Isekai-0.3.26.jar > work/audit.jar
+          python v2/equipment0327/merge.py work/base.jar work/audit.jar work/visual/Isekai-0.3.26-preview.jar work/combined/Isekai-0.3.27-preview.jar
+          python v2/celestial/check_held_pose.py work/combined/Isekai-0.3.27-preview.jar
+          python v2/celestial/check_shield_pose.py work/combined/Isekai-0.3.27-preview.jar
+          python v2/celestial/check_armor_visual.py work/combined/Isekai-0.3.27-preview.jar work/audit.jar
+          (cd work/combined; sha256sum Isekai-0.3.27-preview.jar > SHA256.txt)
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/equipment0327/pack.py old work/combined/Isekai-0.3.27-preview.jar staging work/ecj.jar
+          python v2/equipment0327/verify_package.py old staging work/combined/Isekai-0.3.27-preview.jar
+          (cd staging; sha256sum -c SHA256.txt)
+          python v2/tests/offline-rpg.py staging 0.3.27
+          python v2/tests/gift-backup.py staging/Isekai-0.3.27-Server.zip
+          mkdir -p work/upgrade
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/CleanTest.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java v2/equipment0327/Update0326EquipmentTest.java v2/equipment0327/Pair0326EquipmentTest.java
+          java -Djava.awt.headless=true -cp work/upgrade RestartHandoffCheck
+          java -Djava.awt.headless=true -cp work/upgrade PlannerTest
+          java -cp work/upgrade Update0326EquipmentTest old staging
+          java -cp work/upgrade Pair0326EquipmentTest old staging
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISEKAI-0.3.27
+          path: staging/
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISEKAI-0.3.27-equipment-preview
+          path: work/combined/
+          compression-level: 0
+  actual-forge:
+    needs: combine
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [held, worn, audit-server, audit-client]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.27-equipment-preview
+          path: work/combined
+      - name: Verify exact combined binary and install disposable Forge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          (cd work/combined; sha256sum -c SHA256.txt)
+          mkdir -p old work/qa work/client
+          gh release download v0.3.25 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.25-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.25-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+      - name: Direct wearable geometry tests against exact combined classes
+        if: matrix.kind == 'worn'
+        run: |
+          set -euo pipefail
+          mkdir -p work/wearable-check
+          CP="work/combined/Isekai-0.3.27-preview.jar:$(find work/qa/Server/libraries work/client/libraries -name '*.jar' | paste -sd:)"
+          java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$CP" -d work/wearable-check v2/tests/GearArmorDetailsCheck.java v2/celestial/CelestialWingFitCheck.java v2/celestial/WingMotionCheck.java
+          for c in GearArmorDetailsCheck CelestialWingFitCheck WingMotionCheck; do java -cp "work/wearable-check:$CP" vn.isekai.$c; done
+      - name: Actual integrated client and native server visual verification
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.kind }}" == held ]]; then
+            python v2/celestial/shield_client_qa.py work/combined/Isekai-0.3.27-preview.jar work/qa/Server work/client work/ecj.jar work/visual
+          elif [[ "${{ matrix.kind }}" == worn ]]; then
+            python v2/celestial/wearable_client_qa.py work/combined/Isekai-0.3.27-preview.jar work/qa/Server work/client work/ecj.jar work/visual
+          elif [[ "${{ matrix.kind }}" == audit-server ]]; then
+            python v2/audit0326/forge_qa.py work/combined/Isekai-0.3.27-preview.jar work/qa/Server work/client work/ecj.jar work/visual
+          else
+            python v2/audit0326/client_qa.py work/combined/Isekai-0.3.27-preview.jar work/qa/Server work/client work/ecj.jar work/visual
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-${{ matrix.kind }}-visual-proof
+          path: |
+            work/visual/*.png
+            work/visual/*.ok
+            work/visual/*.log
+            work/visual/client/*-smoke/FAILED.txt
+  windows-package:
+    needs: combine
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            v2
+            qa6
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.27
+          path: staging
+      - name: Verify Windows offline upgrade and preserve world and player data
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.26 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/upgrade
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/CleanTest.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java v2/equipment0327/Update0326EquipmentTest.java v2/equipment0327/Pair0326EquipmentTest.java
+          java -Djava.awt.headless=true -cp work/upgrade RestartHandoffCheck
+          java -Djava.awt.headless=true -cp work/upgrade PlannerTest
+          java -cp work/upgrade Update0326EquipmentTest old staging
+          java -cp work/upgrade Pair0326EquipmentTest old staging
+          python v2/tests/offline-rpg.py staging 0.3.27

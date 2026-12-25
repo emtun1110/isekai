@@ -86,7 +86,13 @@ def check_pair(idle,block):
    assert m['display'][view+'_righthand']==m['display'][view+'_lefthand']
   left,lxy=first(m,-1);right,rxy=first(m,1)
   assert abs(left[0]+right[0])<1e-9 and left[1:]==right[1:]
-  assert min(x for x,y in lxy)<0<max(x for x,y in rxy)
+  # Compact guard stays outside the central reticle even while blocking.
+  # Width / height use NDC where the full screen spans 2 units.
+  for side,xy in [(-1,lxy),(1,rxy)]:
+   xs=[side*x for x,y in xy];ys=[y for x,y in xy]
+   assert min(xs)>=.07 and max(xs)<=.90
+   assert (max(xs)-min(xs))/2 <= (.33 if d else .29)
+   assert (max(ys)-min(ys))/2 <= (.55 if d else .45)
   for hand in (-1,1):third(m,hand,d)
  c0,_=first(idle,1);c1,_=first(block,1)
  assert c1[0]<c0[0]-.1 and c1[1]>c0[1]+.05

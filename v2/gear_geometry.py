@@ -548,16 +548,146 @@ def shield_display(draw):
  # the humanoid hand joint. Counter that rotation for upright arm
  # poses; the block pose also compensates the arm's ~54° lift.
  if draw:
-  third={'rotation':[36,150,0],'translation':[.9,.95,-1.3],'scale':[1.03]*3}
-  first={'rotation':[-7,158,-7],'translation':[-4.4,6.5,-1.7],'scale':[.82]*3}
+  third={'rotation':[36,150,0],'translation':[.79,.83,-1.14],'scale':[.90]*3}
+  first={'rotation':[-7,158,-7],'translation':[-2.8,4.9,-2],'scale':[.61]*3}
  else:
-  third={'rotation':[90,155,0],'translation':[.8,1.6,0],'scale':[1.03]*3}
-  first={'rotation':[-6,148,6],'translation':[-2,5.3,-1.7],'scale':[.72]*3}
+  third={'rotation':[90,155,0],'translation':[.70,1.40,0],'scale':[.90]*3}
+  first={'rotation':[-6,148,6],'translation':[-.5,3.9,-2],'scale':[.49]*3}
  return {view+'_'+hand+'hand':{k:list(v) for k,v in pose.items()}
          for view,pose in [('firstperson',first),('thirdperson',third)]
          for hand in ('right','left')}
 
-def display(f,draw):
+# The built-in hand transform is authored once and mirrored by Minecraft.
+# Family-level scales make the long, compact and heavy silhouettes readable
+# without changing geometry, power, hit boxes, inventory icons or metadata.
+HELD_STYLE={
+ 'longsword':'blade','katana':'blade','rapier':'blade','greatsword':'blade',
+ 'sword':'blade','cutlass':'blade','twinblade':'blade','sai':'blade',
+ 'spear':'pole','halberd':'pole','glaive':'pole','trident':'pole','staff':'pole','battlestaff':'pole',
+ 'hammer':'heavy','axe':'heavy','greataxe':'heavy','scythe':'heavy','warglaive':'heavy',
+ 'mace':'heavy','sickle':'heavy','heavy_special':'heavy',
+ 'dagger':'compact','wand':'compact','claws':'compact','gauntlet':'compact',
+ 'shredder':'compact','skillet':'compact','launcher':'compact',
+ 'chakram':'wheel','bow':'bow','crossbow':'cross',
+}
+LEGACY_HELD={**{f:'blade' for f in (1,2,3,10,26,27,32,33,38,39)},
+             **{f:'pole' for f in STAFF|SPEAR},**{f:'heavy' for f in (4,6,11,20,28,31)},
+             **{f:'bow' for f in BOW-{42}},34:'wheel',42:'cross'}
+FIRST_POSE={
+ 'blade':((-5,-67,20),(-1.3,7.8,-2.8),1.00),
+ 'pole':((-7,-72,15),(-1.0,7.7,-3.2),1.10),
+ 'heavy':((-4,-62,20),(-1.1,7.2,-3.3),1.02),
+ 'compact':((-3,-53,12),(-1.2,6.9,-2.6),.94),
+ 'wheel':((-5,-45,8),(-2,5.2,-3),.81),
+}
+# Fine-tune silhouettes that must not share a generic upright sword grip.
+# First-person pose (rotation, translation, size), third-person rotation/size.
+CATEGORY_POSE={
+ 'spear':(((-28,-72,15),(-1.6,6.9,-3.1),1.10),(65,-46,8),1.26),
+ 'halberd':(((-20,-67,12),(-1.7,6.7,-3.0),1.08),(70,-48,8),1.24),
+ 'glaive':(((-25,-69,13),(-1.6,6.9,-3.0),1.10),(65,-46,8),1.26),
+ 'trident':(((-28,-70,12),(-1.8,6.8,-3.1),1.08),(70,-48,8),1.22),
+ 'staff':(((-8,-70,16),(-2.0,6.7,-3.7),1.08),(79,-43,8),1.26),
+ 'battlestaff':(((-10,-70,16),(-1.9,6.7,-3.5),1.08),(79,-43,8),1.26),
+ 'claws':(((-48,-20,4),(-1.6,5.3,-2.7),.98),(-65,-8,4),1.02),
+ 'gauntlet':(((-50,-15,4),(-1.7,4.8,-2.5),.96),(-70,-8,4),1.02),
+ 'launcher':(((-69,-16,2),(-1.9,5.6,-2.9),.96),(12,-18,0),1.05),
+ 'skillet':(((-26,-40,6),(-1.6,5.6,-3.0),.94),(60,-30,6),1.02),
+ 'shredder':(((-20,-46,8),(-1.8,5.8,-3.1),.94),(67,-40,6),1.04),
+ 'twinblade':(((-10,-64,16),(-1.5,7.4,-3.4),1.03),(71,-44,10),1.16),
+}
+def _rotate_xyz(pt,angles):
+ # JOML rotationXYZ applies Z then Y then X to column vectors.
+ x,y,z=pt
+ a,b,c=map(math.radians,angles)
+ x,y=(x*math.cos(c)-y*math.sin(c),x*math.sin(c)+y*math.cos(c))
+ x,z=(x*math.cos(b)+z*math.sin(b),-x*math.sin(b)+z*math.cos(b))
+ y,z=(y*math.cos(a)-z*math.sin(a),y*math.sin(a)+z*math.cos(a))
+ return x,y,z
+
+def _grip(f,kind,style):
+ # Native geometry's handle centers, used to keep the model attached to
+ # the hand in the ItemInHandLayer even after increasing its scale.
+ if style=='bow':return (6 if kind else {7:5.7,18:6.1,35:5.5,36:5.2,37:4.9}[f],8,8)
+ if style=='cross':return (8,3,8)
+ if kind:
+  if kind in ('staff','battlestaff','wand'):return (8,5.5,8)
+  if kind in ('spear','halberd','glaive'):return (8,4.21,8)
+  if kind in ('axe','sickle'):return (6,3,8)
+  if kind in ('scythe','warglaive'):return (6.2,3.2,8)
+  if kind in ('twinblade','chakram'):return (8,8,8)
+  if kind in ('claws','gauntlet'):return (8,6.36,8)
+  if kind=='launcher':return (8,4.14,8)
+  if kind in ('shredder','skillet'):return (8,3.6,8)
+  return (8,3,8)
+ if f in (32,34):return (8,8,8)
+ if f in (6,31):return (6.2,3.2,8)
+ if f in HEAVY:return (7.8,3.1,8)
+ if f==2:return (7.7,2.8,8)
+ if f==27:return (7.3,3,8)
+ return (8,3,8)
+
+def held_display(f,draw,kind=None):
+ style=HELD_STYLE.get(kind) if kind is not None else LEGACY_HELD.get(f)
+ if style is None:return {}
+ if style=='bow':
+  # Forge 1.20.1 uses vanilla's separate active bow branch: translation
+  # (-.2785682,.18344387,.15731531), Rx(-13.935), Ry(35.3),
+  # Rz(-9.785), draw-depth translation/scale and YN(45), i.e. Ry(-45). These authored
+  # poses compensate that native movement; idle and all draw stages
+  # therefore stay upright and off the reticle. Active yaw points the
+  # arrow into camera depth instead of presenting a flat sideways bow.
+  cfg=((43.9,-62.8,9.5),(0,7.3,-6.5),.91) if draw else ((-6,-68,5),(-1.8,7.8,-3.7),.88)
+  third_rot=(5,-60,0) if draw else (90,-22,0)
+  ts=1.22
+ elif style=='cross':
+  # The charged state 4 copies state 3 geometry and compensates native
+  # main-hand view animation to center its rendered stock. Keep a lower
+  # position during charge to protect visibility.
+  cfg=((-75.2178,-2.5759,-9.6658),(1.6789,4.48,-1.9785),.84) if draw==4 else ((-65,-20,0),(-1,4.9,-3.3),.77) if draw else ((-55,-20,0),(-1.5,5.2,-2.8),.84)
+  third_rot=(80 if draw>=3 else 55 if draw else 0,-18,0)
+  ts=1.02
+ else:
+  cfg=FIRST_POSE[style]
+  third_rot=(75,-58,12)
+  ts={'blade':1.15,'pole':1.26,'heavy':1.15,'compact':1.02,'wheel':.96}[style]
+  if style=='wheel':third_rot=(90,155,0)
+  key=kind if kind else ('staff' if f in STAFF else 'spear' if f in SPEAR else 'twinblade' if f==32 else None)
+  if key in CATEGORY_POSE:cfg,third_rot,ts=CATEGORY_POSE[key]
+  if kind=='trident' and draw:
+   # Counter native SPEAR use: T(-.5,.7,.1), Rx(-55), Ry(35.3),
+   # Rz(-9.785), forward Z pull/scale then YN(45). Keep the stylized
+   # spear point forward in view rather than raising the handle offscreen.
+   cfg=((26.3,-48.3,16.1),(2.6,5.4,-10.8),1.08)
+  twohand=kind in ('katana','greatsword','hammer','greataxe','scythe','spear','halberd','glaive','warglaive','twinblade') if kind else f in {2,4,5,6,26,28,29,30,31,32}
+  if twohand:
+   # Native Simply Swords / Better Combat two-hand stances expect the
+   # blade along the diagonal of a 2-D handheld sprite. Our mesh already
+   # has its tip along +Y, so normalize the native 0,-90,55 transform by
+   # the sprite's 45-degree diagonal. This keeps long edges pointing
+   # forward from the grip rather than back into the animated torso.
+   third_rot=(0,-90,10)
+   ts=1.46 if style=='pole' else 1.32 if style=='heavy' else 1.28
+ first_rot,t,fs=cfg
+ grip=_grip(f,kind,style)
+ # The first-person arm is already hidden by Minecraft's native renderer;
+ # third-person grip position is exact in authored item units.
+ # For asymmetric grips, the left hand mirrors the transform but NOT
+ # the JSON geometry. Account for that reflected local X in translation.
+ result={}
+ for hand,sgn in [('right',1),('left',-1)]:
+  delta=((8-grip[0])*ts*sgn,(8-grip[1])*ts,(8-grip[2])*ts)
+  offset=_rotate_xyz(delta,third_rot)
+  result['thirdperson_'+hand+'hand']={'rotation':list(third_rot),'translation':[round(x,3) for x in offset],'scale':[ts]*3}
+  # Bow arrow/string geometry is asymmetric; reflect its physical facing
+  # for the off hand, not just the vanilla mirrored JSON transform.
+  view_rot=first_rot
+  if style=='bow' and sgn<0:
+   view_rot=(-136.1,62.8,170.5) if draw else (174,68,175)
+  result['firstperson_'+hand+'hand']={'rotation':list(view_rot),'translation':list(t),'scale':[fs]*3}
+ return result
+
+def display(f,draw,kind=None):
  # Native weapon axis Y, in-hand origin remains near grip. GUI is slightly
  # turned so the actual voxel thickness is visible, not a flat sprite.
  gui={'rotation':[6,-12,-39],'translation':[0,0,0],'scale':[1.08,1.08,1.08]}
@@ -573,8 +703,8 @@ def display(f,draw):
   left={'rotation':[-80,-280,40],'translation':[-1,-2,2.5],'scale':[.88,.88,.88]}
   firstR={'rotation':[0,-90,25],'translation':[1.13,3.2,1.13],'scale':[.67,.67,.67]}
   firstL={'rotation':[0,90,-25],'translation':[1.13,3.2,1.13],'scale':[.67,.67,.67]}
- if f==12:
-  poses=shield_display(draw)
+ poses=shield_display(draw) if f==12 else held_display(f,draw,kind)
+ if poses:
   right=poses['thirdperson_righthand'];left=poses['thirdperson_lefthand']
   firstR=poses['firstperson_righthand'];firstL=poses['firstperson_lefthand']
  return {'gui':gui,'ground':{'rotation':[0,0,0],'translation':[0,2.2,0],'scale':[.44,.44,.44]},'fixed':{'rotation':[0,180,0],'translation':[0,0,0],'scale':[.85,.85,.85]},'head':{'rotation':[0,180,0],'translation':[0,13,7],'scale':[.7,.7,.7]},'thirdperson_righthand':right,'thirdperson_lefthand':left,'firstperson_righthand':firstR,'firstperson_lefthand':firstL}
