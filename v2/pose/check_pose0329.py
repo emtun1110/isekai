@@ -56,6 +56,15 @@ def check(old,new):
                     if style=='bow':
                         assert xmin>.005 and xmax<=1.18 and ymax<1.20 and ymin>-1.75,(n,hand,progress,bnd)
                         assert ymax-ymin>.72,(n,bnd)
+                        # A fixed nearby camera-space grip in all native draw
+                        # ages prevents the old bow receding on release/draw.
+                        # The longer legacy models have their own safe depth.
+                        grip_point=add(center,mv(M,tuple((g[i]-8)*s[i]/16 for i in range(3))))
+                        target_depth=1.02 if kind else 1.32 if f in (35,36,37) else 1.20
+                        target_height=-.12 if kind else -.10
+                        assert abs(grip_point[2]+target_depth)<.055 and abs(grip_point[1]-target_height)<.055,(n,hand,progress,grip_point)
+                        upright=mv(M,(0,1,0))
+                        assert upright[1]>.8 and (abs(upright[0])+abs(upright[2]))/upright[1]<.35,(n,hand,progress,upright)
                         if d:
                             av=mv(M,(-1,0,0)); length=norm(av)
                             assert -av[2]/length>.85 and sign*av[0]<0 and av[1]>-.10,(n,hand,progress,av)

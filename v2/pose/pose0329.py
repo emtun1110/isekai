@@ -28,6 +28,11 @@ def sub(a,b):return tuple(x-y for x,y in zip(a,b))
 def norm(a):return math.sqrt(sum(x*x for x in a))
 def mv(m,a):return tuple(sum(m[i][j]*a[j] for j in range(3)) for i in range(3))
 def matmul(a,b):return tuple(tuple(sum(a[i][k]*b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+def inv3(m):
+    a,b,c=m[0];d,e,f=m[1];g,h,i=m[2]
+    adj=((e*i-f*h,c*h-b*i,b*f-c*e),(f*g-d*i,a*i-c*g,c*d-a*f),(d*h-e*g,b*g-a*h,a*e-b*d))
+    det=a*adj[0][0]+b*adj[1][0]+c*adj[2][0]
+    return tuple(tuple(x/det for x in row) for row in adj)
 def rot(axis,degrees):
     c=math.cos(math.radians(degrees));s=math.sin(math.radians(degrees))
     return {'x':((1,0,0),(0,c,-s),(0,s,c)),'y':((c,0,s),(0,1,0),(-s,0,c)),'z':((c,-s,0),(s,c,0),(0,0,1))}[axis]
@@ -107,23 +112,23 @@ def refine(p,key,kind,f,draw,style):
         anchor=add(anchor,(sign*.015,-.015,-.025))
     elif style=='wheel':anchor=add(anchor,(sign*.025,-.025,-.035))
     elif style=='bow':
-        # Keep native orientation (the actual arrow points mostly toward the
-        # camera depth, not sideways); make the longer bow's grip more
-        # central and lower. Native hand/use motion remains untouched; no extra arm geometry.
-        if not draw:
-            # The old resting bow was almost edge-on; show its decorated
-            # face while retaining the lower hand anchor. Explicit reflected
-            # transform is still necessary for asymmetric bow geometry.
-            angles=[-6,-49,25] if sign>0 else [174,49,155]
+        # Fix the view-space grip rather than preserving an inherited
+        # hand transform that sent the bow away and downward on draw.
+        # Native first-person use animation is retained; each draw stage
+        # corrects its model display pivot around the representative age.
+        if kind:
+            angles=([[-6,-20,-6],[35,-72,10],[35,-72,10],[35,-72,10]] if sign>0
+                    else [[174,20,186],[-144,68,168],[-144,68,168],[-144,68,168]])[draw]
+            distance=1.02
         else:
-            # Solve the actual native draw projection over all three age
-            # intervals and both hands. The asymmetric Celestial shaft
-            # and legacy longbow string have different origins.
-            if kind:
-                angles=[39,-62.8,9.5] if sign>0 else [-139.1,62.47,167.35]
-            else:
-                angles=[36.9,-60.83,11.53] if sign>0 else [-143.1,61.06,168.01]
-        anchor=add(anchor,(-sign*(.115 if not draw else .035),-.025,-.035))
+            angles=([[3,-32,4],[36.9,-60.83,11.53],[36.9,-60.83,11.53],[36.9,-60.83,11.53]] if sign>0
+                    else [[183,32,176],[-143.1,61.06,168.01],[-143.1,61.06,168.01],[-143.1,61.06,168.01]])[draw]
+            distance=1.32 if f in (35,36,37) else 1.20
+        age=(0,4,11,18)[draw]
+        progress=((age/20)**2+2*(age/20))/3
+        b,N=native(sign,progress,'bow')
+        target=(sign*(.36 if kind else .34),-.12 if kind else -.10,-distance)
+        anchor=mv(inv3(N),sub(target,b))
     elif style=='cross':
         anchor=add(anchor,(0,-.025,-.035))
     newR=xyz(angles[0],sign*angles[1],sign*angles[2])
