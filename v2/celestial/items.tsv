@@ -135,14 +135,14 @@ irons_spellbooks:archevoker_boots	boots	16
 irons_spellbooks:archevoker_chestplate	chest	14
 irons_spellbooks:archevoker_helmet	helmet	13
 irons_spellbooks:archevoker_leggings	legs	15
-irons_spellbooks:artificer_cane	staff	0
+irons_spellbooks:artificer_cane	staff	19
 irons_spellbooks:autoloader_crossbow	crossbow	18
 irons_spellbooks:betrayer_signet	accessory	17
 irons_spellbooks:blaze_spell_book	spellbook	17
 irons_spellbooks:blood_staff	staff	19
 irons_spellbooks:boreal_blade	sword	10
 irons_spellbooks:cast_time_ring	accessory	17
-irons_spellbooks:cinderous_soulcaller	wand	0
+irons_spellbooks:cinderous_soulcaller	wand	19
 irons_spellbooks:claymore	greatsword	10
 irons_spellbooks:concentration_amulet	accessory	17
 irons_spellbooks:conjurers_talisman	accessory	17
@@ -175,7 +175,7 @@ irons_spellbooks:graybeard_staff	staff	19
 irons_spellbooks:greater_conjurers_talisman	accessory	17
 irons_spellbooks:heavy_chain_necklace	accessory	17
 irons_spellbooks:hellrazor	sword	10
-irons_spellbooks:hither_thither_wand	wand	0
+irons_spellbooks:hither_thither_wand	wand	19
 irons_spellbooks:ice_spell_book	spellbook	17
 irons_spellbooks:ice_staff	staff	19
 irons_spellbooks:infernal_sorcerer_chestplate	chest	14
@@ -184,7 +184,7 @@ irons_spellbooks:iron_spell_book	spellbook	17
 irons_spellbooks:keeper_flamberge	sword	10
 irons_spellbooks:legendary_spell_book	spellbook	17
 irons_spellbooks:legionnaire_flamberge	sword	10
-irons_spellbooks:lightning_rod	staff	0
+irons_spellbooks:lightning_rod	staff	19
 irons_spellbooks:lurker_ring	accessory	17
 irons_spellbooks:magehunter	sword	10
 irons_spellbooks:mana_ring	accessory	17
@@ -445,7 +445,7 @@ simplyswords:sunfire	sword	10
 simplyswords:sword_on_a_stick	spear	10
 simplyswords:tainted_relic	sword	10
 simplyswords:tampered_remnant	material	0
-simplyswords:tempest	chakram	10
+simplyswords:tempest	chakram	34
 simplyswords:thunderbrand	halberd	10
 simplyswords:toxic_longsword	longsword	1
 simplyswords:twisted_blade	greatsword	10

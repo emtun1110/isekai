@@ -212,7 +212,8 @@ public class PactWire {
   updated=System.nanoTime();
   var next=value.substring(1).split("\n",-1);
   if(next.length<5)return;
-  if(profile.length>11&&next.length>11&&Integer.parseInt(next[11])>Integer.parseInt(profile[11])){
+  int currentReward=next.length>11?Pact.num(next[11]):-1,previousReward=profile.length>11?Pact.num(profile[11]):-1;
+  if(previousReward>=0&&currentReward>previousReward){
    reward=next[1];rewardUntil=System.nanoTime()+3000000000L;
   }
   profile=next;

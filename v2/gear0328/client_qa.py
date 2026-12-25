@@ -129,7 +129,8 @@ def run(candidate,server,root,ecj,out,deps):
  libs=[candidate,forge]+list(deps.glob('*.jar'))+[p for d in (server/'libraries',root/'libraries',original_client) for p in sorted(d.rglob('*.jar'))
                           if 'isekai-' not in p.name.lower() and not any(s in p.name for s in ('-slim','-extra','server-','installertools'))]
  classes=out/'classes';classes.mkdir()
- subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'audit0326/Audit0326ClientQA.java'),*[str(HERE.parent/'tests'/(n+'.java')) for n in ['FeatureCatalog0326Check','GearOrdinaryClientQA','Orbit0328ClientQA','LegacyCrate0328ClientQA','TowerKeyClientQA']]],check=True)
+ subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'audit0326/Audit0326ClientQA.java'),*[str(HERE.parent/'tests'/(n+'.java')) for n in ['FeatureCatalog0326Check','GearOrdinaryClientQA','Orbit0328ClientQA','LegacyCrate0328ClientQA','TowerKeyClientQA','ProfileGuard0328Check']]],check=True)
+ subprocess.run(['java','-cp',os.pathsep.join(map(str,[classes,*dict.fromkeys(libs)])),'vn.isekai.ProfileGuard0328Check'],check=True)
  qa_jar=mods/'Isekai-0.3.28.jar';shutil.copy2(candidate,qa_jar)
  with zipfile.ZipFile(qa_jar,'a',zipfile.ZIP_DEFLATED) as z:
   for p in classes.rglob('*.class'):z.write(p,p.relative_to(classes).as_posix())

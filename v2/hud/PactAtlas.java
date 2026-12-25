@@ -253,15 +253,21 @@ final class PactAtlas extends Screen {
  int wheel=-1,oddsView=-1,orbitGradePage=0,orbitPrizePage=0;
  String orbitData="";
  String[] orbitFields={};
+ static String profileField(String[] profile,int index){
+  return profile!=null&&index>=0&&index<profile.length&&profile[index]!=null?profile[index]:"";
+ }
+ static int profileActor(String[] profile){return Math.max(0,Pact.num(profileField(profile,13)));}
+ static boolean orbitType(int t){return t>=0&&t<PactOrbit.names.length&&!PactOrbit.names[t].isEmpty();}
  String[] orbit(){
   var profile=PactWire.profile;
-  String data=profile.length>24?profile[24]:"";
-  if(!data.equals(orbitData)){orbitData=data;orbitFields=data.split(",",-1);}
+  String data=profileField(profile,24);
+  if(!data.equals(orbitData)){orbitData=data;orbitFields=data.split(",",8);}
   return orbitFields;
  }
- int clock36(){var a=orbit();return a.length>=8?Pact.num(a[0]):0;}
+ int clock36(){var a=orbit();return a.length>=8?Math.max(0,Pact.num(a[0])):0;}
  void wheels(){
   int now=clock36(),event=now==0?0:PactOrbit.event(now);
+  if(!orbitType(wheel)){wheel=-1;oddsView=-1;}
   var a=orbit();
   if(wheel>=6&&wheel<=8&&event!=wheel){wheel=-1;oddsView=-1;}
   if(wheel<0){
@@ -284,7 +290,9 @@ final class PactAtlas extends Screen {
  static final int[] lights={0xffd0dde9,0xff76f6ab,0xff6fcfff,0xffcd86ff,0xffffbd52,0xffff6b92};
  boolean orbitActive(){
   var a=orbit();
-  return tab==29&&a.length>=8&&(Pact.num(a[2])>0||Pact.num(a[4])>clock36());
+  if(tab!=29||a.length<8||clock36()==0||!orbitType(Pact.num(a[3])))return false;
+  int q=Pact.num(a[2]),g=Pact.num(a[5]);
+  return (q==1||q==5||q==10)&&Pact.num(a[1])>0||q==0&&g>=0&&g<lights.length&&Pact.num(a[4])>clock36();
  }
  void oddsPanel(PactOverlay p){
   int t=oddsView<2?oddsView:oddsView-1;
@@ -326,12 +334,12 @@ final class PactAtlas extends Screen {
   orbitGradePage=clamp(orbitGradePage+step,PactOrbitCatalog.grades(t)-1);orbitPrizePage=0;
  }
  boolean orbitPaint(PactOverlay p){
-  var a=orbit();if(a.length<8)return false;
+  var a=orbit();if(!orbitActive())return false;
   int now=clock36(),q=Pact.num(a[2]),t=Pact.num(a[3]),g=Pact.num(a[5]);
   boolean spin=q>0;
   if(!spin&&Pact.num(a[4])<=now)return false;
   int cx=left+width/2,cy=top+height/2,r=Math.max(14,Math.min(64,(height-106)/2));
-  if(t<0||t>=PactOrbit.names.length||PactOrbit.names[t].isEmpty()||g<0||g>=lights.length)return false;
+  if(!orbitType(t)||(!spin&&(g<0||g>=lights.length)))return false;
   int c=spin?PactOrbitVisual.theme(t).primary():lights[g];
   double seconds=Math.max(0,(System.nanoTime()-PactWire.updated)/1e9);
   double u=spin?Math.min(1,Math.max(0,1-(Pact.num(a[1])-now-seconds)/5)):Math.min(1,Math.max(0,(now+4-Pact.num(a[4])+seconds)/4));
@@ -340,7 +348,7 @@ final class PactAtlas extends Screen {
   p.rect(x,y,2,16,c);
   p.label(PactOrbit.names[t]+(spin?" ×"+q:" • "+PactOrbit.grade[g]),x+7,y+4,w-14,c);
   r=Math.min(r,Math.max(10,(width-42)/2));
-  PactOrbitVisual.draw(p,t,spin,g,u,cx,cy,r,c);
+  PactOrbitVisual.draw(p,t,spin,Math.max(0,Math.min(lights.length-1,g)),u,cx,cy,r,c);
   p.rect(x,b-39,w,13,spin?0xff202c44:0xff34324f);
   p.label(spin?"Đang quay…":a[7],x+6,b-37,w-12,c);
   p.label(spin?"Chờ kết quả máy chủ":"Đã nhận • Xem chat để biết đủ quà",x+6,b-20,w-12,paper);
@@ -439,9 +447,9 @@ final class PactAtlas extends Screen {
    for(String line:info[27].split("[|]"))if(!line.isBlank())shownRows.add(entry(tab,"@infoSaga"+lineId++,line));
   }
   int slot=tab==36?18:tab==37?19:tab==29?14:tab==21?8:tab==22?9:tab==16||tab==8?10:-1;
-  if(slot>=0&&info.length>slot&&!info[slot].isBlank()){
+  if(slot>=0&&info.length>slot&&!profileField(info,slot).isBlank()){
    int i=0;
-   for(String line:info[slot].split("[|]")){
+   for(String line:profileField(info,slot).split("[|]")){
     Entry row=entry(tab,"@info"+i++,line);
     if(row.key().contains(k))shownRows.add(row);
    }
@@ -647,7 +655,7 @@ final class PactAtlas extends Screen {
   else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
   String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.26":status):switch(tab){
-   case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40,42->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
+   case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40,42->profileField(info,1);case 22,20->info[2];case 19->profileField(info,4).isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
    headline=(PactOrbit.event(time)>0?"Còn ":"Mở sau ")+left36/3600+"h "+left36/60%60+"m "+left36%60+"s";
@@ -738,7 +746,7 @@ final class PactAtlas extends Screen {
    }
    p.label(!pending.isEmpty()?warn:value.isEmpty()?hint:input+"_",x+14,y+70,width-28,paper);
    p.label(bid&&!quote.equals(price())?"Giá đã đổi • chọn lại":error,x+12,y+88,width-24,0xffff8981);
-   if(!profileOwnsSummary&&info.length>=4&&height>=158)p.label(info[1],x+12,y+104,width-24,ice);
+   if(!profileOwnsSummary&&info.length>=4&&height>=158)p.label(profileField(info,1),x+12,y+104,width-24,ice);
    if(item!=null&&height>=183){
     p.label("Phôi • "+item.base().replace('_',' '),x+12,y+120,width-24,gold);
     p.label("Nhận qua thư • chừa 1 ô trống",x+12,y+134,width-24,paper);
@@ -786,8 +794,8 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.3.26 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
-   p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):PactKeys.menuBinding()+" • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
+   p.label(info.length>=4?profileField(info,1):"ISEKAI 0.3.26 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?(tab==8&&!profileField(info,3).isEmpty()?profileField(info,3):profileField(info,2)):PactKeys.menuBinding()+" • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){
    Entry e=shownRows.get(hover);
@@ -894,8 +902,8 @@ final class PactAtlas extends Screen {
    return;
   }
   if(cmd.equals(DIRECTORY)){directory=true;page=0;cursor=-1;filter();return;}
-  if(cmd.startsWith("@wheel")){wheel=Pact.num(cmd.substring(6));cursor=-1;page=0;filter();return;}
-  if(cmd.equals("@odds36")){if(wheel>=0){oddsView=wheel<2?wheel:wheel+1;orbitGradePage=orbitPrizePage=0;}return;}
+  if(cmd.startsWith("@wheel")){int next=Pact.num(cmd.substring(6));wheel=orbitType(next)?next:-1;cursor=-1;page=0;filter();return;}
+  if(cmd.equals("@odds36")){if(orbitType(wheel)){oddsView=wheel<2?wheel:wheel+1;orbitGradePage=orbitPrizePage=0;}return;}
   int equip=equipmentSlot(e);if(equip>=0){gearSlot=equip;gearScroll=0;gearMaxScroll=0;return;}
   if(cmd.startsWith("@info")){if(!cmd.startsWith("@infoBind")){readingDetail=e;skillScroll=skillScrollMax=0;}return;}
   if(cmd.startsWith("@")){
@@ -1231,13 +1239,14 @@ final class PactAtlas extends Screen {
   p.rect(x+23,t+91,90,1,edge);
   var info=PactWire.profile;
   var level=(net.minecraft.world.level.Level)(Object)Minecraft.m_91087_().f_91073_;
-  if(level!=null&&info.length>13&&level.m_6815_(Integer.parseInt(info[13])) instanceof net.minecraft.world.entity.LivingEntity actor)
+  int actorId=profileActor(info);
+  if(level!=null&&actorId>0&&level.m_6815_(actorId) instanceof net.minecraft.world.entity.LivingEntity actor)
    net.minecraft.client.gui.screens.inventory.InventoryScreen.m_274545_(p.g,mid,t+90,29,mid-mx,t+52-my,actor);
   else PactSigil.draw(p,14,mid-3,t+55,gold);
   if(info.length<8)return;
   int y=t+103;
   for(int j:profileRows){
-   for(String part:info[j].split(" • ")){
+   for(String part:profileField(info,j).split(" • ")){
     if(y>=t+height-13)return;
     if(!part.isBlank()){p.label(part,x+10,y,detail-22,j==0?paper:j==1?gold:ice);y+=12;}
    }

@@ -38,6 +38,18 @@ public final class Orbit0328ClientQA {
     screen=new PactAtlas(Component.m_237113_("VQMM kiểm thử"));mc.m_91152_(screen);screen.tab=29;screen.refreshAt=Long.MAX_VALUE;
     screen.wheel=t;screen.oddsView=f[1].equals("catalog")?(t<2?t:t+1):-1;
    }
+   // Deliberate bad/no portrait snapshot; never fabricate a player entity ID.
+   if(f[1].equals("catalog")&&t==0){
+    switch(stable%7){
+     case 0->snapshot=new String[0];
+     case 1->snapshot=new String[]{"","","",""};
+     case 2->snapshot[13]="not-an-entity";
+     case 3->snapshot[13]="2147483648";
+     case 4->{snapshot[13]=null;snapshot[1]=null;snapshot[7]=null;}
+     case 5->snapshot[13]="-100";
+     default->snapshot[13]="";
+    }
+   }
    PactWire.profile=snapshot;PactWire.updated=System.nanoTime()-900000000L;
    if(screen==null||saved.equals(requested))return;
    if(f[1].equals("catalog")){
@@ -51,7 +63,7 @@ public final class Orbit0328ClientQA {
   }catch(Throwable ex){fail(ex);}
  }
  @SubscribeEvent public static void shot(ScreenEvent.Render.Post e){
-  if(!ENABLED||screen==null||e.getScreen()!=screen||stable<5||saved.equals(requested))return;
+  if(!ENABLED||screen==null||e.getScreen()!=screen||stable<9||saved.equals(requested))return;
   try{
    Files.createDirectories(OUT);
    Path png=OUT.resolve(requested.replace(' ','-')+".png");

@@ -117,6 +117,7 @@ with tempfile.TemporaryDirectory() as tmp:
   settings('regression')
   overlay(candidate,target,tests)
   boot('regression',{'ISEKAI_ORE_QA':'write','ISEKAI_STAGE3':'legacy-mail0326'},markers)
+  subprocess.run([sys.executable,str(root/'v2/celestial/verify.py'),str(server)],check=True)
   # Reopen only ore QA on same world; don't rerun unrelated fixtures against persisted synthetic wallets.
   ore=d/'ore';compile(ore,candidate,files('OreProvenanceForgeCheck'))
   overlay(candidate,target,ore)
