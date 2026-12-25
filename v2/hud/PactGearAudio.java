@@ -9,7 +9,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai",bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class PactGearAudio {
  @SubscribeEvent public static void register(RegisterEvent event){
-  event.register(ForgeRegistries.Keys.SOUND_EVENTS,h->{for(String name:PactGearFxPlan.SOUND_IDS){var id=new ResourceLocation("isekai",name);h.register(id,SoundEvent.m_262824_(id));}});
+  event.register(ForgeRegistries.Keys.SOUND_EVENTS,h->{for(String name:PactGearFxPlan.SOUND_IDS){var id=new ResourceLocation("isekai",name);h.register(id,SoundEvent.m_262824_(id));}for(String name:new java.util.TreeSet<>(PactGearLaunchAudio.RELEASES.keySet())){var id=new ResourceLocation("isekai",name);h.register(id,SoundEvent.m_262824_(id));}});
  }
  private PactGearAudio(){}
 }

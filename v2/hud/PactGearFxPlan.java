@@ -94,6 +94,14 @@ final class PactGearFxPlan{
   if(magic||motif(f)==Motif.SEAL)return seal(f,g,0,0,0,yaw,false);
   return sweep(f,g,yaw,false);
  }
+ static List<Point> hitSparks(int f,int g,double yaw){
+  if(!PactGearCatalog.weapon(f)||!PactGearCatalog.valid(f,g)||!finite(yaw))return List.of();
+  int n=g>=9?8:g>=5?6:4;var out=new ArrayList<Point>(n+1);
+  out.add(new Point(0,1.05,0,0xffe7a2,.30f));
+  for(int i=0;i<n;i++){double a=yaw+i*2.3999632297,r=.13+.24*(i+1)/(double)n;
+   out.add(new Point(Math.cos(a)*r,1.05+.35*Math.sin(a*1.7),Math.sin(a)*r,i%3==0?0xffdda0:core(f,g),.24f));}
+  return List.copyOf(out);
+ }
  static List<Point> sweep(int f,int g,double yaw,boolean major){
   var m=motif(f);int n=g>=9?18:g>=5?14:10;
   double r=(major?2.0:1.2)+(g-1)*.075,ang=m==Motif.HEAVY?2.35:m==Motif.SCYTHE?2.7:m==Motif.THRUST?.72:1.95;

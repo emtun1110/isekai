@@ -39,7 +39,7 @@ final class CelestialFxScreen extends Screen {
  List<PactGearFxPlan.Point> points(double t,int mode){
   var setting=CelestialFxSettings.get();if(!setting.enabled(VIEW_LAYERS[view]))return List.of();
   return switch(view){
-   case 0->PactGearFxPlan.ordinary(1,grade,0,false);
+   case 0->PactGearFxPlan.frame(new PactGearFxPlan.Cast(PactGearFxPlan.NORMAL_SWING,0,"minecraft:overworld",1,grade,false,0,0,0,0,0,0,0));
    case 1->PactGearFxPlan.trail(7,grade,1.9,.12,0);
    case 2->PactGearFxPlan.frame(new PactGearFxPlan.Cast(8,grade,false,0,0,0,0,0,0,0));
    case 3->PactGearFxPlan.frame(new PactGearFxPlan.Cast(PactGearFxPlan.GUARD,0,"minecraft:overworld",12,grade,false,0,0,0,0,0,0,0));
@@ -47,14 +47,16 @@ final class CelestialFxScreen extends Screen {
    default->PactGearFxPlan.drop(1,grade,mode,t*3.0);
   };
  }
- List<PactGearFxPlan.Quad> mesh(int mode){
+ List<PactGearFxPlan.Quad> mesh(int mode,int motion,double t){
   if(!CelestialFxSettings.get().enabled(VIEW_LAYERS[view]))return List.of();
-  return switch(view){
-   case 0->PactGearFxPlan.sweepRibbon(1,grade,0,false,mode);
-   case 2->PactGearFxPlan.ribbon(new PactGearFxPlan.Cast(8,grade,false,0,0,0,0,0,0,0),mode);
-   case 3->PactGearFxPlan.ribbon(new PactGearFxPlan.Cast(PactGearFxPlan.GUARD,0,"minecraft:overworld",12,grade,false,0,0,0,0,0,0,0),mode);
-   default->List.of();
+  if(view==1)return PactCinematicGearFx.arrow(7,grade,1.9,.12,0,mode);
+  var scene=switch(view){
+   case 0->PactCinematicGearFx.scene(new PactGearFxPlan.Cast(PactGearFxPlan.NORMAL_SWING,0,"minecraft:overworld",1,grade,false,0,0,0,0,0,0,0),mode,motion);
+   case 2->PactCinematicGearFx.scene(new PactGearFxPlan.Cast(8,grade,false,0,0,0,0,0,0,0),mode,motion);
+   case 3->PactCinematicGearFx.scene(new PactGearFxPlan.Cast(PactGearFxPlan.GUARD,0,"minecraft:overworld",12,grade,false,0,0,0,0,0,0,0),mode,motion);
+   default->null;
   };
+  return scene==null?List.of():PactCinematicGearFx.frame(scene,CelestialFxMotion.cycle(t*20,24),mode,200);
  }
  static void v(VertexConsumer sink,Matrix4f mat,double x,double y,int color,double a){sink.m_252986_(mat,(float)x,(float)y,0).m_6122_(color>>16&255,color>>8&255,color&255,(int)(255*CelestialFxMotion.clamp(a))).m_5752_();}
  void vertex(VertexConsumer sink,Matrix4f mat,PactGearFxPlan.Vertex q,double cx,double cy,double scale){v(sink,mat,cx+sx(q.x(),q.z(),view)*scale,cy-sy(q.x(),q.y(),q.z(),view)*scale,q.color(),Math.min(1,q.alpha()*1.25));}
@@ -67,6 +69,9 @@ final class CelestialFxScreen extends Screen {
   // from the studio camera. Reverse the projected winding, not the geometry.
   vertex(sink,mat,a,cx,cy,scale);vertex(sink,mat,area>0?d:b,cx,cy,scale);vertex(sink,mat,c,cx,cy,scale);vertex(sink,mat,area>0?b:d,cx,cy,scale);
  }
+ static double travelOffset(double t,int w,double scale){return (CelestialFxMotion.cycle(t,1.35)/1.35-.25)*w*.48/Math.max(.01,scale);}
+ static PactGearFxPlan.Vertex previewArrowVertex(PactGearFxPlan.Vertex v,double offset){return new PactGearFxPlan.Vertex(v.x()+offset,v.y()+1,v.z(),v.color(),v.alpha());}
+ static PactGearFxPlan.Quad previewArrow(PactGearFxPlan.Quad q,double offset){return new PactGearFxPlan.Quad(previewArrowVertex(q.a(),offset),previewArrowVertex(q.b(),offset),previewArrowVertex(q.c(),offset),previewArrowVertex(q.d(),offset));}
  static void box(VertexConsumer sink,Matrix4f mat,double x,double y,double w,double h,int c,double a){
   v(sink,mat,x,y+h,c,a);v(sink,mat,x+w,y+h,c,a);v(sink,mat,x+w,y,c,a);v(sink,mat,x,y,c,a);
  }
@@ -85,16 +90,16 @@ final class CelestialFxScreen extends Screen {
   p.rect(cx-12,cy+Math.min(25,h/5),24,1,0x6659819a);
   for(int xx:new int[]{x+1,x+w-11})for(int yy:new int[]{y+1,y+h-2})p.rect(xx,yy,10,1,GOLD);
   var settings=CelestialFxSettings.get();int mode=PactGearClient.density(),motion=CelestialFxMotion.effective(settings.motion(),mode);
-  double t=time(),phase=CelestialFxMotion.cycle(t*20,24),age=phase/24*CelestialFxMotion.lifetime(motion);
-  boolean continuous=view>=4||view==1;boolean enabled=settings.enabled(VIEW_LAYERS[view]);var pts=points(t,mode);var mesh=mesh(mode);
+  double t=time(),phase=CelestialFxMotion.cycle(t*20,24);
+  boolean continuous=view>=4||view==1;boolean enabled=settings.enabled(VIEW_LAYERS[view]);var pts=points(t,mode);var mesh=mesh(mode,motion,t);
   int count=Math.min(pts.size(),PactGearFxPlan.allowance(grade,mode));
-  double scale=view==0?Math.min(w*.39,h*.46)/1.55:view==2?Math.min(w*.36,h*.36)/1.28:view==3?Math.min(w*.35,h*.35)/.73:Math.min(w*.40,h*.36)/(view==1?1.20:.64);
+  double scale=view==0?Math.min(w*.39,h*.46)/1.55:view==2?Math.min(w*.36,h*.36)/2.65:view==3?Math.min(w*.35,h*.35)/.73:Math.min(w*.40,h*.36)/(view==1?1.20:.64);
   if(enabled&&(count>0||!mesh.isEmpty())){
    g.m_280588_(x+2,y+28,x+w-2,y+h-15);
    try{
     var type=RenderType.m_285907_();var sink=g.m_280091_().m_6299_(type);var mat=g.m_280168_().m_85850_().m_252922_();
     // Uses the identical phased mesh as world rendering, not another designer's approximation.
-    for(int i=0;i<mesh.size();i++){var q=CelestialFxMotion.sample(mesh.get(i),i,mesh.size(),age,motion);if(q!=null)drawQuad(sink,mat,q,cx,cy,scale);}
+    for(var q:mesh)drawQuad(sink,mat,view==1?previewArrow(q,travelOffset(t,w,scale)):q,cx,cy,scale);
     double sweep=continuous?1:Math.max(.15,1-CelestialFxMotion.smooth((phase-8)/15.0));
     double travel=view==1?(CelestialFxMotion.cycle(t,1.35)/1.35-.25)*w*.48:0;
     for(int i=0;i<count;i++){

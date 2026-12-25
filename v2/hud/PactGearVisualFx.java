@@ -57,17 +57,23 @@ public final class PactGearVisualFx{
   if(!cue.valid()||!permitOrdinary(p))return;
   cast(p,cue);
  }
+ // A separate small rate-limited impact accent does not duplicate a swing
+ // or replay its sound. It is dispatched only by the existing LivingDamage
+ // listener (positive real damage), or the native test fixture, not requests.
+ static final Map<ServerPlayer,Long> HIT_LAST=new WeakHashMap<>();
+ static boolean permitHit(ServerPlayer p){
+  long t=PactGearAffixes.ticks(p);var old=HIT_LAST.get(p);
+  if(old!=null&&t>=old&&t-old<5)return false;HIT_LAST.put(p,t);return true;
+ }
  static void ordinary(ServerPlayer p,int f,int g,Vec3 hit,boolean magic,boolean ranged){
-  if(ranged||!PactGearCatalog.weapon(f))return;
-  // Direct melee hits retain the same visual even if an old/modded client did
-  // not send the optional swing request. Native bow trails remain untouched.
-  if(!magic&&PactGearFxPlan.normalMelee(f)){normalSwing(p,f,g,p.m_20182_(),false);return;}
-  // Preserve existing mod-native spell impact FX at the actual hit location.
-  if(g<5||PactWire.channel==null||!permitOrdinary(p))return;
+  if(!PactGearCatalog.weapon(f)||!PactGearCatalog.valid(f,g)||PactWire.channel==null||hit==null||!PactGearFxPlan.finite(hit.f_82479_,hit.f_82480_,hit.f_82481_))return;
+  // Keep exactly the existing native/direct hit swing fallback. For projectile
+  // or spell hits add only the small fixed-point accent at the real impact.
+  if(!ranged&&!magic&&PactGearFxPlan.normalMelee(f))normalSwing(p,f,g,p.m_20182_(),false);
+  if(p.m_20182_().m_82554_(hit)>48*48||!permitHit(p))return;
   var viewers=audience(p);if(viewers.isEmpty())return;
   double yaw=Math.atan2(p.m_20154_().f_82481_,p.m_20154_().f_82479_);
-  Vec3 at=magic?hit:p.m_20182_();
-  var event=new PactWire.GearImpact(p.m_19879_(),dimension(p),f,g,magic,at.f_82479_,at.f_82480_,at.f_82481_,yaw);
+  var event=new PactWire.GearImpact(p.m_19879_(),dimension(p),f,g,magic,hit.f_82479_,hit.f_82480_,hit.f_82481_,yaw);
   for(var q:viewers)PactWire.channel.send(PacketDistributor.PLAYER.with(()->q),event);
  }
 }

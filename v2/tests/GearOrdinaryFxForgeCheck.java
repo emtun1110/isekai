@@ -13,7 +13,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class GearOrdinaryFxForgeCheck {
  static void ck(boolean ok,String what){if(!ok)throw new AssertionError(what);}
  static void clear(PactGearVisualFxFixture f){
-  PactGearVisualFx.last.remove(f.p);
+  PactGearVisualFx.last.remove(f.p);PactGearVisualFx.HIT_LAST.remove(f.p);
   for(var wire:List.of(f.own,f.near,f.far)) {wire.casts.clear();wire.impacts.clear();wire.particles.clear();}
  }
  private record PactGearVisualFxFixture(ServerPlayer p,ServerPlayer nearPlayer,ServerPlayer farPlayer,
@@ -38,7 +38,9 @@ public final class GearOrdinaryFxForgeCheck {
     var c=own.casts.get(0);ck(c.kind()==PactGearFxPlan.NORMAL_SWING&&c.family()==family&&c.grade()==grade&&c.dx()==0&&c.dy()==0&&c.dz()==0&&c.actor()==p.m_19879_(),"actual air-swing exact payload");
     ck(!PactGearFxPlan.frame(c).isEmpty()&&Pact.d(p).m_128454_(PactGearCombat.READY)==deadline&&Pact.n(p,"mana")==mana,"no hit required and no skill cost");
     PactGearVisualFx.ordinary(p,family,grade,new Vec3(x,y,z+2),false,false);PactGearVisualFx.normalSwing(p,family,grade,p.m_20182_(),false);
-    ck(own.casts.size()==1&&near.casts.size()==1&&own.impacts.isEmpty(),"same-tick click and hit fallback dedup");
+    ck(own.casts.size()==1&&near.casts.size()==1&&own.impacts.size()==1&&near.impacts.size()==1&&far.impacts.isEmpty(),"same-tick click + confirmed separate hit, no duplicate swing");
+    var hit=own.impacts.get(0);ck(hit.x()==x&&hit.y()==y&&hit.z()==z+2&&hit.family()==family&&hit.grade()==grade,"hit wire at real position, all grades");
+    PactGearVisualFx.ordinary(p,family,grade,new Vec3(x,y,z+3),false,false);ck(own.impacts.size()==1,"same tick cleave bounded impact");
     // Wrong held family invalid even with rate gate clear.
     clear(f);PactGearVisualFx.normalSwing(p,family==1?2:1,grade,p.m_20182_(),false);ck(own.casts.isEmpty(),"wrong held family reject");
     swings++;
@@ -53,11 +55,22 @@ public final class GearOrdinaryFxForgeCheck {
     launches++;
    }
    equip(f,1,12);p.m_6842_(true);PactGearVisualFx.normalSwing(p,1,12,p.m_20182_(),false);
-   ck(own.casts.size()==1&&near.casts.isEmpty()&&far.casts.isEmpty(),"invisible actor own cue only");p.m_6842_(false);clear(f);
+   ck(own.casts.size()==1&&near.casts.isEmpty()&&far.casts.isEmpty(),"invisible actor own cue only");
+   PactGearVisualFx.ordinary(p,1,12,new Vec3(x,y,z+2),false,false);ck(own.impacts.size()==1&&near.impacts.isEmpty()&&far.impacts.isEmpty(),"hidden actor hit own only");p.m_6842_(false);clear(f);
    Pact.set(n,"fps",1);PactGearVisualFx.normalSwing(p,1,12,p.m_20182_(),false);ck(own.casts.size()==1&&near.casts.isEmpty(),"remote FPS gate, own cue retained");Pact.set(n,"fps",0);
    equip(f,7,12);PactGearVisualFx.normalSwing(p,7,12,p.m_20182_(),false);PactGearVisualFx.normalSwing(p,7,12,new Vec3(x,y,z+8),true);ck(own.casts.isEmpty(),"native bow not duplicated");
+   PactGearVisualFx.ordinary(p,7,12,new Vec3(x,y,z+8),false,true);ck(own.casts.isEmpty()&&own.impacts.size()==1&&own.impacts.get(0).z()==z+8,"native ranged hit accent only, real endpoint");
+   // Positive damage enters the actual LivingDamageEvent through vanilla.
+   equip(f,1,12);var target=GearFreeCastForgeCheck.target(w,x,y,z+2);
+   try{
+    var at=target.m_20182_();float hp=target.m_21223_();
+    ck(target.m_6469_(p.m_269291_().m_269075_(p),4f)&&target.m_21223_()<hp,"actual native melee damage occurs");
+    ck(own.impacts.size()==1&&near.impacts.size()==1&&far.impacts.isEmpty(),"actual landed damage emits exactly one hit; no remote leakage");
+    var impact=own.impacts.get(0);ck(impact.x()==at.f_82479_&&impact.y()==at.f_82480_&&impact.z()==at.f_82481_,"actual target coordinates retained");
+    System.out.println("GEAR ACTUAL HIT FX FORGE PASS target="+impact.x()+","+impact.y()+","+impact.z());
+   }finally{target.m_146870_();}
    System.out.println("GEAR ORDINARY FX FORGE PASS "+swings+" actual air swing profiles "+launches+" actual ordinary launch packet profiles, hit dedup, held identity, bounded endpoints, owner/radius/concealment/FPS.");
   }catch(Throwable t){System.out.println("GEAR ORDINARY FX FORGE FAIL");t.printStackTrace();}
-  finally{p.m_6842_(false);PactGearVisualFx.last.remove(p);w.m_6907_().remove(p);w.m_6907_().remove(n);w.m_6907_().remove(r);Star.srv=old;}
+  finally{p.m_6842_(false);PactGearVisualFx.last.remove(p);PactGearVisualFx.HIT_LAST.remove(p);w.m_6907_().remove(p);w.m_6907_().remove(n);w.m_6907_().remove(r);Star.srv=old;}
  }
 }

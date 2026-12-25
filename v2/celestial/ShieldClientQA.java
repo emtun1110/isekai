@@ -42,7 +42,7 @@ public final class ShieldClientQA {
        !a[3].matches("idle|block|draw|draw-early|draw-mid|wardrobe|wardrobe_throw|charge|loaded")||!CelestialForge.GROUPS.contains(a[4])&&!a[4].equals("vanilla_bow"))throw new AssertionError("Bad held gear QA command");
     requested=cmd;label=String.join("-",a);itemHand=a[1];camera=CameraType.valueOf(a[2]);state=a[3];group=a[4];hold=state.equals("block")||state.startsWith("draw")||state.equals("charge")||state.equals("wardrobe_throw");
     if(state.equals("block")&&!group.equals("shield")||state.startsWith("draw")&&!group.equals("bow")&&!group.equals("vanilla_bow"))throw new AssertionError("Invalid use state "+cmd);
-    stable=0;ready=false;mc.f_91066_.m_92157_(camera);
+    stable=0;ready=false;PactHeldGripClient.renderedForQA=0;PactHeldGripClient.pullsForQA=0;mc.f_91066_.m_92157_(camera);
    }
    // Real game use input only. Release immediately after capture so switching
    // held items and camera never leaves a bow/shield stuck in use.
@@ -99,13 +99,23 @@ public final class ShieldClientQA {
   try{
    var mc=Minecraft.m_91087_();var p=mc.f_91074_;
    if(p==null||mc.f_91080_!=null||mc.f_91066_.m_92176_()!=camera)return;
+   if(camera==CameraType.FIRST_PERSON&&!group.equals("vanilla_bow")){
+    if(PactHeldGripClient.renderedForQA<=0){
+     // Early draw is captured at the first matching tick; allow the real
+     // renderer to execute a frame before requiring attachment evidence.
+     return;
+    }
+    if(group.equals("bow")&&state.startsWith("draw")&&PactHeldGripClient.pullsForQA<=0)return;
+   }
+   if(camera==CameraType.FIRST_PERSON&&group.equals("vanilla_bow")&&PactHeldGripClient.renderedForQA!=0)
+    throw new AssertionError("Custom hand appeared on plain vanilla bow");
    Files.createDirectories(OUT);
    Path png=OUT.resolve(group+"-"+label+".png");
    try(var im=Screenshot.m_92279_(mc.m_91385_())){im.m_85066_(png);}
    if(!Files.isRegularFile(png)||Files.size(png)<1024)throw new AssertionError("Screenshot not written "+png);
    saved=requested;ready=false;
    System.out.println("HELD CLIENT VISUAL PASS "+label+" "+png);
-   Files.writeString(OUT.resolve(label+".ok"),"Actual selected baked model, camera and use state verified; "+png.getFileName());
+   Files.writeString(OUT.resolve(label+".ok"),"Actual selected baked model, camera/use state, attached skin arms verified when applicable; "+png.getFileName());
   }catch(Throwable ex){fail(ex);}
  }
 }

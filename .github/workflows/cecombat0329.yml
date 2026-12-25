@@ -1,0 +1,135 @@
+name: ISEKAI 0.3.29 - Celestial Combat candidate QA
+on:
+  push:
+    branches: [qa-cecombat0329]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact public baseline and prepare Forge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p old work/qa work/client
+          gh release download v0.3.28 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.28-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.28-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+      - name: Compile exact reviewed overlay and package
+        run: |
+          set -euo pipefail
+          python v2/cecombat0329/build.py work/qa/Server/mods/Isekai-0.3.28.jar work/qa/Server work/client work/ecj.jar work/candidate work/deps
+          python v2/tests/key-profile.py work/candidate/Isekai-0.3.29-preview.jar
+          python v2/pose/check_pose0329.py work/qa/Server/mods/Isekai-0.3.28.jar work/candidate/Isekai-0.3.29-preview.jar
+          python v2/celestial/check_shield_pose.py work/candidate/Isekai-0.3.29-preview.jar
+          python v2/cecombat0329/pack.py old work/candidate/Isekai-0.3.29-preview.jar staging
+          python v2/cecombat0329/verify_package.py old staging work/candidate/Isekai-0.3.29-preview.jar
+          (cd staging; sha256sum -c SHA256.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISEKAI-0.3.29-candidate
+          path: staging/
+          compression-level: 0
+  native:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [server, client, held, career]
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.29-candidate
+          path: staging
+      - name: Prepare isolated exact Forge runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p old work/qa work/client
+          gh release download v0.3.28 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.28-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.28-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          unzip -p staging/Isekai-0.3.29-Server.zip Server/mods/Isekai-0.3.29.jar > work/exact.jar
+          if [ "${{ matrix.mode }}" != server ]; then sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool; fi
+      - name: Actual native game regressions and graphical fixture
+        run: |
+          set -euo pipefail
+          case "${{ matrix.mode }}" in
+            server) script=forge_qa;;
+            client) script=client_qa;;
+            held) script=held_qa;;
+            career) script=career_qa;;
+          esac
+          python v2/cecombat0329/$script.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cecombat0329-${{ matrix.mode }}-evidence
+          path: |
+            work/evidence/*.log
+            work/evidence/*.png
+            work/evidence/*.ok
+            work/evidence/*.txt
+            work/evidence/client/*-smoke/FAILED.txt
+  windows-package:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.29-candidate
+          path: staging
+      - name: Actual Windows transaction from .28
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.28 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/upgrade
+          python v2/gear0328/fetch_deps.py work/deps
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java v2/gear0328/ExternalModsCheck.java v2/cecombat0329/Update0328CombatTest.java v2/cecombat0329/Pair0328CombatTest.java
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/upgrade "$t"; done
+          java -cp work/upgrade ExternalModsCheck work/deps
+          java -cp work/upgrade Update0328CombatTest old staging work/deps
+          java -cp work/upgrade Pair0328CombatTest old staging work/deps
+          python v2/tests/offline-rpg.py staging 0.3.29
+          python v2/tests/gift-backup.py staging/Isekai-0.3.29-Server.zip

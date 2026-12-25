@@ -28,9 +28,11 @@ public final class GearFreeCastForgeCheck {
   final List<PactGearFxPlan.Cast> casts=new ArrayList<>();
   final List<PactGearArrowState.Impact> impacts=new ArrayList<>();
   final List<ClientboundLevelParticlesPacket> particles=new ArrayList<>();
+  final List<net.minecraft.network.protocol.game.ClientboundSoundPacket> sounds=new ArrayList<>();
   Wire(){super(PacketFlow.SERVERBOUND);}
   @Override public void m_129512_(Packet<?> p){
    if(p instanceof ClientboundLevelParticlesPacket dust)particles.add(dust);
+   if(p instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket sound)sounds.add(sound);
    if(p instanceof ClientboundCustomPayloadPacket payload&&payload.getName().toString().equals("isekai:pact61")){
     var b=new FriendlyByteBuf(payload.getInternalData().duplicate());int id=b.m_130242_();
     if(id==10){var impact=new PactGearArrowState.Impact(b.m_130242_(),b.m_130136_(128),b.m_130242_(),b.m_130242_(),b.readBoolean(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble());check(b.readableBytes()==0&&PactGearFxPlan.dimension(impact.dimension()),"actual impact wire");impacts.add(impact);return;}
@@ -143,14 +145,14 @@ public final class GearFreeCastForgeCheck {
      Pact.set(nearby.get(0),"fps",0);wire.casts.clear();wire.impacts.clear();for(var q:captured){q.casts.clear();q.impacts.clear();}
      var cast=new PactGearFxPlan.Cast(PactGearFxPlan.G,p.m_19879_(),PactGearVisualFx.dimension(p),7,12,false,x,y,z,0,4,0,0);
      p.m_8061_(EquipmentSlot.MAINHAND,weapon(1,12));PactGearVisualFx.cast(p,cast);PactGearVisualFx.last.remove(p);
-     PactGearVisualFx.ordinary(p,1,12,new net.minecraft.world.phys.Vec3(x,y,z+2),false,false);
-     check(wire.casts.size()==2&&wire.casts.get(1).kind()==PactGearFxPlan.NORMAL_SWING&&wire.impacts.isEmpty(),"same-room caster gets G and ordinary swing");
-     for(int i=0;i<5;i++)check(captured.get(i).casts.size()==(i<2?2:0)&&captured.get(i).impacts.isEmpty(),"party room isolation viewer "+i);
+     PactGearVisualFx.HIT_LAST.remove(p);PactGearVisualFx.ordinary(p,1,12,new net.minecraft.world.phys.Vec3(x,y,z+2),false,false);
+     check(wire.casts.size()==2&&wire.casts.get(1).kind()==PactGearFxPlan.NORMAL_SWING&&wire.impacts.size()==1,"same-room caster gets G and ordinary swing + exact confirmed hit");
+     for(int i=0;i<5;i++)check(captured.get(i).casts.size()==(i<2?2:0)&&captured.get(i).impacts.size()==(i<2?1:0),"party room isolation viewer "+i);
      Pact.set(nearby.get(0),"fps",1);wire.casts.clear();wire.impacts.clear();for(var q:captured){q.casts.clear();q.impacts.clear();}
-     p.m_6842_(true);PactGearVisualFx.cast(p,cast);PactGearVisualFx.last.remove(p);PactGearVisualFx.ordinary(p,1,12,new net.minecraft.world.phys.Vec3(x,y,z+2),false,false);
-     check(wire.casts.size()==2&&wire.impacts.isEmpty()&&captured.stream().allMatch(q->q.casts.isEmpty()&&q.impacts.isEmpty()),"concealed actor same room no remote cue");
+     p.m_6842_(true);PactGearVisualFx.cast(p,cast);PactGearVisualFx.last.remove(p);PactGearVisualFx.HIT_LAST.remove(p);PactGearVisualFx.ordinary(p,1,12,new net.minecraft.world.phys.Vec3(x,y,z+2),false,false);
+     check(wire.casts.size()==2&&wire.impacts.size()==1&&captured.stream().allMatch(q->q.casts.isEmpty()&&q.impacts.isEmpty()),"concealed actor same room no remote cue");
      System.out.println("GEAR VISUAL ROOM ISOLATION FORGE PASS TWO ROOMS OVERWORLD FPS CONCEAL G AND SWING");
-    }finally{p.m_6842_(false);Pact.set(nearby.get(0),"fps",1);PactAscent.runs.remove(r1);PactAscent.runs.remove(r2);PactGearVisualFx.last.remove(p);}
+    }finally{p.m_6842_(false);Pact.set(nearby.get(0),"fps",1);PactAscent.runs.remove(r1);PactAscent.runs.remove(r2);PactGearVisualFx.last.remove(p);PactGearVisualFx.HIT_LAST.remove(p);}
     // Actual Forge shield event via real LivingEntity damage on an actively used shield.
     var actualShield=TowerKit.make(new Stage(BigInteger.ONE,false,false),14,12);PactGearAffixes.ensure(actualShield);p.m_8061_(EquipmentSlot.OFFHAND,actualShield);p.m_6672_(net.minecraft.world.InteractionHand.OFF_HAND);
     var use=net.minecraft.world.entity.LivingEntity.class.getDeclaredField("f_20936_");use.setAccessible(true);use.setInt(p,actualShield.m_41779_()-7);

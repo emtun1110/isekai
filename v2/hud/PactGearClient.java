@@ -81,11 +81,12 @@ public final class PactGearClient{
  }
  static long tick;
  static Level trailWorld;
- private record Ribbon(double x,double y,double z,long born,int motion,List<PactGearFxPlan.Quad> quads){}
+ private record Ribbon(int actor,int family,int kind,double x,double y,double z,long born,boolean major,PactCinematicGearFx.Scene scene){}
  private static final ArrayDeque<Ribbon> ribbons=new ArrayDeque<>();
+ private static List<net.minecraft.world.entity.projectile.AbstractArrow> meshArrows=List.of();
  private record Flight(PactGearFxPlan.Cast cast,long born){}
  private static final ArrayDeque<Flight> flights=new ArrayDeque<>();
- private static final LinkedHashSet<UUID> heardArrows=new LinkedHashSet<>();
+
  private record SoundCue(int actor,double x,double y,double z,int family,int grade,boolean major,int priority){}
  private record SoundKey(int actor,String id){}
  private static final ArrayList<SoundCue> sounds=new ArrayList<>(18);
@@ -93,7 +94,7 @@ public final class PactGearClient{
  private static int mode,remaining;
  private static long budgetTick=Long.MIN_VALUE;
  private static final PactFxFair.Cursor heldFair=new PactFxFair.Cursor(),dropFair=new PactFxFair.Cursor();
- private static void reset(){PactGearArrowState.clear();ribbons.clear();flights.clear();heardArrows.clear();sounds.clear();lastSound.clear();heldFair.clear();dropFair.clear();budgetTick=Long.MIN_VALUE;}
+ private static void reset(){PactGearArrowState.clear();ribbons.clear();flights.clear();meshArrows=List.of();sounds.clear();lastSound.clear();heldFair.clear();dropFair.clear();budgetTick=Long.MIN_VALUE;}
  private static Level sync(){
   var mc=Minecraft.m_91087_();Level world=mc.f_91073_==null||mc.f_91074_==null?null:(Level)(Object)mc.f_91073_;
   if(world!=trailWorld){reset();trailWorld=world;}return world;
@@ -104,10 +105,24 @@ public final class PactGearClient{
  static void receiveArrow(UUID id,int f,int g){if(sync()!=null)PactGearArrowState.receive(id,f,g);}
  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){trailWorld=null;reset();}
  static int density(){return CelestialFxSettings.get().density(Minecraft.m_91087_().f_91066_.m_231929_().m_231551_().m_35965_());}
- static void settingsChanged(){ribbons.clear();flights.clear();sounds.clear();budgetTick=Long.MIN_VALUE;}
+ static void settingsChanged(){ribbons.clear();flights.clear();meshArrows=List.of();sounds.clear();budgetTick=Long.MIN_VALUE;}
  private static boolean enabled(CelestialFxPreferences.Layer layer){return CelestialFxSettings.enable(layer);}
  private static boolean claim(Level level){if(remaining<=0||!PactClientFxBudget.claim(level,level.m_46467_(),false))return false;remaining--;return true;}
- private static void ribbon(double x,double y,double z,long born,List<PactGearFxPlan.Quad> quads){if(quads.isEmpty())return;if(ribbons.size()>=10)ribbons.removeFirst();ribbons.addLast(new Ribbon(x,y,z,born,CelestialFxMotion.effective(CelestialFxSettings.get().motion(),density()),quads));}
+ private static int motion(){return CelestialFxMotion.effective(CelestialFxSettings.get().motion(),mode);}
+ private static void ribbon(int actor,int family,int kind,double x,double y,double z,long born,boolean major,PactCinematicGearFx.Scene scene){
+  if(scene.parts().isEmpty())return;
+  if(ribbons.size()>=10)ribbons.removeFirst();
+  ribbons.addLast(new Ribbon(actor,family,kind,x,y,z,born,major,scene));
+ }
+ private static boolean visibleActor(int actor,Player self){
+  if(actor==self.m_19879_())return true;
+  var world=Minecraft.m_91087_().f_91073_;if(world==null)return false;
+  var entity=world.m_6815_(actor);
+  return entity instanceof Player p&&!concealed(p);
+ }
+ private static boolean showArrow(net.minecraft.world.entity.projectile.AbstractArrow arrow,Player self){
+  return !(arrow.m_19749_() instanceof Player owner)||owner==self||!concealed(owner);
+ }
  private static void sound(int actor,double x,double y,double z,int f,int g,boolean major,int priority){if(enabled(CelestialFxPreferences.Layer.AUDIO))sounds.add(new SoundCue(actor,x,y,z,f,g,major,priority));}
  private static double distance(Player player,double x,double y,double z){double a=x-player.m_20185_(),b=y-player.m_20186_(),c=z-player.m_20189_();return a*a+b*b+c*c;}
  private static void flushSound(Level level,Player player){
@@ -143,9 +158,9 @@ public final class PactGearClient{
    // Air swing and ordinary launch obey the existing ordinary-impact switch,
    // so disabling the layer or selecting minimal density never adds hidden cost.
    if(!enabled(major?CelestialFxPreferences.Layer.CAST:CelestialFxPreferences.Layer.IMPACT))continue;
-   ribbon(cast.x(),cast.y(),cast.z(),level.m_46467_(),PactGearFxPlan.ribbon(cast,mode));
+   ribbon(cast.actor(),cast.family(),cast.kind(),cast.x(),cast.y(),cast.z(),level.m_46467_(),major,PactCinematicGearFx.scene(cast,mode,motion()));
    int available=Math.min(remaining,PactClientFxBudget.availableGeneric(level,level.m_46467_()));
-   int quota=PactGearFxPlan.allowance(cast.grade(),mode);if(!major)quota=Math.max(7,quota/2);
+   int quota=PactGearFxPlan.allowance(cast.grade(),mode);if(!major)quota=Math.max(7,quota/2);if(mode<2)quota=Math.min(quota,major?12:7); // meshes provide the silhouette; dust only accents
    if(cast.kind()==PactGearFxPlan.NORMAL_LAUNCH){
     if(flights.size()>=8)flights.removeFirst();flights.addLast(new Flight(cast,level.m_46467_()));
    }else particles(level,cast.x(),cast.y(),cast.z(),PactGearFxPlan.frame(cast),PactGearFxPlan.fairQuota(available,pending.size()-i,quota));
@@ -153,14 +168,37 @@ public final class PactGearClient{
  }
  private static void vertex(VertexConsumer v,Matrix4f mat,PactGearFxPlan.Vertex p,double x,double y,double z,float fade){int c=p.color();v.m_252986_(mat,(float)(x+p.x()),(float)(y+p.y()),(float)(z+p.z())).m_6122_(c>>16&255,c>>8&255,c&255,(int)(255*p.alpha()*fade)).m_5752_();}
  @SubscribeEvent public static void render(RenderLevelStageEvent event){
-  if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES||ribbons.isEmpty()||density()>=2)return;
-  var mc=Minecraft.m_91087_();if(mc.f_91073_==null||trailWorld!=(Object)mc.f_91073_)return;
-  long now=trailWorld.m_46467_();var camera=event.getCamera().m_90583_();
+  if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;int density=density();if(density>=2)return;
+  var mc=Minecraft.m_91087_();if(mc.f_91073_==null||mc.f_91074_==null||trailWorld!=(Object)mc.f_91073_||ribbons.isEmpty()&&!enabled(CelestialFxPreferences.Layer.TRAIL))return;
+  long now=trailWorld.m_46467_();var camera=event.getCamera().m_90583_();var self=(Player)(Object)mc.f_91074_;
+  // Depth-tested position/color quads; no shader pack or post-processing.
+  // Each scene is time-clipped and shares a strict frame budget. Self first,
+  // then nearby scenes, with a fair remainder so other casters stay visible.
   var type=RenderType.m_269166_();var buffers=mc.m_91269_().m_110104_();var v=buffers.m_6299_(type);var mat=event.getPoseStack().m_85850_().m_252922_();
-  for(var scene:ribbons){double age=now-scene.born()+event.getPartialTick();if(age<0||age>=CelestialFxMotion.lifetime(scene.motion()))continue;
-   float fade=scene.motion()==0?(float)Math.max(0,1-age/8.):1f;double x=scene.x()-camera.f_82479_,y=scene.y()-camera.f_82480_,z=scene.z()-camera.f_82481_;
-   if(x*x+y*y+z*z>48*48)continue;int skip=1;
-   for(int i=0;i<scene.quads().size();i+=skip){var q=scene.motion()==0?scene.quads().get(i):CelestialFxMotion.sample(scene.quads().get(i),i,scene.quads().size(),age,scene.motion());if(q==null)continue;vertex(v,mat,q.a(),x,y,z,fade);vertex(v,mat,q.b(),x,y,z,fade);vertex(v,mat,q.c(),x,y,z,fade);vertex(v,mat,q.d(),x,y,z,fade);}
+  int budget=density==0?540:240;
+  var scenes=new ArrayList<>(ribbons);
+  scenes.removeIf(s->!visibleActor(s.actor(),self)||!enabled(s.major()?CelestialFxPreferences.Layer.CAST:CelestialFxPreferences.Layer.IMPACT));
+  scenes.sort(Comparator.<Ribbon>comparingInt(s->s.actor()==self.m_19879_()?0:1).thenComparingDouble(s->distance(self,s.x(),s.y(),s.z())));
+  for(int i=0;i<scenes.size()&&budget>0;i++){var scene=scenes.get(i);double age=now-scene.born()+event.getPartialTick();
+   if(age<0||age>=scene.scene().lifetime())continue;
+   double x=scene.x()-camera.f_82479_,y=scene.y()-camera.f_82480_,z=scene.z()-camera.f_82481_;
+   if(x*x+y*y+z*z>48*48)continue;
+   int cap=Math.min(density==0?212:90,Math.max(1,budget/(scenes.size()-i)));
+   var quads=PactCinematicGearFx.frame(scene.scene(),age,density,cap);
+   for(var q:quads){vertex(v,mat,q.a(),x,y,z,1);vertex(v,mat,q.b(),x,y,z,1);vertex(v,mat,q.c(),x,y,z,1);vertex(v,mat,q.d(),x,y,z,1);}
+   budget-=quads.size();
+  }
+  // Projectiles remain native: draw a narrow taper behind actual interpolated
+  // tracked arrows, never a ray towards an assumed target.
+  if(budget>=8&&enabled(CelestialFxPreferences.Layer.TRAIL)){
+   for(var arrow:meshArrows){
+    if(!arrow.m_6084_()||!showArrow(arrow,self)||arrow.m_20184_().m_82556_()<=.03)continue;
+    var mark=PactGearArrowState.get(arrow.m_20148_());if(mark==null)continue;var vel=arrow.m_20184_();var position=arrow.m_20299_(event.getPartialTick());
+    double x=position.f_82479_-camera.f_82479_,y=position.f_82480_-camera.f_82480_,z=position.f_82481_-camera.f_82481_;
+    var quads=PactCinematicGearFx.arrow(mark.family(),mark.grade(),vel.f_82479_,vel.f_82480_,vel.f_82481_,density);if(quads.size()>budget)break;
+    for(var q:quads){vertex(v,mat,q.a(),x,y,z,1);vertex(v,mat,q.b(),x,y,z,1);vertex(v,mat,q.c(),x,y,z,1);vertex(v,mat,q.d(),x,y,z,1);}
+    budget-=quads.size();
+   }
   }
   buffers.m_109912_(type);
  }
@@ -168,7 +206,7 @@ public final class PactGearClient{
   if(e.phase!=TickEvent.Phase.END)return;tick++;
   var mc=Minecraft.m_91087_();var level=sync();if(level==null)return;var player=(Player)(Object)mc.f_91074_;
   long age=level.m_46467_();if(age==budgetTick)return;budgetTick=age;
-  mode=density();remaining=PactGearFxPlan.budget(mode);sounds.clear();ribbons.removeIf(r->age<r.born()||age-r.born()>=CelestialFxMotion.lifetime(r.motion()));
+  mode=density();remaining=PactGearFxPlan.budget(mode);sounds.clear();ribbons.removeIf(r->age<r.born()||age-r.born()>=r.scene().lifetime());
   casts(level,player);ordinary(level,player);flightHeads(level);
   if(tick%2==0)arrows(level,player);
   flushSound(level,player);
@@ -192,11 +230,11 @@ public final class PactGearClient{
   var pending=PactGearArrowState.takeImpacts(5,System.nanoTime(),player.m_19879_(),player.m_20185_(),player.m_20186_(),player.m_20189_());
   for(int i=0;i<pending.size();i++){
    var fx=pending.get(i);int f=fx.family(),g=fx.grade();
-   sound(fx.actor(),fx.x(),fx.y(),fx.z(),f,g,false,fx.actor()==player.m_19879_()?1:3);
+   if(fx.magic())sound(fx.actor(),fx.x(),fx.y(),fx.z(),f,g,false,fx.actor()==player.m_19879_()?1:3);
    if(!enabled(CelestialFxPreferences.Layer.IMPACT))continue;
-   ribbon(fx.x(),fx.y(),fx.z(),level.m_46467_(),PactGearFxPlan.ordinaryRibbon(f,g,fx.yaw(),fx.magic(),mode));
+   ribbon(fx.actor(),fx.family(),4,fx.x(),fx.y(),fx.z(),level.m_46467_(),false,PactCinematicGearFx.impact(f,g,fx.yaw(),fx.magic(),motion()));
    int available=Math.min(remaining,PactClientFxBudget.availableGeneric(level,level.m_46467_()));
-   particles(level,fx.x(),fx.y(),fx.z(),PactGearFxPlan.ordinary(f,g,fx.yaw(),fx.magic()),PactGearFxPlan.fairQuota(available,pending.size()-i,Math.max(7,PactGearFxPlan.allowance(g,mode)/2)));
+   particles(level,fx.x(),fx.y(),fx.z(),PactGearFxPlan.hitSparks(f,g,fx.yaw()),PactGearFxPlan.fairQuota(available,pending.size()-i,mode==0?8:mode==1?5:3));
   }
  }
  // Render a compact moving orb/ring along the authoritative endpoint over just
@@ -212,20 +250,29 @@ public final class PactGearClient{
   }
  }
  private static void arrows(Level level,Player player){
+  meshArrows=List.of();
   if(!enabled(CelestialFxPreferences.Layer.TRAIL)&&!enabled(CelestialFxPreferences.Layer.AUDIO))return;
-  var arrows=level.m_6443_(net.minecraft.world.entity.projectile.AbstractArrow.class,player.m_20191_().m_82400_(32),a->PactGearArrowState.get(a.m_20148_())!=null&&a.m_20184_().m_82556_()>.03);
+  var arrows=level.m_6443_(net.minecraft.world.entity.projectile.AbstractArrow.class,player.m_20191_().m_82400_(32),a->PactGearArrowState.get(a.m_20148_())!=null&&a.m_20184_().m_82556_()>.03&&showArrow(a,player));
   arrows.sort(Comparator.comparingDouble(player::m_20280_));
-  for(var arrow:arrows.stream().limit(mode==2?3:mode==1?5:8).toList()){
+  var nearby=arrows.stream().limit(mode==2?3:mode==1?5:8).toList();
+  if(mode<2&&enabled(CelestialFxPreferences.Layer.TRAIL))meshArrows=nearby;
+  for(var arrow:nearby){
    var mark=PactGearArrowState.get(arrow.m_20148_());if(mark==null)continue;var velocity=arrow.m_20184_();
-   // A real newly launched local arrow gets one modest family accent; later tracking and other players keep normal vanilla audio.
-   if(arrow.m_19749_()==player&&arrow.f_19797_<=5&&velocity.m_82556_()>.03&&heardArrows.add(arrow.m_20148_())){
-    while(heardArrows.size()>256)heardArrows.remove(heardArrows.iterator().next());
-    sound(player.m_19879_(),arrow.m_20185_(),arrow.m_20186_(),arrow.m_20189_(),mark.family(),mark.grade(),false,0);
-   }
+   // Native launch sound is now substituted once at the actual release packet, no late arrow accent.
    if(!enabled(CelestialFxPreferences.Layer.TRAIL))continue;
    var points=PactGearFxPlan.trail(mark.family(),mark.grade(),velocity.f_82479_,velocity.f_82480_,velocity.f_82481_);
-   particles(level,arrow.m_20185_(),arrow.m_20186_(),arrow.m_20189_(),points,mode==2?2:mode==1?4:7);
+   particles(level,arrow.m_20185_(),arrow.m_20186_(),arrow.m_20189_(),points,mode==2?2:mode==1?3:4);
   }
+ }
+ @SubscribeEvent public static void nativeRelease(net.minecraftforge.event.PlayLevelSoundEvent.AtPosition event){
+  if(!event.getLevel().f_46443_||event.getSound()==null)return;
+  var alias=PactGearLaunchAudio.alias(event.getSound().m_203334_());if(alias==null)return;
+  // Only dedicated release aliases can be translated. Existing G and ordinary
+  // custom cues are not affected. Native pitch/volume pass through fallback.
+  if(!enabled(CelestialFxPreferences.Layer.AUDIO)){event.setSound(net.minecraft.core.Holder.m_205709_(PactGearLaunchAudio.original(alias.equals("gear_release_crossbow"))));return;}
+  event.setNewVolume(Math.min(event.getNewVolume(),.72f)*(density()==2?.75f:density()==1?.90f:1f));
+  float multiplier=switch(alias){case "gear_release_frost"->1.10f;case "gear_release_storm"->1.15f;case "gear_release_shade"->.82f;case "gear_release_crossbow"->.94f;default->1f;};
+  event.setNewPitch(Math.max(.5f,Math.min(2f,event.getNewPitch()*multiplier)));
  }
  private static boolean concealed(Player p){return !p.m_6084_()||p.m_20145_()||PactShadowVeilClient.hidden(p);}
  private static boolean heldEligible(ItemStack item){int f=PactGearAffixes.family(item);return PactGearAffixes.grade(item)>=5&&(PactGearCatalog.weapon(f)||f==12||f==20);}

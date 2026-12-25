@@ -20,8 +20,8 @@ final class PactGearArrowState{
  static final ArrayDeque<Timed<Impact>> impacts=new ArrayDeque<>();
  static synchronized void impact(Impact value){if(value!=null)impact(value,value.dimension(),System.nanoTime());}
  static synchronized void impact(Impact value,String dimension,long now){
-  if(value==null||value.actor<0||!PactGearFxPlan.dimension(value.dimension)||!value.dimension.equals(dimension)||!PactGearCatalog.weapon(value.family)||value.grade<5||value.grade>12||
-    !Double.isFinite(value.x)||!Double.isFinite(value.y)||!Double.isFinite(value.z)||!Double.isFinite(value.yaw))return;
+  if(value==null||value.actor<0||!PactGearFxPlan.dimension(value.dimension)||!value.dimension.equals(dimension)||!PactGearCatalog.weapon(value.family)||!PactGearCatalog.valid(value.family,value.grade)||
+    !Double.isFinite(value.x)||!Double.isFinite(value.y)||!Double.isFinite(value.z)||!Double.isFinite(value.yaw)||Math.abs(value.x)>30_000_000||Math.abs(value.z)>30_000_000||Math.abs(value.y)>4096||Math.abs(value.yaw)>Math.PI+1e-6)return;
   if(impacts.size()>=24)impacts.removeFirst();impacts.addLast(new Timed<>(value,now));
  }
  static synchronized Impact nextImpact(){return nextImpact(System.nanoTime());}
