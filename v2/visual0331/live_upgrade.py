@@ -31,7 +31,7 @@ def files():
  return {str(p):(p.stat().st_mtime_ns,sha(p)) for g in games for p in (g/'mods').glob('*.jar')}
 before=files()
 (d/'logging.properties').write_text('handlers=java.util.logging.FileHandler\njava.util.logging.FileHandler.pattern=network%u.log\njava.util.logging.FileHandler.formatter=java.util.logging.SimpleFormatter\n.level=INFO\n')
-agent=P('v2/gear0328/capture.jar').resolve()
+agent=P('v2/visual0331/capture.jar').resolve()
 env=dict(os.environ,QA_MODE=test,JAVA_TOOL_OPTIONS=f'-Duser.home="{home}" -Djava.util.logging.config.file=logging.properties -Djdk.httpclient.HttpClient.log=requests -javaagent:"{agent}"')
 def requests():return '\n'.join(p.read_text(errors='replace') for p in d.glob('network*.log'))
 def wait(marker,seconds=240):

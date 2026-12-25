@@ -1,0 +1,31 @@
+name: Check release fast-forward
+on:
+  push:
+    branches: [qa/promotion-check]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Exercise disposable ref only
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          ref="qa-ref-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          api="repos/$GITHUB_REPOSITORY/git"
+          gh api -X POST "$api/refs" -f ref="refs/heads/$ref" -f sha="$GITHUB_SHA" >/dev/null
+          trap 'gh api -X DELETE "$api/refs/heads/$ref"' EXIT
+          git -c user.name=QA -c user.email=qa@example.invalid commit --allow-empty -m "Temporary fast-forward probe"
+          target=$(git rev-parse HEAD)
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$ref-stage"
+          trap 'gh api -X DELETE "$api/refs/heads/$ref"; gh api -X DELETE "$api/refs/heads/$ref-stage"' EXIT
+          bash v2/verify-promotion.sh check "$ref" "$GITHUB_SHA" "$target"
+          bash v2/verify-promotion.sh advance "$ref" "$GITHUB_SHA" "$target"
+          bash v2/verify-promotion.sh advance "$ref" "$GITHUB_SHA" "$target"
+          if bash v2/verify-promotion.sh check "$ref" "$GITHUB_SHA" "$target"; then exit 1; fi
+          if bash v2/verify-promotion.sh check "$ref" "$target" "$GITHUB_SHA"; then exit 1; fi

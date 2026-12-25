@@ -145,7 +145,7 @@ jobs:
     permissions: {contents: write, actions: read}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
       - uses: actions/download-artifact@v4
         with: {name: ISEKAI-0.3.31-candidate, path: staging}
       - name: Verify artifact then publish officially
@@ -154,7 +154,7 @@ jobs:
           set -euo pipefail
           (cd staging; sha256sum -c SHA256.txt)
           test "$(gh release view --json tagName --jq .tagName)" = v0.3.30
-          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 3c883b84cc800b172721324c7047b49c91b075ce
+          bash v2/verify-promotion.sh check main 3c883b84cc800b172721324c7047b49c91b075ce "$GITHUB_SHA"
           ! gh release view v0.3.31
           mapfile -t assets < <(python -c 'from pathlib import Path; from v2.release_assets import verify; print(*verify(Path("staging"),"0.3.31"),sep=chr(10))')
           test "${#assets[@]}" = 10
@@ -176,7 +176,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
       - uses: actions/download-artifact@v4
         with: {name: core0331-manifest, path: expected}
       - name: Verify both public archives and updater capture
@@ -192,9 +192,9 @@ jobs:
           (cd public; sha256sum -c SHA256.txt)
           cmp public/SHA256.txt expected/SHA256.txt
           python v2/gear0328/fetch_deps.py work/deps
-          javac -encoding UTF-8 v2/gear0328/Capture0328.java
-          echo 'Premain-Class: Capture0328' > v2/gear0328/MF
-          jar cfm v2/gear0328/capture.jar v2/gear0328/MF -C v2/gear0328 Capture0328.class
+          javac -encoding UTF-8 v2/visual0331/Capture0331.java
+          echo 'Premain-Class: Capture0331' > v2/visual0331/MF
+          jar cfm v2/visual0331/capture.jar v2/visual0331/MF -C v2/visual0331 Capture0331.class
       - name: Actual Windows updater old to new and repair
         shell: pwsh
         run: |
@@ -218,7 +218,7 @@ jobs:
     permissions: {contents: write}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
       - uses: actions/download-artifact@v4
         with: {name: core0331-manifest, path: expected}
       - name: Verify public bytes and fast-forward main
@@ -230,8 +230,7 @@ jobs:
           cmp public/SHA256.txt expected/SHA256.txt
           test "$(gh release view --json tagName --jq .tagName)" = v0.3.31
           test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.31 --jq .object.sha)" = "$GITHUB_SHA"
-          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 3c883b84cc800b172721324c7047b49c91b075ce
-          gh api -X PATCH repos/emtun1110/isekai/git/refs/heads/main -f sha="$GITHUB_SHA" -F force=false
+          bash v2/verify-promotion.sh advance main 3c883b84cc800b172721324c7047b49c91b075ce "$GITHUB_SHA"
   withdraw-on-live-failure:
     needs: [publish, live-upgrade]
     if: ${{ always() && needs.publish.result == 'success' && needs.live-upgrade.result != 'success' }}
