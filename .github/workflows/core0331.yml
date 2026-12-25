@@ -11,42 +11,35 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with: {persist-credentials: false}
-      - name: Verify public baseline and prepare Forge 47.4.28
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/download-artifact@v4
+        with:
+          name: core0331-manifest
+          path: expected
+          run-id: 51799892096
+          github-token: "${{ github.token }}"
+      - name: Recover exact previously verified candidate without replacing public bytes
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           set -euo pipefail
-          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
-          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
-          mkdir -p old work/qa work/client
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.31 --jq .object.sha)" = 5b62e020fee515cc242d220a01c2c8dc2f7e0300
+          test "$(gh release view v0.3.31 --json isPrerelease --jq .isPrerelease)" = true
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.30
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 3c883b84cc800b172721324c7047b49c91b075ce
+          git diff --name-only 5b62e020fee515cc242d220a01c2c8dc2f7e0300 "$GITHUB_SHA" | grep -vEx '(.github/workflows/core0331.yml|v2/visual0331/Capture0331.java|v2/visual0331/live_upgrade.py)' > unexpected || true
+          test ! -s unexpected
+          mkdir old staging
           gh release download v0.3.30 -D old
+          gh release download v0.3.31 -D staging
           (cd old; sha256sum -c SHA256.txt)
-          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
-          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
-          unzip -q old/Isekai-0.3.30-Server.zip 'Server/*' -d work/qa
-          unzip -q old/ISEKAI-0.3.30-Client.mrpack 'overrides/mods/*' -d work/client
-          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
-          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
-          python v2/gear0328/fetch_deps.py work/deps
-      - name: Install audio decode tools for full asset verification
-        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
-      - name: Compile and create all ten packages
-        run: |
-          set -euo pipefail
-          base=work/qa/Server/mods/Isekai-0.3.30.jar
-          python v2/visual0331/build.py "$base" work/qa/Server work/client work/ecj.jar work/candidate work/deps
-          candidate=work/candidate/Isekai-0.3.31.jar
-          python v2/tests/combat-audio.py "$base" "$candidate"
-          python v2/tests/wearable-visual-0331.py "$base" "$candidate"
-          python v2/tests/key-profile.py "$candidate"
-          python v2/pose/check_bow_geometry0329.py "$candidate"
-          python v2/celestial/check_shield_pose.py "$candidate"
-          python v2/visual0331/pack.py old "$candidate" staging work/ecj.jar
-          python v2/visual0331/verify_package.py old staging "$candidate"
           (cd staging; sha256sum -c SHA256.txt)
+          cmp staging/SHA256.txt expected/SHA256.txt
+          test "$(gh release view v0.3.31 --json assets --jq '.assets|length')" = 10
+          unzip -p staging/Isekai-0.3.31-Server.zip Server/mods/Isekai-0.3.31.jar > exact.jar
+          python v2/visual0331/verify_package.py old staging exact.jar
       - uses: actions/upload-artifact@v4
         with:
           name: ISEKAI-0.3.31-candidate
@@ -155,15 +148,13 @@ jobs:
           (cd staging; sha256sum -c SHA256.txt)
           test "$(gh release view --json tagName --jq .tagName)" = v0.3.30
           test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 3c883b84cc800b172721324c7047b49c91b075ce
-          ! gh release view v0.3.31
-          mapfile -t assets < <(python -c 'from pathlib import Path; from v2.release_assets import verify; print(*verify(Path("staging"),"0.3.31"),sep=chr(10))')
-          test "${#assets[@]}" = 10
-          gh release create v0.3.31 "${assets[@]}" --target "$GITHUB_SHA" --draft --title 'ISEKAI 0.3.31 • Đại nâng cấp chiến đấu và ngoại hình' --notes-file v2/RELEASE-0331.md
-          gh release download v0.3.31 -D draft
-          (cd draft; sha256sum -c SHA256.txt)
-          cmp staging/SHA256.txt draft/SHA256.txt
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.31 --jq .object.sha)" = 5b62e020fee515cc242d220a01c2c8dc2f7e0300
+          test "$(gh release view v0.3.31 --json isPrerelease --jq .isPrerelease)" = true
+          gh release download v0.3.31 -D existing
+          (cd existing; sha256sum -c SHA256.txt)
+          cmp staging/SHA256.txt existing/SHA256.txt
           test "$(gh release view v0.3.31 --json assets --jq '.assets|length')" = 10
-          gh release edit v0.3.31 --draft=false --latest
+          gh release edit v0.3.31 --prerelease=false --latest --title 'ISEKAI 0.3.31 • Đại nâng cấp chiến đấu và ngoại hình'
       - uses: actions/upload-artifact@v4
         with: {name: core0331-manifest, path: staging/SHA256.txt}
   live-upgrade:
@@ -192,9 +183,9 @@ jobs:
           (cd public; sha256sum -c SHA256.txt)
           cmp public/SHA256.txt expected/SHA256.txt
           python v2/gear0328/fetch_deps.py work/deps
-          javac -encoding UTF-8 v2/gear0328/Capture0328.java
-          echo 'Premain-Class: Capture0328' > v2/gear0328/MF
-          jar cfm v2/gear0328/capture.jar v2/gear0328/MF -C v2/gear0328 Capture0328.class
+          javac -encoding UTF-8 v2/visual0331/Capture0331.java
+          echo 'Premain-Class: Capture0331' > v2/visual0331/MF
+          jar cfm v2/visual0331/capture.jar v2/visual0331/MF -C v2/visual0331 Capture0331.class
       - name: Actual Windows updater old to new and repair
         shell: pwsh
         run: |
@@ -229,9 +220,9 @@ jobs:
           (cd public; sha256sum -c SHA256.txt)
           cmp public/SHA256.txt expected/SHA256.txt
           test "$(gh release view --json tagName --jq .tagName)" = v0.3.31
-          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.31 --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.31 --jq .object.sha)" = 5b62e020fee515cc242d220a01c2c8dc2f7e0300
           test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 3c883b84cc800b172721324c7047b49c91b075ce
-          gh api -X PATCH repos/emtun1110/isekai/git/refs/heads/main -f sha="$GITHUB_SHA" -F force=false
+          gh api -X PATCH repos/emtun1110/isekai/git/refs/heads/main -f sha=5b62e020fee515cc242d220a01c2c8dc2f7e0300 -F force=false
   withdraw-on-live-failure:
     needs: [publish, live-upgrade]
     if: ${{ always() && needs.publish.result == 'success' && needs.live-upgrade.result != 'success' }}
@@ -243,6 +234,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 3c883b84cc800b172721324c7047b49c91b075ce
-          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.31 --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.31 --jq .object.sha)" = 5b62e020fee515cc242d220a01c2c8dc2f7e0300
           gh release edit v0.3.31 --prerelease --latest=false --title 'ISEKAI 0.3.31 — Candidate, live QA not completed'
           gh release edit v0.3.30 --latest
