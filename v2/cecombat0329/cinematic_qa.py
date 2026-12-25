@@ -45,6 +45,12 @@ def run_cinematic(game,out,env,cmd,waitfor,processes,logs):
         cmd('item replace entity '+player+' weapon.offhand with minecraft:air')
         cmd('item replace entity '+player+' weapon.mainhand with '+item+'{vtGear:'+str(piece)+',vtGrade:'+str(g)+'} 1')
         cmd('execute in minecraft:overworld run summon minecraft:zombie 0 130 '+str(z)+' {Tags:["cinematicqa"],NoAI:1b,Silent:1b,PersistenceRequired:1b,Attributes:[{Name:"minecraft:generic.max_health",Base:1024.0d}],Health:1024.0f}')
+        # Set explicitly after the RPG join listener has initialized the mob;
+        # keep it living through the complete animation, not an invulnerable dummy.
+        time.sleep(.25)
+        cmd('attribute @e[type=minecraft:zombie,tag=cinematicqa,limit=1] minecraft:generic.max_health base set 1024')
+        cmd('data merge entity @e[type=minecraft:zombie,tag=cinematicqa,limit=1] {Health:1024.0f}')
+        cmd('effect give @e[type=minecraft:zombie,tag=cinematicqa,limit=1] minecraft:resistance 60 2 true')
         if kind==9:cmd('item replace entity '+player+' hotbar.1 with minecraft:arrow 64')
         val=f'{name} {kind} {f} {g}'
         step.write_text(val)

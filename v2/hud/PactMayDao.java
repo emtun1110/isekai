@@ -15,6 +15,7 @@ final class PactMayDao {
   };
  }
  static void fill(net.minecraft.client.gui.GuiGraphics g,int x,int y,int r,int b,int color,SmartDesk d){
+  if(x==0&&y==0&&r==g.m_280182_()&&b==g.m_280206_()&&color==-2147087852){PactMenuShell.desk(g,d,r,b);return;}
   if(journey(d)&&(color==-13611162||color==-15192510)&&r-x>=10&&b-y>=10){
    g.m_280509_(x,y,r,b,line);
    g.m_280509_(x+1,y+1,r-1,b-1,color==-13611162?hoverFill:ink);
@@ -60,6 +61,7 @@ final class PactMayDao {
    text=d.w>=340?(market?"CỬA HÀNG VẠN BẢO":"MÂY ĐÀO • BẢNG HÀNH TRÌNH"):(market?"VẠN BẢO":"MÂY ĐÀO");
    color=gold;
   }
+  if(d.kind==2&&x==d.x+29&&y==d.y+8){text=PactMenuShell.title(SmartDesk.awaiting,text);color=gold;}
   d.label(text,x,y,w,color);
  }
  static void status(SmartDesk d,String message,int accent){

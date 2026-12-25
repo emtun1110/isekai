@@ -36,6 +36,9 @@ public final class Career0329ServerQA {
   var w=p.m_284548_();var spawn=w.m_220360_();x=spawn.m_123341_()+.5;z=spawn.m_123343_()+.5;
   int xi=(int)Math.floor(x),zi=(int)Math.floor(z);
   command(srv,"fill "+(xi-12)+" 308 "+(zi-12)+" "+(xi+12)+" 308 "+(zi+16)+" minecraft:stone_bricks");
+  // Profession casts intentionally reject creative/fake players via
+  // Star.free -> Retreat.player. Use genuine survival for the physical test.
+  command(srv,"gamemode survival ShieldQA");command(srv,"gamerule doMobSpawning false");command(srv,"gamerule doDaylightCycle false");
   command(srv,"time set midnight");
   p.m_8999_(w,x,309,z,0,8);
   p.m_21153_(p.m_21233_());Pact.set(p,"mana",200);before=Pact.n(p,"mana");beforeHp=0;
@@ -47,6 +50,8 @@ public final class Career0329ServerQA {
     need(w.m_7967_(m),"spawn target");m.m_21051_(Attributes.f_22276_).m_22100_(5000);m.m_21153_(5000);targets.add(m);beforeHp+=m.m_21223_();
    }
   }
+  need(PactJobCombat.canCast(p),"fixture must be eligible genuine survival: mode="+p.f_8941_.m_9290_());
+  need(PactJobCombat.rank(p,slot)==10&&PactJobCombat.bound(p,slot)==slot+1,"fixture rank/key slot");
   wait=0;reported=false;
   // Client/server should now sync inventory/position and visual preferences.
   System.out.println("CAREER0329 SERVER READY "+request+" mana="+before+" targets="+targets.size());
@@ -59,6 +64,7 @@ public final class Career0329ServerQA {
    String next=Files.readString(STEP).strip();if(next.isEmpty()||next.equals("done"))return;
    if(!next.equals(step)){setup(srv,p,next);step=next;return;}
    int cooldown=PactJobCombat.cooldown(p,slot),mana=Pact.n(p,"mana");
+   if(!reported&&cooldown==0)beforeHp=(float)targets.stream().mapToDouble(Mob::m_21223_).sum();
    if(!reported&&cooldown>0){
     need(mana<before,"actual key must debit mana "+next+" mana "+mana);
     float hp=(float)targets.stream().mapToDouble(Mob::m_21223_).sum();
@@ -66,7 +72,7 @@ public final class Career0329ServerQA {
     if(!targets.isEmpty()&&real.targets()>0&&slot!=4&&kit!=26)need(hp<beforeHp,"actual hostile damage "+next);
     reported=true;System.out.println("CAREER0329 SERVER CAST PASS "+step+" cooldown="+cooldown+" mana="+mana+" targetHp="+hp);
    }
-   if(++wait>300&&!reported){reported=true;throw new AssertionError("physical key not accepted: "+step);}
+   if(++wait>300&&!reported){reported=true;throw new AssertionError("physical key not accepted: "+step+" eligible="+PactJobCombat.canCast(p)+" mana="+mana+" cd="+cooldown+" mode="+p.f_8941_.m_9290_());}
   }catch(Throwable error){error.printStackTrace();System.out.println("CAREER0329 SERVER FAILED "+error);}
  }
 }

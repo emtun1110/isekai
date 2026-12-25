@@ -69,7 +69,7 @@ def check(old,new):
                                 return (xyz[0]/(-xyz[2]*math.tan(math.radians(35))*16/9),xyz[1]/(-xyz[2]*math.tan(math.radians(35))))
                             a1,b1=shaft(a0),shaft(b0)
                             distance=abs(a1[0]*b1[1]-a1[1]*b1[0])/max(.001,math.hypot(b1[0]-a1[0],b1[1]-a1[1]))
-                            assert distance<.15,(n,hand,progress,distance)
+                            assert distance<.05,(n,hand,progress,distance)
 
                     elif style=='shield':
                         assert xmin>.035 and xmax<.97 and ymax<.72 and ymin>-1.32,(n,hand,bnd)

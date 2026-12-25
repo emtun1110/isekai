@@ -1,19 +1,19 @@
 """Build the exact 10-file .29 candidate retaining the official .28 launcher and third-party packages."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
-import hashlib,json,re,shutil,sys
+import hashlib,json,re,shutil,subprocess,sys
 root=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(root/'v2'))
 from release_assets import assets, verify, catalog, BATS
 OLD,NEW='0.3.28','0.3.29'
 BASE_SHA='7d7e0b7c32db514a6b5957a9c05e6da43fd734da3544446745bb91cef7a40b20'
-old,jar,out=map(lambda p:Path(p).resolve(),sys.argv[1:4])
+old,jar,out,ecj=map(lambda p:Path(p).resolve(),sys.argv[1:5])
 sha=lambda x:hashlib.sha256(x).hexdigest()
 assert len(verify(old,OLD))==10
 binary=jar.read_bytes();assert sha(binary)!=BASE_SHA
 with ZipFile(jar) as z:assert z.read('META-INF/mods.toml').count(b'version="0.3.29"')==2
 out.mkdir(parents=True,exist_ok=False)
-for name in (*BATS,'SUA-RPG.zip'):shutil.copyfile(old/name,out/name)
+for name in BATS:shutil.copyfile(old/name,out/name)
 for index,prefix in enumerate(('overrides/','Server/')):
  oldName,newName=assets(OLD)[index],assets(NEW)[index]
  oldJar,newJar=prefix+'mods/Isekai-'+OLD+'.jar',prefix+'mods/Isekai-'+NEW+'.jar'
@@ -65,7 +65,8 @@ for index,prefix in enumerate(('overrides/','Server/')):
   for name in smart.namelist():
    if name!='SMART.tsv':assert smart.read(name)==full.read(name)
 (out/'MODS.txt').write_bytes(catalog(out,NEW))
-names=(*assets(NEW),'SUA-RPG.zip')
+names=assets(NEW)
 (out/'SHA256.txt').write_text(''.join(f'{sha((out/x).read_bytes())}  {x}\n' for x in names),encoding='ascii')
+subprocess.run([sys.executable,'v2/repair_rpg.py',str(out),NEW,str(ecj)],cwd=root,check=True)
 assert len(verify(out,NEW))==10
-print('CELESTIAL0329 PACK PASS: 10 assets, old BAT7.1/repair/dependency manifest preserved, 4 identical candidate JARs')
+print('CELESTIAL0329 PACK PASS: 10 assets, old BAT7.1 and dependency manifest preserved, exact RPG repair 0.3.29, 4 identical candidate JARs')

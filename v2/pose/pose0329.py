@@ -71,7 +71,7 @@ def project(points,R,s,center,sign):
 # Axis multipliers: real length grows markedly while edge thickness remains
 # restrained. Shields use their existing safe compact native pose.
 AXIS={'blade':(1.05,1.22,.95),'pole':(1.04,1.25,.93),'heavy':(1.11,1.19,1.02),
-      'compact':(1.06,1.14,.98),'wheel':(1.10,1.13,.96),'bow':(1.01,1.16,.90),
+      'compact':(1.06,1.14,.98),'wheel':(1.10,1.13,.96),'bow':(1.01,1.20,.90),
       'cross':(1.06,1.12,.98),'shield':(1,1,1)}
 def expected_length(style):return AXIS[style][1]
 def scale_pose(p,s,rotation,t,sign):
@@ -111,7 +111,20 @@ def refine(p,key,kind,f,draw,style):
         # camera depth, not sideways); make the longer bow's grip more
         # central and lower. A client render hook draws actual player arms
         # against that anchor, never a floating fake hand.
-        anchor=add(anchor,(-sign*.040,-.035,-.055))
+        if not draw:
+            # The old resting bow was almost edge-on; show its decorated
+            # face while retaining the lower hand anchor. Explicit reflected
+            # transform is still necessary for asymmetric bow geometry.
+            angles=[-6,-49,25] if sign>0 else [174,49,155]
+        else:
+            # Solve the actual native draw projection over all three age
+            # intervals and both hands. The asymmetric Celestial shaft
+            # and legacy longbow string have different origins.
+            if kind:
+                angles=[39,-62.8,9.5] if sign>0 else [-139.1,62.47,167.35]
+            else:
+                angles=[36.9,-60.83,11.53] if sign>0 else [-143.1,61.06,168.01]
+        anchor=add(anchor,(-sign*.035,-.025,-.035))
     elif style=='cross':
         anchor=add(anchor,(0,-.025,-.035))
     newR=xyz(angles[0],sign*angles[1],sign*angles[2])

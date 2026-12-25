@@ -130,8 +130,9 @@ def run(candidate,server,root,ecj,out,deps):
  libs=[candidate,forge]+list(deps.glob('*.jar'))+[p for d in (server/'libraries',root/'libraries',original_client) for p in sorted(d.rglob('*.jar'))
                           if 'isekai-' not in p.name.lower() and not any(s in p.name for s in ('-slim','-extra','server-','installertools'))]
  classes=out/'classes';classes.mkdir()
- subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'audit0326/Audit0326ClientQA.java'),*[str(HERE.parent/'tests'/(n+'.java')) for n in ['FeatureCatalog0326Check','GearOrdinaryClientQA','Orbit0328ClientQA','LegacyCrate0328ClientQA','TowerKeyClientQA','ProfileGuard0328Check','ColdAtlas0328ClientQA','CinematicGearClientQA','GearReleaseSoundClientQA']]],check=True)
+ subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'audit0326/Audit0326ClientQA.java'),*[str(HERE.parent/'tests'/(n+'.java')) for n in ['FeatureCatalog0326Check','GearOrdinaryClientQA','Orbit0328ClientQA','LegacyCrate0328ClientQA','TowerKeyClientQA','ProfileGuard0328Check','ColdAtlas0328ClientQA','CinematicGearClientQA','GearReleaseSoundClientQA','Menu0329ServerQA','Menu0329Check']]],check=True)
  subprocess.run(['java','-cp',os.pathsep.join(map(str,[classes,*dict.fromkeys(libs)])),'vn.isekai.ProfileGuard0328Check'],check=True)
+ subprocess.run(['java','-cp',os.pathsep.join(map(str,[classes,*dict.fromkeys(libs)])),'vn.isekai.Menu0329Check'],check=True)
  qa_jar=mods/'Isekai-0.3.29.jar';shutil.copy2(candidate,qa_jar)
  with zipfile.ZipFile(qa_jar,'a',zipfile.ZIP_DEFLATED) as z:
   for p in classes.rglob('*.class'):z.write(p,p.relative_to(classes).as_posix())
@@ -139,6 +140,8 @@ def run(candidate,server,root,ecj,out,deps):
  oldserver=out/'Isekai-0.3.28-server.original';original_server.rename(oldserver)
  qa_server=server/'mods/Isekai-0.3.29.jar';assert not qa_server.exists()
  shutil.copy2(candidate,qa_server)
+ with zipfile.ZipFile(qa_server,'a',zipfile.ZIP_DEFLATED) as z:
+  f=classes/'vn/isekai/Menu0329ServerQA.class';z.write(f,f.relative_to(classes).as_posix())
  for j in deps.glob('*.jar'):
   assert not (server/'mods'/j.name).exists()
   shutil.copy2(j,server/'mods'/j.name)
@@ -153,7 +156,7 @@ def run(candidate,server,root,ecj,out,deps):
   properties=server/'server.properties'
   properties.write_text('\n'.join(row for row in properties.read_text().splitlines() if row.split('=',1)[0] not in settings)+'\n'+'\n'.join(k+'='+v for k,v in settings.items())+'\n')
   (server/'eula.txt').write_text('eula=true\n')
-  (server/'user_jvm_args.txt').write_text('-Xms512M\n-Xmx2G\n-XX:ActiveProcessorCount=3\n')
+  (server/'user_jvm_args.txt').write_text('-Xms512M\n-Xmx2G\n-XX:ActiveProcessorCount=3\n-Disekai.menu0329qa=true\n')
   env=dict(os.environ,DISPLAY=display,LIBGL_ALWAYS_SOFTWARE='1',ALSOFT_DRIVERS='null',MESA_GL_VERSION_OVERRIDE='4.5')
   with (out/'xvfb.log').open('w') as xlog,(out/'server.log').open('w') as slog,(out/'client.log').open('w') as clog:
    xvfb=subprocess.Popen(['Xvfb',display,'-screen','0','1280x720x24','-ac','-nolisten','tcp'],stdout=xlog,stderr=subprocess.STDOUT)

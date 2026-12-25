@@ -183,7 +183,7 @@ public final class PactGearClient{
    if(age<0||age>=scene.scene().lifetime())continue;
    double x=scene.x()-camera.f_82479_,y=scene.y()-camera.f_82480_,z=scene.z()-camera.f_82481_;
    if(x*x+y*y+z*z>48*48)continue;
-   int cap=Math.min(density==0?212:90,Math.max(1,budget/(scenes.size()-i)));
+   int cap=Math.min(density==0?288:104,Math.max(1,budget/(scenes.size()-i)));
    var quads=PactCinematicGearFx.frame(scene.scene(),age,density,cap);
    for(var q:quads){vertex(v,mat,q.a(),x,y,z,1);vertex(v,mat,q.b(),x,y,z,1);vertex(v,mat,q.c(),x,y,z,1);vertex(v,mat,q.d(),x,y,z,1);}
    budget-=quads.size();

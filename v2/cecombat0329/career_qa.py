@@ -42,7 +42,7 @@ def run(candidate,server,root,ecj,out,deps):
   else:shutil.copy2(jar,to);added.append(to)
  display=':'+str(90+os.getpid()%100);xvfb=sv=cl=None
  (game/'options.txt').write_text('\n'.join(['version:3465','fullscreen:false','pauseOnLostFocus:false','renderDistance:5','simulationDistance:5','graphicsMode:0','maxFps:40','enableVsync:false','guiScale:2','soundCategory_master:0.0','soundCategory_music:0.0','onboardAccessibility:false','skipMultiplayerWarning:true','joinedFirstServer:true','tutorialStep:none'])+'\n')
- settings={'server-ip':'127.0.0.1','server-port':'29649','online-mode':'false','enforce-secure-profile':'false','level-name':'qa-career-'+uuid.uuid4().hex,'level-type':'minecraft:flat','generate-structures':'false','gamemode':'creative','view-distance':'5','simulation-distance':'5','difficulty':'normal','spawn-protection':'0'}
+ settings={'server-ip':'127.0.0.1','server-port':'29649','online-mode':'false','enforce-secure-profile':'false','level-name':'qa-career-'+uuid.uuid4().hex,'level-type':'minecraft:flat','generate-structures':'false','gamemode':'survival','view-distance':'5','simulation-distance':'5','difficulty':'normal','spawn-protection':'0'}
  try:
   properties=server/'server.properties'
   properties.write_text('\n'.join(row for row in properties.read_text().splitlines() if row.split('=',1)[0] not in settings)+'\n'+'\n'.join(k+'='+v for k,v in settings.items())+'\n')
@@ -79,7 +79,7 @@ def run(candidate,server,root,ecj,out,deps):
     def passed():
      if (folder/'FAILED.txt').exists():raise AssertionError((folder/'FAILED.txt').read_text())
      if 'CAREER0329 SERVER FAILED' in log('server.log'):raise AssertionError(log('server.log')[-3000:])
-     return 'CAREER0329 SERVER CAST PASS '+request in log('server.log') and (folder/(marker+'.ok')).exists()
+     return 'CAREER0329 SERVER CAST PASS '+request in log('server.log') and 'CAREER0329 RAW PHYSICAL '+str(ord(key.upper()))+' '+request in log('client.log') and (folder/(marker+'.ok')).exists()
     waitfor(passed,30,'physical skill '+label,(sv,cl,xvfb))
     if not label.endswith('-off'):
      png=folder/('career-'+marker+'.png');to=out/(label+'.png');shutil.copy2(png,to);shots.append(to)

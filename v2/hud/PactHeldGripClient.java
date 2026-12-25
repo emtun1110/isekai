@@ -117,7 +117,7 @@ public final class PactHeldGripClient {
         Vector3f shoulder=inverse.transformPosition(new Vector3f(worldShoulder));
         Vector3f direction=new Vector3f(hand).sub(shoulder);
         if(!Float.isFinite(direction.lengthSquared())||direction.lengthSquared()<.0001f)return false;
-        float reach=Math.min(1.80f,Math.max(size,direction.length()*1.52f));
+        float reach=Math.min(1.58f,Math.max(size,direction.length()*1.52f));
         direction.normalize();
         // Humanoid arm model has vertical +Y shoulder-to-hand axis.
         var rotation=new Quaternionf().rotationTo(new Vector3f(0,1,0),direction);
@@ -157,12 +157,19 @@ public final class PactHeldGripClient {
         // grip. Drawn bows reveal a distinct pull wrist on the string; the
         // native bow renderer hides the other hand while drawing (keeps
         // offhand shield semantics intact). Only our custom model is drawn.
-        var shoulder=new Vector3f(sign*(drawn?.19f:.53f),-.96f,-.25f);
-        if(arm(pose,buffers,light,player,renderer,left,anchor,shoulder,isShield?.59f:drawn?.62f:.65f)&&QA)renderedForQA++;
+        boolean bow=bow(stack);
+        // Keep the proximal arm deeper and narrower than the initial
+        // prototype. Near-camera wrists must not dwarf the bow or cover
+        // the shield's own ornate silhouette.
+        float shoulderX=drawn?.18f:isShield?.66f:bow?.76f:.61f;
+        float shoulderZ=isShield?-.57f:bow?-.49f:-.43f;
+        var shoulder=new Vector3f(sign*shoulderX,-.99f,shoulderZ);
+        float armWidth=isShield?.42f:drawn?.46f:bow?.47f:.58f;
+        if(arm(pose,buffers,light,player,renderer,left,anchor,shoulder,armWidth)&&QA)renderedForQA++;
         if(drawn) {
             var pull=modelAnchor(pose,model,context,left,bowString(selected,player.m_21252_()));
             if(Float.isFinite(pull.lengthSquared())&&pull.z<-.12f){
-                if(arm(pose,buffers,light,player,renderer,!left,pull,new Vector3f(sign*.80f,-.78f,-.17f),.58f)&&QA)pullsForQA++;
+                if(arm(pose,buffers,light,player,renderer,!left,pull,new Vector3f(sign*.80f,-.86f,-.47f),.39f)&&QA)pullsForQA++;
             }
         }
     }

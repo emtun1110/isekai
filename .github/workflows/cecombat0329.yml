@@ -37,7 +37,7 @@ jobs:
           python v2/tests/key-profile.py work/candidate/Isekai-0.3.29-preview.jar
           python v2/pose/check_pose0329.py work/qa/Server/mods/Isekai-0.3.28.jar work/candidate/Isekai-0.3.29-preview.jar
           python v2/celestial/check_shield_pose.py work/candidate/Isekai-0.3.29-preview.jar
-          python v2/cecombat0329/pack.py old work/candidate/Isekai-0.3.29-preview.jar staging
+          python v2/cecombat0329/pack.py old work/candidate/Isekai-0.3.29-preview.jar staging work/ecj.jar
           python v2/cecombat0329/verify_package.py old staging work/candidate/Isekai-0.3.29-preview.jar
           (cd staging; sha256sum -c SHA256.txt)
       - uses: actions/upload-artifact@v4

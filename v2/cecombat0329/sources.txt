@@ -16,3 +16,9 @@ PactGearLaunchAudio
 PactGearReleaseBroadcastMixin
 PactHeldGripClient
 PactGearItemModelMixin
+PactMenuHub
+PactMenuShell
+PactMayDao
+PactMayaViews
+PactMayaData
+PactInspect

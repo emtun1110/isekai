@@ -9,6 +9,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -28,6 +29,7 @@ public final class CinematicGearClientQA {
  static int drawnQuads,lastPhase;
  static long baselineTick;
  static CameraType previousCamera;
+ static Method cameraPosition;
  static Object field(String name)throws Exception{Field f=PactGearClient.class.getDeclaredField(name);f.setAccessible(true);return f.get(null);}
  static Object accessor(Object o,String key)throws Exception{var f=o.getClass().getDeclaredMethod(key);f.setAccessible(true);return f.invoke(o);}
  static void fail(Throwable t){t.printStackTrace();try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("FAILED.txt"),t.toString());}catch(Exception ignored){}}
@@ -54,6 +56,22 @@ public final class CinematicGearClientQA {
    }
   }catch(Throwable ex){fail(ex);}
  }
+ // Test-only composition: use the genuine world camera at an oblique side
+ // angle so the actual native geometry and caster/target are both visible.
+ // The player yaw/position, crosshair targeting, network input and gameplay
+ // are untouched; no visual cue or vertex is injected.
+ @SubscribeEvent(priority=EventPriority.LOWEST) public static void camera(ViewportEvent.ComputeCameraAngles event){
+  if(!ENABLED||ready.isEmpty()||(kind!=0&&kind!=9))return;
+  var mc=Minecraft.m_91087_();if(mc.f_91074_==null)return;
+  try{
+   if(cameraPosition==null){cameraPosition=net.minecraft.client.Camera.class.getDeclaredMethod("m_90584_",double.class,double.class,double.class);cameraPosition.setAccessible(true);}
+   var p=mc.f_91074_;double x=p.m_20185_(),y=p.m_20186_(),z=p.m_20189_();
+   double sx=kind==9?8.0:5.6,sz=kind==9?-2.5:-3.0,sy=kind==9?2.7:3.25;
+   cameraPosition.invoke(event.getCamera(),x+sx,y+sy,z+sz);
+   event.setYaw((float)Math.toDegrees(Math.atan2(sx,(kind==9?8.0:2.4)-sz)));
+   event.setPitch(kind==9?7.0f:15.0f);
+  }catch(Throwable ex){fail(ex);}
+ }
  @SubscribeEvent(priority=EventPriority.LOWEST) public static void render(RenderLevelStageEvent event){
   if(!ENABLED||event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES||ready.isEmpty()||lastPhase>=2)return;
   var mc=Minecraft.m_91087_();if(mc.f_91073_==null||mc.f_91074_==null)return;
@@ -68,9 +86,9 @@ public final class CinematicGearClientQA {
     double age=now-born+event.getPartialTick();
     var scene=(PactCinematicGearFx.Scene)accessor(ribbon,"scene");
     if(renderScene==null)renderScene=ribbon;if(renderScene!=ribbon)continue;
-    int phase=age>=4.3?2:age>=1.45?1:0;
+    int phase=kind==0?(age>=8.0?2:age>=4.9?1:0):(age>=4.3?2:age>=1.45?1:0);
     if(phase!=lastPhase+1)continue;
-    var quads=PactCinematicGearFx.frame(scene,age,PactGearClient.density(),212);
+    var quads=PactCinematicGearFx.frame(scene,age,PactGearClient.density(),288);
     if(quads.isEmpty())continue;
     drawn=true;drawnAge=age;drawnQuads=quads.size();return;
    }
@@ -79,7 +97,7 @@ public final class CinematicGearClientQA {
     // only genuine live entities and the renderer already consumed this list.
     for(Object x:(List<?>)field("meshArrows")){
      if(!(x instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow)||arrow.m_19749_()!=mc.f_91074_)continue;
-     var mark=PactGearArrowState.get(arrow.m_20148_());if(mark==null||mark.family()!=family||mark.grade()!=grade)continue;
+     var mark=PactGearArrowState.get(arrow.m_20148_());if(mark==null||mark.family()!=family||mark.grade()!=grade||arrow.f_19797_<3)continue;
      var v=arrow.m_20184_();var quads=PactCinematicGearFx.arrow(family,grade,v.f_82479_,v.f_82480_,v.f_82481_,PactGearClient.density());
      if(quads.isEmpty())continue;
      drawn=true;drawnAge=arrow.f_19797_;drawnQuads=quads.size();return;
@@ -94,7 +112,7 @@ public final class CinematicGearClientQA {
    Files.createDirectories(OUT);Path png=OUT.resolve(name+".png");
    try(var image=Screenshot.m_92279_(Minecraft.m_91087_().m_91385_())){image.m_85066_(png);}
    if(!Files.isRegularFile(png)||Files.size(png)<1024)throw new AssertionError("no actual frame");
-   Files.writeString(OUT.resolve(name+".ok"),"Native production render observed from real server cue. age="+drawnAge+" quads="+drawnQuads+" kind="+kind+" family="+family+" grade="+grade+" camera="+Minecraft.m_91087_().f_91066_.m_92176_());
+   Files.writeString(OUT.resolve(name+".ok"),"Native production render observed from real server cue. age="+drawnAge+" quads="+drawnQuads+" kind="+kind+" family="+family+" grade="+grade+" camera="+Minecraft.m_91087_().f_91066_.m_92176_()+(kind==0||kind==9?" oblique-world-camera":" native-first-person"));
    System.out.println("CINEMATIC ACTUAL FRAME "+name+" age="+drawnAge+" quads="+drawnQuads);
   }catch(Throwable ex){fail(ex);}
  }

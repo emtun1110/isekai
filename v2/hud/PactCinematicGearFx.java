@@ -32,7 +32,7 @@ final class PactCinematicGearFx {
  record Scene(List<Part> parts,int lifetime,int motion) {}
  private static Scene blank(){return new Scene(List.of(),0,0);}
  private static int color(int f,int g){
-  int h=switch(f){case 1->0x52baff;case 2->0xc654f4;case 9->0xf22f72;case 32->0xff675b;case 36,41->0x657fff;case 38->0xff9c4f;case 42->0xa96dff;default->PactGearFxPlan.accent(f,g);};
+  int h=switch(f){case 1->0x52baff;case 2->0xf253e7;case 9->0xff234c;case 32->0xff675b;case 36,41->0x667aff;case 38->0xff9c4f;case 42->0xa96dff;default->PactGearFxPlan.accent(f,g);};
   return mix(h,PactGearFxPlan.accent(f,g),1,6);
  }
  private static PactGearFxPlan.Vertex vertex(V v,int color,double a){return new PactGearFxPlan.Vertex(v.x,v.y,v.z,color,(float)clamp(a));}
@@ -46,15 +46,18 @@ final class PactCinematicGearFx {
    V normal=tan.cross(UP);
    if(normal.len()<.10)normal=tan.cross(new V(1,0,0));
    if(normal.len()<.05)normal=tan.cross(new V(0,0,1));
-   normal=flat?normal.unit():normal.unit().add(UP.mul(.35)).unit();
+   // A ribbon must have a readable vertical silhouette, not only a near-horizontal
+   // plane which disappears behind the caster. Ground seals stay horizontal.
+   V vertical=UP.sub(tan.mul(UP.dot(tan)));
+   normal=flat?normal.unit():normal.unit().mul(.42).add(vertical.mul(.91)).unit();
    if(lastNormal!=null&&normal.dot(lastNormal)<0)normal=normal.mul(-1);lastNormal=normal;
    double taper=closed?1:Math.max(.025,Math.pow(Math.sin(Math.PI*t),.72));
    // The glow feather is transparent on either edge; the central contained
    // core stays bright even over daylight. Tip width naturally shrinks.
    double w=width*taper,alpha=opacity*(closed?1:Math.sqrt(taper));
-   var l=vertex(p.add(normal.mul(w*.42)),rgb,alpha*.035);
+   var l=vertex(p.add(normal.mul(w*.42)),rgb,alpha*.24);
    var c=vertex(p,light,alpha);
-   var r=vertex(p.sub(normal.mul(w*.72)),rgb,alpha*.08);
+   var r=vertex(p.sub(normal.mul(w*.72)),rgb,alpha*.32);
    if(i>0){out.add(quad(pl,l,c,pc));out.add(quad(pc,c,r,pr));}
    pl=l;pc=c;pr=r;
   }
@@ -89,6 +92,34 @@ final class PactCinematicGearFx {
    V tip=c.add(side(yaw).mul(r*dx)).add(UP.mul(r*dy)).add(fwd(yaw).mul((i%2==0?.08:-.08)*r));
    p.add(line(4,c,tip,yaw,0,0,.08,rgb,light,.84,start,.9,end,.62));
   }
+ }
+ private static Part crescent(V center,double yaw,double sideSign,double r,double w,int rgb,int light,double alpha,double start,double grow,double end,double trail){
+  // Crescent's wings are sculpted across the caster's forward lane and lift
+  // into a tilted nearly vertical surface. The silhouette reads from behind or side.
+  return stroke(24,w,rgb,light,alpha,start,grow,end,trail,false,false,t->{
+   double a=(t-.5)*2.64;
+   return center.add(side(yaw).mul(sideSign*r*(.16+Math.cos(a)))).add(UP.mul(r*.72*Math.sin(a))).add(fwd(yaw).mul(.52*r*Math.sin(a)));
+  });
+ }
+ private static Part crystal(V base,double yaw,double h,double radius,int rgb,int light,double start,double end){
+  // A narrow triangular faceted prism rendered as paired transparent color
+  // quads, exactly the same bounded strip protocol as other parts.
+  List<PactGearFxPlan.Quad> q=new ArrayList<>();V tip=base.add(UP.mul(h)).add(side(yaw).mul(radius*.30));
+  for(int face=0;face<4;face++){
+   double a=face*Math.PI/2,b=a+Math.PI/2;
+   V aa=base.add(new V(Math.cos(a)*radius,0,Math.sin(a)*radius));
+   V bb=base.add(new V(Math.cos(b)*radius,0,Math.sin(b)*radius));
+   V ma=lerp(aa,tip,.34),mb=lerp(bb,tip,.34);
+   q.add(quad(vertex(aa,rgb,.48),vertex(ma,rgb,.88),vertex(mb,light,.87),vertex(bb,light,.50)));
+   q.add(quad(vertex(ma,rgb,.88),vertex(tip,light,.93),vertex(tip,light,.93),vertex(mb,light,.87)));
+  }
+  return new Part(List.copyOf(q),start,2.7,end,1);
+ }
+ private static Part drain(V a,V b,double yaw,double sw,double lift,double turns,double width,int rgb,int light,double start,double grow,double end){
+  return stroke(24,width,rgb,light,.98,start,grow,end,.88,false,false,t->{
+   double env=Math.sin(Math.PI*t),ang=t*Math.PI*turns;
+   return lerp(a,b,t).add(side(yaw).mul(sw*env*Math.cos(ang))).add(UP.mul(lift*env*Math.sin(ang)));
+  });
  }
  private static Scene normal(PactGearFxPlan.Cast c,int motion){
   int f=c.family(),g=c.grade(),rgb=color(f,g),light=mix(rgb,WHITE,4,5);
@@ -132,18 +163,24 @@ final class PactCinematicGearFx {
    parts.add(polygon(c0,yaw,.54,4,1,Math.PI/4,false,.06,rgb,WHITE,.69,1,2,9));
    return new Scene(List.copyOf(parts),9,motion);
   }
-  int duration=motion==2?17:motion==1?13:10;boolean high=g>=9;double w=.24+g*.016,r=1.95+g*.075;
+  int duration=motion==2?20:motion==1?16:12;boolean high=g>=9;double w=.29+g*.020,r=1.95+g*.075;
   var p=new ArrayList<Part>();double aim=Math.hypot(c.dx(),c.dz())>.05?Math.atan2(c.dz(),c.dx()):yaw;
   switch(f){
    case 1->{ // sweeping solar cut, electric-blue edge and golden glancing wake
     p.add(arc(26,source,yaw,r,2.20,1.3,w,rgb,light,1,0,3.2,duration,.80));
     p.add(arc(22,source.add(UP.mul(-.08)),yaw+.12,r*.85,1.85,.88,w*.44,GOLD,WHITE,.81,1.0,3.1,duration,.75));
    }
-   case 2->{ // real chain pulses arrive individually; small preceding/fading crescent around true target
-    duration=Math.min(duration,13);V c0=end.add(UP.mul(.03));
-    p.add(arc(22,c0,aim+Math.PI/2,.96+g*.021,2.37,.95,w*.89,rgb,WHITE,.96,0,2.2,duration,.78));
-    p.add(arc(20,c0.add(fwd(aim).mul(-.30)),aim+Math.PI/2,.86,2.05,.66,w*.38,rgb,light,.75,2.1,2.6,duration,.67));
-    if(high)p.add(arc(18,c0.add(fwd(aim).mul(-.56)),aim+Math.PI/2,.76,1.82,.51,w*.22,rgb,light,.53,3.8,2.8,duration,.62));
+   case 2->{ // A staggered chain of blade-shaped violet crescents, visible on both sides.
+    V toward=end.sub(source);double reach=Math.min(3.4,Math.max(1.8,Math.hypot(c.dx(),c.dz())));
+    V lane=fwd(aim).mul(reach);int n=high?3:2;
+    for(int i=0;i<n;i++){
+     double progress=.32+i*.28,sign=(i%2==0?1:-1),rr=1.10+g*.052+i*.08;
+     V center=source.add(lane.mul(progress)).add(side(aim).mul(sign*(.60+i*.18))).add(UP.mul(.34+i*.1));
+     double start=i*2.1;
+     p.add(crescent(center,aim,sign,rr,w*(i==1?1.10:1.42),rgb,0xe4a5ff,0.99,start,3.1,duration,.93));
+     p.add(crescent(center.add(fwd(aim).mul(-.14)),aim,sign,rr*.84,w*.30,0x9443e7,WHITE,.84,start+.7,3.2,duration,.88));
+    }
+    if(toward.len()>1.3)spark(p,end,aim,4,.60,rgb,WHITE,4.2,duration);
    }
    case 5->{ // sharp tapered lance, authoritative endpoint
     p.add(line(24,source,end,yaw,0,0,w*.54,rgb,WHITE,1,0,3,duration,.70));
@@ -156,20 +193,35 @@ final class PactCinematicGearFx {
     p.add(polygon(end,yaw,.33,4,1,0,false,.065,GOLD,WHITE,.72,3.1,2,duration));
     if(c.charged())for(int i=0;i<3;i++){double a=i*2*Math.PI/3;V e=end.add(new V(.43*Math.cos(a),0,.43*Math.sin(a)));p.add(line(14,e.add(UP.mul(2.1)),e,yaw,0,0,.075,rgb,WHITE,.75,3.5+i*.7,3,duration,.5));}
    }
-   case 8->{ // frost ground seal: thin rings and six actual angular ice spires
-    V floor=UP.mul(.13);double radius=Math.min(3.0,PactGearCatalog.range(f,g)*.43);
-    p.add(ring(26,floor,yaw,radius,0,0,true,.13,rgb,WHITE,.87,0,4,duration));
-    p.add(polygon(floor.add(UP.mul(.025)),yaw,radius*.76,6,2,0,true,.075,rgb,light,.83,.5,4,duration));
-    int n=high?6:4;for(int i=0;i<n;i++){double a=i*2*Math.PI/n;V c0=floor.add(new V(Math.cos(a)*radius*.83,0,Math.sin(a)*radius*.83));
-     p.add(stroke(9,.18,rgb,WHITE,.83,2+i*.18,2.8,duration,.85,false,false,t->{double j=t*2;return c0.add(side(yaw+a).mul((j<=1?j:2-j)*.23)).add(UP.mul((j<=1?j:2-j)*(.57+g*.055)));}));}
+   case 8->{ // Layered icy sigil, six faceted spires and radial frost emblems.
+    V floor=UP.mul(.19);double radius=Math.min(3.0,PactGearCatalog.range(f,g)*.43);
+    p.add(ring(28,floor,yaw,radius,0,0,true,.23,0x3c8fff,0xa4edff,.96,0,3.8,duration));
+    p.add(ring(24,floor.add(UP.mul(.045)),yaw,radius*.82,0,.2,true,.11,0x87e8ff,WHITE,.94,.7,3.5,duration));
+    p.add(polygon(floor.add(UP.mul(.085)),yaw,radius*.74,6,2,0,true,.13,rgb,0xc6f9ff,.93,.5,3.8,duration));
+    p.add(polygon(floor.add(UP.mul(.09)),yaw,radius*.42,6,1,.52,true,.095,0x69cbfa,WHITE,.94,1.2,3.2,duration));
+    int n=high?6:4;for(int i=0;i<n;i++){double a=i*2*Math.PI/n;V c0=floor.add(new V(Math.cos(a)*radius*.81,0,Math.sin(a)*radius*.81));
+     double h=.82+g*.081+(i%2==0?.22:0),base=.22+g*.016;
+     p.add(crystal(c0,a,h,base,0x2c8eec,0xb7f5ff,1.3+i*.14,duration));
+     p.add(crystal(c0.add(side(a).mul(base*.75)),a+.65,h*.55,base*.57,rgb,WHITE,2.0+i*.13,duration));
+     V glyph=floor.add(new V(Math.cos(a)*radius*.60,.03,Math.sin(a)*radius*.60));
+     p.add(polygon(glyph,yaw+a,.25,4,1,.785,true,.065,0x84ddff,WHITE,.92,2.3,2.2,duration));
+    }
    }
-   case 9->{ // life drain travels target -> caster, not a generic outgoing beam
-    p.add(line(26,end,source,yaw,.36,Math.PI*3,w*.53,rgb,light,.93,0,4.0,duration,.72));
-    p.add(line(24,end,source,yaw,-.28,Math.PI*4,w*.30,0xff4570,WHITE,.86,.7,4.1,duration,.60));
-    V moon=source.add(UP.mul(.83)).sub(fwd(yaw).mul(.2));
-    p.add(ring(24,moon,yaw,.73,0,0,false,.11,GOLD,WHITE,.78,.5,4.0,duration));
-    p.add(arc(22,moon.add(side(yaw).mul(.07)),yaw+Math.PI/2,.42,2.55,.72,.13,rgb,light,.92,1.2,3,duration,.88));
-    p.add(ring(22,new V(c.dx(),c.dy()+.14,c.dz()),yaw,.73,0,0,true,.10,rgb,light,.66,1.2,3,duration));
+   case 9->{ // Two full flowing blood ribbons travel from the authoritative target to the caster.
+    V a=end.add(UP.mul(.45)),b=source.add(UP.mul(.42));double width=w*1.17;
+    p.add(drain(a,b,aim,.86,1.4,1.0,width,0xe51448,0xff8795,0,5,duration));
+    p.add(drain(a,b,aim,-.72,1.1,1.7,width*.73,0xff3a65,0xffd1cf,.7,5.2,duration));
+    if(high)p.add(drain(a,b,aim,.45,-.5,2.1,width*.38,0xff9b8f,WHITE,1.2,5.4,duration));
+    V moon=source.add(UP.mul(1.07)).add(fwd(aim).mul(.32));
+    p.add(ring(24,moon,aim,.91,0,0,false,.16,0xff526b,0xffad89,.91,.5,4.4,duration));
+    p.add(ring(20,moon,aim,1.08,0,.2,false,.085,0xe44865,0xffdd9d,.86,1.4,3.5,duration));
+    V ownFloor=UP.mul(.17);
+    p.add(ring(24,ownFloor,aim,1.34,0,0,true,.145,0xf64a63,0xffc88a,.95,1.0,4.0,duration));
+    p.add(polygon(ownFloor.add(UP.mul(.05)),aim,1.06,6,2,.5,true,.095,0xe74b66,0xffd7a8,.89,1.9,3.5,duration));
+    p.add(crescent(moon,aim,1,.69,.34,0xfa4663,0xffd2a5,1,1.2,3,duration,.90));
+    V floor=new V(c.dx(),c.dy()+.18,c.dz());
+    p.add(ring(24,floor,aim,.95,0,0,true,.18,0xce1845,0xffa0a1,.90,1.2,3.7,duration));
+    p.add(polygon(floor.add(UP.mul(.04)),aim,.65,6,2,.4,true,.095,0xd91541,0xff9f9f,.86,1.9,3.0,duration));
    }
    case 19->{V floor=UP.mul(.12);double radius=Math.min(3.0,PactGearCatalog.range(f,g)*.43);
     p.add(ring(28,floor,yaw,radius,5,.3,true,.12,rgb,WHITE,.8,0,4,duration));
@@ -205,9 +257,18 @@ final class PactCinematicGearFx {
    case 40->{p.add(line(26,source,end,yaw,.25,Math.PI*3,.23,rgb,GOLD,.91,0,3.1,duration,.59));
     V floor=new V(c.dx(),c.dy()+.16,c.dz());p.add(ring(24,floor,yaw,.78,3,.2,true,.14,rgb,WHITE,.82,2.4,3.5,duration));
     int n=high?4:3;for(int i=0;i<n;i++){double a=i*2*Math.PI/n;V base=floor.add(new V(.51*Math.cos(a),0,.51*Math.sin(a)));p.add(line(16,base,base.add(UP.mul(1.7+g*.045)),yaw+a,.25,Math.PI*3,.15,rgb,GOLD,.78,3+i*.35,3.5,duration,.69));}}
-   case 41->{p.add(line(28,source,end,yaw,0,0,w*.39,GOLD,WHITE,.99,0,2.6,duration,.74));
-    p.add(bolt(source,end,yaw,.28,3,.13,rgb,WHITE,.15,2.8,duration));
-    p.add(bolt(source,end,yaw,.28,21,.095,rgb,light,.85,3,duration));}
+   case 41->{ // branching lightning lane, visually flanks the actual strike without inventing hits
+    V a=source.add(UP.mul(.38)),b=end.add(UP.mul(.48));
+    p.add(line(26,a,b,aim,0,0,w*.46,0xfac15f,0xfff3c1,.99,0,2.8,duration,.90));
+    p.add(bolt(a,b,aim,.68,3,.25,0x565bff,WHITE,.15,3,duration));
+    p.add(bolt(a,b,aim,.60,21,.20,0x927aff,0xd4e0ff,.65,3.3,duration));
+    for(int i=0;i<(high?4:2);i++){
+     double t=.25+i*.17,sign=i%2==0?1:-1;
+     V root=lerp(a,b,t),tips=root.add(side(aim).mul(sign*(.73+g*.065))).add(fwd(aim).mul(.47+i*.12)).add(UP.mul(i%2==0?.46:-.31));
+     p.add(bolt(root,tips,aim+sign*.54,.34,12+i*7,.16,0x6f7cff,0xd6eaff,1.0+i*.35,2.8,duration));
+    }
+    p.add(ring(22,b,aim,.56,0,.3,false,.12,0x667dff,WHITE,.88,2.5,3.4,duration));
+   }
    case 42->{p.add(line(28,source,end,yaw,0,0,.085+g*.004,rgb,WHITE,1,0,2.4,duration,.70));
     p.add(polygon(end,yaw,.54,4,1,0,false,.11,rgb,WHITE,.92,1.8,2.6,duration));
     p.add(polygon(end,yaw,.38,4,1,.785,false,.065,GOLD,WHITE,.71,2.6,2.3,duration));}
@@ -277,12 +338,12 @@ final class PactCinematicGearFx {
   if(density>=2||PactGearVisualProfile.arrow(f,g)==null||!PactGearFxPlan.finite(vx,vy,vz))return List.of();
   V v=new V(vx,vy,vz);double speed=v.len();if(speed<.17)return List.of();
   V axis=v.unit(),across=axis.cross(UP);if(across.len()<.1)across=axis.cross(new V(1,0,0));across=across.unit();V up=axis.cross(across).unit();
-  double len=Math.min(2.5,speed*.80),width=g>=9?.085:.057;int n=density==0?6:4,rgb=color(f,g);
+  double len=Math.min(3.6,speed*1.15),width=g>=9?.115:.071;int n=density==0?6:4,rgb=color(f,g);
   var p=new ArrayList<PactGearFxPlan.Quad>(n*2);
   for(V normal:List.of(across,up))for(int i=0;i<n;i++){
    double a=i/(double)n,b=(i+1)/(double)n,wa=width*(1-a),wb=width*(1-b);
    V ca=axis.mul(-len*a),cb=axis.mul(-len*b);
-   p.add(quad(vertex(ca.add(normal.mul(wa)),rgb,.80*(1-a)),vertex(cb.add(normal.mul(wb)),rgb,.80*(1-b)),vertex(cb.sub(normal.mul(wb)),WHITE,.56*(1-b)),vertex(ca.sub(normal.mul(wa)),WHITE,.56*(1-a))));
+   p.add(quad(vertex(ca.add(normal.mul(wa)),rgb,.96*(1-a)),vertex(cb.add(normal.mul(wb)),rgb,.96*(1-b)),vertex(cb.sub(normal.mul(wb)),WHITE,.90*(1-b)),vertex(ca.sub(normal.mul(wa)),WHITE,.90*(1-a))));
   }
   return List.copyOf(p);
  }

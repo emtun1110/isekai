@@ -95,7 +95,7 @@ final class PactInspect {
   }
   for(int i=0;i<values.length;i++){
    int a=x+10+(i%2)*col,b=y+60+i/2*step;
-   p.label(spinType(type)?rarityName(type,i):names[i].replace("Thẻ trang bị bậc ","Giáp B").replace("Thẻ triệu hồi","Triệu hồi"),a,b,Math.max(1,col-valueW-6),values[i]==0?0xff8194ac:0xffedf4ff);
+   p.label(spinType(type)?rarityName(type,i):PactMayaData.crateLabel(names[i]).replace("Thẻ trang bị bậc ","Giáp ").replace("Thẻ triệu hồi","Triệu hồi"),a,b,Math.max(1,col-valueW-6),values[i]==0?0xff8194ac:0xffedf4ff);
    p.label(labels[i],a+col-4-p.font.m_92895_(labels[i]),b,valueW,c);
    if(step>=15){
     p.rect(a,b+10,col-8,2,0xff304460);

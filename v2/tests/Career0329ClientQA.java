@@ -15,7 +15,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class Career0329ClientQA {
  static final Path STEP=Path.of("career-qa-step.txt"),OUT=Path.of("career-smoke");
- static String step="",captured="";static int stable,age,frames,peak,offTicks;static long firstTick=-1;
+ static String step="",captured="";static int stable,age,frames,peak,offTicks,diagnosticTicks;static long firstTick=-1;
  static boolean ready,failed,off,pressed;static final boolean ENABLED=Boolean.getBoolean("isekai.career0329.client");
  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
   if(!ENABLED||e.phase!=TickEvent.Phase.END||failed)return;
@@ -25,7 +25,7 @@ public final class Career0329ClientQA {
    if(next.isEmpty()||next.equals("done"))return;
    if(!next.equals(step)){
     String[] a=next.split(" ");if(a.length!=3)throw new AssertionError(next);
-    step=next;captured="";stable=age=frames=peak=offTicks=0;firstTick=-1;ready=false;off=a[2].endsWith("-off");pressed=false;
+    step=next;captured="";stable=age=frames=peak=offTicks=diagnosticTicks=0;firstTick=-1;ready=false;off=a[2].endsWith("-off");pressed=false;
     mc.f_91066_.m_92157_(CameraType.THIRD_PERSON_BACK);
     if(!CelestialFxSettings.write(off?CelestialFxPreferences.DEFAULT.preset(3):CelestialFxPreferences.DEFAULT))throw new AssertionError("FX settings");
    }
@@ -34,6 +34,10 @@ public final class Career0329ClientQA {
     System.out.println("CAREER0329 CLIENT READY "+step+" keys="+PactKeys.keys[6].getKey().m_84873_()+","+PactKeys.keys[7].getKey().m_84873_()+","+PactKeys.keys[8].getKey().m_84873_()+","+PactKeys.keys[9].getKey().m_84873_()+","+PactKeys.keys[10].getKey().m_84873_());ready=true;
    }
    if(ready&&firstTick>=0)age++;
+   if(ready&&pressed&&++diagnosticTicks==12){
+    var serial=PactWire.class.getDeclaredField("skillSerial");serial.setAccessible(true);
+    System.out.println("CAREER0329 CLIENT INPUT DIAGNOSTIC "+step+" serial="+serial.getInt(null)+" notice="+PactWire.skillPulse.notice(System.nanoTime()));
+   }
    if(ready&&off&&pressed&&!captured.equals(step)){
     if(PactCareerMeshRenderer.lastFaces>0)throw new AssertionError("OFF retained a mesh");
     if(++offTicks>=25){

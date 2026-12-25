@@ -2,7 +2,9 @@ package vn.isekai;
 import java.util.*;
 
 final class SmartDesk{
- int x=10,y=10,h=168,w=228,kind=2;
+ int x=10,y=10,h=168,w=228,kind=2,perPage,pages,page;
+ final net.minecraft.client.gui.GuiGraphics gui=new net.minecraft.client.gui.GuiGraphics();
+ final StubSurface surface=new StubSurface();
  static String awaiting="";
  static final List<Row> reply=new ArrayList<>();
  record Row(String label,String id,int icon){}
@@ -12,7 +14,11 @@ final class SmartDesk{
  }
  void button(String cmd,String label,int x,int y,int w,int h,int c,int icon,boolean active){box(x,y,w,h,c);zones.add(cmd);}
  void label(String s,int a,int b,int w,int c){box(a,b,w,9,c);labels.add(s);}
+ void line(String s,int a,int b,int w){label(s,a,b,w,0);}
+ static class StubSurface{net.minecraft.client.gui.Font font(){return new net.minecraft.client.gui.Font();}}
 }
+class Cards{static void row(SmartDesk d,String id,String s,int x,int y,int w,int h,int c,int icon,boolean active){d.button(id,s,x,y,w,h,c,icon,active);}}
+class SkyIcons{static void draw(net.minecraft.client.gui.GuiGraphics g,int i,int x,int y,int s){}}
 class PactLegacyCrates{
  static String count(String s){var m=java.util.regex.Pattern.compile("(\\d+)$").matcher(s);return m.find()?m.group(1):"";}
  static void icon(SmartDesk d,boolean box,int i,int cx,int cy,int size){d.box(cx-size/2,cy-size/2,size,size,0);}
@@ -31,7 +37,7 @@ public class MayaViewsCheck {
  static SmartDesk.Row row(String label,String id){return new SmartDesk.Row(label,id,0);}
  static void must(boolean b,String why){if(!b)throw new AssertionError(why);}
  public static void main(String[] args){
-  for(int w:new int[]{228,308,396})for(int h:new int[]{168,212,288}){
+  for(int w:new int[]{228,308,396})for(int h:new int[]{150,168,212,288}){
    var d=new SmartDesk();d.w=w;d.h=h;
    SmartDesk.awaiting="vbboxes";SmartDesk.reply.clear();
    for(int i=0;i<8;i++)SmartDesk.reply.add(row("Quà "+i+" • "+(i==0?100:0)+" / "+(i==1?100:0)+" / "+(i==2?100:0)+" %",""));
@@ -42,6 +48,14 @@ public class MayaViewsCheck {
    PactMayaViews.results(d);
    must(d.zones.contains("vbopen1")&&!d.zones.contains("vbopen2"),"only selected type can open");
    must(!PactMayaViews.localClick(d,"vbopen1"),"real open must go to server");
+   SmartDesk.awaiting="vbopen2";SmartDesk.reply.clear();d.zones.clear();d.labels.clear();
+   String crateToken="vbok"+"a".repeat(32);
+   SmartDesk.reply.addAll(List.of(row("Mở 1 Rương sao",""),row("Xác nhận trong 30 giây • Ví 23540 xu",""),row("Xác nhận",crateToken),row("Hủy","vbboxes")));
+   PactMayaViews.results(d);
+   must(d.zones.containsAll(List.of(crateToken,"vbboxes"))&&d.labels.contains("Xác nhận trong 30 giây • Ví 23540 xu"),"truthful confirmed chest prompt");
+   SmartDesk.awaiting=crateToken;SmartDesk.reply.clear();d.zones.clear();d.labels.clear();
+   SmartDesk.reply.addAll(List.of(row("Rương sao • Thẻ trang bị bậc 8",""),row("Rương","vbboxes"),row("Dùng thẻ","vbcards"),row("Kho","vbbag")));
+   PactMayaViews.results(d);must(d.labels.contains("Thẻ trang bị bậc VIII")&&!d.zones.contains(crateToken),"real reward and no replay action");
    SmartDesk.awaiting="vbb7_5";SmartDesk.reply.clear();d.zones.clear();d.labels.clear();
    var token="vbok"+"a".repeat(32);
    SmartDesk.reply.addAll(List.of(row("Mua 5 lô • Bánh mì ×60 • 25 xu",""),row("Xác nhận trong 30 giây • Ví 42 xu",""),row("Xác nhận",token),row("Hủy","vbi7")));
@@ -55,6 +69,9 @@ public class MayaViewsCheck {
    must(DeskGuide.fallback==fallback+1,"other detailed routes must still work");
   }
   var d=new SmartDesk();
+  SmartDesk.awaiting="vbopen2";SmartDesk.reply.clear();SmartDesk.reply.add(row("Xác nhận","vbok"+"a".repeat(32)));
+  PactMayaViews.results(d);
+  must(d.zones.equals(List.of("vbboxes")),"invalid/incomplete quote only offers back");
   HudLink.current=new HudLink.Frame(new Squad.View(List.of(new Squad.Row("Minh",100,true),new Squad.Row("Lan",99,false)),2),0,"39");
   must(PactMayaViews.teamHelp(d)&&d.labels.contains("SẴN SÀNG 1/2")&&d.labels.contains("Đang chờ Lan"),"show actual team wait state");
   System.out.println("MAY DAO VIEWS PASS");
