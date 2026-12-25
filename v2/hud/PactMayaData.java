@@ -32,12 +32,41 @@ final class PactMayaData {
   return null;
  }
  record Action(String label,String id){}
+ static boolean token(String id){return id!=null&&id.matches("vbok[0-9a-f]{32}");}
+ static int remaining(long opened,long now){
+  long elapsed=now-opened;
+  if(elapsed<0||elapsed>=30000)return 0;
+  return (int)((30000-elapsed+999)/1000);
+ }
+ record Envelope(String title,String wallet,String confirm,String cancel,String cancelLabel){}
+ static Envelope envelope(List<Action> rows){
+  var commands=rows.stream().filter(r->!r.id().isEmpty()).toList();
+  if(commands.size()!=2)return null;
+  var yes=commands.stream().filter(r->token(r.id())).findFirst().orElse(null);
+  var no=commands.stream().filter(r->!token(r.id())&&r.id().matches("[a-zA-Z0-9_]{1,150}")).findFirst().orElse(null);
+  if(yes==null||no==null)return null;
+  String title="",wallet="";
+  for(var r:rows)if(r.id().isEmpty()){
+   String label=clean(r.label());
+   if(label.matches("Xác nhận trong 30 giây\\s*•\\s*Ví [0-9]+ xu")){if(!wallet.isEmpty())return null;wallet=label;}
+   else if(!label.isBlank()&&title.isEmpty())title=label;
+  }
+  return title.isEmpty()||wallet.isEmpty()?null:new Envelope(title,wallet,yes.id(),no.id(),no.label());
+ }
+ static boolean expectedQuote(String page){
+  return page!=null&&page.matches("vbopen[0-2]|vb[bs][0-9]{1,3}_(1|5|10|64)|vbdailyb[0-9]{1,3}_(1|5|10)|vbtk[01]|vbuse[0-9]+");
+ }
+ static boolean quoteHint(List<Action> rows){return rows.stream().anyMatch(r->r.id().startsWith("vbok")||r.id().isEmpty()&&clean(r.label()).startsWith("Xác nhận trong 30 giây"));}
+ static boolean canConfirm(List<Action> rows,String action,long opened,long now){
+  var env=envelope(rows);
+  return env!=null&&env.confirm.equals(action)&&remaining(opened,now)>0;
+ }
  record ChestQuote(int type,String title,String wallet,String confirm,String cancel){}
  static ChestQuote chestQuote(String page,List<Action> rows){
   if(page==null||!page.matches("vbopen[0-2]"))return null;
+  if(envelope(rows)==null)return null;
   var commands=rows.stream().filter(r->!r.id().isEmpty()).toList();
-  if(commands.size()!=2)return null;
-  var yes=commands.stream().filter(r->r.id().matches("vbok[0-9a-f]{32}")).findFirst().orElse(null);
+  var yes=commands.stream().filter(r->token(r.id())).findFirst().orElse(null);
   var no=commands.stream().filter(r->r.id().equals("vbboxes")||r.id().equals("vbbag")).findFirst().orElse(null);
   if(yes==null||no==null)return null;
   String title="",wallet="";

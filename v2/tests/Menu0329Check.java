@@ -16,6 +16,12 @@ public final class Menu0329Check {
   var rows=List.of(new PactMayaData.Action("§6Mở 1 Rương sao",""),new PactMayaData.Action("Xác nhận trong 30 giây • Ví 23540 xu",""),new PactMayaData.Action("Xác nhận",token),new PactMayaData.Action("Hủy","vbboxes"));
   var q=PactMayaData.chestQuote("vbopen2",rows);ok(q!=null&&q.confirm().equals(token)&&q.cancel().equals("vbboxes")&&q.type()==2,"auth quote preserves token");
   ok(PactMayaData.chestQuote("vbopen1",rows)==null,"cross chest quote");
+  ok(PactMayaData.remaining(1000,1000)==30&&PactMayaData.remaining(1000,30999)==1&&PactMayaData.remaining(1000,31000)==0,"strict deadline");
+  ok(PactMayaData.canConfirm(rows,token,1000,30999)&&!PactMayaData.canConfirm(rows,token,1000,31000),"expired token guard");
+  ok(!PactMayaData.canConfirm(rows.subList(0,3),token,1000,1001)&&!PactMayaData.canConfirm(rows,"vbok"+"b".repeat(32),1000,1001),"incomplete/wrong token guard");
+  ok(PactMayaData.envelope(List.of(new PactMayaData.Action("Mua 5 lô • Gỗ ×40 • 20 xu",""),rows.get(1),rows.get(2),new PactMayaData.Action("Hủy","vbi1")))!=null,"buy envelope");
+  ok(PactMayaData.envelope(List.of(new PactMayaData.Action("Mua Gỗ ×40 • 20 xu",""),rows.get(1),rows.get(2),new PactMayaData.Action("Hủy","vbdailyi1")))!=null,"daily quote envelope");
+  ok(PactMayaData.quoteHint(List.of(new PactMayaData.Action("Confirm","vbokBAD"))),"malformed nonce recognized as quote candidate");
   ok(PactMayaData.chestQuote("vbopen2",rows.subList(0,3))==null,"missing cancel");
   ok(PactMayaData.chestQuote("vbopen2",List.of(rows.get(0),rows.get(1),new PactMayaData.Action("Xác nhận","vbokBAD"),rows.get(3)))==null,"malformed token");
   for(var rank:List.of("6","8")){
@@ -29,6 +35,9 @@ public final class Menu0329Check {
   var all=PactIndex.all.stream().filter(e->PactMenuFlow.desk(e.cmd())).toList();
   ok(!all.isEmpty(),"audit actual first-party Atlas-backed routes");
   for(var e:all)ok(SmartDesk.valid(e.cmd().substring(4))&&!SmartDesk.DIRECT.contains(e.cmd().substring(4)),"route "+e.cmd());
+  // The old RETURN banner dereferenced the screen and painted a duplicate
+  // title for an active reveal. Now that exact call must perform no draw.
+  PactWire.reveal=System.nanoTime();PactWire.palette=4;PactWheel.banner(null);PactWire.reveal=0;
   System.out.println("MENU0329 PURE PASS "+grids+" responsive layouts; "+all.size()+" Atlas legacy routes; exact chest token/receipt and Roman generated labels");
  }
 }

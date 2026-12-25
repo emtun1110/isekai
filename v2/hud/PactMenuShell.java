@@ -74,6 +74,7 @@ public final class PactMenuShell {
   if(action.equals("vongthuong"))return "VÒNG THƯỞNG";
   if(action.matches("vbopen[0-2]"))return "XÁC NHẬN MỞ RƯƠNG";
   if(action.startsWith("vbok"))return "KẾT QUẢ GIAO DỊCH";
+  if(PactMayaData.expectedQuote(action))return "XÁC NHẬN GIAO DỊCH";
   return original;
  }
  static void desk(GuiGraphics g,SmartDesk d,int sw,int sh){

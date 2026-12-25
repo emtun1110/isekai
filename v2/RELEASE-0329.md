@@ -1,8 +1,8 @@
 # ISEKAI 0.3.29 — Celestial Combat
 
-Bản ứng viên trên 0.3.28, đại nâng cấp hình ảnh chiến đấu theo concept đã duyệt.
+Nâng cấp trên 0.3.28, đại nâng cấp hình ảnh chiến đấu theo concept đã duyệt.
 
-- Vũ khí dài và rõ nét hơn theo từng nhóm, thân thanh mảnh; chỉnh riêng nắm cung/kéo dây và hiển thị bàn tay tại điểm cầm của model; giữ nguyên hình dáng vật phẩm trong kho, rơi dưới đất, dữ liệu và lực/hitbox gameplay.
+- Vũ khí dài và rõ nét hơn theo từng nhóm, thân thanh mảnh; đặc biệt kiếm và cung lớn hơn, giữ chuyển động cầm và kéo dây gốc; giữ nguyên hình dáng vật phẩm trong kho, rơi dưới đất, dữ liệu và lực/hitbox gameplay.
 - VFX đánh thường, mũi tên, điểm trúng đích và 17 nhóm cơ chế G được dựng theo từng quỹ đạo, nhiều lớp chuyển động và bậc I–XII; không dùng hiệu ứng đánh thường khi đào.
 - Hiệu ứng kỹ năng nghề Z/X/C/V/I và Ảnh Bộ được bổ sung nhiều lớp hình học, tụ lực, va chạm và dư âm. Giữ nguyên hướng ngắm, mana, thời gian hồi, sát thương, cơ chế chủ động/nội tại.
 - Tiếng bắn cung/nỏ đã định danh ISEKAI thay tiếng bắn vanilla bằng âm riêng, không chồng hai tiếng; cung thường/nỏ thường và mod khác giữ âm gốc. Tắt âm trong Alt+V khôi phục tiếng vanilla chính xác.

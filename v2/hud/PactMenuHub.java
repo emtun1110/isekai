@@ -53,6 +53,9 @@ final class PactMenuHub {
  static void click(SmartDesk desk,String action){
   if(action.equals("~atlasBack")){leave(desk);return;}
   if(action.startsWith("~atlasRail")){try{int tab=Integer.parseInt(action.substring(10));for(int valid:PactMenuShell.NAV)if(valid==tab){navigate(desk,tab);break;}}catch(NumberFormatException ignored){}return;}
+  if(action.startsWith("vbok")&&(!PactMayaData.canConfirm(SmartDesk.reply.stream().map(r->new PactMayaData.Action(r.label(),r.id())).toList(),action,desk.opened,SmartLog.now())||desk.kind!=2)){
+   desk.zones.clear();return;
+  }
   if(PactMayaViews.localClick(desk,action))return;if(!action.equals("!close")||!back(desk))Lantern.click(desk,action);}
  static void chip(SmartDesk desk,int x,int y,int w,int h,String command,String label,int color,boolean active){
   if(command.equals("~yes")&&!PactMayDao.soloBlock(desk).isEmpty()){

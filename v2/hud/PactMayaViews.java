@@ -16,9 +16,20 @@ final class PactMayaViews {
   if(d.kind==2&&d.w>=210&&d.h>=145){
    String page=SmartDesk.awaiting;
    var rows=List.copyOf(SmartDesk.reply);
-   if(("vbboxes".equals(page)&&crate(d,rows))||chestQuote(d,rows)||chestResult(d,rows)||quote(d,rows)||("scmap".equals(page)&&floor(d,rows)))return;
-   if(page.matches("vbopen[0-2]")){chestWaiting(d,rows);return;}
-   if(page.matches("vbbag|vbchance|vbcards|vbh[0-9]+")){serverRows(d,rows);return;}
+   var actions=rows.stream().map(r->new PactMayaData.Action(r.label(),r.id())).toList();
+   if("vbboxes".equals(page)){
+    if(!crate(d,rows))waiting(d,rows,"Đang tải rương Vạn Bảo","~atlasBack","‹ Menu ISEKAI");
+    return;
+   }
+   if(chestQuote(d,rows)||chestResult(d,rows)||quote(d,rows)||("scmap".equals(page)&&floor(d,rows)))return;
+   if(page.matches("vbopen[0-2]")){waiting(d,rows,"Đang chờ xác nhận từ máy chủ","vbboxes","‹ Quay lại rương");return;}
+   var env=PactMayaData.envelope(actions);
+   if(env!=null){generalQuote(d,env);return;}
+   if(PactMayaData.expectedQuote(page)||PactMayaData.quoteHint(actions)){
+    waiting(d,rows,"Đang chờ báo giá hợp lệ","~atlasBack","‹ Menu ISEKAI");return;
+   }
+   if(page.matches("vbbag|vbchance|vbcards|vbh[0-9]+")||
+      page.matches("vbok[0-9a-f]{32}")&&rows.stream().noneMatch(r->r.label().contains("VB14#"))){serverRows(d,rows);return;}
   }
   DeskGuide.results(d);
  }
@@ -61,14 +72,14 @@ final class PactMayaViews {
   button(d,count.isEmpty()||"0".equals(count)?"":"vbopen"+selected,count.isEmpty()?"Chờ dữ liệu":"0".equals(count)?"Hết rương":"Mở "+boxes[selected]+" • "+count,x+2*(bw+5),b-23,bw,18,jade);
   return true;
  }
- static void chestWaiting(SmartDesk d,List<SmartDesk.Row> rows){
+ static void waiting(SmartDesk d,List<SmartDesk.Row> rows,String title,String back,String backLabel){
   int x=d.x+9,y=d.y+28,w=d.w-18,b=d.y+d.h;
   frame(d,x,y,w,36,soft);
-  d.label("Đang chờ xác nhận từ máy chủ",x+6,y+7,w-12,jade);
-  d.label("Chưa mở rương • không gửi lại xác nhận",x+6,y+20,w-12,dim);
-  int i=0;
-  for(var r:rows)if(r.id().isEmpty()&&i<4){d.label(PactMayaData.clean(r.label()),x+5,y+43+12*i++,w-10,white);}
-  button(d,"vbboxes","‹ Quay lại rương",x,b-24,w,19,dim);
+  d.label(remaining(d)>0?title:"Hết thời gian chờ • quay lại",x+6,y+7,w-12,jade);
+  d.label("Chưa gửi xác nhận • có thể quay lại",x+6,y+20,w-12,dim);
+  int i=0,cap=Math.max(0,(b-24-y-44)/12);
+  for(var r:rows)if(r.id().isEmpty()&&i<cap){d.label(PactMayaData.clean(r.label()),x+5,y+43+12*i++,w-10,white);}
+  button(d,back,backLabel,x,b-24,w,19,dim);
  }
  static void serverRows(SmartDesk d,List<SmartDesk.Row> rows){
   int x=d.x+9,y=d.y+28,w=d.w-18,b=d.y+d.h;
@@ -76,7 +87,7 @@ final class PactMayaViews {
   // only ever used for text-only rows; buttons dispatch the original ID.
   var shown=new ArrayList<SmartDesk.Row>();
   for(var r:rows){
-   if(!r.id().isEmpty()){shown.add(r);continue;}
+   if(!r.id().isEmpty()){if(!r.id().startsWith("vbok"))shown.add(r);continue;}
    String label=PactMayaData.legacyText(PactMayaData.clean(r.label()));
    int room=Math.max(30,w-36)*2;
    while(d.surface.font().m_92895_(label)>room){
@@ -117,9 +128,8 @@ final class PactMayaViews {
   frame(d,x,y+41,w,29,ink);
   d.label(q.wallet(),x+6,y+48,w-12,jade);
   d.label("Chỉ máy chủ xác nhận và trao quà.",x+6,y+60,w-12,dim);
-  d.label("Bấm xác nhận để mở; quay lại không dùng rương.",x+4,b-37,w-8,white);
-  button(d,q.cancel(),"‹ Xem kho",x,b-24,w/2-3,19,dim);
-  button(d,q.confirm(),"Xác nhận mở",x+w/2+3,b-24,w/2-3,19,jade);
+  int left=remaining(d);
+  quoteFooter(d,q.confirm(),q.cancel(),"Xác nhận mở","‹ Xem kho",left,x,b,w);
   return true;
  }
  static boolean chestResult(SmartDesk d,List<SmartDesk.Row> rows){
@@ -130,6 +140,7 @@ final class PactMayaViews {
   d.label("KẾT QUẢ • RƯƠNG "+boxes[q.type()].toUpperCase(java.util.Locale.ROOT),x+6,y+7,w-12,jade);
   int height=Math.min(75,b-y-53);
   frame(d,x,y+28,w,height,ink);
+  PactWheel.chestAccent(d,q.type(),x+w/2,y+43);
   PactLegacyCrates.icon(d,false,q.loot(),x+w/2,y+43,22);
   d.label(q.name(),x+6,y+57,w-12,gold);
   d.label("Phần thưởng do máy chủ trao.",x+6,y+70,w-12,white);
@@ -140,12 +151,24 @@ final class PactMayaViews {
   }
   return true;
  }
+ static int remaining(SmartDesk d){return PactMayaData.remaining(d.opened,SmartLog.now());}
+ static void quoteFooter(SmartDesk d,String confirm,String cancel,String yes,String no,int left,int x,int b,int w){
+  d.label(left>0?"Còn tối đa "+left+" giây • máy chủ quyết định":"Báo giá hết hạn • chọn lại",x+4,b-37,w-8,left>0?dim:gold);
+  button(d,cancel,no,x,b-24,w/2-3,19,dim);
+  button(d,left>0?confirm:"",left>0?yes:"Hết hạn",x+w/2+3,b-24,w/2-3,19,left>0?jade:dim);
+ }
+ static void generalQuote(SmartDesk d,PactMayaData.Envelope q){
+  int x=d.x+9,y=d.y+28,w=d.w-18,b=d.y+d.h;
+  frame(d,x,y,w,27,soft);d.line(PactMayaData.legacyText(q.title()),x+6,y+1,w-12);
+  frame(d,x,y+34,w,25,ink);d.label(q.wallet(),x+6,y+42,w-12,jade);
+  d.label("Chỉ gửi giao dịch sau xác nhận.",x+4,y+65,w-8,white);
+  quoteFooter(d,q.confirm(),q.cancel(),"Xác nhận",q.cancelLabel(),remaining(d),x,b,w);
+ }
  static boolean quote(SmartDesk d,List<SmartDesk.Row> rows){
-  if(!String.valueOf(SmartDesk.awaiting).matches("vb[bds][0-9_]+"))return false;
-  var commands=rows.stream().filter(r->!r.id().isEmpty()).toList();
-  var confirm=commands.stream().filter(r->r.id().matches("vbok[0-9a-f]{32}")).findFirst().orElse(null);
-  if(confirm==null||commands.size()!=2)return false;
-  var cancel=commands.stream().filter(r->r!=confirm).findFirst().orElseThrow();
+  String page=String.valueOf(SmartDesk.awaiting);
+  if(!page.matches("vb[bds][0-9_]+"))return false;
+  var env=PactMayaData.envelope(rows.stream().map(r->new PactMayaData.Action(r.label(),r.id())).toList());
+  if(env==null)return false;
   var q=PactMayaData.quote(rows.stream().filter(r->r.id().isEmpty()).map(SmartDesk.Row::label).toList());
   if(q==null)return false;
   int x=d.x+9,y=d.y+28,w=d.w-18,b=d.y+d.h;
@@ -153,10 +176,9 @@ final class PactMayaViews {
   String[] lines={(q.buy()?"Mua ":"Bán ")+q.lots()+" lô • "+q.quantity()+" món",
    (q.buy()?"Tổng phải trả: ":"Tổng nhận: ")+q.total()+" xu","Ví hiện tại: "+q.balance()+" xu",
    q.after().signum()<0?"Không đủ xu cho giao dịch":"Số dư dự kiến: "+q.after()+" xu"};
-  for(int i=0;i<lines.length;i++)d.label(lines[i],x+4,y+34+13*i,w-8,i==1?gold:i==3?jade:white);
-  d.label("Giữ giá trong 30 giây • Chỉ giao dịch khi xác nhận",x+4,b-38,w-8,dim);
-  button(d,cancel.id(),"Hủy",x,b-24,w/2-3,19,dim);
-  button(d,confirm.id(),q.buy()?"Xác nhận mua":"Xác nhận bán",x+w/2+3,b-24,w/2-3,19,jade);
+  int step=d.h<180?10:13;
+  for(int i=0;i<lines.length;i++)d.label(lines[i],x+4,y+30+step*i,w-8,i==1?gold:i==3?jade:white);
+  quoteFooter(d,env.confirm(),env.cancel(),q.buy()?"Xác nhận mua":"Xác nhận bán","Hủy",remaining(d),x,b,w);
   return true;
  }
  static boolean floor(SmartDesk d,List<SmartDesk.Row> rows){

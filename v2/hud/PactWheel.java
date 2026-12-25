@@ -31,21 +31,18 @@ final class PactWheel {
   }
   return true;
  }
- static void banner(SmartDesk s){
+ /** Legacy renderer used to draw a second header at RETURN. Minecraft
+  * batches text and fills at the same depth; both headers became visible.
+  * All reveal visuals now live inside their actual content panel. */
+ static void banner(SmartDesk s){}
+ static void chestAccent(SmartDesk s,int type,int x,int y){
   double t=(System.nanoTime()-reveal)/1e9;
-  if(reveal==0||t<0||t>4.2)return;
-  int c=gem[palette],x=s.x+5,y=s.y+4,w=s.w-10;
-  s.box(x,y,w,17,0xff151329);
-  s.box(x,y+16,(int)(w*(1-t/4.2)),1,c);
-  for(int side:new int[]{-1,1}){
-   int a=side<0?x+10:x+w-11;
-   for(int k=0;k<(rare?14:7);k++){
-    double b=k*2.4+t*3;
-    s.box(a+(int)(Math.cos(b)*8),y+8+(int)(Math.sin(b)*7),2,2,k%2==0?gold:c);
-   }
-   jewel(s,a,y+8,c);
+  if(reveal==0||t<0||t>4.2||palette!=type+2)return;
+  int c=gem[palette];
+  for(int i=0;i<(rare?14:8);i++){
+   double a=i*2.4+t*3;
+   s.box(x+(int)(Math.cos(a)*23),y+(int)(Math.sin(a)*8),2,2,i%2==0?gold:c);
   }
-  String text=t<(palette<2?1.5:0.65)?(palette<2?"✦ Đang quay…":"✦ Đang mở rương…"):prize;
-  s.label(text,x+23,y+4,w-46,rare?gold:c);
+  jewel(s,x-25,y,c);jewel(s,x+25,y,c);
  }
 }
