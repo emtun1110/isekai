@@ -113,6 +113,7 @@ public final class PactRoomSession {
   // attempt/wave, may arrive after cleanup or a fresh server boot. Never let
   // the old joinMob handler adopt them as chief of the new attempt.
   if(event.loadedFromDisk()||!token.isEmpty()){
+   if(event.loadedFromDisk()&&mob.m_19880_().contains("ik_chief")&&(room==null||room.chief==null)){event.setCanceled(true);return;}
    if(lease==null||!lease.token().equals(token)||data.m_128451_(WAVE)!=room.phase){event.setCanceled(true);return;}
    if(mob.m_19880_().contains("ik_chief")&&room.chief!=null&&room.chief!=mob){
     if(!Isekai.id(room.chief).equals(Isekai.id(mob))||!(mob instanceof LivingEntity current)){event.setCanceled(true);return;}

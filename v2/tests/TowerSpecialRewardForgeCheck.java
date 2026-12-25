@@ -15,7 +15,10 @@ import net.minecraftforge.fml.common.Mod;
 public final class TowerSpecialRewardForgeCheck{
  static void req(boolean b,String m){if(!b)throw new AssertionError(m);}
  static ServerPlayer player(MinecraftServer s,ServerLevel l,String name){
-  var p=new ServerPlayer(s,l,new GameProfile(UUID.randomUUID(),name)){
+  return player(s,l,UUID.randomUUID(),name);
+ }
+ static ServerPlayer player(MinecraftServer s,ServerLevel l,UUID uid,String name){
+  var p=new ServerPlayer(s,l,new GameProfile(uid,name)){
    @Override public void m_213846_(Component c){}
    @Override public void m_5661_(Component c,boolean b){}
    @Override public void m_9213_(net.minecraft.world.entity.Entity e){}
@@ -58,6 +61,8 @@ public final class TowerSpecialRewardForgeCheck{
   var copy=receipt.m_6426_();PactCheckpoint.claim(b);PactCheckpoint.claim(b);Realm.child(Pact.world(b),PactCheckpoint.owner(id)).m_128391_(copy);PactCheckpoint.claim(b);
   String source=TowerSpecialReward.source(rr.plan.depth);
   for(var p:List.of(a,b))req(PactTreasure.live(p).visible().stream().filter(v->v.source().equals(source)).count()==1,"exact one chest online/offline full bag");
+  var awarded=PactTreasure.live(b).visible().stream().filter(v->v.source().equals(source)).findFirst().orElseThrow();
+  req(PactGift3.inbox(PactGift3.wallet(b)).stream().anyMatch(row->awarded.id().equals(TreasureToken.id(net.minecraft.world.item.ItemStack.m_41712_((net.minecraft.nbt.CompoundTag)row),b.m_20148_()))),"full inventory preserves token in real gift mailbox");
   req(PactTreasure.live(c).visible().stream().noneMatch(v->v.source().equals(source)),"non-chooser gets only base reward");
   PactVictory.specialReward(a,rr);req(PactTreasure.live(a).visible().stream().filter(v->v.source().equals(source)).count()==1,"source replay inert");
   System.out.println("TOWER SPECIAL REWARD NATIVE floor="+floor+" wave="+wave+" online/offline/choice/replay/checkpoint/full bag PASS");
@@ -65,6 +70,7 @@ public final class TowerSpecialRewardForgeCheck{
  }
 
  @SubscribeEvent public static void run(ServerStartedEvent e){
+  if(!System.getProperty("isekai.rewardOverflow","").isEmpty())return;
   try{offline(e.getServer());System.out.println("TOWER SPECIAL REWARD FORGE PASS");}
   catch(Throwable t){System.out.println("TOWER SPECIAL REWARD FORGE FAIL");t.printStackTrace();}
  }

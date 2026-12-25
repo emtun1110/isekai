@@ -72,12 +72,12 @@ def boot_once(label,env,markers,attempt):
     if not stop and len(seen)==len(markers)+1:
      if p.poll() is None:p.stdin.write('stop\n');p.stdin.flush()
      stop=True
-    if not stop and ('AssertionError' in line or 'FORGE FAIL' in line or 'MIGRATION FAIL' in line or 'LEGACY MAIL FAIL' in line or 'RESTART FAIL' in line or 'TOWER DURABLE FAIL' in line or 'TOWER OBJECTIVE DURABLE FAIL' in line or 'TOWER DIRECTOR NATIVE FAIL' in line or 'TOWER3 BOSS FORGE FAIL' in line or 'TOWER SPECIAL REWARD FORGE FAIL' in line):
+    if not stop and ('AssertionError' in line or 'FORGE FAIL' in line or 'MIGRATION FAIL' in line or 'LEGACY MAIL FAIL' in line or 'RESTART FAIL' in line or 'TOWER DURABLE FAIL' in line or 'TOWER OBJECTIVE DURABLE FAIL' in line or 'TOWER DIRECTOR NATIVE FAIL' in line or 'TOWER3 BOSS FORGE FAIL' in line or 'TOWER SPECIAL REWARD FORGE FAIL' in line or 'TOWER REWARD OVERFLOW FAIL' in line):
      if p.poll() is None:p.stdin.write('stop\n');p.stdin.flush()
      stop=True
   code=p.wait()
   content=path.read_text(errors='replace')
-  failures=['FORGE FAIL','MIGRATION FAIL','RESTART FAIL','AssertionError','LEGACY MAIL FAIL','Crash report saved to','Exception in server tick loop','TOWER DURABLE FAIL','TOWER OBJECTIVE DURABLE FAIL','TOWER DIRECTOR NATIVE FAIL','TOWER3 BOSS FORGE FAIL','TOWER SPECIAL REWARD FORGE FAIL']
+  failures=['FORGE FAIL','MIGRATION FAIL','RESTART FAIL','AssertionError','LEGACY MAIL FAIL','Crash report saved to','Exception in server tick loop','TOWER DURABLE FAIL','TOWER OBJECTIVE DURABLE FAIL','TOWER DIRECTOR NATIVE FAIL','TOWER3 BOSS FORGE FAIL','TOWER SPECIAL REWARD FORGE FAIL','TOWER REWARD OVERFLOW FAIL']
   invalid=any(x in content for x in failures)
   success=code==0 and not invalid and all(m in content for m in [*markers,'All dimensions are saved'])
   if success:
@@ -126,6 +126,11 @@ with tempfile.TemporaryDirectory() as tmp:
    compile(q,candidate,[root/'v2/tests/TowerSpecialRewardForgeCheck.java'])
    settings('reward');overlay(candidate,target,q)
    boot('reward-actual',{},['TOWER SPECIAL REWARD FORGE PASS'])
+   extra=d/'overflow';compile(extra,candidate,[root/'v2/tests/TowerRewardOverflowForgeCheck.java',root/'v2/tests/TowerSpecialRewardForgeCheck.java'])
+   settings('reward-overflow');args=jvm.read_bytes()
+   for phase,marker in (('seed','TOWER REWARD OVERFLOW SEED PASS'),('read','TOWER REWARD OVERFLOW RESTART PASS')):
+    overlay(candidate,target,extra);jvm.write_bytes(args+f'-Disekai.rewardOverflow={phase}\n'.encode())
+    boot('reward-overflow-'+phase,{},[marker])
   elif mode=='durable':
    compile(q,candidate,[tower/'TowerDurableRestartForgeCheck.java',tower/'TowerObjectiveDurableForgeCheck.java'])
    originalArgs=jvm.read_bytes()

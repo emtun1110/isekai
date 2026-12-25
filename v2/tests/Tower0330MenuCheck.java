@@ -28,6 +28,23 @@ public final class Tower0330MenuCheck {
   ok(PactTowerView.profile(new String[30])==null&&PactTowerView.decode("malformed")==null,"cold/invalid profile is safe");
   ok(PactTowerMenu.group(PactTowerView.PREVIEW)==2&&PactTowerMenu.group(PactTowerView.RISK)==1&&PactTowerMenu.priority(PactTowerView.PREVIEW)<PactTowerMenu.priority(PactMenuHub.ENTRY),"preview/risk exact routes");
   ok(PactTowerView.riskLabel(0).contains("500")&&PactTowerView.riskLabel(1).contains("không bắt buộc"),"risk eligibility wording");
+  int specialSamples=0;
+  for(int[] span:new int[][]{{100,499},{500,2499},{2500,2600}}){
+   boolean found=false;
+   String grade=span[0]>=2500?"III":span[0]>=500?"II":"I";
+   for(int floor=span[0];floor<=span[1];floor++){
+    Stage s=new Stage(BigInteger.valueOf(floor),false,false);
+    if(!PactTowerView.treasureScheduled(s,false,1))continue;
+    found=true;specialSamples++;
+    var forecast=PactTowerView.specialOffer(s,false,true,false,true);
+    ok(forecast.contains("Rương đặc biệt "+grade+" (1/tầng")&&forecast.contains("nhặt ấn + đóng góp")&&forecast.contains("thắng lần đầu"),"truthful special forecast");
+    ok(PactTowerView.specialOffer(s,false,true,true,false).contains("đã nhặt ấn"),"earned chest preview");
+    ok(PactTowerView.specialOffer(s,true,true,true,true).isEmpty()&&PactTowerView.specialOffer(s,false,false,true,true).isEmpty()&&PactTowerView.specialOffer(s,false,true,false,false).isEmpty(),"no training/replay/unearned promises");
+    break;
+   }
+   ok(found,"actual deterministic treasury stage "+grade);
+  }
+  ok(specialSamples==3,"all special grades");
   System.out.println("TOWER0330 MENU PURE PASS "+samples+" compact/large schedule layouts, all boundaries/extreme floor, strict profile, actual director/Boss forecast");
  }
 }

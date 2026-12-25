@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 @Mod.EventBusSubscriber(modid="isekai")
 public final class Tower0330MenuServerQA {
  static final Path STEP=Path.of("tower0330-menu-server.txt");
- static boolean seeded,ready,checked,entered;
+ static boolean seeded,ready,checked,entered,worldChecked;
  static BigInteger coins;
  static void need(boolean b,String s){if(!b)throw new AssertionError(s);}
  @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e){
@@ -43,6 +43,15 @@ public final class Tower0330MenuServerQA {
     if(r!=null){
      need(r.plan.risk&&r.plan.depth.equals(BigInteger.valueOf(505))&&Isekai.book(p).coin().equals(coins)&&Isekai.book(p).depth().equals(BigInteger.valueOf(504)),"risk entry exact stage/no costs/no advancement");
      entered=true;System.out.println("TOWER0330 SERVER RISK PASS");
+    }
+   }
+   if(stage.equals("enter")&&entered&&!worldChecked){
+    var r=PactEncounter.room(p);
+    if(r!=null&&r.phase>0){
+     var encounter=PactSky.current(r);
+     need(p.m_284548_()==Isekai.tower(srv)&&encounter!=null&&!encounter.zone().name().isBlank()&&!encounter.objective().name().isBlank(),"actual native tower region and objective");
+     need(PactTowerView.hud(r).contains(encounter.objective().name()),"live objective text is real");
+     worldChecked=true;System.out.println("TOWER0330 REAL ENVIRONMENT "+encounter.zone().name()+" OBJECTIVE "+encounter.objective().name());
     }
    }
   }catch(Throwable ex){ex.printStackTrace();try{Files.writeString(Path.of("TOWER0330-SERVER-FAILED.txt"),ex.toString());Files.deleteIfExists(STEP);}catch(Exception ignored){}}

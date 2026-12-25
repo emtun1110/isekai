@@ -73,6 +73,20 @@ final class PactTowerView {
    (stage.boss&&!training&&first?" • kiện trang bị (cơ hội thêm) • "+(1+Math.min(5,stage.n/100)+(stage.risk?2:0)+(stage.local%25==0?2:0))+" mảnh rèn"+
       (stage.local%25==0?" • rương mốc +"+(25+Math.min(500,stage.n)/2)+" xu":""):training?" • quà luyện theo điều kiện":"");
  }
+ static boolean treasureScheduled(Stage stage,boolean training,int from){
+  if(training)return false;
+  for(int i=Math.max(1,from);i<=stage.waves;i++)
+   if(TowerDirector.preview(stage.depth,i,stage.waves,stage.boss,false).objective().family()==TowerDirector.Family.TREASURE)return true;
+  return false;
+ }
+ static String specialOffer(Stage stage,boolean training,boolean first,boolean earned,boolean possible){
+  if(training||!first||!earned&&!possible)return "";
+  String grade=switch(TowerSpecialReward.key(stage.n)){case "grade_iii"->"III";case "grade_ii"->"II";default->"I";};
+  return " • Rương đặc biệt "+grade+" (1/tầng, "+(earned?"đã nhặt ấn":"nhặt ấn + đóng góp")+", thắng lần đầu)";
+ }
+ static boolean reserveBlocked(ServerPlayer p){
+  return Pact.db(p).root.m_128469_(PactCheckpoint.owner(Isekai.id(p))).m_128441_(PactCheckpoint.RESERVE);
+ }
  static View server(ServerPlayer p){
   Room r=PactEncounter.room(p);
   var j=Isekai.book(p);
@@ -110,19 +124,25 @@ final class PactTowerView {
    progress=run!=null&&run.rest>0?"Nghỉ "+run.rest+"s":progress(r,false);
    if(progress==null||progress.isBlank())progress=Math.max(0,r.expected-r.dead)+" quái còn lại";
   }
+  boolean first=j.next().equals(stage.depth);
+  boolean earned=r!=null&&PactVictory.treasure(r,Isekai.id(p));
+  boolean possible=treasureScheduled(stage,training,phase==0?1:phase);
+  String special=specialOffer(stage,training,first,earned,possible);
   boolean unlocked=j.depth().compareTo(Stage.END)>=0;
+  boolean reserve=reserveBlocked(p);
   boolean eligible=r==null&&unlocked&&eligible(p);
   int risk=stage.risk?2:!unlocked?0:eligible?1:3;
   String riskReward="";
-  if(risk==1){Stage hard=new Stage(j.next(),false,true);riskReward="Nếu chọn: "+hard.waves+" đợt • "+reward(hard,false,true)+" • khó hơn, không thu phí vào.";}
+  if(risk==1){Stage hard=new Stage(j.next(),false,true);riskReward="Nếu chọn: "+hard.waves+" đợt • "+reward(hard,false,true)+specialOffer(hard,false,true,false,treasureScheduled(hard,false,1))+" • khó hơn, không thu phí vào.";}
   else if(risk==2)riskReward="Đang chọn phần thưởng Liều lĩnh.";
+  else if(reserve)riskReward="Thư thắng tầng chưa xử lý • Nhận thư trước khi vào tầng mới.";
   return new View(Journey.fmt(stage.depth),e.zone().name(),objectiveName,danger,Journey.fmt(bossFloor),forecast,
-   phase,stage.waves,risk,progress,reward(stage,training,j.next().equals(stage.depth)),riskReward,
+   phase,stage.waves,risk,progress,reward(stage,training,first)+special,riskReward,
    r==null?"Ngoài phòng tháp":training?"Luyện boss":phase==0?"Chuẩn bị trong phòng":"Đang chiến đấu",schedule.toString());
  }
  static boolean eligible(ServerPlayer p){
   var server=p.m_20194_();
-  return server!=null&&p.m_6084_()&&Retreat.player(p)&&p.m_284548_()==server.m_129783_()&&
+  return server!=null&&!reserveBlocked(p)&&p.m_6084_()&&Retreat.player(p)&&p.m_284548_()==server.m_129783_()&&
    Isekai.val(p,"inside")==0&&Isekai.val(p,"race")>0&&Isekai.val(p,"job")>0&&Isekai.val(p,"battle")==0&&
    !p.m_20159_()&&!p.m_20160_()&&!p.m_5803_()&&p.m_20096_()&&p.f_36096_==p.f_36095_&&
    p.m_284548_().m_46791_()!=net.minecraft.world.Difficulty.PEACEFUL&&Isekai.tower(server)!=null&&

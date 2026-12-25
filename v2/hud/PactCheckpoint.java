@@ -166,6 +166,16 @@ final class PactCheckpoint {
  // Additional earned tickets are FIFO, including quarantined entries, never overwritten.
  static final String QUEUE="queue0320";
  static final int MAX_QUEUE=64;
+ // One reserved slot for the already-admitted run. A player with an occupied
+ // reserve cannot begin another ascent until the receipt has been settled.
+ static final String RESERVE="reserve0330";
+ static boolean admit(ServerPlayer p){
+  if(p==null)return false;
+  var t=Pact.db(p).root.m_128469_(owner(Isekai.id(p)));
+  if(!t.m_128441_(RESERVE))return true;
+  Isekai.say(p,"§eThư thắng tầng chưa xử lý • Nhận thư hoặc liên hệ quản trị viên trước khi vào tầng mới.");
+  return false;
+ }
  enum MailResult {ACCEPTED,ALREADY,BLOCKED}
  static final String[] RECEIPT_FIELDS={"state315","victory315","guild113","season113","party113","special012","ticket","depth","red","risk"};
  static ListTag queue(CompoundTag owner){
@@ -177,6 +187,8 @@ final class PactCheckpoint {
  static CompoundTag find(CompoundTag owner,String ticket){
   if(ticket.isEmpty())return null;
   if(ticket.equals(owner.m_128461_("ticket")))return owner;
+  var reserve=owner.m_128469_(RESERVE);
+  if(ticket.equals(reserve.m_128461_("ticket")))return reserve;
   var q=queue(owner);
   if(q!=null)for(var entry:q)if(entry instanceof CompoundTag t&&ticket.equals(t.m_128461_("ticket")))return t;
   return null;
@@ -219,11 +231,15 @@ final class PactCheckpoint {
   if(ticket.isEmpty())return MailResult.BLOCKED;
   if(find(t,ticket)!=null)return MailResult.ALREADY;
   var q=queue(t);
-  if(q==null||q.size()>=MAX_QUEUE)return MailResult.BLOCKED;
   // An online teammate may have credited this guild while an initially blocked
   // receipt was awaiting queue capacity. Preserve all other earned context.
   var copy=receipt.m_6426_();
   if(PactFrontier.map(r).credited.contains(copy.m_128461_("guild113")))copy.m_128473_("guild113");
+  if(q==null||q.size()>=MAX_QUEUE){
+   if(t.m_128441_(RESERVE))return MailResult.BLOCKED;
+   t.m_128365_(RESERVE,copy);
+   return MailResult.ACCEPTED;
+  }
   if(q.isEmpty()&&Arrays.stream(RECEIPT_FIELDS).noneMatch(t::m_128441_)){
    for(String k:copy.m_128431_())t.m_128365_(k,copy.m_128423_(k));
   }else{
@@ -257,6 +273,12 @@ final class PactCheckpoint {
    if(claimReceipt(p,(CompoundTag)q.get(i)))q.remove(i);else{unresolved=true;i++;}
   }
   if(q.isEmpty())t.m_128473_(QUEUE);
+  // Old quarantined receipts remain untouched. As soon as one queue slot is
+  // free, settle the reserved earned receipt through the exact same ledger.
+  if(t.m_128441_(RESERVE)){
+   if(q.size()<MAX_QUEUE&&t.m_128425_(RESERVE,10)&&claimReceipt(p,t.m_128469_(RESERVE)))t.m_128473_(RESERVE);
+   else unresolved=true;
+  }
   if(unresolved)Isekai.say(p,"§cThư thắng tầng cần kiểm tra • Không tự trả trùng. Hãy liên hệ quản trị viên.");
  }
  static boolean claimReceipt(ServerPlayer p,CompoundTag t){

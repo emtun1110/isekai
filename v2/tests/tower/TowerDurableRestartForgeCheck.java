@@ -47,7 +47,10 @@ public final class TowerDurableRestartForgeCheck {
    req(won.dead==won.expected,"native victory slots");var online=new ArrayList<ServerPlayer>();online.add(ref);PactRescue.step(l,won,online,g);req(earned.victory,"actual victory");
    g.win(ref,won);req(PactCheckpoint.find(Pact.world(ref).m_128469_(PactCheckpoint.owner(CLAIM)),earned.ticket)!=null,"earned offline unclaimed receipt");
    storage(s).m_78433_(claimant);java.nio.file.Files.writeString(java.nio.file.Path.of("durable-receipt.txt"),earned.ticket+" "+Isekai.book(claimant).coin());
-   Isekai.clean(l,won);g.rooms.remove(won.id);PactReturn.away.remove(CLAIM);
+   // Deliberately leave the already-mailed offline seat in the still-live
+   // room at stop, to prove the journal excludes a settled recipient even
+   // before ordinary room cleanup. Its receipt remains separately durable.
+   req(earned.mailedRecipients.contains(CLAIM),"receipt accepted before stop");
    java.nio.file.Files.writeString(java.nio.file.Path.of("durable-expected.txt"),Isekai.id(r.chief)+" "+life.hp+" "+life.phase+" "+a.ticket);
    System.out.println("TOWER DURABLE SEED "+Isekai.id(r.chief)+" "+life.hp+" "+a.ticket);
   }else{

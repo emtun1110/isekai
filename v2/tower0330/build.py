@@ -12,6 +12,16 @@ out.mkdir(parents=True,exist_ok=False);classes=out/'classes';classes.mkdir()
 names=(root/'v2/tower0330/sources.txt').read_text().split();assert len(names)==len(set(names))
 files=[root/'v2/hud'/(n+'.java') for n in names]
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),*map(str,files)],check=True)
+# Apply exactly one reviewed eligibility hook to the official baseline class.
+# All other core methods and classes must remain as before.
+asms=sorted((client/'libraries/org/ow2/asm/asm').glob('*/asm-*.jar'))
+assert asms,'Forge ASM library missing'
+asm=asms[-1];tool=out/'admission-tool';tool.mkdir()
+subprocess.run(['javac','-encoding','UTF-8','-cp',str(asm),'-d',str(tool),str(root/'v2/tower0330/PatchTowerAdmission.java')],check=True)
+klass=classes/'vn/isekai/Isekai.class'
+assert not klass.exists()
+with zipfile.ZipFile(base) as b:klass.write_bytes(b.read('vn/isekai/Isekai.class'))
+subprocess.run(['java','-cp',os.pathsep.join(map(str,[tool,asm])),'PatchTowerAdmission',str(klass)],check=True)
 overlay={f.relative_to(classes).as_posix():f.read_bytes() for f in classes.rglob('*.class')}
 assert overlay and all(n.startswith('vn/isekai/') for n in overlay)
 def replaced(name):return name.startswith('vn/isekai/') and name.endswith('.class') and name.split('/')[-1].split('$')[0].removesuffix('.class') in names

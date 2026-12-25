@@ -89,7 +89,8 @@ public final class Tower0330MenuClientQA {
    var f=HudLink.current;var rows=PactWire.lines;
    if(f==null||f.floor().isBlank()||f.phase()==0||rows.length<16||rows[14].isBlank())return;
    need(f.floor().equals("505"),"actual entered wrong tower "+f.floor());
-   need(!rows[14].isBlank(),"essential active HUD remains while cosmetics off");
+   need(!rows[14].isBlank()&&rows[14].contains("Đợt")&&rows[14].contains("Thanh trừng"),"actual first-wave objective HUD remains while cosmetics off");
+   need("isekai:tower".equals(((net.minecraft.world.level.Level)(Object)Minecraft.m_91087_().f_91073_).m_46472_().m_135782_().toString()),"actual tower environment not menu or overworld");
    picture("risk-active-hud");mark("enter");stage=3;
   }catch(Throwable ex){fail(ex);}
  }
