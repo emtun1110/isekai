@@ -34,7 +34,12 @@ jobs:
           python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("staging"),"0.3.28"))==10'
           test "$(gh release view --json tagName --jq .tagName)" = v0.3.27
           test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = c66ccb676e65de07a58197fb2d7155b021159b6c
-          ! gh release view v0.3.28
+          if gh release view v0.3.28 >/dev/null 2>&1; then
+            # Only replace our exact withdrawn candidate, never an unrelated release.
+            test "$(gh release view v0.3.28 --json isPrerelease --jq .isPrerelease)" = true
+            test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.28 --jq .object.sha)" = 2cef00c59df8c70f445c49fcae9baa3185f80083
+            gh release delete v0.3.28 --cleanup-tag --yes
+          fi
           mapfile -t assets < <(python -c 'from pathlib import Path; from v2.release_assets import verify; print(*verify(Path("staging"),"0.3.28"),sep=chr(10))')
           test "${#assets[@]}" = 10
           gh release create v0.3.28 "${assets[@]}" --target "$GITHUB_SHA" --latest --title 'ISEKAI 0.3.28 • Chiến đấu & Tháp Vọng Tinh' --notes-file v2/RELEASE-0328.md

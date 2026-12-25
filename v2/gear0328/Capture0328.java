@@ -31,7 +31,15 @@ public class Capture0328 {
   if(state==1&&new File("continue.ok").exists()){tap(f,380,240);check((boolean)field(c,"planBusy"),"Check did not start");state=2;return;}
   if(state==2&&!checking){
    var plans=(java.util.List<?>)field(c,"plans");check(plans.size()==("both".equals(field(c,"side"))?2:1),"Planner missing "+field(c,"planNote"));
-   for(Object p:plans){check("0.3.28".equals(call(p,"target")),"latest changed");if("current".equals(mode))check("Đã mới nhất".equals(call(p,"status")),"not current");if("upgrade".equals(mode))check(call(p,"asset").toString().startsWith("Smart-"),"not Smart");}
+   for(Object p:plans){check("0.3.28".equals(call(p,"target")),"latest changed");if("current".equals(mode))check("Đã mới nhất".equals(call(p,"status")),"not current");if("upgrade".equals(mode)){
+    // 7.0 does not yet know the two external mod pins. Its read-only plan must
+    // accurately report Full; the explicit update hands off to 7.1 before
+    // choosing and downloading the actual Smart package.
+    check(f.getTitle().startsWith("ISEKAI 7.0"),"Unexpected old BAT title");
+    String side=call(p,"side").toString();
+    check(call(p,"asset").toString().equals("Server".equals(side)?"Isekai-0.3.28-Server.zip":"ISEKAI-0.3.28-Client.mrpack"),"Unexpected 7.0 plan: "+p);
+    check((int)call(p,"missing")==3&&(int)call(p,"changed")==0,"Unexpected initial manifest comparison: "+p);
+   }}
    snap(f,"comparison");new File("compare.ok").createNewFile();state=3;return;
   }
   if(state==3&&new File("apply.ok").exists()){tap(f,950,651);check((boolean)field(c,"busy"),"Manual update did not start");state=4;return;}
@@ -41,5 +49,5 @@ public class Capture0328 {
   if(state==7&&!busy){check(done,"repair failed");snap(f,"repair-done");new File("finished.ok").createNewFile();state=8;return;}
   if(state==8){f.dispatchEvent(new WindowEvent(f,WindowEvent.WINDOW_CLOSING));}
  }
- public static void premain(String unused){new Thread(()->{try{while(true){Thread.sleep(200);SwingUtilities.invokeAndWait(()->{confirm();for(Frame w:Frame.getFrames())if(w instanceof JFrame f&&f.isShowing()&&(f.getTitle().startsWith("ISEKAI 7.0")||f.getTitle().startsWith("ISEKAI 7.1")))try{act(f);}catch(Throwable e){e.printStackTrace();try{snap(f,"error");new File("error.txt").createNewFile();}catch(Exception ignored){}System.exit(5);}});}}catch(Exception e){e.printStackTrace();System.exit(6);}},"QA capture").start();}
+ public static void premain(String unused){new Thread(()->{try{while(true){Thread.sleep(200);SwingUtilities.invokeAndWait(()->{confirm();for(Frame w:Frame.getFrames())if(w instanceof JFrame f&&f.isShowing()&&(f.getTitle().startsWith("ISEKAI 7.0")||f.getTitle().startsWith("ISEKAI 7.1")))try{act(f);}catch(Throwable e){e.printStackTrace();try{snap(f,"error");try(var out=new PrintWriter(new File("error.txt"))){e.printStackTrace(out);}}catch(Exception ignored){}System.exit(5);}});}}catch(Exception e){e.printStackTrace();System.exit(6);}},"QA capture").start();}
 }

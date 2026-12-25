@@ -36,7 +36,7 @@ env=dict(os.environ,QA_MODE=test,JAVA_TOOL_OPTIONS=f'-Duser.home="{home}" -Djava
 def requests():return '\n'.join(p.read_text(errors='replace') for p in d.glob('network*.log'))
 def wait(marker,seconds=240):
  for _ in range(seconds):
-  if (d/'error.txt').exists():raise AssertionError('GUI error: '+(d/'cmd.txt').read_text(errors='replace')[-3000:])
+  if (d/'error.txt').exists():raise AssertionError('GUI error: '+(d/'error.txt').read_text(errors='replace')[-3000:])
   if (d/marker).exists():return
   time.sleep(1)
  raise AssertionError('Timeout '+marker+' '+(d/'cmd.txt').read_text(errors='replace')[-3000:])
@@ -49,6 +49,16 @@ if test!='migrate':
  (d/'continue.ok').touch();wait('compare.ok');assert files()==before and not any('/Smart-' in line or '.mrpack' in line for line in requests().splitlines() if 'GET ' in line),requests()
  (d/'apply.ok').touch()
 wait('repair-ready.ok',420)
+if test=='upgrade':
+ # The public 7.0 BAT initially predicts Full, then hands off on explicit
+ # Update. Require 7.1 actually downloads Smart plus BOTH pinned dependencies.
+ gets=[line for line in requests().splitlines() if 'INFO: REQUEST:' in line and line.endswith(' GET')]
+ for label in ([side] if side!='BOTH' else ['CLIENT','SERVER']):
+  assert any('/releases/download/v0.3.28/Smart-'+label.title()+'.zip GET' in line for line in gets), 'Missing actual Smart download '+label
+ for dep in ('MutantMonsters-v8.0.8-1.20.1-Forge.jar','PuzzlesLib-v8.1.36-1.20.1-Forge.jar'):
+  assert any('https://cdn.modrinth.com/' in line and ('/'+dep+' GET') in line for line in gets), 'Missing pinned download '+dep
+ assert not any('/releases/download/v0.3.28/ISEKAI-0.3.28-Client.mrpack GET' in line or '/releases/download/v0.3.28/Isekai-0.3.28-Server.zip GET' in line for line in gets),'Unexpected full package download before repair'
+ print(side,'OLD 7.0 FULL PREVIEW -> EXPLICIT 7.1 SMART AND PINNED DOWNLOAD PASS',flush=True)
 if test=='current':
  assert before==files(),'healthy update modified game mods'
  for g in games:next(p for p in sorted((g/'mods').glob('*.jar')) if not p.name.startswith('Isekai-')).unlink()
