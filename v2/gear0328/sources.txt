@@ -19,3 +19,5 @@ PactWild
 PactWildRanged
 PactWire
 ChampionsTowerMixin
+PactKeyProfile
+PactInspect

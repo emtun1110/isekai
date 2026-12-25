@@ -9,6 +9,9 @@ import net.minecraftforge.fml.common.Mod;
 public final class PactKeys {
  static final String[] actions={"menu 1","menu 3","menu 2","weapon","hud","menu 7","phim 1","phim 2","phim 3","phim 4","phim 5","ping","atlas","nova 1","nova 2","nova 3","nova 4"};
  static final KeyMapping[] keys=new KeyMapping[actions.length];
+ static final int TOWER_TAB=20;
+ static KeyMapping towerKey;
+ static String towerBinding(){return towerKey==null?"'":towerKey.m_90863_().getString();}
  static String binding(int index){
   var key=keys[6+index];
   return key==null?String.valueOf("ZXCVI".charAt(index)):key.m_90863_().getString();
@@ -17,6 +20,7 @@ public final class PactKeys {
  @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){
   String[] labels={"Kỹ năng","Nhiệm vụ","Tổ đội","Kỹ năng vũ khí","Bật/tắt HUD","Kho","Chiêu 1","Chiêu 2","Chiêu 3","Chiêu 4","Tuyệt kỹ","Đánh dấu","Tinh bàn","Lướt","Đỡ","Bùng nộ","Cứu trợ"};
   for(int i=0;i<keys.length;i++)e.register(keys[i]=new KeyMapping("Khế Ước • "+labels[i],PactKeyProfile.isekaiCode(labels[i]),"Isekai 3.0"));
+  e.register(towerKey=new KeyMapping("Khế Ước • Tháp Vọng Tinh",net.minecraftforge.client.settings.KeyConflictContext.IN_GAME,net.minecraftforge.client.settings.KeyModifier.NONE,com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM,PactKeyProfile.isekaiCode("Tháp Vọng Tinh"),"Isekai 3.0"));
  }
  // Better Combat owns its actual combat swing lifecycle; register the public
  // callback once after its client setup, not the raw mouse input event.
@@ -68,6 +72,11 @@ public final class PactKeys {
    }
    if(PactWire.shadowHolding&&keys[10]!=null&&!keys[10].m_90857_()){
     PactWire.shadowHolding=false;PactWire.jobRequest(3,26,0,0);
+   }
+   if(towerKey!=null){
+    boolean clicked=false;while(towerKey.m_90859_())clicked=true;
+    if(clicked&&mc.f_91080_==null&&mc.f_91074_!=null)
+     PactAtlas.open(mc,TOWER_TAB);
    }
    for(int i=0;i<keys.length;i++){
     var key=keys[i];if(key==null)continue;

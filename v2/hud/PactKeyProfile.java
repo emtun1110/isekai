@@ -31,6 +31,7 @@ public final class PactKeyProfile {
  static int isekaiCode(String label){
   String key=DEFAULTS.get("Khế Ước • "+label);
   if("key.keyboard.unknown".equals(key))return -1;
+  if("key.keyboard.apostrophe".equals(key))return 39;
   if(key!=null&&key.matches("key\\.keyboard\\.[a-z]"))return Character.toUpperCase(key.charAt(key.length()-1));
   throw new IllegalArgumentException("Invalid ISEKAI shortcut "+label);
  }

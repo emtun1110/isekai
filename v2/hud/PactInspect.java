@@ -26,6 +26,7 @@ final class PactInspect {
   "Xưởng • mở sẵn","Xưởng • đỉnh Vân Mây 4","Xưởng • đỉnh Vân Mây 8","Xưởng • đỉnh Vân Mây 16","Vé, tỷ lệ và lịch sử thưởng","Chọn nhóm hàng • thanh toán bằng xu","Thực phẩm và hồi phục","Đi đường và chiến đấu","Vật liệu trang trí","Nguyên liệu chế tạo","Vé không giảm giá","Rèn và tiến hóa • dùng sao","Sưu tầm 6 chiến lợi phẩm • ghim mục tiêu","Bấm để nhận quà ngày • Xem chuỗi và mở rương"
  };
  static String hint(PactIndex.Entry e){
+  if(e.tab()==0&&e.cmd().equals("@20"))return PactKeys.towerBinding()+" • Mở nhanh Tháp Vọng Tinh";
   if(e.cmd().equals(PactMenuHub.ENTRY))return "Bảng Hành trình Mây Đào: solo, tổ đội, Vạn Bảo, thế giới và chỉnh HUD";
   if(e.cmd().equals("@directory"))return "Mở danh mục đầy đủ của Sổ Dị Giới";
   if(e.cmd().equals(PactSecretCatalog.COMMAND))return "Xem 7 nghề, hiệu ứng và điều kiện mở khóa";

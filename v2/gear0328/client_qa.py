@@ -100,7 +100,7 @@ def launcher(root,game):
  gameargs=argv(v.get('arguments',{}).get('game',[])+f.get('arguments',{}).get('game',[]),vars,features)
  if '--quickPlayMultiplayer' not in gameargs:gameargs.extend(['--quickPlayMultiplayer','127.0.0.1:29649'])
  assert all('auth_access_token' not in x for x in jvm+gameargs)
- return ['java','-Xms768M','-Xmx3G','-XX:ActiveProcessorCount=3','-Disekai.shieldqa=true','-Disekai.ordinaryqa=true','-Disekai.orbitqa=true','-Disekai.legacycrateqa=true','-Dorg.lwjgl.opengl.Display.allowSoftwareOpenGL=true',*jvm,f['mainClass'],*gameargs]
+ return ['java','-Xms768M','-Xmx3G','-XX:ActiveProcessorCount=3','-Disekai.shieldqa=true','-Disekai.ordinaryqa=true','-Disekai.towerkeyqa=true','-Disekai.orbitqa=true','-Disekai.legacycrateqa=true','-Dorg.lwjgl.opengl.Display.allowSoftwareOpenGL=true',*jvm,f['mainClass'],*gameargs]
 
 def waitfor(pred,seconds,label,processes=()):
  end=time.monotonic()+seconds
@@ -129,7 +129,7 @@ def run(candidate,server,root,ecj,out,deps):
  libs=[candidate,forge]+list(deps.glob('*.jar'))+[p for d in (server/'libraries',root/'libraries',original_client) for p in sorted(d.rglob('*.jar'))
                           if 'isekai-' not in p.name.lower() and not any(s in p.name for s in ('-slim','-extra','server-','installertools'))]
  classes=out/'classes';classes.mkdir()
- subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'audit0326/Audit0326ClientQA.java'),*[str(HERE.parent/'tests'/(n+'.java')) for n in ['FeatureCatalog0326Check','GearOrdinaryClientQA','Orbit0328ClientQA','LegacyCrate0328ClientQA']]],check=True)
+ subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'audit0326/Audit0326ClientQA.java'),*[str(HERE.parent/'tests'/(n+'.java')) for n in ['FeatureCatalog0326Check','GearOrdinaryClientQA','Orbit0328ClientQA','LegacyCrate0328ClientQA','TowerKeyClientQA']]],check=True)
  qa_jar=mods/'Isekai-0.3.28.jar';shutil.copy2(candidate,qa_jar)
  with zipfile.ZipFile(qa_jar,'a',zipfile.ZIP_DEFLATED) as z:
   for p in classes.rglob('*.class'):z.write(p,p.relative_to(classes).as_posix())
@@ -189,6 +189,22 @@ def run(candidate,server,root,ecj,out,deps):
    physical('alt+v','AUDIT0326 PHYSICAL ALT V PASS')
    subprocess.run(['xdotool','key','--clearmodifiers','Escape'],env=env,check=True)
    waitfor(lambda:'AUDIT0326 FX CLOSED' in logs(out/'client.log'),15,'fx close',(sv,cl,xvfb))
+   (game/'tower-key-step.txt').write_text('default')
+   waitfor(lambda:'TOWER KEY READY default' in logs(out/'client.log'),30,'tower default ready',(sv,cl,xvfb))
+   subprocess.run(['xdotool','key','--clearmodifiers','apostrophe'],env=env,check=True)
+   waitfor(lambda:'TOWER KEY PASS default' in logs(out/'client.log'),15,'tower default key',(sv,cl,xvfb))
+   subprocess.run(['xdotool','key','--clearmodifiers','Escape'],env=env,check=True)
+   subprocess.run(['xdotool','key','--clearmodifiers','t'],env=env,check=True)
+   (game/'tower-key-step.txt').write_text('chat')
+   waitfor(lambda:'TOWER KEY READY chat' in logs(out/'client.log'),15,'tower chat ready',(sv,cl,xvfb))
+   subprocess.run(['xdotool','key','--clearmodifiers','apostrophe'],env=env,check=True)
+   subprocess.run(['xdotool','key','--clearmodifiers','Escape'],env=env,check=True)
+   waitfor(lambda:'TOWER KEY CHAT PASS' in logs(out/'client.log'),15,'tower chat protection',(sv,cl,xvfb))
+   (game/'tower-key-step.txt').write_text('remap')
+   waitfor(lambda:'TOWER KEY READY remap' in logs(out/'client.log'),15,'tower remap ready',(sv,cl,xvfb))
+   subprocess.run(['xdotool','key','--clearmodifiers','alt+F9'],env=env,check=True)
+   waitfor(lambda:'TOWER KEY PASS remap' in logs(out/'client.log'),15,'tower remap actual',(sv,cl,xvfb))
+   subprocess.run(['xdotool','key','--clearmodifiers','Escape'],env=env,check=True)
    cmd('gamemode creative ShieldQA')
    cmd('execute in minecraft:overworld run tp ShieldQA 0 130 0 180 0')
    cmd('execute in minecraft:overworld run fill -8 128 -8 8 128 8 minecraft:smooth_stone')

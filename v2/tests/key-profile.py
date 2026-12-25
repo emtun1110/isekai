@@ -5,7 +5,8 @@ from zipfile import ZipFile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from key_profile import profile,fresh_options,apply_legacy_menu_hints
 values=profile()
-assert len(values)==120
+assert len(values)==121
+assert values["Khế Ước • Tháp Vọng Tinh"]=="key.keyboard.apostrophe"
 assert values['Khế Ước • Tinh bàn']=='key.keyboard.n' and values['gui.xaero_open_map']=='key.keyboard.m'
 assert values['Khế Ước • Tuyệt kỹ']=='key.keyboard.i'
 assert values['key.trashslot.delete_all']=='key.keyboard.unknown'
