@@ -129,7 +129,7 @@ def run(candidate,server,root,ecj,out,deps):
  libs=[candidate,forge]+list(deps.glob('*.jar'))+[p for d in (server/'libraries',root/'libraries',original_client) for p in sorted(d.rglob('*.jar'))
                           if 'isekai-' not in p.name.lower() and not any(s in p.name for s in ('-slim','-extra','server-','installertools'))]
  classes=out/'classes';classes.mkdir()
- subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'audit0326/Audit0326ClientQA.java'),*[str(HERE.parent/'tests'/(n+'.java')) for n in ['FeatureCatalog0326Check','GearOrdinaryClientQA','Orbit0328ClientQA','LegacyCrate0328ClientQA','TowerKeyClientQA','ProfileGuard0328Check']]],check=True)
+ subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'audit0326/Audit0326ClientQA.java'),*[str(HERE.parent/'tests'/(n+'.java')) for n in ['FeatureCatalog0326Check','GearOrdinaryClientQA','Orbit0328ClientQA','LegacyCrate0328ClientQA','TowerKeyClientQA','ProfileGuard0328Check','ColdAtlas0328ClientQA']]],check=True)
  subprocess.run(['java','-cp',os.pathsep.join(map(str,[classes,*dict.fromkeys(libs)])),'vn.isekai.ProfileGuard0328Check'],check=True)
  qa_jar=mods/'Isekai-0.3.28.jar';shutil.copy2(candidate,qa_jar)
  with zipfile.ZipFile(qa_jar,'a',zipfile.ZIP_DEFLATED) as z:
@@ -266,7 +266,17 @@ def run(candidate,server,root,ecj,out,deps):
      return (folder/f'legacy-{kind}.ok').exists()
     waitfor(checked_legacy,30,f'legacy crate {kind}',(sv,cl,xvfb))
     shutil.copy2(folder/f'legacy-{kind}.png',out/f'legacy-{kind}.png')
-   print('ISEKAI0328 CLIENT ORDINARY MODES / ORBIT 24 / LEGACY CRATES 3 PASS',flush=True)
+   (game/'qa-legacy-crate-step.txt').unlink()
+   (game/'qa-cold-atlas-step.txt').write_text('start')
+   folder=game/'cold-atlas-smoke'
+   def checked_cold():
+    if (folder/'FAILED.txt').exists():raise AssertionError((folder/'FAILED.txt').read_text())
+    return (folder/'PASS.ok').exists()
+   waitfor(checked_cold,60,'cold VQMM and actual legacy server profile',(sv,cl,xvfb))
+   for shot in folder.glob('*.png'):shutil.copy2(shot,out/('cold-'+shot.name))
+   shutil.copy2(folder/'PASS.ok',out/'cold-atlas-PASS.ok')
+   (game/'qa-cold-atlas-step.txt').unlink()
+   print('ISEKAI0328 CLIENT ORDINARY MODES / ORBIT 24 / LEGACY CRATES 3 / COLD NETWORK PASS',flush=True)
    assert 'FEATURE CATALOG 0326 PASS' in logs(out/'client.log')
    assert len(shots)==12
    assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in shots})==12,'repeated actual screenshot bytes'

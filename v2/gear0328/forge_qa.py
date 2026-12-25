@@ -132,6 +132,14 @@ with tempfile.TemporaryDirectory() as tmp:
    jvm.write_bytes(oldargs+b'-Disekai.reconnectQA=true\n')
    boot('boss-reconnect',{},['TOWER RECONNECT FORGE PASS'])
   finally:jvm.write_bytes(oldargs)
+  defeat=d/'defeat';compile(defeat,candidate,[root/'v2/tests/tower/TowerDefeatLogoutForgeCheck.java'])
+  # Reopen the disposable boss world so the defeat/logout test also exercises startup cleanup.
+  overlay(candidate,target,defeat)
+  oldargs=jvm.read_bytes()
+  try:
+   jvm.write_bytes(oldargs+b'-Disekai.defeatLogoutQA=fixed\n')
+   boot('boss-defeat-logout',{},['DEFEAT LOGOUT FORGE PASS'])
+  finally:jvm.write_bytes(oldargs)
   mutant=d/'mutant';compile(mutant,candidate,[root/'v2/gear0328/Mutants0328ForgeCheck.java',root/'v2/gear0328/Mutants0328Check.java'])
   settings('mutants');overlay(candidate,target,mutant)
   boot('mutants',{},['MUTANTS0328 FULL FORGE PASS'])

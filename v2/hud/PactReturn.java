@@ -33,6 +33,14 @@ final class PactReturn {
  static long now(){return System.nanoTime();}
  static void logout(Room r,UUID id,PlayerEvent.PlayerLoggedOutEvent e){
   if(!r.party.contains(id))return;
+  // A genuine lethal hit marks retreat before the one-second return sweep.
+  // Do not turn that defeated seat into a resumable encounter if the player
+  // disconnects during the interval; normal live/disconnected fighters and
+  // downed teammates still retain the original grace rules.
+  if(PactRoomSession.game().retreat.contains(id)){
+   away.computeIfPresent(id,(key,seat)->seat.room==r?null:seat);
+   r.drop(id);return;
+  }
   if(r.training||r.phase==0||!(e.getEntity() instanceof ServerPlayer p)||!p.m_6084_()||Isekai.val(p,"inside")!=1){
    r.drop(id);return;
   }
