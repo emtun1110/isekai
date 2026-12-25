@@ -46,6 +46,19 @@ final class TowerDiversityCheck {
    }
    for(int team=1;team<=5;team++)
      check(TowerProfiles.mobCooldown(true,team)>=12&&TowerProfiles.mobCooldown(false,team)>=15,"cadence");
+   // Pressure only changes after the campaign and never removes reaction windows.
+   var campaign=BigInteger.valueOf(2500);
+   check(TowerProfiles.endlessPressure(campaign)==0&&TowerProfiles.endlessPressure(BigInteger.valueOf(2505))==0,"campaign continuity");
+   int prior=0;
+   for(int power=4;power<=90;power++){
+     var floor=BigInteger.TEN.pow(power);
+     int pressure=TowerProfiles.endlessPressure(floor);
+     check(pressure>=prior&&pressure<=5,"bounded high floor progression "+power);
+     check(TowerProfiles.mobCooldown(false,5,floor)>=11&&TowerProfiles.mobCooldown(true,5,floor)>=7,"bounded recovery");
+     check(TowerProfiles.bossDelay(2,floor)==2&&TowerProfiles.bossDelay(8,floor)>=4,"preserve fast attack and reaction windows");
+     prior=pressure;
+   }
+   check(TowerProfiles.mobCooldown(false,1,BigInteger.TEN.pow(12))<TowerProfiles.mobCooldown(false,1,campaign),"high floor cadence progresses");
    var huge=BigInteger.TEN.pow(90).add(BigInteger.valueOf(15));
    check(TowerProfiles.pick(huge,2,true,false,0)!=null,"infinite depth floor selection");
    System.out.println("TOWER DIVERSITY LOGIC PASS: 92 common / 8 elite / 8 boss; 192 phase/round layouts");

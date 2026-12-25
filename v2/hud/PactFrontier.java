@@ -228,7 +228,7 @@ final class PactFrontier {
   if(stage.n==1500||stage.n==2000)Isekai.say(p,"§dMở chương • "+PactChapters.CH[stage.n/500]);
   if(stage.n==2500)Isekai.say(p,"§dMở Vô tận • T2501");
   PactSaga.progress(p,stage.boss?3:1);
-  if(stage.boss)PactTreasure.earned(p,"tower:boss:"+depth,"grade_"+TreasureConfig.ROMAN.get(TreasureSourceRules.bossMilestoneGrade(stage.n)-1).toLowerCase(java.util.Locale.ROOT));
+  if(stage.boss)PactTreasure.earned(p,"tower:boss:"+depth,TreasureSourceRules.bossMilestoneKey(stage.n));
   return true;
  }
 }

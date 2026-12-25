@@ -63,7 +63,11 @@ public final class PactKeys {
    }
    for(int i=0;i<keys.length;i++){
     var key=keys[i];if(key==null)continue;
-    boolean inGame=mc.f_91080_==null&&!net.minecraft.client.gui.screens.Screen.m_96639_();
+    // Forge already matches the selected modifier; don't suppress a deliberate Alt binding.
+    // Ordinary keys are still blocked under Alt, and the FX chord opens its screen
+    // above this loop (or from the raw key listener), preventing a double action.
+    boolean inGame=mc.f_91080_==null&&(!net.minecraft.client.gui.screens.Screen.m_96639_()||
+      key.getKeyModifier()==net.minecraftforge.client.settings.KeyModifier.ALT);
     if(i>=6&&i<=10){
      boolean clicked=false;
      while(key.m_90859_())clicked=true;

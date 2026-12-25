@@ -12,8 +12,9 @@ final class TreasureConfig {
   StringBuilder s=new StringBuilder("# ISEKAI - Rương Báu Dị Giới. Chỉ thưởng, không mua bằng xu.\n");
   s.append("gift_v = V | pool=all | group=gift2026_v\n");
   for(String grade:ROMAN)s.append("grade_").append(grade.toLowerCase(Locale.ROOT)).append(" = ").append(grade).append(" | pool=all\n");
-  s.append("monster = 6800;2300;700;175;24;1;0;0;0;0;0;0 | pool=all\nboss = 3000;3200;2300;1000;400;90;10;0;0;0;0;0 | pool=all\nweekly = III | pool=all\nmonthly = IV | pool=all\nevent = III | pool=all\n");
+  s.append("monster = 6799890;2300000;700000;175000;24000;1000;100;10;0;0;0;0 | pool=all\nboss = 299968;320000;230000;100000;40000;9000;1000;25;5;2;0;0 | pool=all\nweekly = III | pool=all\nmonthly = IV | pool=all\nevent = III | pool=all\n");
   s.append("weapon_v = V | pool=weapon\narmor_v = V | pool=armor\naccessory_v = V | pool=accessory,shield,wings\nhelmet_v = V | pool=33\nchestplate_v = V | pool=34\nleggings_v = V | pool=35\nboots_v = V | pool=36\nshield_v = V | pool=shield\nwings_v = V | pool=wings\n");
+  s.append("tower_elite = 0;0;0;0;0;0;998887;1000;100;10;2;1 | pool=all\n");
   s.append("mystery = 5000;2800;1400;580;175;40;4;1;0;0;0;0 | pool=all\n");
   return s.toString();
  }
@@ -88,7 +89,15 @@ final class TreasureConfig {
   Map<String,Definition> current(){return current;}
   boolean reload(Path path)throws IOException{
    if(Files.size(path)>262144)return false;
-   try{var parsed=parse(Files.readString(path));current=parsed;return true;}
+   try{
+    var parsed=new LinkedHashMap<>(parse(Files.readString(path)));var defaults=parse(DEFAULT);
+    for(String key:List.of("monster","boss")){
+     String old=key.equals("monster")?"monster=6800;2300;700;175;24;1;0;0;0;0;0;0|pool=all":"boss=3000;3200;2300;1000;400;90;10;0;0;0;0;0|pool=all";
+     if(Objects.equals(parsed.get(key),parse(old).get(key)))parsed.put(key,defaults.get(key));
+    }
+    parsed.putIfAbsent("tower_elite",defaults.get("tower_elite"));
+    current=Collections.unmodifiableMap(parsed);return true;
+   }
    catch(IllegalArgumentException e){return false;}
   }
  }

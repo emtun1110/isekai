@@ -70,7 +70,7 @@ public final class PactGift3 {
   return NbtIo.m_128939_(new ByteArrayInputStream(raw));
  }
  static String preflight(CompoundTag w,CompoundTag q,UUID owner){
-  try{TreasureGift.merge(w.m_6426_(),q,owner);}catch(IOException|IllegalArgumentException ex){return "Dữ liệu rương không hợp lệ hoặc đầy."; }
+  try{TreasureGift.merge(w.m_6426_(),q,owner);}catch(IOException|IllegalArgumentException ex){return "Không đủ chỗ hoặc nhóm rương đã hết loại. Mã chưa được dùng; báo quản trị viên kiểm tra."; }
   int coin=q.m_128451_("coins"),a=q.m_128451_("ticket"),b=q.m_128451_("gold");
   if(coin<0||a<0||b<0||a>1000000||b>1000000)return "Quà không hợp lệ.";
   var bag=PactGift.child(w,"vanbao14");

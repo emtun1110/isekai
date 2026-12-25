@@ -6,6 +6,22 @@ import net.minecraftforge.network.PacketDistributor;
 final class PactFeature {
  static final Map<ServerPlayer,Long> last=new WeakHashMap<>();
  static final String[] GROUPS={"Danh mục tính năng","Nhân vật","Di vật","Tháp Vọng Tinh","Nhiệm vụ","Giao thương","Hầm Sao","Giáp bộ","Cây tiến hóa","Phả hệ linh thú","Rèn trang bị","Bang hội","Xưởng đảo"};
+ // Live menu destinations instead of archived action codes; no permissions bypass.
+ static int[] tabs(int group){return switch(group){
+  case 1->new int[]{8,1,44};
+  case 2->new int[]{37,16,36};
+  case 3->new int[]{20,5};
+  case 4->new int[]{3,10,38};
+  case 5->new int[]{30,13,22,21,29};
+  case 6->new int[]{19,5,20};
+  case 7->new int[]{16,42};
+  case 8->new int[]{1,36};
+  case 9->new int[]{11};
+  case 10->new int[]{36,16,42};
+  case 11->new int[]{4,12,2,9};
+  case 12->new int[]{12,39,40,43,32,33};
+  default->new int[0];
+ };}
  static int group(int id){
   if(id>=201&&id<=248)return 10;
   if(id>=95&&id<=107||id>=60&&id<=64)return 6;

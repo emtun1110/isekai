@@ -123,14 +123,14 @@ final class PactAtlas extends Screen {
  long refreshAt;
  String[] profileSeen;
  String quote="";
- record Location(int tab,int page,String query,boolean directory){}
+ record Location(int tab,int page,String query,boolean directory,int featureGroup){}
  final Deque<Location> trail=new ArrayDeque<>();
  static int lastTab,lastPage;
  static final int[] shortcuts={0,8,3,1,16,2,19,20,21,22,23,24,18};
  void switchTab(int dest){trail.clear();select(dest);}
  void navigate(int dest){
   if(trail.size()>=24)trail.removeLast();
-  trail.push(new Location(tab,page,query,directory));select(dest);
+  trail.push(new Location(tab,page,query,directory,featureGroup));select(dest);
  }
  void refresh(){
   int seq=PactWire.next();
@@ -378,12 +378,17 @@ final class PactAtlas extends Screen {
  void filter(){
   shownRows.clear();
   String k=fold(query.trim());
-  if(featureGroup>=0&&k.isEmpty()){
+  if(featureGroup>=0){
+   // The archived trigger-based feature catalogue is intentionally retired.
+   // Link to the live screens; their own filtering and server checks remain intact.
    if(featureGroup==0){
-    for(int i=1;i<PactFeature.GROUPS.length;i++)shownRows.add(entry(17,"@feature"+i,PactFeature.GROUPS[i]));
-   }else for(Entry e:all){
-    int id=PactFeature.id(e.cmd());
-    if(PactFeature.group(id)==featureGroup&&PactFeature.menu(id)<0)shownRows.add(e);
+    for(int i=1;i<PactFeature.GROUPS.length;i++){
+     Entry row=entry(17,"@feature"+i,PactFeature.GROUPS[i]);
+     if(row.key().contains(k))shownRows.add(row);
+    }
+   }else for(int dest:PactFeature.tabs(featureGroup)){
+    Entry row=entry(17,"@"+dest,tabs[dest]);
+    if(row.key().contains(k))shownRows.add(row);
    }
    return;
   }
@@ -668,7 +673,7 @@ final class PactAtlas extends Screen {
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
   else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
-  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.25":status):switch(tab){
+  String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?"ISEKAI 0.3.26":status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40,42->info[1];case 22,20->info[2];case 19->info[4].isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
@@ -808,7 +813,7 @@ final class PactAtlas extends Screen {
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+45,width-20,gold);
   if(hover<0&&!profileOwnsSummary){
-   p.label(info.length>=4?info[1]:"ISEKAI 0.3.25 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
+   p.label(info.length>=4?info[1]:"ISEKAI 0.3.26 • Bấm giữa để ghim",x+8,b-42,width-16,gold);
    p.label(info.length>=4?(tab==8&&!info[3].isEmpty()?info[3]:info[2]):PactKeys.menuBinding()+" • Tinh bàn Khế Ước",x+8,b-31,width-16,ice);
   }
   if(detail==0&&hover>=0&&hover<shownRows.size()){
@@ -1033,7 +1038,7 @@ final class PactAtlas extends Screen {
   else if(tab==0&&directory){switchTab(0);}
   else if(tab==29&&wheel>=0){wheel=-1;page=0;filter();}
   else if(!trail.isEmpty()){
-   var loc=trail.pop();select(loc.tab());query=loc.query();directory=loc.directory();filter();page=loc.page();
+   var loc=trail.pop();select(loc.tab());query=loc.query();directory=loc.directory();featureGroup=loc.featureGroup();filter();page=loc.page();
   }else if(tab!=0){rememberPage();select(0);}
   else Minecraft.m_91087_().m_91152_(null);
  }
@@ -1217,7 +1222,7 @@ final class PactAtlas extends Screen {
  void shortcutRail(PactOverlay p){
   int x=left-rail,t=top,step=(height-28)/shortcuts.length;
   frame(p,x,t,rail-3,height,ink);
-  p.label("ISEKAI 0.3.25",x+10,t+8,rail-14,gold);
+  p.label("ISEKAI 0.3.26",x+10,t+8,rail-14,gold);
   for(int i=0;i<shortcuts.length;i++){
    int a=shortcuts[i],y=t+24+i*step;
    boolean active=a==tab;

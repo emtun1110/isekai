@@ -1,0 +1,81 @@
+"""Real Forge regression on disposable 0.3.25 -> 0.3.26 test worlds."""
+import sys,zipfile,os,subprocess,threading,shutil,uuid,tempfile
+from pathlib import Path
+root=Path(__file__).resolve().parents[2]
+candidate,server,client,ecj,logs=map(lambda s:Path(s).resolve(),sys.argv[1:6])
+mods=server/'mods';old=mods/'Isekai-0.3.25.jar';target=mods/'Isekai-0.3.26.jar'
+assert old.is_file() and not target.exists()
+logs.mkdir(parents=True,exist_ok=True)
+forge=server/'libraries/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-server.jar'
+libraries=[forge]+[p for d in (server/'libraries',client/'libraries',mods,client/'overrides/mods') for p in sorted(d.rglob('*.jar')) if 'isekai-' not in p.name.lower() and not any(x in p.name for x in ('-slim','-extra','installertools'))]
+world='audit0326-'+uuid.uuid4().hex
+properties=server/'server.properties';original=properties.read_bytes()
+jvm=server/'user_jvm_args.txt';originalJvm=jvm.read_bytes()
+def settings(suffix):
+ settings={'server-ip':'127.0.0.1','server-port':'29652','level-name':world+'-'+suffix,'level-seed':'19305','online-mode':'false','view-distance':'3','simulation-distance':'3'}
+ properties.write_text('\n'.join(s for s in original.decode().splitlines() if s.split('=',1)[0] not in settings)+'\n'+'\n'.join(k+'='+v for k,v in settings.items())+'\n')
+def compile(dest,base,files):
+ dest.mkdir()
+ subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,[base,*libraries])),'-d',str(dest),*map(str,files)],check=True)
+def overlay(base,dest,classes):
+ shutil.copy2(base,dest)
+ with zipfile.ZipFile(dest,'a',zipfile.ZIP_DEFLATED) as z:
+  for f in classes.rglob('*.class'):z.write(f,f.relative_to(classes).as_posix())
+def boot(label,env,markers):
+ p=subprocess.Popen(['java','@user_jvm_args.txt','@libraries/net/minecraftforge/forge/1.20.1-47.4.28/unix_args.txt','nogui'],cwd=server,env=dict(os.environ,**env),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
+ timer=threading.Timer(420,p.kill);timer.start(); seen=set();stop=False
+ try:
+  with (logs/(label+'.log')).open('w') as f:
+   for line in p.stdout:
+    f.write(line);f.flush()
+    for marker in ['Done (',*markers]:
+     if marker in line:seen.add(marker)
+    if not stop and len(seen)==len(markers)+1:
+     if p.poll() is None:p.stdin.write('stop\n');p.stdin.flush()
+     stop=True
+    if not stop and ('AssertionError' in line or 'FORGE FAIL' in line or 'MIGRATION FAIL' in line or 'LEGACY MAIL FAIL' in line or 'RESTART FAIL' in line):
+     if p.poll() is None:p.stdin.write('stop\n');p.stdin.flush()
+     stop=True
+  assert p.wait()==0,label
+  content=(logs/(label+'.log')).read_text(errors='replace')
+  for m in [*markers,'All dimensions are saved']:assert m in content,(label,m)
+  assert 'FORGE FAIL' not in content and 'MIGRATION FAIL' not in content and 'RESTART FAIL' not in content and 'AssertionError' not in content and 'LEGACY MAIL FAIL' not in content,label
+  print('AUDIT0326 NATIVE',label,'PASS',flush=True)
+ finally:
+  timer.cancel()
+  if p.poll() is None:p.kill()
+def files(names):
+ return [root/'v2/tests'/(n+'.java') for n in names.split()]
+migration=[root/'v2/audit0326/Audit0326Migration.java',*files('TreasureRestartForgeCheck Gift3RestartCheck')]
+reg='PartyJobForgeCheck ShadowMarkForgeCheck ShadowDashForgeCheck JobSkillsForgeCheck CareerCombatForgeCheck Upgrade222Evolution GearNormalForgeCheck GearCooldownForgeCheck CombatBalance0326ForgeCheck GearFreeCastForgeCheck GearOrdinaryFxForgeCheck WildRangedForgeCheck WildRangedForgeCheckExpanded TowerManaForgeCheck AppraisalForgeCheck AppraisalRecoveryForgeCheck AppraisalShopForgeCheck AppraisalTypedForgeCheck ConversionForgeCheck CuttingEconomyForgeCheck DailyShop341Check GearAffixForgeCheck GearAffixForgeCheckSpecial GearCraftingForgeCheck GearCuttingForgeCheck GearFusionForgeCheck GearPreservationForgeCheck GearStationsForgeCheck TowerIdentity0320ForgeCheck TreasureNativeForgeCheck TreasureServerForgeCheck TreasureTowerForgeCheck TreasureQuestForgeCheck TreasureDropsForgeCheck Gift3ForgeCheck Gift3LegacyPendingCheck Treasure0326GroupForgeCheck Treasure0326ReplayForgeCheck LegacyMail0326Check OreProvenanceForgeCheck'
+markers=['PARTY JOB UNIQUENESS FORGE PASS','SHADOW MARK FORGE PASS','SHADOW DASH FORGE PASS','JOB SKILLS FORGE PASS','CAREER 31 KITS 310 REAL CASTS PASS','CAREER FREE CAST FORGE PASS','GEAR NORMAL LAUNCH FORGE PASS','GEAR COOLDOWN FORGE PASS','COMBAT BALANCE 0326 FORGE PASS','GEAR DURABILITY FORGE PASS','GEAR FREE CAST FORGE PASS','GEAR ORDINARY FX FORGE PASS','AUDIT0326 ADDITIONAL FORGE PASS','WILD EXPANDED FORGE PASS','DAILY341 PASS','TOWER MANA FORGE PASS','APPRAISAL FORGE TRANSACTION PASS','APPRAISAL RECOVERY FORGE PASS','APPRAISAL SHOP FORGE PASS','APPRAISAL TYPED FORGE PASS','CONVERSION ECONOMY FORGE PASS','GEAR AFFIX FORGE PASS','SPECIAL NATIVE PROJECTILE FORGE PASS','SPECIAL NATIVE DAMAGE FORGE PASS','GEAR CRAFT PRESERVATION FORGE PASS','GEAR CUTTING PRESERVATION FORGE PASS','GEAR FUSION PRESERVATION FORGE PASS','GEAR PRESERVATION FORGE PASS','TREASURE NATIVE ITEMS FORGE PASS','TREASURE SERVER FORGE PASS','TREASURE TOWER FORGE PASS','TREASURE QUEST FORGE PASS','TREASURE DROPS FORGE PASS','GIFT3 FORGE PASS','GIFT3 LEGACY PENDING PASS','TREASURE 0326 GROUP FORGE PASS','TREASURE 0326 REPLAY FORGE PASS','AUDIT LEGACY MAIL PASS hidden=0 exact=48 Roman=48 recipeIndex=0','ORE PROVENANCE FORGE PASS write']
+pure='Treasure0326Check TreasureConfigCheck TreasureLedgerCheck TreasureSourceCheck TreasureGiftCheck TreasureRulesCheck TreasureLayoutCheck CombatBalance0326Check AppraisalMathCheck GearCatalogCheck GearVfxPlanCheck GearVfxRobustCheck GearNormalAimCheck GearOrdinaryFxCheck GearImpactVisualCheck'
+with tempfile.TemporaryDirectory() as tmp:
+ d=Path(tmp);base=d/'official.jar';shutil.copy2(old,base)
+ oldqa=d/'oldqa';compile(oldqa,base,migration)
+ q=d/'candidateqa';compile(q,candidate,migration)
+ tests=d/'reg';compile(tests,candidate,files(reg)+[root/'v2/celestial/NativeCombatForgeCheck.java',root/'v2/celestial/Audit.java',root/'v2/audit0326/Audit0326AdditionalForgeCheck.java'])
+ pureqa=d/'pure';compile(pureqa,candidate,files(pure)+[root/'v2/tests/tower/TowerDiversityCheck.java'])
+ for n in pure.split()+['TowerDiversityCheck']:subprocess.run(['java','-cp',os.pathsep.join(map(str,[pureqa,candidate,*libraries])),'vn.isekai.'+n],check=True)
+ (server/'eula.txt').write_text('eula=true\n');jvm.write_text('-Xms768M\n-Xmx3G\n-XX:ActiveProcessorCount=4\n')
+ try:
+  settings('migration')
+  overlay(base,old,oldqa)
+  boot('migration-write',{'AUDIT_0326_MIGRATION':'write','ISEKAI_GIFT_PHASE':'write','ISEKAI_TREASURE_PHASE':'write'},['AUDIT0326 MIGRATION WRITE PASS','GIFT3 RESTART WRITE PASS','TREASURE RESTART WRITE PASS'])
+  old.unlink()
+  for phase in ('read','recheck'):
+   overlay(candidate,target,q)
+   boot('migration-'+phase,{'AUDIT_0326_MIGRATION':phase,'ISEKAI_GIFT_PHASE':phase,'ISEKAI_TREASURE_PHASE':phase},['AUDIT0326 MIGRATION '+phase.upper()+' PASS','GIFT3 RESTART '+phase.upper()+' PASS','TREASURE RESTART '+phase.upper()+' PASS'])
+  settings('regression')
+  overlay(candidate,target,tests)
+  boot('regression',{'ISEKAI_ORE_QA':'write','ISEKAI_STAGE3':'legacy-mail0326'},markers)
+  # Reopen only ore QA on same world; don't rerun unrelated fixtures against persisted synthetic wallets.
+  ore=d/'ore';compile(ore,candidate,files('OreProvenanceForgeCheck'))
+  overlay(candidate,target,ore)
+  boot('ore-read',{'ISEKAI_ORE_QA':'read'},['ORE PROVENANCE FORGE PASS read'])
+  tower=d/'tower';compile(tower,candidate,[root/'v2/tests/tower/TowerDiversityForgeCheck.java'])
+  settings('tower');overlay(candidate,target,tower)
+  boot('tower-high-depth',{},['TOWER ENDLESS CADENCE 0326 FORGE PASS','TOWER DIVERSITY FORGE PASS'])
+ finally:
+  target.unlink(missing_ok=True);shutil.copy2(base,old);properties.write_bytes(original);jvm.write_bytes(originalJvm)
+ print('AUDIT0326 FULL FORGE REGRESSION PASS')

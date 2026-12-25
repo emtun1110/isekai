@@ -1,0 +1,135 @@
+name: ISEKAI 0.3.26 - verified audit candidate
+on:
+  push:
+    branches: [qa-audit0326]
+permissions:
+  contents: read
+concurrency:
+  group: isekai-audit-0326
+  cancel-in-progress: false
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download and verify official baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p old work/qa work/client
+          gh release download v0.3.25 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.25-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.25-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+      - name: Compile exact isolated candidate and real Forge migrations
+        run: |
+          set -euo pipefail
+          python v2/audit0326/build.py work/client/overrides/mods/Isekai-0.3.25.jar work/qa/Server work/client work/ecj.jar work/audit
+          python v2/audit0326/forge_qa.py work/audit/Isekai-0.3.26-preview.jar work/qa/Server work/client work/ecj.jar work/audit-logs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit0326-forge-logs
+          path: work/audit-logs/
+      - name: Package all ten files and verify exact update transactions
+        run: |
+          set -euo pipefail
+          python v2/audit0326/pack.py old work/audit/Isekai-0.3.26-preview.jar staging work/ecj.jar
+          python v2/audit0326/verify_package.py old staging work/audit/Isekai-0.3.26-preview.jar
+          mkdir -p work/upgrade
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java v2/audit0326/Update0325AuditTest.java v2/audit0326/Pair0325AuditTest.java
+          java -Djava.awt.headless=true -cp work/upgrade RestartHandoffCheck
+          java -Djava.awt.headless=true -cp work/upgrade PlannerTest
+          java -cp work/upgrade Update0325AuditTest old staging
+          java -cp work/upgrade Pair0325AuditTest old staging
+          python v2/tests/offline-rpg.py staging 0.3.26
+          python v2/tests/gift-backup.py staging/Isekai-0.3.26-Server.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISEKAI-0.3.26
+          path: staging/
+          compression-level: 0
+  windows-package:
+    needs: forge
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            v2
+            qa6
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.26
+          path: staging
+      - name: Exact package Windows upgrade, repair and rollback suites
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.25 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/upgrade
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java v2/audit0326/Update0325AuditTest.java v2/audit0326/Pair0325AuditTest.java
+          java -Djava.awt.headless=true -cp work/upgrade RestartHandoffCheck
+          java -Djava.awt.headless=true -cp work/upgrade PlannerTest
+          java -cp work/upgrade Update0325AuditTest old staging
+          java -cp work/upgrade Pair0325AuditTest old staging
+          python v2/tests/offline-rpg.py staging 0.3.26
+  client:
+    needs: forge
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.26
+          path: staging
+      - name: Verify old pack and setup client Forge, no user data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p old work/qa work/client
+          gh release download v0.3.25 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.25-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.25-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+      - name: Actual client smoke of final game
+        run: |
+          set -euo pipefail
+          (cd staging; sha256sum -c SHA256.txt)
+          unzip -p staging/Isekai-0.3.26-Server.zip Server/mods/Isekai-0.3.26.jar > work/exact-candidate.jar
+          python v2/audit0326/client_qa.py work/exact-candidate.jar work/qa/Server work/client work/ecj.jar work/visual
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit0326-client-evidence
+          path: work/visual/*.log

@@ -427,19 +427,26 @@ public final class PactWild {
   order.removeIf(id->!(weights.get(id)>0)||!Double.isFinite(weights.get(id)));
   if(order.isEmpty())return result;
   order.sort(Comparator.<UUID>comparingDouble(weights::get).reversed().thenComparing(Comparator.naturalOrder()));
-  double total=order.stream().mapToDouble(weights::get).sum();
+  // Reserve at most 20% for meaningful participation, allocating the rest
+  // proportionally. A token or zero hit cannot claim an equal-share reward.
+  double peak=weights.get(order.get(0));
+  double threshold=Math.min(3,Math.max(1,peak*.0025));
+  var meaningful=order.stream().filter(id->weights.get(id)>=threshold).toList();
+  int floor=meaningful.isEmpty()?0:(pool/5)/meaningful.size();
+  int weighted=pool-floor*meaningful.size();
+  double total=order.stream().mapToDouble(id->weights.get(id)/peak).sum();
   var fractions=new HashMap<UUID,Double>();
-  int left=pool;
+  int left=weighted;
   for(var id:order){
-   double share=pool*(weights.get(id)/total);
+   double share=weighted*((weights.get(id)/peak)/total);
    int whole=(int)share;
-   result.put(id,whole);
+   result.put(id,whole+(meaningful.contains(id)?floor:0));
    fractions.put(id,share-whole);
    left-=whole;
   }
   var byFraction=new ArrayList<>(order);
   byFraction.sort(Comparator.<UUID>comparingDouble(fractions::get).reversed());
-  for(int i=0;i<left;i++)result.merge(byFraction.get(i),1,Integer::sum);
+  for(int i=0;i<left;i++)result.merge(byFraction.get(i%byFraction.size()),1,Integer::sum);
   // Transfer only when an eligible contributor would otherwise receive zero.
   if(pool>=order.size())for(var id:order)if(result.get(id)==0){
    var donor=Collections.max(order,Comparator.comparingInt(result::get));
@@ -447,6 +454,29 @@ public final class PactWild {
    result.put(id,1);
   }
   return result;
+ }
+ /** Guild's existing 75-XP Ascension award is one fixed pool. Preserve
+  * its eligibility and all unmanaged/Tower behavior; only share a managed
+  * overworld kill among actual nearby contributors already in Ascension. */
+ static void ascensionKill(ServerPlayer killer,int pool,LivingDeathEvent event){
+  var mob=event.getEntity();
+  if(!managed(mob)||!(mob.m_9236_() instanceof ServerLevel l)){
+   Isekai.xp(killer,pool);return;
+  }
+  var data=mob.getPersistentData();
+  if(data.m_128471_("ikWildAscPaid"))return;
+  var saved=hits.get(mob);
+  Map<UUID,Double> weights=new HashMap<>(saved==null?Contributions.load(mob):saved);
+  weights.putIfAbsent(killer.m_20148_(),1d);
+  Map<UUID,ServerPlayer> eligible=new HashMap<>();
+  for(var p:l.m_6907_())if(p.m_6084_()&&!p.m_5833_()&&p.m_20280_(mob)<=4096
+      &&Isekai.val(p,"asc")!=0&&Pact.lv(p)>=500)eligible.put(p.m_20148_(),p);
+  // Guild has already checked killer eligibility, so preserve the award
+  // even if a server-side actor is not in the regular online-player list.
+  eligible.put(killer.m_20148_(),killer);
+  weights.keySet().retainAll(eligible.keySet());
+  data.m_128379_("ikWildAscPaid",true);
+  split(pool,weights).forEach((id,amount)->{if(amount>0)Isekai.xp(eligible.get(id),amount);});
  }
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void death(LivingDeathEvent e){

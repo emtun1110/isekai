@@ -45,8 +45,12 @@ final class PactMarket {
   row(rows,p,"mail","Khối ngọc lục bảo");
   if(personal(p,"pending")>0){
    for(int i=0;i<PactStore.goods.length;i++)if(!PactStore.goods[i].ticket())row(rows,p,"qshop"+i,PactStore.goods[i].label());
-   int forge=0;
-   for(var item:PactIndex.recipes.values())row(rows,p,"qforge"+forge++,item.name());
+   // Read-only legacy mail labels mirror the immutable arsenal.py queue order.
+   // Do not revive removed recipes or allow new legacy forge purchases.
+   String[] forgeKinds={"Kiếm","Rìu","Cung","Nỏ","Đinh ba","Khiên","Mũ","Giáp","Quần","Ủng","Cuốc","Cần câu"};
+   String[] forgeTiers={"Ban Mai","Lam Triều","Nhật Thực","Thiên Đỉnh"};
+   for(int forge=0;forge<48;forge++)
+    row(rows,p,"qforge"+forge,forgeKinds[forge%12]+" "+forgeTiers[forge/12]+" • Bậc "+PactGearDetail.roman(forge/12+1));
    String[] labels={"Thạch anh tím (4)","Kim cương","Gạch (32)","Gạch đá (32)","Đèn lồng","Táo vàng (3)","Ngọc Ender (8)","Kim cương đổi điểm"};
    int i=0;
    for(String k:new String[]{"crystal","gem","brick","stone","light","apple","pearl","trade"})row(rows,p,"q"+k,labels[i++]);

@@ -1,0 +1,114 @@
+name: ISEKAI 0.3.26 - official audited release
+on:
+  push:
+    branches: [publish-audit0326-validated]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: isekai-official-audit0326
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact candidate from successful QA and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="$(gh run list --workflow audit0326.yml --commit "$GITHUB_SHA" --branch qa-audit0326 --status success --json databaseId --jq '.[0].databaseId')"
+          test -n "$run"
+          test "$(gh run view "$run" --json conclusion,headSha --jq '.conclusion+" "+.headSha')" = "success $GITHUB_SHA"
+          gh api "repos/emtun1110/isekai/actions/runs/$run/jobs" --jq '[.jobs[] | select(.conclusion=="success") | .name]' > verified-jobs.json
+          python -c 'import json; assert {"forge","windows-package","client"} <= set(json.load(open("verified-jobs.json")))'
+          gh run download "$run" -n ISEKAI-0.3.26 -D staging
+          (cd staging; sha256sum -c SHA256.txt)
+          python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("staging"),"0.3.26"))==10'
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.25
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = b60b402855c6cbf5f9edac296b099024d381ef1a
+          ! gh release view v0.3.26
+          mapfile -t assets < <(python -c 'from pathlib import Path; from v2.release_assets import verify; print(*verify(Path("staging"),"0.3.26"),sep=chr(10))')
+          test "${#assets[@]}" = 10
+          gh release create v0.3.26 "${assets[@]}" --target "$GITHUB_SHA" --latest --title 'ISEKAI 0.3.26 • Rà soát & cân bằng' --notes-file v2/RELEASE-0326.md
+          test "$(gh release view v0.3.26 --json assets --jq '.assets|length')" = 10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-audit0326-manifest
+          path: staging/SHA256.txt
+  live-upgrade:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            qa6
+            v2/audit0326
+      - name: Download and verify public archives and create test capture
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.25 -D old
+          gh release download v0.3.26 -D public
+          (cd old; sha256sum -c SHA256.txt)
+          (cd public; sha256sum -c SHA256.txt)
+          javac -encoding UTF-8 qa6/Capture.java
+          echo 'Premain-Class: Capture' > qa6/MF
+          jar cfm qa6/snap.jar qa6/MF -C qa6 Capture.class
+      - name: Real updater Windows ${{ matrix.side }}
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python -u v2/audit0326/live_upgrade.py ${{ matrix.side }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-audit0326-${{ matrix.side }}
+          path: photos/
+  promote-main:
+    needs: live-upgrade
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-audit0326-manifest
+          path: stage
+      - name: Validate 10 public files and fast-forward exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.3.26 -D public
+          (cd public; sha256sum -c SHA256.txt)
+          cmp stage/SHA256.txt public/SHA256.txt
+          python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("public"),"0.3.26"))==10'
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.26
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.26 --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = b60b402855c6cbf5f9edac296b099024d381ef1a
+          gh api -X PATCH repos/emtun1110/isekai/git/refs/heads/main -f sha="$GITHUB_SHA" -F force=false
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"

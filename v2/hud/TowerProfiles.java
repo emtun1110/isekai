@@ -83,6 +83,19 @@ final class TowerProfiles {
    return COMMON[(depth.shiftRight(1).mod(BigInteger.valueOf(unlocked)).intValue()+wave)%unlocked];
  }
  static int mobCooldown(boolean elite,int party){return (elite?16:20)-Math.min(4,Math.max(0,party-1));}
+ // Five logarithmic pressure bands after the main campaign. Only shorten
+ // downtime; tell/cast duration, dodge geometry and reward pools stay intact.
+ static int endlessPressure(BigInteger depth){
+   int pressure=0;
+   for(long threshold=10_000;pressure<5&&depth.compareTo(BigInteger.valueOf(threshold))>=0;threshold*=10)pressure++;
+   return pressure;
+ }
+ static int mobCooldown(boolean elite,int party,BigInteger depth){
+   return mobCooldown(elite,party)-endlessPressure(depth);
+ }
+ static int bossDelay(int base,BigInteger depth){
+   return base<=4?base:Math.max(4,base-Math.min(3,endlessPressure(depth)));
+ }
  static double clamp(double n){return Math.max(-9.4,Math.min(9.4,n));}
  static boolean inRoom(double x,double y,double z){return Math.abs(x)<14.75&&Math.abs(z)<14.75&&y>=79.5&&y<89.5;}
  static boolean danger(Profile p,double x,double z,double a,double b,int round,int phase){

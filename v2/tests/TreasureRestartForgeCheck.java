@@ -29,7 +29,13 @@ public final class TreasureRestartForgeCheck{
     store.m_78433_(p);
    }else{
     check(store.m_78435_(p)!=null,"player.dat loaded");UUID id=UUID.fromString(Files.readString(chest));
-    var l=PactTreasure.live(p);check(Arrays.equals(Files.readAllBytes(bytes),l.view(id).options().get(0).payload()),"reserved exact item persisted");
+    var l=PactTreasure.live(p);
+    if(phase.equals("read"))check(Arrays.equals(Files.readAllBytes(bytes),l.view(id).options().get(0).payload()),"reserved exact item persisted");
+    else{
+     check(l.view(id).claimed()==0&&l.view(id).options().isEmpty(),"completed receipt compacted");
+     var expected=TreasureItems.decode(Files.readAllBytes(bytes));var actual=p.m_150109_().m_8020_(0);
+     check(net.minecraft.world.item.ItemStack.m_150942_(expected,actual)&&expected.m_41613_()==actual.m_41613_(),"delivered actual reward persisted exactly");
+    }
     check(PactGift3.wallet(p).m_128451_("level")==87&&PactGift3.history(PactGift3.wallet(p)).m_128471_("OLDCODE"),"old data retained");
     if(phase.equals("read")){
      check(Arrays.equals(PactTreasure.confirm(p,id,new Random(99)).get(0).payload(),Files.readAllBytes(bytes)),"no reroll");

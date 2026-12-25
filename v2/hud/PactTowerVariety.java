@@ -122,8 +122,8 @@ final class PactTowerVariety {
    // Leave already announced coordinates untouched.
    if(room.chief!=null && room.plan.bossWave(room.phase))
      players=players.stream().filter(p->!PactShadowVeil.active(p)).toList();
-   if(boss(room)!=null){Combat.tick(level,room,participants(level,room,players));casts.remove(room);return;}
-   Combat.tick(level,room,players);
+   if(boss(room)!=null){bossCadence(level,room,participants(level,room,players));casts.remove(room);return;}
+   bossCadence(level,room,players);
    if(room.phase<1||room.plan.bossWave(room.phase)||room.dead>=room.expected){casts.remove(room);return;}
    Profile eliteProfile=room.spire.elite>0?profile(room,false,true,0):null;
    boolean elite=eliteProfile!=null;
@@ -173,9 +173,21 @@ final class PactTowerVariety {
      Isekai.at(level,room,"effect give @e[tag="+MARK+",tag=ik_foe,tag=ik_room_"+room.id+",distance=..74,limit=1] "
        +(state.profile.hit()==TowerProfiles.Hit.HASTE?"speed":"resistance")+" 3 0 true");
    state.resolve=0;
-   state.next=room.seconds+TowerProfiles.mobCooldown(elite,live.size());
+   state.next=room.seconds+TowerProfiles.mobCooldown(elite,live.size(),room.plan.depth);
  }
 
+ // Rebalance only the rest between already-resolved boss attacks. Do not
+ // shorten warnings, substitute moves, or modify Eclipse/rift cancellation.
+ private static void bossCadence(ServerLevel level,Isekai.Room room,List<ServerPlayer> players){
+   var before=Combat.casts.get(room);
+   boolean resolving=before!=null&&before.left==1&&room.chief!=null&&room.plan.bossWave(room.phase);
+   Combat.tick(level,room,players);
+   if(!resolving||before!=Combat.casts.get(room)||before.left!=0)return;
+   var rift=Rift.runs.get(room);
+   if(room.eclipse.timer>0||rift!=null&&rift.trigger>0&&rift.trigger>=rift.round)return;
+   int delay=before.next-before.age;
+   if(delay>4)before.next=before.age+TowerProfiles.bossDelay(delay,room.plan.depth);
+ }
  // The baseline still owns phase changes, dodge credits, ward/riposte and reward handling.
  static int next(Isekai.Room room,Combat.Cast cast){
    Profile p=boss(room);

@@ -228,6 +228,21 @@ public final class TowerDiversityForgeCheck {
        check(boss.dead==dead+1,"original chief death accounting "+floor);
        cleanup(level,game,boss);
      }
+     var deep=new Isekai.Room(7,new Stage(BigInteger.valueOf(1_000_005),false,false),false);
+     setup(level,game,deep,List.of(solo),true);
+     try{
+       pos(solo,deep,0,0);Combat.Cast deepCast=null;
+       for(int second=0;second<20;second++){
+         deep.seconds=31+second;PactTowerVariety.tick(level,deep,List.of(solo));
+         deepCast=Combat.casts.get(deep);if(deepCast!=null&&deepCast.left>0)break;
+       }
+       check(deepCast!=null&&deepCast.left>=3,"endless cast warning stays intact");
+       int base=Boss13.delay(deep,deepCast),target=TowerProfiles.bossDelay(base,deep.plan.depth);
+       for(int left=deepCast.left;left>0;left--){deep.seconds++;PactTowerVariety.tick(level,deep,List.of(solo));}
+       check(deepCast.left==0&&deepCast.next-deepCast.age==target,"actual deep boss recovery "+(deepCast.next-deepCast.age)+" expected "+target);
+       check(Titan.max(deep.chief)==Titan.total(deep.plan,1)&&Titan.max(deep.chief)>0,"actual deep bounded boss HP");
+       System.out.println("TOWER ENDLESS CADENCE 0326 FORGE PASS: warning intact; downtime "+base+"->"+target);
+     }finally{cleanup(level,game,deep);}
      check(profiles.size()==8,"all bosses reached");
      if("write".equals(System.getenv("ISEKAI_TEST_RESTART")))ticks=0;
      System.out.println("TOWER DIVERSITY FORGE PASS: actual wave, 8 boss profiles, 1/5 scaling, dodge/Rift/death accounting, roster and cancellation");

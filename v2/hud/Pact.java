@@ -356,7 +356,7 @@ public class Pact extends SavedData {
   }
   if(op.equals("bangdiem"))Arrays.stream(members(a)).sorted(Comparator.comparingInt((String u)->-a.m_128451_("plus"+u))).forEach(u->menuSay(p,db(p).root.m_128461_("user"+u)+" "+a.m_128451_("plus"+u)));
  }
- static final String[] quests=list("Giải cứu làng cổ|Tiêu diệt Hỏa Long|Săn boss|Hộ tống thương nhân|Thu thập quặng|Điều tra dấu tích|Sống sót thủ thành|Khám phá dungeon|Tìm cổ vật|Raid bất tử");
+ static final String[] quests=list("Giải cứu làng cổ|Tiêu diệt Hỏa Long|Săn boss|Hộ tống thương nhân|Khai thác quặng tự nhiên|Điều tra dấu tích|Sống sót thủ thành|Khám phá dungeon|Tìm cổ vật|Raid bất tử");
  static final int[] goals={1,1,2,1,18,3,1,1,3,1};
  static int missionReward(int i){return (i%10==3?350:600)*(1+i/10);}
  static void accept(ServerPlayer p,int i){
@@ -556,7 +556,7 @@ public class Pact extends SavedData {
   }
  }
  @SubscribeEvent(priority=EventPriority.LOWEST) public static void ore(BlockEvent.BreakEvent e){
-  if(e.getPlayer() instanceof ServerPlayer p&&e.getState().m_204336_(net.minecraftforge.common.Tags.Blocks.ORES)&&open(p)){
+  if(e.getPlayer() instanceof ServerPlayer p&&e.getState().m_204336_(net.minecraftforge.common.Tags.Blocks.ORES)&&PactOreProvenance.naturalBreak(e)&&open(p)){
    PactField.ore(p,ForgeRegistries.BLOCKS.getKey(e.getState().m_60734_()).toString());
    PactJourney.record(p,2);
   }
