@@ -14,6 +14,13 @@ with TemporaryDirectory() as tmp:
         proc=subprocess.run(['java','-jar','SUA-RPG.jar'],cwd=root,capture_output=True)
         assert (proc.returncode==0)==ok,proc.stderr
     file=root/'Server/config/rpgleveling/player.toml'
+    # A mismatched ISEKAI version must not repair or create the config.
+    expected=root/f'Server/mods/Isekai-{version}.jar'
+    wrong=expected.with_name('Isekai-0.0.0.jar')
+    expected.rename(wrong)
+    run(False)
+    assert not file.exists()
+    wrong.rename(expected)
     run()
     assert file.read_bytes()==default
     custom=b'[player]\r\nmaxLevel = 100 # keep\r\npointsPerLevel = 9\r\n'
