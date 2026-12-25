@@ -1,5 +1,5 @@
 """Real Forge regression on disposable 0.3.25 -> 0.3.26 test worlds."""
-import sys,zipfile,os,subprocess,threading,shutil,uuid,tempfile
+import sys,zipfile,os,subprocess,threading,shutil,uuid,tempfile,time
 from pathlib import Path
 root=Path(__file__).resolve().parents[2]
 candidate,server,client,ecj,logs=map(lambda s:Path(s).resolve(),sys.argv[1:6])
@@ -22,12 +22,48 @@ def overlay(base,dest,classes):
  with zipfile.ZipFile(dest,'a',zipfile.ZIP_DEFLATED) as z:
   for f in classes.rglob('*.class'):z.write(f,f.relative_to(classes).as_posix())
 def boot(label,env,markers):
+ # Only retry an evidenced pre-start stall. Restore an exact snapshot of the
+ # disposable test world between attempts. Never retry failed assertions,
+ # crashes, or a stall after server startup/QA begins.
+ level=next(s.split('=',1)[1] for s in properties.read_text().splitlines() if s.startswith('level-name='))
+ assert level.startswith(world+'-') and '/' not in level and '\\' not in level
+ folder=server/level
+ with tempfile.TemporaryDirectory(prefix='boot-snapshot-',dir=logs.parent) as snapshot:
+  backup=Path(snapshot)/'world'
+  if folder.exists():shutil.copytree(folder,backup)
+  for attempt in range(1,4):
+   success,preboot=boot_once(label,env,markers,attempt)
+   if success:return
+   if not preboot or attempt==3:raise AssertionError((label,'startup retry exhausted' if preboot else 'actual test failed'))
+   print('AUDIT0326 PRE-START STALL RETRY',label,attempt,'thread dump preserved',flush=True)
+   if folder.exists():shutil.rmtree(folder)
+   if backup.exists():shutil.copytree(backup,folder)
+def boot_once(label,env,markers,attempt):
+ path=logs/(label+('.startup-retry-'+str(attempt) if attempt>1 else '')+'.log')
  p=subprocess.Popen(['java','@user_jvm_args.txt','@libraries/net/minecraftforge/forge/1.20.1-47.4.28/unix_args.txt','nogui'],cwd=server,env=dict(os.environ,**env),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
- timer=threading.Timer(420,p.kill);timer.start(); seen=set();stop=False
+ seen=set();stop=False;preboot_timeout=False;last=[time.monotonic()];ended=threading.Event()
+ def dump():
+  with (logs/(path.stem+'.threads.txt')).open('a') as out:
+   print('JVM thread dump for',label,'attempt',attempt,flush=True,file=out)
+   try:subprocess.run(['jcmd',str(p.pid),'Thread.print','-l'],stdout=out,stderr=subprocess.STDOUT,timeout=12,check=False)
+   except (OSError,subprocess.TimeoutExpired) as exc:print(str(exc),file=out)
+ def monitor():
+  nonlocal preboot_timeout
+  start=time.monotonic();dumped=False
+  while not ended.wait(3) and p.poll() is None:
+   idle=time.monotonic()-last[0]
+   if idle>=65 and not dumped:
+    dump();dumped=True
+   if ('Done (' not in seen and not (seen & set(markers)) and idle>=100) or time.monotonic()-start>=420:
+    preboot_timeout='Done (' not in seen and not (seen & set(markers))
+    if not dumped:dump()
+    if p.poll() is None:p.kill()
+    return
+ guard=threading.Thread(target=monitor,daemon=True);guard.start()
  try:
-  with (logs/(label+'.log')).open('w') as f:
+  with path.open('w') as f:
    for line in p.stdout:
-    f.write(line);f.flush()
+    f.write(line);f.flush();last[0]=time.monotonic()
     for marker in ['Done (',*markers]:
      if marker in line:seen.add(marker)
     if not stop and len(seen)==len(markers)+1:
@@ -36,14 +72,20 @@ def boot(label,env,markers):
     if not stop and ('AssertionError' in line or 'FORGE FAIL' in line or 'MIGRATION FAIL' in line or 'LEGACY MAIL FAIL' in line or 'RESTART FAIL' in line):
      if p.poll() is None:p.stdin.write('stop\n');p.stdin.flush()
      stop=True
-  assert p.wait()==0,label
-  content=(logs/(label+'.log')).read_text(errors='replace')
-  for m in [*markers,'All dimensions are saved']:assert m in content,(label,m)
-  assert 'FORGE FAIL' not in content and 'MIGRATION FAIL' not in content and 'RESTART FAIL' not in content and 'AssertionError' not in content and 'LEGACY MAIL FAIL' not in content,label
-  print('AUDIT0326 NATIVE',label,'PASS',flush=True)
+  code=p.wait()
+  content=path.read_text(errors='replace')
+  failures=['FORGE FAIL','MIGRATION FAIL','RESTART FAIL','AssertionError','LEGACY MAIL FAIL','Crash report saved to','Exception in server tick loop']
+  invalid=any(x in content for x in failures)
+  success=code==0 and not invalid and all(m in content for m in [*markers,'All dimensions are saved'])
+  if success:
+   print('AUDIT0326 NATIVE',label,'PASS attempt',attempt,flush=True);return True,False
+  if preboot_timeout and not invalid:
+   print('AUDIT0326 WATCHDOG PRE-START',label,'attempt',attempt,'exit',code,flush=True);return False,True
+  raise AssertionError((label,code,[m for m in markers if m not in content]))
  finally:
-  timer.cancel()
+  ended.set()
   if p.poll() is None:p.kill()
+  guard.join(timeout=15)
 def files(names):
  return [root/'v2/tests'/(n+'.java') for n in names.split()]
 migration=[root/'v2/audit0326/Audit0326Migration.java',*files('TreasureRestartForgeCheck Gift3RestartCheck')]
