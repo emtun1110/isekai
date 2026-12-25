@@ -31,6 +31,8 @@ jobs:
           (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
           python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
           python v2/gear0328/fetch_deps.py work/deps
+      - name: Install audio decode tools for full asset verification
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - name: Compile and create all ten packages
         run: |
           set -euo pipefail
