@@ -20,6 +20,7 @@ public final class PactRescue {
   final double x,y,z;
   int left=WINDOW,held,cool,offline,grace=600,need=HOLD;
   UUID helper;
+  Down(Room r,double x,double y,double z){room=r;this.x=x;this.y=y;this.z=z;}
   Down(Room r,ServerPlayer p){
    cool=Math.max(0,PactEncounter.stats(r,p).ready-p.m_20194_().m_129921_());
    room=r;x=p.m_20185_();y=p.m_20186_();z=p.m_20189_();

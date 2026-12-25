@@ -9,10 +9,11 @@ for(int f=501;f<=1000;f++){
  var s=new Stage(java.math.BigInteger.valueOf(f),false,false);
  var seen=java.util.EnumSet.noneOf(PactRegions.Kind.class);
  for(int w=1;w<=s.waves;w++){
-  var k=PactRegions.round(f,w,s.waves);
-  if(k!=PactRegions.Kind.BATTLE&&(!seen.add(k)||w==1||w==s.waves))throw new AssertionError("slot "+f);
+  var k=PactRegions.round(f,w,s.waves);var q=TowerDirector.preview(s.depth,w,s.waves,s.boss,false);
+  if(k!=PactRegions.kind(q.objective())||k!=PactRegions.Kind.BATTLE&&(w==1||w==s.waves))throw new AssertionError("slot "+f);
+  seen.add(k);if(!q.equals(TowerDirector.preview(s.depth,w,s.waves,s.boss,false)))throw new AssertionError("determinism");
  }
- if(seen.size()!=10)throw new AssertionError("missing "+f);
+ if(seen.size()<2)throw new AssertionError("missing "+f);
  if(f%10==1){int code=0;for(int j=0;j<4;j++)code=3*code+PactSky.puzzle(f,j);codes.add(code);areas.add(PactRegions.zone(f).name());}
 }
 if(codes.size()!=50||areas.size()!=50||PactRegions.ALL.size()!=50)throw new AssertionError("regions");
@@ -56,4 +57,7 @@ if(f>500){bosses++;labels.add(PactSummit.title("",s));}
 if(!PactFrontier.safe(0,6,0)||PactFrontier.safe(0,7,0)||!PactFrontier.safe(1,7,0)||PactFrontier.safe(2,5,0)||PactFrontier.safe(3,0,5))throw new AssertionError("zones");
 if(bosses!=100||labels.size()!=100)throw new AssertionError("boss count");
 if(PactCheckpoint.expired(100,4419)||!PactCheckpoint.expired(100,4420))throw new AssertionError("72h");
-System.out.println("SKY 1001 PASS");}}
+var variants=new java.util.HashSet<String>();
+for(int f=15;f<=3600;f++){var st=new Stage(java.math.BigInteger.valueOf(f),false,false);
+ for(int w=1;w<=st.waves;w++)variants.add(TowerDirector.preview(st.depth,w,st.waves,st.boss,false).objective().name());}
+if(variants.size()<24)throw new AssertionError("objective variants "+variants.size());System.out.println("SKY 1001 PASS");}}

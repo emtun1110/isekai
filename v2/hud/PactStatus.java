@@ -167,7 +167,7 @@ final class PactStatus {
   }
   return "!"+who+"\n"+money+"\n"+market+"\n"+effects+"\n"+(battle.isEmpty()?"\n-1":battle)+
     "\n"+quote+"\n"+PactNova.status(p)+"\n"+(tab==21?PactMarket.mailbox(p):"")+"\n"+
-    (tab==22?PactMarket.history(p):"")+"\n"+gear+"\n"+personal(p,"coin")+"\n"+personal(p,"level")+"\n"+p.m_19879_()+"\n"+luck+"\n"+grade+"\n"+p.m_36324_().m_38702_()+"\n"+p.m_21230_()+"\n"+(tab==36||tab==37?PactAwake.pages(p):"\n")+"\n"+(tab==16?PactKit.compare(p):"")+"\n"+(tab==36||tab==16?PactAwake.offer(p)+"\n"+PactAwake.token(p):"\n")+"\n"+PactAttendance.profile(p)+"\n"+PactOrbit.profile(p)+"\n"+PactStore.limitWire(p)+"\n"+(tab==8?PactSecretCatalog.wire(p):"")+"\n"+(tab==20||tab==16||tab==3||tab==11||tab==13?PactSaga.info(p):"")+(tab==13?"|"+Pact.d(p).m_128461_("gemLast012")+"|"+PactSaga.listings(p):"")+"\n"+(tab==20?PactAwake.towerRoomSummary(p):"")+"\n"+gearDetail;
+    (tab==22?PactMarket.history(p):"")+"\n"+gear+"\n"+personal(p,"coin")+"\n"+personal(p,"level")+"\n"+p.m_19879_()+"\n"+luck+"\n"+grade+"\n"+p.m_36324_().m_38702_()+"\n"+p.m_21230_()+"\n"+(tab==36||tab==37?PactAwake.pages(p):"\n")+"\n"+(tab==16?PactKit.compare(p):"")+"\n"+(tab==36||tab==16?PactAwake.offer(p)+"\n"+PactAwake.token(p):"\n")+"\n"+PactAttendance.profile(p)+"\n"+PactOrbit.profile(p)+"\n"+PactStore.limitWire(p)+"\n"+(tab==8?PactSecretCatalog.wire(p):"")+"\n"+(tab==20||tab==16||tab==3||tab==11||tab==13?PactSaga.info(p):"")+(tab==13?"|"+Pact.d(p).m_128461_("gemLast012")+"|"+PactSaga.listings(p):"")+"\n"+(tab==20?PactAwake.towerRoomSummary(p):"")+"\n"+gearDetail+(tab==20?"\n"+PactTowerView.wire(PactTowerView.server(p)):"");
  }
  static void send(ServerPlayer p,boolean force){
   if(PactWire.channel==null||p.f_8906_==null)return;

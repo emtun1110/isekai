@@ -29,6 +29,7 @@ final class PactTowerVariety {
  }
  private static boolean tower(ServerLevel level){return Isekai.dim(level).equals("isekai:tower");}
  static Profile profile(Isekai.Room room, boolean boss, boolean elite, int slot){
+   if(boss){String nativeBoss=PactMutants.bossSpecies(room.plan.depth);if(nativeBoss!=null)return TowerProfiles.nativeBoss(nativeBoss);}
    return TowerProfiles.pick(room.plan.depth,room.phase,boss,elite,slot);
  }
  private static List<LivingEntity> foes(ServerLevel level,Isekai.Room room){
@@ -50,14 +51,18 @@ final class PactTowerVariety {
      command=command.replace(" ~-8 ~ ~2 "," ~-5 ~ ~0 ").replace(" ~8 ~ ~2 "," ~5 ~ ~0 ")
        .replace(" ~0 ~ ~-7 "," ~0 ~ ~-6 ");
    }
-   if(PactSky.nativeMob(room,slot))return PactSky.spawn(level,room,command,slot);
+   boolean sky=PactSky.nativeMob(room,slot);
    boolean elite=!boss&&slot==0&&room.spire.elite>0;
    Profile p=tower(level)&&(!room.plan.bossWave(room.phase)||boss)?profile(room,boss,elite,slot):null;
-   if(p==null)return Expedition.summon(level,room,command,boss,slot);
-   // Let Expedition run the exact original command once, including its ordinary fallback and loot.
-   // We only decorate the one entity that appeared in this room during this call.
+   boolean tactics=!boss&&tower(level)&&TowerCombatRoles.enabled(room.plan.depth);
+   var role=TowerCombatRoles.pick(room.plan.depth,room.phase,slot,elite);
    List<LivingEntity> before=boss?List.of():foes(level,room);
-   int result=PactMutants.summon(level,room,command,boss,elite,slot);
+   int result=tower(level)?PactMutants.summon(level,room,command,boss,elite,slot):0;
+   if(result<=0&&tactics&&!elite&&!(sky&&slot<=1)){
+     String tactical=TowerCombatRoles.command(command,role);
+     if(!tactical.equals(command))result=Isekai.at(level,room,tactical);
+   }
+   if(result<=0&&sky)result=PactSky.spawn(level,room,command,slot);
    if(result<=0)result=Expedition.summon(level,room,command,boss,slot);
    if(result<=0)return result;
    LivingEntity actor=room.chief;
@@ -68,10 +73,15 @@ final class PactTowerVariety {
    }
    if(actor==null||!actor.m_6084_()||!actor.m_19880_().contains("ik_foe")
      ||!actor.m_19880_().contains("ik_room_"+room.id)
-     ||elite!=actor.m_19880_().contains("ik_elite")||boss!=actor.m_19880_().contains("ik_chief"))return result;
-   String name=p.name();
+     ||boss!=actor.m_19880_().contains("ik_chief"))return result;
+   if(tactics&&sky&&slot<=1&&!elite)role=TowerCombatRoles.nativeRole(actor,role);
+   if(tactics&&!PactMutants.towerActor(actor))TowerCombatRoles.apply(actor,role);
+   boolean mutantBoss=boss&&PactMutants.towerActor(actor);
+   if(p==null&&!mutantBoss)return result;
+   if(p==null)p=TowerProfiles.nativeBoss(PactMutants.id(actor).m_135815_());
+   String name=(tactics?role.label+" • ":"")+p.name();
    if(boss||elite)name+=" • "+actor.m_7755_().getString();
-   if(PactMutants.towerElite(actor))name="Tinh anh đột biến • "+PactMutants.name(actor)+" • "+p.name();
+   if(PactMutants.towerActor(actor))name=(boss?"Thủ lĩnh đột biến":"Tinh anh đột biến")+" • "+PactMutants.name(actor)+" • "+p.name();
    actor.m_6593_(Component.m_237113_(name));
    actor.m_19880_().add(MARK);
    if(!boss){
@@ -88,6 +98,13 @@ final class PactTowerVariety {
      Isekai.at(level,room,"particle minecraft:block "+crests[p.hit().ordinal()]+" "+actor.m_20185_()+" "+(actor.m_20186_()+1)+" "+actor.m_20189_()+" .35 .5 .35 .04 16");
    }
    return result;
+ }
+ static String forecast(java.math.BigInteger floor){
+   if(floor.signum()<=0||floor.mod(java.math.BigInteger.valueOf(5)).signum()!=0)return "";
+   String nativeBoss=PactMutants.bossSpecies(floor);
+   if(nativeBoss!=null)return PactMutants.bossName(nativeBoss)+" • "+TowerProfiles.nativeBoss(nativeBoss).move().cue;
+   var profile=TowerProfiles.pick(floor,1,true,false,0);
+   return profile==null?Rift.title(new Stage(floor,false,false)):profile.name()+" • "+profile.move().cue;
  }
  static boolean participant(ServerLevel level,Isekai.Room room,ServerPlayer p){
    return p.m_284548_()==level&&p.m_6084_()&&!p.m_5833_()&&!PactRescue.fallen(p)&&Isekai.val(p,"inside")==1
@@ -171,6 +188,19 @@ final class PactTowerVariety {
        case HASTE,FORTIFY -> {} // dodge interrupts this cast, otherwise the source alone gets a brief buff
      }
    }
+   if(missed&&TowerCombatRoles.enabled(room.plan.depth)){
+     var role=TowerCombatRoles.of(state.source);
+     // Hộ vệ links one nearby real ally only; killing interrupt caster
+     // prevents the shield. Other roles retain their telegraphed attack.
+     if(role==TowerCombatRoles.Role.PROTECTOR)foes(level,room).stream()
+       .filter(a->a!=state.source&&a.m_20280_(state.source)<=36).min(java.util.Comparator.comparingDouble(a->a.m_20280_(state.source)))
+       .ifPresent(a->Isekai.at(level,room,"effect give "+Isekai.id(a)+" resistance 3 0 true"));
+     // A summoned fang is a real short-lived attack, never an extra foe,
+     // loot source or objective counter. It appears only at the announced
+     // location, with the victim guard in PactMutants.
+     if(role==TowerCombatRoles.Role.SUMMONER)Isekai.at(level,room,
+       "summon minecraft:evoker_fangs ~"+state.a+" ~ ~"+state.b+" {Tags:[\"ik_guard\",\"ik_role_fang\",\"ik_room_"+room.id+"\"],Warmup:6}");
+   }
    if(missed&&(state.profile.hit()==TowerProfiles.Hit.HASTE||state.profile.hit()==TowerProfiles.Hit.FORTIFY))
      Isekai.at(level,room,"effect give @e[tag="+MARK+",tag=ik_foe,tag=ik_room_"+room.id+",distance=..74,limit=1] "
        +(state.profile.hit()==TowerProfiles.Hit.HASTE?"speed":"resistance")+" 3 0 true");
@@ -182,6 +212,13 @@ final class PactTowerVariety {
  // shorten warnings, substitute moves, or modify Eclipse/rift cancellation.
  private static void bossCadence(ServerLevel level,Isekai.Room room,List<ServerPlayer> players){
    var before=Combat.casts.get(room);
+   // Do not begin a new scripted profile cast while a native mutant's
+   // authoritative Titan warning is active. Already announced attacks
+   // resolve normally; native AI remains enabled and bounded separately.
+   if(room.chief!=null&&PactMutants.towerActor(room.chief)&&before!=null&&before.left==0){
+     var life=Titan.alive.get(room.chief);
+     if(life!=null&&life.cast>=0)before.next=Math.max(before.next,before.age+Math.max(2,life.left+2));
+   }
    boolean resolving=before!=null&&before.left==1&&room.chief!=null&&room.plan.bossWave(room.phase);
    Combat.tick(level,room,players);
    if(!resolving||before!=Combat.casts.get(room)||before.left!=0)return;

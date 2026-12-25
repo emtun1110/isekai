@@ -88,6 +88,16 @@ final class PactVictory {
    if(step>=0&&step<3&&Village.STEP[i][step]==task&&Isekai.val(p,"v7need"+i)<Village.NEED[i][step])Realm.add(p,"v7need"+i,1);
   }
  }
+ static boolean treasure(Room r,UUID id){
+  var run=PactAscent.runs.get(r);
+  return run!=null&&TowerSpecialReward.eligible(r.training,run.contributed(id),run.sky.earnedTreasure(id),true);
+ }
+ static void specialReward(ServerPlayer p,Room r){
+  if(treasure(r,Isekai.id(p)))specialReward(p,r.plan);
+ }
+ private static void specialReward(ServerPlayer p,Stage stage){
+  PactTreasure.earned(p,TowerSpecialReward.source(stage.depth),TowerSpecialReward.key(stage.n));
+ }
  static boolean validContext(CompoundTag t,Stage stage){
   int day=t.m_128451_("day");
   if(t.m_128451_("schema")!=1||day<=0||day>LocalDate.now(VN).toEpochDay()||t.m_128451_("finishers")<0||t.m_128451_("finishers")>5||t.m_128451_("size")<1||t.m_128451_("size")>5||!Double.isFinite(t.m_128459_("health")))return false;
@@ -146,6 +156,7 @@ final class PactVictory {
   t.m_128405_("sagaSeason",PactSaga.season());
   t.m_128379_("first",seat==null||seat.next().isEmpty()||seat.next().equals(r.plan.depth.toString()));
   t.m_128347_("health",seat==null?1:seat.ratio());
+  t.m_128379_("specialTreasure330",t.m_128471_("first")&&treasure(r,id));
   if(r.plan.boss&&t.m_128471_("first")&&seat!=null&&!seat.next().isEmpty()){
    var loot=new CompoundTag();loot.m_128405_(TowerKit.BAG,seat.bag());
    Stage.award(loot,r.plan);t.m_128365_("loot",loot);
@@ -223,6 +234,7 @@ final class PactVictory {
   try{
    game.win(p,r);
    boolean earned=PactFrontier.award(p,stage,t.m_128451_("size")>1,receipt.m_128451_("special012"));
+   if(earned&&next&&t.m_128471_("specialTreasure330"))specialReward(p,stage);
    if(stage.boss){
     PactAwake.loot(p,stage);PactPantheon.defeat(p,stage);
     PactEncounter.earnedRecords(p,r,t.m_128451_("size"),t.m_128451_("falls"),t.m_128451_("rescues"),t.m_128459_("given"));

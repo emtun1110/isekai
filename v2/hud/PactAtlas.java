@@ -45,6 +45,7 @@ final class PactAtlas extends Screen {
  final PactMenuFlow menuFlow=new PactMenuFlow();
  boolean showingResult(){return !towerTitle.isEmpty()||!menuFlow.title().isEmpty();}
  int towerWaiting,towerOffset,towerLineCount,towerGroup;
+ boolean towerPreview;
  boolean towerLanding(){return tab==20&&featureGroup<0;}
  boolean towerGroups(){return towerLanding()&&width>=188&&height>=156;}
  int gridTop(){return PactTowerMenu.gridTop(towerGroups());}
@@ -54,9 +55,7 @@ final class PactAtlas extends Screen {
  }
  void paintTowerGroups(PactOverlay p,int x,int y,int w){
   var info=PactWire.profile;
-  String room=info.length>28&&!info[28].isBlank()?info[28]:"Xem mốc tháp để kiểm tra phòng";
-  int depth=info.length>2?info[2].lastIndexOf("Tầng "):-1;
-  if(w>=330&&depth>=0)room+="  |  Tiến độ: "+info[2].substring(depth);
+  String room=PactTowerView.summary(PactTowerView.profile(info));
   frame(p,x+6,y+40,w-12,14,0xff172d40);
   p.label(room,x+11,y+43,w-22,ice);
   for(int i=0;i<4;i++){
@@ -65,7 +64,7 @@ final class PactAtlas extends Screen {
    p.label(PactTowerMenu.GROUPS[i],a+5,y+61,b-a-10,i==towerGroup?gold:paper);
   }
  }
- void closeTowerResult(){towerTitle="";towerResult="";towerOffset=0;menuFlow.clear();}
+ void closeTowerResult(){towerTitle="";towerResult="";towerOffset=0;towerPreview=false;menuFlow.clear();}
  void openTowerResult(String label,int id){
   if(awaiting!=0){
    error=result="Đang xử lý thao tác trước • thử lại sau";noticeUntil=System.nanoTime()+4000000000L;return;
@@ -82,7 +81,7 @@ final class PactAtlas extends Screen {
  void paintTower(PactOverlay p,int x,int y,int w,int b){
   frame(p,x+8,y+24,w-16,20,glow);
   p.label(towerTitle.isEmpty()?menuFlow.title():towerTitle,x+14,y+30,w-28,gold);
-  String feedback=towerTitle.isEmpty()?String.join("\n",menuFlow.lines(System.nanoTime())):towerResult;
+  String feedback=towerPreview?PactTowerView.detail(PactTowerView.profile(PactWire.profile)):towerTitle.isEmpty()?String.join("\n",menuFlow.lines(System.nanoTime())):towerResult;
   var lines=PactTowerMenu.wrap(feedback,w-28,p.font::m_92895_);
   towerLineCount=lines.size();
   int visible=towerVisible();
@@ -401,8 +400,10 @@ final class PactAtlas extends Screen {
    }
    return;
   }
-  if(towerLanding()&&k.isEmpty()){
-   for(Entry e:all)if(e.cmd().equals(PactMenuHub.ENTRY)){shownRows.add(e);break;}
+  if(towerLanding()){
+   for(Entry e:List.of(entry(20,PactTowerView.PREVIEW,"Dự báo tầng • Mục tiêu & thưởng"),
+                        entry(20,PactTowerView.RISK,"Liều lĩnh • Tùy chọn")))if(k.isEmpty()||e.key().contains(k))shownRows.add(e);
+   if(k.isEmpty())for(Entry e:all)if(e.cmd().equals(PactMenuHub.ENTRY)){shownRows.add(e);break;}
   }
   if(tab==1&&bindingSkills){
    shownRows.add(entry(1,"@bindBack",bindingChoice==0?"‹ Kỹ năng":"‹ Đổi chiêu"));
@@ -467,7 +468,7 @@ final class PactAtlas extends Screen {
   }
   if(towerLanding()){
    shownRows.removeIf(e->!PactTowerMenu.inGroup(e.cmd(),towerGroup));
-   shownRows.sort(java.util.Comparator.comparingInt(e->PactTowerMenu.group(e.cmd())==0?4:PactTowerMenu.group(e.cmd())));
+   shownRows.sort(java.util.Comparator.comparingInt(e->PactTowerMenu.priority(e.cmd())));
   }
  }
  void geometry(int w,int h){
@@ -708,6 +709,21 @@ final class PactAtlas extends Screen {
   }
   if(choice!=null){
    rightSidebar(p,mx,my,null);
+   if(choice.cmd().equals(PactTowerView.RISK)){
+    var v=PactTowerView.profile(info);
+    frame(p,x+8,y+24,width-16,25,glow);
+    p.label("LIỀU LĨNH • TỰ CHỌN",x+14,y+32,width-28,gold);
+    p.label(v==null?"Đang chờ dữ liệu máy chủ":"Tầng "+v.floor()+" • khó hơn",x+13,y+54,width-26,ice);
+    p.label("Không thu phí vào • không bắt buộc",x+13,y+68,width-26,paper);
+    if(v!=null){
+     var riskLines=PactTowerMenu.wrap(v.riskAvailable()?v.riskReward():PactTowerView.riskLabel(v.risk()),width-26,p.font::m_92895_);
+     int limit=Math.min(error.isEmpty()?3:1,Math.max(1,(height-116)/12));
+     for(int i=0;i<Math.min(limit,riskLines.size());i++)p.label(riskLines.get(i),x+13,y+82+12*i,width-26,gold);
+    }
+    if(!error.isEmpty())p.label(error,x+13,y+96,width-26,0xffff8981);
+    frame(p,x+8,b-32,width/2-12,24,glow);frame(p,x+width/2+4,b-32,width/2-12,24,0xff482934);
+    p.label("‹ Quay lại",x+16,b-24,width/2-24,paper);p.label("Xác nhận vào",x+width/2+12,b-24,width/2-24,gold);return;
+   }
    frame(p,x+8,y+24,width-16,38,glow);
    p.label(choice.label(),x+15,y+31,width-30,gold);
    int prize=PactInspect.prizeType(choice.cmd());
@@ -844,6 +860,16 @@ final class PactAtlas extends Screen {
   p.label("<",r-95,b-16,14,gold);p.label((page+1)+" / "+(last()+1),r-77,b-16,50,paper);p.label(">",r-21,b-16,14,gold);
  }
  void pick(Entry e){
+  if(e.cmd().equals(PactTowerView.PREVIEW)){
+   choice=null;pending="";towerTitle="DỰ BÁO THÁP 3.0";towerResult="";towerOffset=0;towerPreview=true;refresh();return;
+  }
+  if(e.cmd().equals(PactTowerView.RISK)){
+   var v=PactTowerView.profile(PactWire.profile);
+   if(v==null||!v.riskAvailable()||System.nanoTime()-PactWire.updated>9000000000L){
+    choice=null;pending="";towerTitle="LIỀU LĨNH • ĐIỀU KIỆN";towerResult="";towerOffset=0;towerPreview=true;refresh();return;
+   }
+   choice=e;pending="hoi thu";value="";error="";return;
+  }
   if(e.cmd().equals(PactGiftScreen.ENTRY)){PactGiftScreen.open(this);return;}
   if(e.cmd().equals("@appraisal")){PactAppraisalScreen.open(this);return;}
   String cmd=e.cmd();
@@ -963,6 +989,13 @@ final class PactAtlas extends Screen {
    return;
   }
   if(choice==null)return;
+  if(choice.cmd().equals(PactTowerView.RISK)){
+   var v=PactTowerView.profile(PactWire.profile);var mc=Minecraft.m_91087_();
+   if(!pending.equals("hoi thu")||v==null||!v.riskAvailable()||System.nanoTime()-PactWire.updated>9000000000L||mc.m_91403_()==null){
+    error="Điều kiện đã đổi • mở lại dự báo";refresh();return;
+   }
+   choice=null;pending="";rememberPage();mc.m_91152_(null);mc.m_91403_().m_246623_("hoi thu");return;
+  }
   if(choice.cmd().equals("khue travel set")){choice=null;pending="";error="";submitTravel("khue travel set");return;}
   int tower=PactTowerMenu.request(pending);
   if(tower!=0){openTowerResult(choice.label(),tower);return;}

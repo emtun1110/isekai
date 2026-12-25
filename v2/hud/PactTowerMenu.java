@@ -43,8 +43,17 @@ final class PactTowerMenu {
    String line="";
    for(String word:row.split(" +")){
     String next=line.isEmpty()?word:line+" "+word;
-    if(!line.isEmpty()&&measure.applyAsInt(next)>width){out.add(line);line=word;}
-    else line=next;
+    if(!line.isEmpty()&&measure.applyAsInt(next)>width){out.add(line);line="";}
+    while(measure.applyAsInt(word)>width&&word.codePointCount(0,word.length())>1){
+     int split=word.offsetByCodePoints(0,1);
+     while(split<word.length()){
+      int more=word.offsetByCodePoints(split,1);
+      if(measure.applyAsInt(word.substring(0,more))>width)break;
+      split=more;
+     }
+     out.add(word.substring(0,split));word=word.substring(split);
+    }
+    line=line.isEmpty()?word:line+" "+word;
    }
    out.add(line);
   }
@@ -53,11 +62,16 @@ final class PactTowerMenu {
  static final String[] GROUPS={"Tất cả","Vào tháp","Tiến độ","Luyện & quà"};
  static int group(String cmd){
   return switch(cmd){
-   case "trigger i2 set 20","trigger i2 set 21","trigger i2 set 22","trigger i2 set 23","khue tinh33 17","khue tinh33 45","@41"->1;
-   case "khue tinh33 48","khue tinh33 19","khue tinh33 20","khue tinh33 30","khue tinh33 31","khue tinh33 32","khue tinh33 46"->2;
+   case PactTowerView.RISK,"trigger i2 set 20","trigger i2 set 21","trigger i2 set 22","trigger i2 set 23","khue tinh33 17","khue tinh33 45","@41"->1;
+   case PactTowerView.PREVIEW,"khue tinh33 48","khue tinh33 19","khue tinh33 20","khue tinh33 30","khue tinh33 31","khue tinh33 32","khue tinh33 46"->2;
    case "khue tinh33 49","khue tinh33 50","khue tinh33 51","khue tinh33 52","khue tinh33 53","khue tinh33 18","khue tinh33 33","khue tinh33 47"->3;
    default->0;
   };
+ }
+ static int priority(String cmd){
+  if(cmd.equals(PactTowerView.PREVIEW))return -2;
+  if(cmd.equals(PactMenuHub.ENTRY))return -1;
+  int group=group(cmd);return group==0?4:group;
  }
  static boolean inGroup(String cmd,int pick){return pick==0||pick==group(cmd);}
  static int groupHit(int offset,int width){

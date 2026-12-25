@@ -1,0 +1,96 @@
+package vn.isekai;
+import java.nio.file.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Real Forge screens, actual server profile packet, physical apostrophe key by driver. */
+@Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
+public final class Tower0330MenuClientQA {
+ static final Path STEP=Path.of("tower0330-menu-client.txt"),OUT=Path.of("tower0330-menu-shots");
+ static String step="";
+ static PactAtlas atlas;
+ static int stage,ticks;
+ static boolean rendered,ready;
+ static void need(boolean b,String s){if(!b)throw new AssertionError(s);}
+ static void fail(Throwable ex){ex.printStackTrace();try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("FAILED.txt"),ex.toString());}catch(Exception ignored){}stage=99;}
+ static void picture(String name)throws Exception{
+  Files.createDirectories(OUT);var path=OUT.resolve(name+".png");
+  try(var im=Screenshot.m_92279_(Minecraft.m_91087_().m_91385_())){im.m_85066_(path);}
+  need(Files.size(path)>1024,"actual screenshot "+name);
+ }
+ static void mark(String name)throws Exception{Files.createDirectories(OUT);Files.writeString(OUT.resolve(name+".ok"),"PASS");}
+ static void clickRow(PactAtlas a,String cmd){
+  var entry=a.shownRows.stream().filter(row->row.cmd().equals(cmd)).findFirst().orElseThrow();
+  int ix=a.shownRows.indexOf(entry);a.page=ix/a.capacity;int pos=ix%a.capacity;
+  need(a.m_6375_(a.left+8+pos%a.cols*a.cw,a.top+a.gridTop()+2+pos/a.cols*PactAtlas.ROW_STEP,0),"actual screen cell "+cmd);
+ }
+ static void clickFooter(PactAtlas a,boolean yes){
+  need(a.m_6375_(a.left+(yes?a.width*3/4:a.width/4),a.top+a.height-20,0),"actual footer click");
+ }
+ @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
+  if(e.phase!=TickEvent.Phase.END||!Boolean.getBoolean("isekai.tower0330.client")||!Files.isRegularFile(STEP)||stage==99)return;
+  var mc=Minecraft.m_91087_();if(mc.f_91074_==null||mc.f_91073_==null||HudLink.current==null)return;
+  try{
+   var next=Files.readString(STEP).strip();
+   if(!ready&&mc.f_91080_==null){ready=true;System.out.println("TOWER0330 CLIENT READY");}
+   if(!next.equals(step)){step=next;ticks=0;rendered=false;stage=0;if(atlas!=null&&(step.equals("small")||step.equals("tiny")))atlas.towerOffset=0;}
+   if(++ticks>1500)throw new AssertionError("timeout "+step+" "+stage);
+   if(step.equals("wide")){
+    if(stage==0&&rendered){clickRow(atlas,PactTowerView.PREVIEW);need(atlas.towerPreview,"preview stays Atlas");stage=1;rendered=false;}
+    else if(stage==1&&rendered){mark("wide");stage=2;}
+   }else if(step.equals("small")||step.equals("tiny")){
+    if(stage==0&&rendered){atlas.scrollTower(999);stage=1;rendered=false;}
+    else if(stage==1&&rendered){mark(step);stage=2;}
+   }else if(step.equals("cancel")){
+    if(stage==0&&rendered){
+     clickFooter(atlas,false);need(!atlas.towerPreview,"back from preview");clickRow(atlas,PactTowerView.RISK);
+     need(atlas.choice!=null&&atlas.choice.cmd().equals(PactTowerView.RISK)&&atlas.pending.equals("hoi thu"),"explicit risk choice");
+     rendered=false;stage=1;
+    }else if(stage==1&&rendered){clickFooter(atlas,false);need(atlas.choice==null&&mc.f_91080_==atlas,"cancel remains menu");stage=2;rendered=false;}
+    else if(stage==2&&rendered){mark("cancel");stage=3;}
+   }else if(step.equals("enter")){
+    if(stage==0&&rendered){clickRow(atlas,PactTowerView.RISK);need(atlas.choice!=null,"risk choice");stage=1;rendered=false;}
+    else if(stage==1&&rendered){
+     need(CelestialFxSettings.write(CelestialFxSettings.get().preset(3)),"disable cosmetic settings in disposable client");
+     clickFooter(atlas,true);need(mc.f_91080_==null,"confirmed native enter closes menu");stage=2;rendered=false;
+    }
+   }
+  }catch(Throwable ex){fail(ex);}
+ }
+ @SubscribeEvent public static void rendered(ScreenEvent.Render.Post e){
+  if(!Boolean.getBoolean("isekai.tower0330.client")||stage==99||rendered||!Files.isRegularFile(STEP))return;
+  try{
+   if(!(e.getScreen() instanceof PactAtlas a)||a.tab!=20)return;
+   var v=PactTowerView.profile(PactWire.profile);
+   if(v==null||!v.floor().equals("505")||!v.riskAvailable())return;
+   if(!v.schedule().contains("Boss")||!v.reward().contains("mảnh rèn"))throw new AssertionError("actual profile missing boss/reward");
+   if(step.equals("wide")&&stage==0){atlas=a;picture("tower-landing");rendered=true;}
+   else if(step.equals("wide")&&stage==1&&a.towerPreview){picture("tower-preview");rendered=true;}
+   else if((step.equals("small")||step.equals("tiny"))&&a==atlas&&a.towerPreview&&stage<=1){
+    int w=e.getGuiGraphics().m_280182_(),h=e.getGuiGraphics().m_280206_();
+    int max=step.equals("small")?500:340;if(w>max||h>max)return;
+    System.out.println("TOWER0330 VIEWPORT "+step+" "+w+"x"+h);picture(step+(stage==0?"-preview":"-schedule"));rendered=true;
+   }else if(step.equals("cancel")&&stage<=2){
+    if(a!=atlas||a.screenW<480)return;
+    if(stage==1)picture("risk-confirmation");else if(stage==2)picture("risk-cancelled");
+    rendered=true;
+   }else if(step.equals("enter")&&stage<=1){rendered=true;}
+  }catch(Throwable ex){fail(ex);}
+ }
+ @SubscribeEvent public static void hud(RenderGuiEvent.Post e){
+  if(!step.equals("enter")||stage!=2||!Boolean.getBoolean("isekai.tower0330.client"))return;
+  try{
+   var f=HudLink.current;var rows=PactWire.lines;
+   if(f==null||f.floor().isBlank()||f.phase()==0||rows.length<16||rows[14].isBlank())return;
+   need(f.floor().equals("505"),"actual entered wrong tower "+f.floor());
+   need(!rows[14].isBlank(),"essential active HUD remains while cosmetics off");
+   picture("risk-active-hud");mark("enter");stage=3;
+  }catch(Throwable ex){fail(ex);}
+ }
+}

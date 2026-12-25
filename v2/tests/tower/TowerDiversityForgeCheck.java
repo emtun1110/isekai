@@ -188,9 +188,9 @@ public final class TowerDiversityForgeCheck {
      check(!solo.bar.contains(eliteProfile.name())&&!other.bar.contains(eliteProfile.name()),"killed caster cancels queued ability");
      cleanup(level,game,elite);
      var profiles=new HashSet<TowerProfiles.Profile>();
-     for(int floor=105;profiles.size()<8&&floor<305;floor+=10){
+     for(int floor=105;profiles.size()<8&&floor<505;floor+=10){
        var selected=TowerProfiles.pick(BigInteger.valueOf(floor),2,true,false,0);
-       if(selected==null||!profiles.add(selected))continue;
+       if(selected==null||PactMutants.bossSpecies(BigInteger.valueOf(floor))!=null||!profiles.add(selected))continue;
        int size=profiles.size()%2==1?1:5;
        var members=new ArrayList<ServerPlayer>(); members.add(solo);
        for(int i=1;i<size;i++)members.add(new Player(server,level,"TowerHelper"+i));

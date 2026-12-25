@@ -188,7 +188,7 @@ final class PactTerrain {
   if(compact)fill(l,r,m.x,79,m.z,m.x,79,m.z,PactFrontier.SIGNS[m.kind]);
   else if(!sky&&m.kind!=0)PactFrontier.build(l,r);
   plans.put(r,t);
-  for(var p:team)Isekai.say(p,"§b"+(sky?"Thiên Giới • "+PactRegions.zone(r.plan.n).name():TowerLayout.NAMES[t.style])+" • "+t.size+" × "+t.size+" • "+count+" người");
+  for(var p:team)Isekai.say(p,"§b"+(sky?TowerDirector.zone(r.plan.depth).name()+(r.plan.n>=501&&r.plan.n<=2500?" • "+PactRegions.zone(r.plan.n).name():""):TowerLayout.NAMES[t.style])+" • "+t.size+" × "+t.size+" • "+count+" người");
  }
  static boolean within(ServerPlayer p,Room r,int a,int b){
   double x=p.m_20185_()-r.x,z=p.m_20189_();

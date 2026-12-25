@@ -63,6 +63,15 @@ final class TowerProfiles {
    p("Ma Kỳ Chủ",Move.CHECKER,Hit.BREAK,0xfe78a7),p("Vua Bão Hành Lang",Move.CORRIDOR,Hit.STAGGER,0xffb660),
    p("Cung Vương Xuyên Lõi",Move.BEAM,Hit.STRIKE,0xff6657),p("Nữ Hoàng Thiên Luân",Move.PINWHEEL,Hit.GLOW,0xd595ff)
  };
+ // Native archetypes use distinct geometry and bounded essential warning
+ // in addition to their native movement and attacks.
+ static Profile nativeBoss(String kind){return switch(kind){
+   case "mutant_zombie"->p("Địa Chấn Hồi Sinh",Move.RING,Hit.STAGGER,0x93d783);
+   case "mutant_creeper"->p("Lõi Nổ Tinh Vân",Move.ISLANDS,Hit.STRIKE,0x9dff6f);
+   case "mutant_skeleton"->p("Mưa Tên Xương",Move.BEAM,Hit.BREAK,0xe9ddbf);
+   case "mutant_enderman"->p("Hư Không Xuyên Giới",Move.SPLIT,Hit.WEAK,0xba76ef);
+   default->throw new IllegalArgumentException(kind);
+ };}
  private static final BigInteger FIVE=BigInteger.valueOf(5), TWENTY_FIVE=BigInteger.valueOf(25);
  static Profile pick(BigInteger depth,int wave,boolean boss,boolean elite,int slot){
    if(slot!=(boss||elite?0:1)||wave<1)return null;

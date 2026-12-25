@@ -1,13 +1,14 @@
 package vn.isekai;
 import java.util.*;
+import net.minecraft.nbt.CompoundTag;
 
 /** Inclusive walkable coordinates. Keep the original wave slots and cross paths clear. */
 final class TowerLayout {
- static final int VERSION=3;
+ static final int VERSION=4;
  record Piece(int x,int z,int u,int w,int height){}
- static final String[] NAMES={"Trụ sao","Song hành lang","Cầu treo","Bậc nguyệt","Sân tứ phương","Lối vòng"};
+ static final String[] NAMES={"Rễ rừng","Băng hành lang","Cầu cát","Bậc dung nham","Bóng tứ phương","Mây vòng","Rãnh triều","Cột chớp","Vành tinh vân","Mê lộ hỗn mang"};
  final int size,lo,hi,style,crossing;
- final boolean sky;
+ final boolean sky; final long seed; final int floor; final boolean boss,event;
  // The six central lanes and rotating outer gates are reserved before placing cover.
  boolean gate(int x,int z){
   int m=Math.abs(x),n=Math.abs(z),edge=hi-2;
@@ -16,18 +17,18 @@ final class TowerLayout {
  }
  final List<Piece> pieces=new ArrayList<>();
  TowerLayout(long seed,int floor,int party,int mobs,boolean boss,boolean event,boolean sky){
-  this.sky=sky;
+  this.sky=sky;this.seed=seed;this.floor=floor;this.boss=boss;this.event=event;
   Random rng=new Random(seed ^ floor*0xD1B54A32D192ED03L ^ VERSION);
   // Use floor capacity, never the size of the returning party.
   boolean small=floor<15&&!boss&&!sky;
   int min=Math.max(small?15:21,boss?25:15);
-  if(sky)min=37;
+  if(sky)min=floor<100?33:37;
   else if(event)min=Math.max(min,21);
   if(sky&&boss)min=37;
-  int cap=small?(event?21:32):100;
+  int cap=small?(event?21:32):sky&&floor<100?45:sky&&floor<200?65:100;
   size=floor==2500?100:floor==2&&!event&&!boss?15:floor==1&&small&&!event&&!boss?15:min+rng.nextInt(1+Math.max(0,cap-min));
   lo=-size/2;hi=lo+size-1;
-  style=rng.nextInt(NAMES.length);
+  style=floor<15?rng.nextInt(6):floor<100_000_000?TowerDirector.zone(java.math.BigInteger.valueOf(floor)).style():Math.floorMod(seed,NAMES.length);
   crossing=Math.min(hi-1,4+rng.nextInt(3));
   for(int d:new int[]{-1,1})for(int e:new int[]{-1,1}){
    int x=d*(3+rng.nextInt(2)),z=e*(3+rng.nextInt(2));
@@ -35,7 +36,18 @@ final class TowerLayout {
     // Blueprints must not overwrite objective pads or the exploration shrine.
     if(hi>=18){
      int k=15+rng.nextInt(hi-17);
-     add(d*k,e*6,d*k,e*(6+rng.nextInt(3)),style==3?1:3);
+     switch(style){
+      case 0 -> {add(d*k,e*6,d*k,e*8,3);add(d*(k-1),e*6,d*k,e*6,2);}
+      case 1 -> add(d*k,e*5,d*k,e*9,2);
+      case 2 -> add(d*(k-1),e*5,d*k,e*5,1);
+      case 3 -> {add(d*k,e*5,d*k,e*7,1);add(d*k,e*7,d*k,e*7,2);}
+      case 4 -> add(d*k,e*6,d*k,e*6,4);
+      case 5 -> add(d*(k-1),e*6,d*k,e*6,2);
+      case 6 -> add(d*k,e*5,d*k,e*8,1);
+      case 7 -> {add(d*k,e*4,d*k,e*4,4);add(d*k,e*8,d*k,e*8,4);}
+      case 8 -> add(d*k,e*7,d*k,e*9,3);
+      default -> add(d*k,e*5,d*k,e*(5+rng.nextInt(5)),2+rng.nextInt(3));
+     }
     }
     else if(e>0)add(3*d,5,3*d,5,style==3?1:2);
     continue;
@@ -50,7 +62,11 @@ final class TowerLayout {
     }
     case 3 -> {add(x-d,z-e,x,z,1);add(x,z,x,z,2);}
     case 4 -> {add(x,z,x-2*d,z,3);add(x,z,x,z-2*e,3);}
-    default -> add(x,z,x+Math.min(2,hi-6)*d,z,2);
+    case 5 -> add(x,z,x+Math.min(2,hi-6)*d,z,2);
+    case 6 -> add(x,z,x,z+e,1);
+    case 7 -> {add(x,z,x,z,4);add(x-d,z+e,x-d,z+e,2);}
+    case 8 -> add(x,z,x-d,z-e,3);
+    default -> add(x,z,x+2*d,z+e,2);
    }
    if(pieces.size()==before)add(d*4,e*3,d*4,e*3,2+rng.nextInt(3));
    if(hi>=12){
@@ -86,4 +102,17 @@ final class TowerLayout {
   }
   pieces.add(new Piece(a,b,c,d,h));
  }
+ CompoundTag snapshot(){
+  var t=new CompoundTag();t.m_128405_("v",VERSION);t.m_128356_("seed",seed);
+  t.m_128405_("floor",floor);t.m_128379_("boss",boss);t.m_128379_("event",event);t.m_128379_("sky",sky);
+  t.m_128405_("size",size);t.m_128405_("style",style);return t;
+ }
+ static TowerLayout restoreSnapshot(CompoundTag t){
+  if(t.m_128451_("v")!=VERSION||t.m_128451_("floor")<1)throw new IllegalArgumentException("layout schema");
+  int f=t.m_128451_("floor");
+  var layout=new TowerLayout(t.m_128454_("seed"),f,1,1,t.m_128471_("boss"),t.m_128471_("event"),t.m_128471_("sky"));
+  if(layout.size!=t.m_128451_("size")||layout.style!=t.m_128451_("style"))throw new IllegalArgumentException("layout identity");
+  return layout;
+ }
+
 }

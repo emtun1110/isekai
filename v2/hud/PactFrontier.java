@@ -60,7 +60,7 @@ final class PactFrontier {
   if(PactHeritage.active(s))return "Di sản • "+CURSES[cycle(s)];
   if(s.n<=500)return "Vọng Tinh";
   if(s.n>1000&&s.n<=2500)return PactChapters.area(s.n);
-  if(s.n>2500)return "Vô tận • "+CURSES[cycle(s)];
+  if(s.n>2500)return "Vô tận • "+TowerDirector.zone(s.depth).name();
   if(s.n==1000)return "Thần Điện Khởi Nguyên";
   int i=(s.n-501)/10;
   return new String[]{"Thiên Không","Long Giới","Hư Không","Thần Giới","Tận Thế"}[i/10]+" • "+PactRegions.zone(s.n).name();
@@ -96,13 +96,35 @@ final class PactFrontier {
    seed=r.plan.depth.hashCode()*0x9E3779B97F4A7C15L+0x510ADE;
    var rng=new Random(seed);
    int roll=rng.nextInt(6);
-   biome=r.plan.n>500&&r.plan.n<=1000?PactSummit.theme(r.plan):roll;
+   biome=r.plan.n>500&&r.plan.n<=1000?PactSummit.theme(r.plan):r.plan.n>=15?TowerDirector.zone(r.plan.depth).style()%6:roll;
    kind=r.training?0:event(rng.nextInt(100));
    x=rng.nextBoolean()?11:-11;z=rng.nextBoolean()?11:-11;
   }
  }
  static final Map<Room,MapRoll> maps=new WeakHashMap<>();
  static MapRoll map(Room r){return maps.computeIfAbsent(r,MapRoll::new);}
+ static CompoundTag snapshot(Room r){
+  var m=map(r);var t=new CompoundTag();t.m_128405_("v",1);t.m_128356_("seed",m.seed);
+  int[] ns={m.due,m.last,m.mode,m.turn,m.bossPhase,m.visual,m.resolvedPhase,m.x,m.z,m.size,m.biome,m.kind};
+  String[] ks={"due","last","mode","turn","bossPhase","visual","resolvedPhase","x","z","size","biome","kind"};
+  for(int i=0;i<ks.length;i++)t.m_128405_(ks[i],ns[i]);t.m_128379_("built",m.built);
+  PactSky.writeSet(t,"visited",m.visited);
+  var guild=new CompoundTag();for(String g:m.credited)guild.m_128379_(g,true);t.m_128365_("credited",guild);
+  return t;
+ }
+ static void restoreSnapshot(Room r,CompoundTag t){
+  var m=new MapRoll(r);
+  if(t.m_128451_("v")!=1||t.m_128454_("seed")!=m.seed||t.m_128451_("biome")!=m.biome||t.m_128451_("kind")!=m.kind)
+   throw new IllegalArgumentException("frontier identity");
+  m.due=t.m_128451_("due");m.last=t.m_128451_("last");m.mode=t.m_128451_("mode");m.turn=t.m_128451_("turn");
+  m.bossPhase=t.m_128451_("bossPhase");m.visual=t.m_128451_("visual");m.resolvedPhase=t.m_128451_("resolvedPhase");
+  m.x=t.m_128451_("x");m.z=t.m_128451_("z");m.size=t.m_128451_("size");m.built=t.m_128471_("built");
+  if(Math.abs(m.x)>50||Math.abs(m.z)>50||m.size<0||m.size>5)throw new IllegalArgumentException("frontier bounds");
+  PactSky.readSet(t,"visited",m.visited);
+  var guild=t.m_128469_("credited");if(guild.m_128431_().size()>5)throw new IllegalArgumentException("guild credit roster");
+  for(String g:guild.m_128431_())if(guild.m_128471_(g))m.credited.add(g);
+  maps.put(r,m);
+ }
  static void build(ServerLevel l,Room r){
   var m=map(r);
   if(m.kind==0)return;
@@ -144,8 +166,8 @@ final class PactFrontier {
     Isekai.fx(p,"regeneration",4,0);
     Isekai.say(p,"§a"+EVENTS[m.kind]+" • Đã khám phá. Tham chiến và thắng để nhận thưởng.");
    }
-   if(endless(r.plan)&&r.dead<r.expected&&r.seconds%24==20)Isekai.bar(p,"§eVô tận • Về tâm 5 ô trong 4 giây");
-   if(endless(r.plan)&&r.dead<r.expected&&r.seconds%24==0&&x*x+z*z>25)
+   if(PactHeritage.active(r.plan)&&r.dead<r.expected&&r.seconds%24==20)Isekai.bar(p,"§eVô tận • Về tâm 5 ô trong 4 giây");
+   if(PactHeritage.active(r.plan)&&r.dead<r.expected&&r.seconds%24==0&&x*x+z*z>25)
     Isekai.fx(p,new String[]{"slowness","darkness","weakness"}[cycle(r.plan)],3,0);
   }
  }
@@ -173,11 +195,18 @@ final class PactFrontier {
   int n=map(r).size;
   return Math.max(1,n>0?n:r.finishers);
  }
+ static int rewardKind(Room r,UUID id){
+  var m=map(r);int kind=m.visited.contains(id)?m.kind:0;
+  var a=PactAscent.runs.get(r);
+  // One extra reward at most, using the existing per-floor ledger and offline
+  // receipt special012. Treasure copies never pay directly.
+  if(a!=null&&a.contributed(id)&&a.sky.earnedTreasure.contains(id))kind=2;
+  return kind;
+ }
  static void win(ServerPlayer p,Room r){
-  var m=map(r);
   boolean party=startingSize(r)>1;
-  int kind=m.visited.contains(Isekai.id(p))?m.kind:0;
-  if(award(p,r.plan,party,kind)&&r.plan.boss)creditGuild(p,r);
+  int kind=rewardKind(r,Isekai.id(p));
+  if(award(p,r.plan,party,kind)){PactVictory.specialReward(p,r);if(r.plan.boss)creditGuild(p,r);}
  }
  static void creditGuild(ServerPlayer p,Room r){
   String guild=team(p,true);

@@ -47,7 +47,7 @@ public final class PactAscent {
   boolean finished,victory,mailed,preview,restart;
   int bossStart,week,size,members;
   final Set<UUID> votes=new HashSet<>(),paid=new HashSet<>();
-  final String ticket=UUID.randomUUID().toString(); final Map<UUID,PactEncounter.Stats> stats=new HashMap<>();
+  final String ticket; Run(){this(UUID.randomUUID().toString());} Run(String ticket){this.ticket=UUID.fromString(ticket).toString();} final Map<UUID,PactEncounter.Stats> stats=new HashMap<>();
   final Set<UUID> hits=new HashSet<>(),earlier=new HashSet<>();
   final Map<UUID,net.minecraft.nbt.CompoundTag> pendingVictory=new LinkedHashMap<>();
   final Set<UUID> mailTargets=new HashSet<>(),mailedRecipients=new HashSet<>(),mailBlocked=new HashSet<>();

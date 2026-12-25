@@ -340,10 +340,8 @@ public class PactWire {
   s.add(notice);
   var tower=PactEncounter.room(p);
   if(tower!=null){
-   var run=PactAscent.runs.get(tower);
    if(tower.chief==null){
-    s.add(tower.phase==0?"T"+tower.plan.depth+" • Chuẩn bị "+Math.max(0,30-tower.seconds)+"s • P"+PactEncounter.saved(p,tower):
-     "T"+tower.plan.depth+" • Đợt "+tower.phase+"/"+tower.plan.waves+(run.rest>0?" • Nghỉ "+run.rest+"s":" • "+Math.max(0,tower.expected-tower.dead)+" quái"));
+    s.add(PactTowerView.hud(tower)+(tower.phase==0?" • P"+PactEncounter.saved(p,tower):""));
     s.add(""+Math.min(100,100*tower.phase/tower.plan.waves));
    }else{
    s.add(PactEncounter.hud(tower));s.add(""+Math.round(100.0*Titan.hp(tower.chief)/Math.max(1,Titan.max(tower.chief))));

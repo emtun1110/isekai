@@ -58,12 +58,18 @@ final class PactBossScale {
    static int solo(int floor) {
       if(floor>2500)return endless(floor);
       if(floor<5 || floor%5!=0) throw new IllegalArgumentException("boss floor "+floor);
-      return SOLO[floor/5-1];
+      int raw=0;
+      for(int i=0;i<floor/5;i++)raw=Math.max(raw,SOLO[i]); // no post-milestone collapse
+      return playable(raw);
    }
-   // Bounded curve: preserve T2500, approach 2B without int overflow.
+   // Legacy relative curve, compressed above 100k to retain real progression
+   // without billion-HP battles. Native proxies and phase/counter rules remain.
+   private static int playable(long raw){
+      return raw<=100_000?(int)raw:100_000+(int)Math.round(45*Math.sqrt(raw-100_000));
+   }
    static int endless(int floor) {
       long delta=Math.max(0L,(long)floor-2500);
-      return 1_000_000_000+(int)(1_000_000_000L*delta/(10_000L+delta));
+      return playable(1_000_000_000L+1_000_000_000L*delta/(10_000L+delta));
    }
    static long total(int floor,int count,int percent) {
       if(count<1 || count>5) throw new IllegalArgumentException("party "+count);

@@ -34,6 +34,7 @@ final class PactCheckpoint {
   var t=read(p,id,r);
   if(t.m_128451_("round")!=round)return;
   if(r.plan.n<=500){
+   if(t.m_128471_("specialTreasure330"))a.sky.restoreTreasure(id);
    restoreStats(p,r,t);
    a.activeCheckpoints.add(id);
    // Only an explicitly credited checkpoint can restore participation.
@@ -42,6 +43,7 @@ final class PactCheckpoint {
   }
   var map=PactFrontier.map(r);
   if(!Long.toString(map.seed).equals(t.m_128461_("seed"))||map.kind!=t.m_128451_("kind"))return;
+  if(t.m_128471_("specialTreasure330"))a.sky.restoreTreasure(id);
   a.activeCheckpoints.add(id);
   int gift=t.m_128451_("gift");
   if(gift>=1&&gift<=3){
@@ -133,6 +135,7 @@ final class PactCheckpoint {
   var run=PactAscent.runs.get(r);
   if(run!=null){
    run.activeCheckpoints.add(id);
+   if(run.sky.earnedTreasure(id))t.m_128379_("specialTreasure330",true);
    rescueState(t,run.stats.get(id),ref.m_20194_().m_129921_());
   }
   if(r.plan.n<=500&&run!=null&&run.contributed(id))t.m_128405_("fought",1);
@@ -202,7 +205,7 @@ final class PactCheckpoint {
   t.m_128359_("guild113",map.credited.contains(guild)?"":guild);
   t.m_128405_("season113",PactSaga.season());
   t.m_128359_("party113",String.join(",",r.party.stream().map(UUID::toString).toList()));
-  t.m_128405_("special012",map.visited.contains(id)?map.kind:0);
+  t.m_128405_("special012",PactFrontier.rewardKind(r,id));
   t.m_128359_("ticket",ticket);t.m_128359_("depth",r.plan.depth.toString());
   return t;
  }

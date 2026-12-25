@@ -65,20 +65,18 @@ final class PactRegions {
   String stone=new String[]{"crying_obsidian","quartz_block","amethyst_block"}[chapter];
   return new Zone(PactChapters.area(floor),base.enemy(),base.story(),base.task(),stone,base.mob());
  }
- enum Kind { BATTLE, REST, TREASURE, TRADE, PUZZLE, DEFEND, SURVIVE, CLAIM, HUNT, RACE, MINI }
- // One slot per tenth. Both the opener and final encounter remain untouched.
- static Kind round(int floor,int wave,int total){
-  if(floor<501||floor>2500||wave<=1||wave>=total)return Kind.BATTLE;
-  int slot=(wave-2)*10/(total-2);
-  if(wave!=2+(slot*(total-2)+9)/10)return Kind.BATTLE;
-  int offset=(floor-501)%7;
-  if(slot==9)return Kind.MINI;
-  if(slot==1)return Kind.TREASURE;
-  if(slot==6)return Kind.TRADE;
-  int pos=slot-(slot>1?1:0)-(slot>6?1:0);
-  return switch((pos+offset)%7){
-   case 0->Kind.REST; case 1->Kind.PUZZLE; case 2->Kind.DEFEND; case 3->Kind.SURVIVE;
-   case 4->Kind.CLAIM; case 5->Kind.HUNT; default->Kind.RACE;
+ enum Kind { BATTLE, REST, TREASURE, TRADE, PUZZLE, DEFEND, SURVIVE, CLAIM, HUNT, RACE, MINI, ESCORT, COLLAPSE, BREACH }
+ static Kind kind(TowerDirector.Objective o){
+  return switch(o.family()){
+   case BATTLE->Kind.BATTLE; case HUNT->Kind.HUNT; case PROTECT->Kind.DEFEND;
+   case SURVIVE->Kind.SURVIVE; case CAPTURE->Kind.CLAIM; case ESCORT->Kind.ESCORT;
+   case RUNE->Kind.PUZZLE; case COLLAPSE->Kind.COLLAPSE; case BREACH->Kind.BREACH;
+   case MINI->Kind.MINI; case TREASURE->Kind.TREASURE; case REST->Kind.REST;
+   case TRADE->Kind.TRADE; case RACE->Kind.RACE;
   };
+ }
+ static Kind round(int floor,int wave,int total){
+  if(wave<=0||wave>total)return Kind.BATTLE;
+  return kind(TowerDirector.preview(java.math.BigInteger.valueOf(floor),wave,total,Math.floorMod(floor,5)==0,false).objective());
  }
 }
