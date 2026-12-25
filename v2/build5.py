@@ -2,7 +2,7 @@ from pathlib import Path
 from zipfile import ZipFile,ZipInfo
 import io,base64,hashlib,subprocess,tempfile
 header=r'''@echo off
-::ISEKAI SIDE 6.1
+::ISEKAI SIDE 7.0
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
 set "SELF=%~f0"
@@ -22,7 +22,7 @@ if /i "%ISEKAI_UI%"=="plain" goto interactive
 if defined ISEKAI_PREVIEW if defined CI goto interactive
 if defined ISEKAI_RESTART goto interactive
 if not exist "%JW%" goto interactive
-start "" /min powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command "$ErrorActionPreference='Stop';try{$env:UD=Join-Path $env:TEMP ('isekai-'+[guid]::NewGuid().ToString());[void][IO.Directory]::CreateDirectory($env:UD);$b=([IO.File]::ReadAllLines($env:SELF) | Where-Object {$_.StartsWith('::DATA ')} | ForEach-Object {$_.Substring(7)}) -join ''; $a=[Convert]::FromBase64String($b); if(([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($a))).Replace('-','') -ne 'DIGEST'){throw 'BAT integrity error'};Add-Type -AssemblyName System.IO.Compression.FileSystem;$z=Join-Path $env:UD 'app.zip';[IO.File]::WriteAllBytes($z,$a);[IO.Compression.ZipFile]::ExtractToDirectory($z,$env:UD);[IO.File]::Delete($z); $proc=Start-Process -FilePath $env:JW -ArgumentList ('-cp '+[char]34+$env:UD+[char]34+' Launcher SIDE') -Wait -PassThru;if($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 42){throw 'Java 17+ required'}}catch{Add-Type -AssemblyName System.Windows.Forms;[void][Windows.Forms.MessageBox]::Show(('ISEKAI 6.1 - '+$_.Exception.Message+' | Run BAT /plain for diagnostics'),'ISEKAI')}"
+start "" /min powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command "$ErrorActionPreference='Stop';try{$env:UD=Join-Path $env:TEMP ('isekai-'+[guid]::NewGuid().ToString());[void][IO.Directory]::CreateDirectory($env:UD);$b=([IO.File]::ReadAllLines($env:SELF) | Where-Object {$_.StartsWith('::DATA ')} | ForEach-Object {$_.Substring(7)}) -join ''; $a=[Convert]::FromBase64String($b); if(([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($a))).Replace('-','') -ne 'DIGEST'){throw 'BAT integrity error'};Add-Type -AssemblyName System.IO.Compression.FileSystem;$z=Join-Path $env:UD 'app.zip';[IO.File]::WriteAllBytes($z,$a);[IO.Compression.ZipFile]::ExtractToDirectory($z,$env:UD);[IO.File]::Delete($z); $proc=Start-Process -FilePath $env:JW -ArgumentList ('-cp '+[char]34+$env:UD+[char]34+' Launcher SIDE') -Wait -PassThru;if($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 42){throw 'Java 17+ required'}}catch{Add-Type -AssemblyName System.Windows.Forms;[void][Windows.Forms.MessageBox]::Show(('ISEKAI 7.0 - '+$_.Exception.Message+' | Run BAT /plain for diagnostics'),'ISEKAI')}"
 if errorlevel 1 goto failed
 popd
 exit /b 0
@@ -35,7 +35,7 @@ if errorlevel 1 goto failed
 if defined ISEKAI_CHECK goto console
 if defined ISEKAI_PREVIEW if defined CI goto console
 if /i "%ISEKAI_UI%"=="plain" goto console
-if not exist "%JW%" goto console
+if not exist "%JW%" set "JW=%J%"
 (
  if defined ISEKAI_RESTART (
   set "ISEKAI_RESTART_ASYNC=1"
@@ -59,7 +59,7 @@ if not exist "%JW%" goto console
  exit /b 0
 )
 :failed
-echo Loi ISEKAI 6.1 - Kiem tra Java 17+, Windows PowerShell va BAT. Dung /plain de chan doan.
+echo Loi ISEKAI 7.0 - Kiem tra Java 17+, Windows PowerShell va BAT. Dung /plain de chan doan.
 popd
 if not defined CI pause
 exit /b 1
@@ -74,6 +74,7 @@ def build(out=Path('out')):
   with ZipFile(buf,'w') as z:
    for p in sorted(Path(d).glob('*.class')):
     info=ZipInfo(p.name);info.create_system=0;z.writestr(info,p.read_bytes())
+   info=ZipInfo('hub7-banner.jpg');info.create_system=0;z.writestr(info,base64.b64decode((root/'v2/hub7-banner.jpg.b64').read_text().strip(),validate=True))
   raw=buf.getvalue();payload=base64.b64encode(raw)
   body=b''.join(b'::DATA '+payload[i:i+120]+b'\r\n' for i in range(0,len(payload),120))
   for side in ['client','server','both']:

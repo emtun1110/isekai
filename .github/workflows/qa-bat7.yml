@@ -1,0 +1,94 @@
+name: Celestial Hub 7.0 - candidate QA
+on:
+  push:
+    branches: [qa-bat7]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build, exercise local manual state, render and repackage without gameplay changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p work classes
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/build5.py
+          java -jar work/ecj.jar -17 -encoding UTF-8 -proc:none -d classes v2/{Update,Pair,Launcher,Sky}.java qa7/ManualStartupTest.java qa6/{PlannerTest,RestartHandoffCheck,Preview}.java
+          base64 -d v2/hub7-banner.jpg.b64 > classes/hub7-banner.jpg
+          for t in ManualStartupTest PlannerTest RestartHandoffCheck; do java -Djava.awt.headless=true -cp classes "$t"; done
+          java -Djava.awt.headless=true -cp classes Preview photos
+          (cd out; sha256sum -c SHA256.txt)
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.27
+          gh release download v0.3.27 -D old
+          echo '8f828c6e7d93e774bcebc646f030ccf964f08107db038e1dd2795fcb82dc5bc4  old/SHA256.txt' | sha256sum -c -
+          python qa7/stage.py old out staging 0.3.27
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BAT7-exact
+          path: out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BAT7-full-packs
+          path: staging/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BAT7-visual
+          path: photos/
+  windows:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: BAT7-exact
+          path: candidate
+      - name: Verify downloaded candidate and official releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          (cd candidate; sha256sum -c SHA256.txt)
+          gh release download v0.3.27 -D public
+          gh release download v0.3.26 -D previous
+          (cd public; sha256sum -c SHA256.txt)
+          (cd previous; sha256sum -c SHA256.txt)
+          javac -encoding UTF-8 qa7/Capture7.java
+          echo 'Premain-Class: Capture7' > qa7/MF
+          jar cfm qa7/capture.jar qa7/MF -C qa7 Capture7.class
+      - name: Actual BAT Windows manual idle, comparison, update and repair
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python -u qa7/windows.py ${{ matrix.side }} current
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -u qa7/windows.py ${{ matrix.side }} upgrade
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BAT7-Windows-${{ matrix.side }}
+          path: |
+            photos/
+            BAT7*/cmd.txt
+            BAT7*/error.*
+            BAT7*/network*.log
