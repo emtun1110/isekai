@@ -30,7 +30,15 @@ public final class Tower3BossForgeCheck {
   p.f_8906_=new net.minecraft.server.network.ServerGamePacketListenerImpl(server,new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND){
    @Override public void m_129512_(net.minecraft.network.protocol.Packet<?> packet){}
   },p);
-  p.m_143403_(GameType.SURVIVAL);return p;
+  p.m_143403_(GameType.SURVIVAL);p.m_8959_();
+  // Synthetic players have not experienced normal login ticks. Clear
+  // only the exact vanilla spawn grace; never bypass hurt pipeline.
+  try{
+   var grace=ServerPlayer.class.getDeclaredField("f_8921_");grace.setAccessible(true);
+   int initial=grace.getInt(p);grace.setInt(p,0);req(grace.getInt(p)==0,"actual spawn grace cleared");
+   System.out.println("TOWER3 TEST ACTOR spawnGrace="+initial+"->"+grace.getInt(p)+" changingDimension="+p.m_8958_());
+  }catch(ReflectiveOperationException ex){throw new AssertionError(ex);}
+  return p;
  }
  static int maxSkill(){
   int value=0;for(int f=1;f<=42;f++)value=Math.max(value,PactGearCatalog.power(f,12,20));return value;
@@ -68,7 +76,7 @@ public final class Tower3BossForgeCheck {
     String kind=PactMutants.bossSpecies(BigInteger.valueOf(floor));if(kind==null||!nativeKinds.add(kind))continue;
     var room=new Isekai.Room(id,new Stage(BigInteger.valueOf(floor),false,false),false);
     game.rooms.put(id,room);var run=new PactAscent.Run();PactAscent.runs.put(room,run);
-    var p=player(server,level,floor);room.party.add(Isekai.id(p));run.count=1;Isekai.set(p,"inside",1);
+    var p=player(server,level,floor);room.party.add(Isekai.id(p));run.count=1;Isekai.set(p,"inside",1);room.spire.enter(room,p);
     Isekai.at(level,room,"forceload add ~-12 ~-12 ~12 ~12");
     req(new ArenaCache().prepare(level,room),"arena prep");
     p.m_7678_(room.x+.5,80,3.5,0,0);PactTerrain.start(level,room,List.of(p));room.phase=room.plan.waves-1;
@@ -85,9 +93,20 @@ public final class Tower3BossForgeCheck {
 
     m.m_6710_(p);
     float hpBefore=p.m_21223_();
+    req(PactTowerVariety.participant(level,room,p),"actual same-room actor before native hit");
     boolean nativeAttack=m.m_7327_(p);
-    if(kind.equals("mutant_creeper"))req(nativeAttack&&p.m_21223_()<hpBefore,"actual native melee after login grace");
-    else if(!kind.equals("mutant_enderman"))req(nativeAttack,"native animated attack initiation");
+    System.out.println("TOWER3 NATIVE MELEE DIAGNOSTIC "+kind+" result="+nativeAttack+" hp="+hpBefore+"->"+p.m_21223_()+" target="+(m.m_5448_()==p)+" invulnerable="+p.m_6673_(m.m_269291_().m_269333_(m)));
+    if(kind.equals("mutant_creeper"))req(nativeAttack&&p.m_21223_()<hpBefore&&hpBefore-p.m_21223_()<=14.001f,"actual bounded native melee after login grace");
+    else {
+     req(m instanceof fuzs.mutantmonsters.animation.AnimatedEntity,"native animated mutant");
+     var animated=(fuzs.mutantmonsters.animation.AnimatedEntity)m;
+     // A freshly spawned AI actor has not ticked onto its arena floor. Native
+     // zombie requires grounded state; Enderman's attack return is false while
+     // animation selection is real, random teleport branch can defer it.
+     for(int attempt=0;attempt<32&&!animated.isAnimationPlaying();attempt++){m.m_6853_(true);m.m_7327_(p);}
+     req(animated.isAnimationPlaying(),"native attack animation actually selected "+kind);
+     System.out.println("TOWER3 NATIVE ATTACK ANIMATION "+kind+" active="+animated.isAnimationPlaying());
+    }
     if(kind.equals("mutant_skeleton")){
      var arrow=new fuzs.mutantmonsters.world.entity.projectile.MutantArrow(level,m);
      MinecraftForge.EVENT_BUS.post(new EntityJoinLevelEvent(arrow,level));
@@ -131,7 +150,7 @@ public final class Tower3BossForgeCheck {
      if(role==TowerCombatRoles.Role.CASTER)req(actor instanceof net.minecraft.world.entity.monster.Witch,"real witch AI");
      if(role==TowerCombatRoles.Role.SUMMONER)req(actor instanceof net.minecraft.world.entity.monster.Evoker,"native fang caster");
      if(role==TowerCombatRoles.Role.FRONTLINE)req(actor.m_21233_()>180,"frontline actual hp bonus");
-     if(role==TowerCombatRoles.Role.PROTECTOR)req(actor.m_21133_(Attributes.f_22285_)>=8,"protector actual armor bonus");
+     if(role==TowerCombatRoles.Role.PROTECTOR)req(actor.m_21133_(Attributes.f_22284_)>=8,"protector actual armor bonus");
      if(role==TowerCombatRoles.Role.SCOUT)req(actor.m_21133_(Attributes.f_22279_)>0.23,"scout actual speed bonus");
    }
    req(mobs.size()==6&&actualRoles.size()==6,"all six ordinary roles, no added counted actors "+actualRoles+" size="+mobs.size());

@@ -159,6 +159,7 @@ def run(candidate,server,root,ecj,out,deps):
    cl=subprocess.Popen(launcher(root,game),cwd=game,env=env,stdout=clog,stderr=subprocess.STDOUT)
    waitfor(lambda:'TOWER0330 SERVER READY' in log(out/'server.log'),420,'real survival risk-ready server actor',(sv,cl,xvfb))
    waitfor(lambda:'TOWER0330 CLIENT READY' in log(out/'client.log') and 'Time from main menu to in-game' in log(out/'client.log'),180,'real GUI client ready',(sv,cl,xvfb))
+   server_step.write_text('baseline');waitfor(lambda:'TOWER0330 CLIENT-READY BASELINE' in log(out/'server.log'),20,'post-login baseline before any preview',(sv,cl,xvfb))
    window=subprocess.check_output(['xdotool','search','--onlyvisible','--name','Minecraft'],env=env,text=True).splitlines()[-1]
    subprocess.run(['xdotool','windowfocus','--sync',window],env=env,check=True,timeout=10)
    step.write_text('wide')
@@ -169,15 +170,20 @@ def run(candidate,server,root,ecj,out,deps):
     step.write_text(mode);waitfor(lambda:checked(mode),60,'real compact '+mode,(sv,cl,xvfb))
    subprocess.run(['xdotool','windowsize',window,'1280','720'],env=env,check=True,timeout=10)
    step.write_text('cancel');waitfor(lambda:checked('cancel'),60,'risk explicit confirmation and cancel',(sv,cl,xvfb))
-   server_step.write_text('cancel');waitfor(lambda:'TOWER0330 SERVER CANCEL PASS' in log(out/'server.log'),20,'cancel no player mutation',(sv,cl,xvfb))
+   server_step.write_text('cancel');waitfor(lambda:checked('cancel') and 'TOWER0330 SERVER CANCEL PASS' in log(out/'server.log'),20,'cancel no player mutation',(sv,cl,xvfb))
    server_step.write_text('enter');step.write_text('enter')
-   waitfor(lambda:'TOWER0330 SERVER RISK PASS' in log(out/'server.log'),90,'actual confirmed risk room',(sv,cl,xvfb))
+   waitfor(lambda:(checked('cancel') and 'TOWER0330 SERVER RISK PASS' in log(out/'server.log')),90,'actual confirmed risk room',(sv,cl,xvfb))
    waitfor(lambda:checked('enter'),120,'active HUD on real risk floor with cosmetic OFF',(sv,cl,xvfb))
+   waitfor(lambda:'TOWER0330 REAL ENVIRONMENT ' in log(out/'server.log'),20,'authoritative real tower environment/objective',(sv,cl,xvfb))
    for p in folder.glob('*.png'):shutil.copy2(p,out/p.name)
    for p in folder.glob('*.ok'):shutil.copy2(p,out/p.name)
    assert len(list(out.glob('*.png')))>=9
    print('TOWER0330 REAL CLIENT MENU PASS',flush=True)
  finally:
+  if folder.exists():
+   for shot in folder.glob("*.png"):shutil.copy2(shot,out/shot.name)
+   for marker in folder.glob("*.ok"):shutil.copy2(marker,out/marker.name)
+  if (server/"TOWER0330-SERVER-FAILED.txt").exists():shutil.copy2(server/"TOWER0330-SERVER-FAILED.txt",out/"TOWER0330-SERVER-FAILED.txt")
   if cl and cl.poll() is None:cl.terminate()
   if cl:
    try:cl.wait(30)

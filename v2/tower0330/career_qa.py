@@ -80,7 +80,17 @@ def run(candidate,server,root,ecj,out,deps):
      if (folder/'FAILED.txt').exists():raise AssertionError((folder/'FAILED.txt').read_text())
      if 'CAREER0329 SERVER FAILED' in log('server.log'):raise AssertionError(log('server.log')[-3000:])
      return 'CAREER0329 SERVER CAST PASS '+request in log('server.log') and 'CAREER0329 RAW PHYSICAL '+str(ord(key.upper()))+' '+request in log('client.log') and (folder/(marker+'.ok')).exists()
-    waitfor(passed,30,'physical skill '+label,(sv,cl,xvfb))
+    try:
+     waitfor(passed,30,'physical skill '+label,(sv,cl,xvfb))
+    except Exception:
+     # Retain the strict AND gate, print which real path is missing.
+     raw='CAREER0329 RAW PHYSICAL '+str(ord(key.upper()))+' '+request in log('client.log')
+     cast='CAREER0329 SERVER CAST PASS '+request in log('server.log')
+     captured=(folder/(marker+'.ok')).exists()
+     print(f'CAREER0329 DIAGNOSTIC {request} raw={raw} server={cast} capture={captured}',flush=True)
+     for name in ('server.log','client.log'):
+      print(name+' QA markers:\n'+'\n'.join(row for row in log(name).splitlines() if 'CAREER0329' in row)[-6000:],flush=True)
+     raise
     if not label.endswith('-off'):
      png=folder/('career-'+marker+'.png');to=out/(label+'.png');shutil.copy2(png,to);shots.append(to)
     shutil.copy2(folder/(marker+'.ok'),out/(label+'.ok'))

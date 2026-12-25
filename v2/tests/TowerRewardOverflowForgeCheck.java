@@ -45,9 +45,11 @@ public final class TowerRewardOverflowForgeCheck {
   var stone=net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("minecraft:stone")).m_49966_();
   var air=net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("minecraft:air")).m_49966_();
   level.m_7731_(pos.m_7495_(),stone,3);level.m_7731_(pos,air,3);level.m_7731_(pos.m_7494_(),air,3);
-  p.m_7678_(.5,100,.5,0,0);p.m_6858_(true);p.m_143403_(net.minecraft.world.level.GameType.SURVIVAL);
+  p.m_143403_(net.minecraft.world.level.GameType.SURVIVAL);p.m_7678_(.5,100,.5,0,0);p.m_289603_(true,new net.minecraft.world.phys.Vec3(0,0,0));
   Isekai.set(p,"inside",0);Isekai.set(p,"race",1);Isekai.set(p,"job",1);Isekai.set(p,"battle",0);
-  req(game.canWait(p)&&Isekai.ready(p)&&Retreat.safe(level,0,100,0),"otherwise eligible actor");
+  boolean wait=game.canWait(p),ready=Isekai.ready(p),safe=Retreat.safe(level,0,100,0);
+  System.out.println("TOWER REWARD ADMISSION PRECHECK wait="+wait+" ready="+ready+" safe="+safe+" ground="+p.m_20096_()+" alive="+p.m_6084_()+" level="+(p.m_284548_()==level)+" survival="+Retreat.player(p)+" underwater="+p.m_20160_()+" sleeping="+p.m_5803_()+" mode="+p.f_8941_.m_9290_()+" difficulty="+level.m_46791_());
+  req(wait&&ready&&safe,"otherwise eligible actor");
   var parts=Files.readString(Path.of("reward-overflow-fixture.txt")).split(" ");var t=Realm.child(Pact.world(p),PactCheckpoint.owner(OWNER));
   req(PactCheckpoint.queue(t).size()==64&&parts[0].equals(t.m_128469_(PactCheckpoint.RESERVE).m_128461_("ticket"))&&!PactCheckpoint.admit(p),"reserve survived real restart");
   req(!game.eligible(p)&&game.create(p,false,false,false)==null,"actual admission rejects reserved owner");

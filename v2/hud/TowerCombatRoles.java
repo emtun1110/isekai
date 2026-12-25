@@ -51,8 +51,8 @@ final class TowerCombatRoles {
    var attr=actor.m_21051_(Attributes.f_22276_);double value=attr.m_22115_();
    attr.m_22100_(Math.min(1024,value*1.08));actor.m_21153_(actor.m_21233_());
   }
-  if(actor.m_21051_(Attributes.f_22285_)!=null&&r==Role.PROTECTOR){
-   var attr=actor.m_21051_(Attributes.f_22285_);attr.m_22100_(Math.min(20,attr.m_22115_()+3));
+  if(actor.m_21051_(Attributes.f_22284_)!=null&&r==Role.PROTECTOR){
+   var attr=actor.m_21051_(Attributes.f_22284_);attr.m_22100_(Math.min(20,attr.m_22115_()+3));
   }
   if(actor.m_21051_(Attributes.f_22279_)!=null&&r==Role.SCOUT){
    var attr=actor.m_21051_(Attributes.f_22279_);attr.m_22100_(Math.min(.38,attr.m_22115_()*1.16));
