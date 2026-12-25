@@ -62,7 +62,9 @@ final class PactDurableRoom {
   t.m_128359_("token",lease.token());t.m_128365_("room",scalars(r));t.m_128365_("spire",scalars(r.spire));t.m_128365_("eclipse",scalars(r.eclipse));set(t,"attuned",r.eclipse.attuned);t.m_128379_("bond",r.bond.used);
   var party=new LinkedHashSet<UUID>();var seats=new ListTag();
   for(var id:r.party){
-   if(PactRoomSession.game().retreat.contains(id)||r.rewarded.contains(id))continue;
+   // Never resume a settled seat: paid is set only in PactEncounter.commit
+   // after Room.rewarded, mailedRecipients only after accepted/already mail.
+   if(PactRoomSession.game().retreat.contains(id)||r.rewarded.contains(id)||a.paid.contains(id)||a.mailedRecipients.contains(id))continue;
    var old=PactReturn.away.get(id);var p=server.m_6846_().m_11259_(id);
    if(old!=null&&(old.room()!=r||old.seconds()==0))continue;
    if(old==null&&(p==null||!p.m_6084_()||Isekai.val(p,"inside")!=1))continue;
@@ -70,7 +72,7 @@ final class PactDurableRoom {
    var row=new CompoundTag();row.m_128362_("id",id);row.m_128405_("seconds",old==null?300:old.seconds());row.m_128350_("hp",old==null?p.m_21223_():old.hp());
    row.m_128359_("name",old==null?Pact.name(p):old.name());row.m_128405_("phase",old==null?PactEncounter.saved(p,r):old.phase());
    row.m_128359_("next",old==null?Isekai.book(p).next().toString():old.next());row.m_128350_("ratio",old==null?p.m_21223_()/Math.max(1f,p.m_21233_()):old.ratio());row.m_128405_("bag",old==null?Isekai.data(p).m_128451_(TowerKit.BAG):old.bag());
-   if(d!=null){row.m_128365_("down",scalars(d));row.m_128379_("fallen",true);}
+   if(d!=null){var down=scalars(d);if(old==null){down.m_128405_("offline",0);down.m_128405_("held",0);}row.m_128365_("down",down);row.m_128379_("fallen",true);}
    seats.add(row);party.add(id);
   }
   if(party.isEmpty())return null;
