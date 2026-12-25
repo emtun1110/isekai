@@ -641,10 +641,10 @@ def held_display(f,draw,kind=None):
   third_rot=(5,-60,0) if draw else (90,-22,0)
   ts=1.22
  elif style=='cross':
-  # Charge and loaded state 3 share a model but use different native
-  # view animations. The stock points ahead, with a conservative lower
-  # position during charge/aim to protect visibility.
-  cfg=((-65,-20,0),(-1,4.9,-3.3),.77) if draw else ((-55,-20,0),(-1.5,5.2,-2.8),.84)
+  # The charged state 4 copies state 3 geometry and compensates native
+  # main-hand view animation to center its rendered stock. Keep a lower
+  # position during charge to protect visibility.
+  cfg=((-75.2178,-2.5759,-9.6658),(1.6789,4.48,-1.9785),.84) if draw==4 else ((-65,-20,0),(-1,4.9,-3.3),.77) if draw else ((-55,-20,0),(-1.5,5.2,-2.8),.84)
   third_rot=(80 if draw>=3 else 55 if draw else 0,-18,0)
   ts=1.02
  else:

@@ -86,7 +86,7 @@ public final class ShieldClientQA {
     if(!active||p.m_21252_()<11||p.m_21252_()>16){stable=0;ready=false;return;}
     d=PactGearVisualProfile.crossbowDraw(p.m_21252_(),net.minecraft.world.item.CrossbowItem.m_40939_(stack));
    }else if(state.equals("loaded")){
-    if(p.m_6117_()||!net.minecraft.world.item.CrossbowItem.m_40932_(stack)){stable=0;ready=false;return;}d=3;
+    if(p.m_6117_()||!net.minecraft.world.item.CrossbowItem.m_40932_(stack)){stable=0;ready=false;return;}d=itemHand.equals("main")?4:3;
    }else if(p.m_6117_()){stable=0;ready=false;return;}
    var loc=new ResourceLocation("isekai","item/celestial/"+group+"/"+CelestialForge.DESIGNS.indexOf(key.design())+"_"+key.tier()+"_"+d);
    var expected=PactGearModelClient.models.get(loc);

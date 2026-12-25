@@ -1,0 +1,105 @@
+name: ISEKAI 0.3.26 - centered crossbow visual QA
+on:
+  push:
+    branches: [qa-crossbow0326]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  combine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify prior integrated artifact and patch centered crossbow only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 51654713180 --json conclusion,headSha --jq '.conclusion+" "+.headSha')" = "success 8bff270cbfedc28eb6b84241bea33e685f0ab2d5"
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p old work/prior work/base work/qa work/client
+          gh run download 51654713180 -n ISEKAI-0.3.26-equipment-preview -D work/prior
+          (cd work/prior; sha256sum -c SHA256.txt)
+          gh release download v0.3.25 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          unzip -p old/ISEKAI-0.3.25-Client.mrpack overrides/mods/Isekai-0.3.25.jar > work/base/Isekai-0.3.25.jar
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.25-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.25-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/pose/crossbow_center.py work/prior/Isekai-0.3.26-preview.jar work/qa/Server work/client work/ecj.jar work/combined/Isekai-0.3.26-preview.jar
+          python v2/pose/combine.py --verify work/base/Isekai-0.3.25.jar work/combined/Isekai-0.3.26-preview.jar
+          python v2/celestial/check_held_pose.py work/combined/Isekai-0.3.26-preview.jar
+          python v2/celestial/check_shield_pose.py work/combined/Isekai-0.3.26-preview.jar
+          python v2/celestial/check_armor_visual.py work/combined/Isekai-0.3.26-preview.jar work/base/Isekai-0.3.25.jar
+          (cd work/combined; sha256sum Isekai-0.3.26-preview.jar > SHA256.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISEKAI-0.3.26-equipment-preview
+          path: work/combined/
+          compression-level: 0
+  actual-forge:
+    needs: combine
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [held, worn]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ISEKAI-0.3.26-equipment-preview
+          path: work/combined
+      - name: Verify exact combined binary and install disposable Forge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          (cd work/combined; sha256sum -c SHA256.txt)
+          mkdir -p old work/qa work/client
+          gh release download v0.3.25 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          curl --retry 3 -fsSL https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.25-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.25-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Direct wearable geometry tests against exact combined classes
+        if: matrix.kind == 'worn'
+        run: |
+          set -euo pipefail
+          mkdir -p work/wearable-check
+          CP="work/combined/Isekai-0.3.26-preview.jar:$(find work/qa/Server/libraries work/client/libraries -name '*.jar' | paste -sd:)"
+          java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$CP" -d work/wearable-check v2/tests/GearArmorDetailsCheck.java v2/celestial/CelestialWingFitCheck.java v2/celestial/WingMotionCheck.java
+          for c in GearArmorDetailsCheck CelestialWingFitCheck WingMotionCheck; do java -cp "work/wearable-check:$CP" vn.isekai.$c; done
+      - name: Actual integrated client and native server visual verification
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.kind }}" == held ]]; then
+            python v2/celestial/shield_client_qa.py work/combined/Isekai-0.3.26-preview.jar work/qa/Server work/client work/ecj.jar work/visual
+          else
+            python v2/celestial/wearable_client_qa.py work/combined/Isekai-0.3.26-preview.jar work/qa/Server work/client work/ecj.jar work/visual
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-${{ matrix.kind }}-visual-proof
+          path: |
+            work/visual/*.png
+            work/visual/*.ok
+            work/visual/*.log
+            work/visual/client/*-smoke/FAILED.txt

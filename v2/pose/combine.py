@@ -10,14 +10,14 @@ MIXIN='vn/isekai/mixin/PactGearItemModelMixin.class'
 SELECTOR='vn/isekai/PactGearModelClient.class'
 PIN='bbd123089da038e20f3e9e43fd9b734a86801a3cd29be07d63c759185feafc4d'
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-def verify_equipment(base,candidate,with_worn=True):
+def verify_equipment(base,candidate,with_worn=True,with_crossbow=False):
  assert sha(base)==PIN
  with zipfile.ZipFile(base) as a,zipfile.ZipFile(candidate) as b:
   names=set(a.namelist());new=set(b.namelist())
   assert len(names)==len(a.namelist()) and len(new)==len(b.namelist())
   assert names<=new and b.testzip() is None
   pngs=check_worn(b,a) if with_worn else set()
-  models=0;active=0;renderer=set();wearable=set()
+  models=0;active=0;crossbow=0;renderer=set();wearable=set()
   for name in new:
    x=a.read(name) if name in names else None;y=b.read(name)
    if x==y:continue
@@ -28,6 +28,10 @@ def verify_equipment(base,candidate,with_worn=True):
     renderer.add(name);continue
    if name in pngs:
     wearable.add(name);continue
+   if x is None and with_crossbow and ((name.startswith('assets/isekai/models/item/celestial/crossbow/') and name.endswith('_4.json')) or (name.startswith('assets/isekai/models/item/gear/f42_b') and name.endswith('_d4.json'))):
+    x,y=json.loads(a.read(name[:-6]+'3.json')),json.loads(y)
+    for key in HAND:x['display'].pop(key);y['display'].pop(key)
+    assert x==y,name;crossbow+=1;continue
    if x is None and name.startswith('assets/isekai/models/item/celestial/trident/') and name.endswith('_1.json'):
     x,y=json.loads(a.read(name[:-6]+'0.json')),json.loads(y)
     for key in HAND:x['display'].pop(key);y['display'].pop(key)
@@ -36,11 +40,11 @@ def verify_equipment(base,candidate,with_worn=True):
    x,y=json.loads(x),json.loads(y)
    for key in HAND:x['display'].pop(key);y['display'].pop(key)
    assert x==y,name;models+=1
-  assert models==12132 and active==288 and {MIXIN,SELECTOR}<=renderer,(models,active,renderer)
+  assert models==12132 and active==288 and crossbow==(300 if with_crossbow else 0) and {MIXIN,SELECTOR}<=renderer,(models,active,renderer)
   assert set(pngs)==wearable
   if with_worn:assert all(any(n==f'vn/isekai/{c}.class' for n in renderer) for c in ('PactGearArmorDetails','CelestialPlumes','CelestialWingFit'))
   assert not any(n.endswith(('ShieldClientQA.class','WearableClientQA.class','CelestialWingFitCheck.class')) for n in new)
-  print('EQUIPMENT EXACT BYTE SCOPE PASS',models,'hand models +',active,'dedicated trident use states,',len(wearable),'worn textures,',len(renderer),'visual renderer class entries. All other entries byte-identical.',flush=True)
+  print('EQUIPMENT EXACT BYTE SCOPE PASS',models,'hand models +',active,'dedicated trident use states,',crossbow,'charged crossbow display states,',len(wearable),'worn textures,',len(renderer),'visual renderer class entries. All other entries byte-identical.',flush=True)
 def combine(base,held,worn,manifest,out):
  verify_equipment(base,held,False)
  m=json.loads(manifest.read_text())
@@ -66,5 +70,5 @@ def verify_held_delta(previous,new):
  print('HELD QA DELTA PASS: only 288 throw models and model selector changed')
 if __name__=='__main__':
  if sys.argv[1]=='--verify-delta':verify_held_delta(Path(sys.argv[2]),Path(sys.argv[3]))
- elif sys.argv[1]=='--verify':verify_equipment(Path(sys.argv[2]),Path(sys.argv[3]))
+ elif sys.argv[1]=='--verify':verify_equipment(Path(sys.argv[2]),Path(sys.argv[3]),with_crossbow=True)
  else:combine(*map(Path,sys.argv[1:6]))
