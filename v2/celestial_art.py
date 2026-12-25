@@ -95,7 +95,61 @@ class Art(Mesh):
     self.line((8+side*2.16,y+.77),(8+side*2.63,y+1.24),.16,'goldlight',8.33)
    b(8,1.03,.56,.56,.87,'gem',45)
   self.quillons(8,y,.5)
+ def arch_bow(self):
+  # Four structural bow houses, six different spans each. A connected
+  # sculpted riser and tapering limbs carry the metal inlay; jewels are
+  # seated on the structure rather than thin free-floating branches.
+  b=self.centered;i=self.i;d=self.draw;g=self.g;house=i//6
+  l=1.95+.14*(i%6)
+  # Stronger grip/riser with real connections. Retain native grip (6,8,8).
+  b(6,8,.94,2.52,1.00,'wrap')
+  for side in (-1,1):
+   def xy(x,y):return (6+x,8+side*y)
+   profiles=(
+    ((0,1.06),(-.48,2.35),(-.66,3.45),(l-.96,5.04)),
+    ((0,1.06),(-.24,2.45),(-.36,3.55),(l*.55-.48,5.22)),
+    ((0,1.06),(-.82,2.20),(.10,3.55),(l-.25,4.90)),
+    ((0,1.06),(-.88,2.35),(-1.00,3.40),(l-.80,5.15)))
+   pts=[xy(x,y) for x,y in profiles[house]]+[xy(l+d*.30,6.62-d*.18)]
+   width=.82+.021*g;depth=.83+.022*g
+   for j,(a,c) in enumerate(zip(pts,pts[1:])):
+    w=width*(1.,.93,.78,.57)[j];r=depth*(1.,1.,.92,.78)[j]
+    self.line(a,c,w,'gold' if self.ornate else 'steel',8,r)
+    self.line(a,c,w*.55,'spine' if self.ornate else 'wood',8,r+.115)
+   # Faceted joints form part of the load-bearing riser and shoulder.
+   b(*pts[0],1.12,.48,1.13,'gold' if self.ornate else 'steel')
+   b(*pts[1],width*.89,.72,depth+.14,'steel',22.5)
+   b(*pts[2],width*.74,.69,depth+.08,'gold' if self.ornate else 'steel',22.5)
+   if self.ornate:
+    b(*pts[2],width*.54,.54,.22,'gem',45,8+depth*.49)
+    b(*pts[2],width*.54,.54,.22,'gem',45,8-depth*.49)
+   if self.royal:
+    # Integrated short swept shoulder brace, both ends on the limb.
+    a=pts[1];c=pts[2];mid=((a[0]+c[0])/2-.28,(a[1]+c[1])/2)
+    self.line(a,mid,.34,'goldlight',8,.66)
+    self.line(mid,c,.34,'goldlight',8,.66)
+    b(*pts[1],.41,.41,.28,'gemlight',45,8+depth*.52)
+    if g>=11:b(*pts[3],.47,.47,.26,'goldlight',45,8+depth*.44)
+   if side<0:lower=pts[-1]
+   else:upper=pts[-1]
+  # A compact forged crest supports and differentiates the four houses.
+  # Place it above the side arrow rest, connect to the grip/riser itself.
+  b(6,9.26,1.24,.55,.98,'gold' if self.ornate else 'steel')
+  if self.ornate:
+   span=.58+.06*(i%6);cy=9.55+house*.06
+   b(5.98,cy,1.34,.82,.54,'steel',22.5,8.39)
+   b(5.98,cy,.62,.62,.40,'gem',45,8.61)
+   if self.royal:
+    for sign in (-1,1):
+     self.line((6,cy),(6+sign*span,cy+.36),.22,'goldlight',8.52,.36)
+     b(6+sign*span,cy+.36,.32,.32,.36,'gold',45,8.52)
+    if g>=11:b(6,cy,.34,.34,.24,'gemlight',45,8.87)
+  # String, rest and nock are a single common-plane construction, not a
+  # front-facing arrow and a rear string with a gap.
+  self.bow_string_arrow((lower,upper),6+l+d*1.49,6,d,z=8.68,
+                        string_y=8.28,arrow_x=.55)
  def arch(self,k):
+  if k=='bow':self.arch_bow();return
   b=self.centered;i=self.i;d=self.draw
   cross=k in ('launcher','crossbow')
   if cross:
@@ -346,7 +400,8 @@ class Art(Mesh):
  def make(self,k,i):
   self.i=i;b=self.centered
   if k in ('katana','longsword','sword','dagger','cutlass','greatsword','rapier'):self.blade(k);anchor=(8,4.5)
-  elif k in ('bow','crossbow'):self.arch(k);anchor=(8,10) if k!='bow' else (6,8)
+  elif k=='bow':self.arch_bow();return self.elements
+  elif k=='crossbow':self.arch(k);anchor=(8,10)
   elif k in ('staff','wand','battlestaff'):self.focus(k);anchor=(8,10.84)
   elif k=='shield':self.aegis();anchor=(8,8)
   elif k in ('spear','halberd','glaive'):self.lance(k);anchor=(8,10.9)

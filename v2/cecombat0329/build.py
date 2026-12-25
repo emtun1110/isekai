@@ -36,8 +36,9 @@ with zipfile.ZipFile(base) as src:
   for info in src.infolist():
    if info.filename not in overlay and not replaced(info.filename):dst.writestr(info,src.read(info.filename))
   for n,b in sorted(overlay.items()):dst.writestr(n,b)
-logic=target;target=out/'Isekai-0.3.29-preview.jar'
-subprocess.run([sys.executable,str(root/'v2/pose/pose0329.py'),str(logic),str(target)],check=True)
+logic=target;pose=out/'pose.jar';target=out/'Isekai-0.3.29-preview.jar'
+subprocess.run([sys.executable,str(root/'v2/pose/pose0329.py'),str(logic),str(pose)],check=True)
+subprocess.run([sys.executable,str(root/'v2/pose/patch_bow_geometry0329.py'),str(pose),str(target)],check=True)
 with zipfile.ZipFile(target) as z:
  assert z.testzip() is None and len(z.namelist())==len(set(z.namelist()))
  assert not any(n.startswith('vn/isekai/') and ('0329Check' in n or 'ForgeCheck' in n or 'ClientQA' in n) for n in z.namelist())

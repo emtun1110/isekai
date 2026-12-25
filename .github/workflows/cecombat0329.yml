@@ -36,6 +36,7 @@ jobs:
           python v2/cecombat0329/build.py work/qa/Server/mods/Isekai-0.3.28.jar work/qa/Server work/client work/ecj.jar work/candidate work/deps
           python v2/tests/key-profile.py work/candidate/Isekai-0.3.29-preview.jar
           python v2/pose/check_pose0329.py work/qa/Server/mods/Isekai-0.3.28.jar work/candidate/Isekai-0.3.29-preview.jar
+          python v2/pose/check_bow_geometry0329.py work/candidate/Isekai-0.3.29-preview.jar
           python v2/celestial/check_shield_pose.py work/candidate/Isekai-0.3.29-preview.jar
           python v2/cecombat0329/pack.py old work/candidate/Isekai-0.3.29-preview.jar staging work/ecj.jar
           python v2/cecombat0329/verify_package.py old staging work/candidate/Isekai-0.3.29-preview.jar

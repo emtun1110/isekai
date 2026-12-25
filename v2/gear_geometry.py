@@ -55,6 +55,42 @@ class Mesh:
   while angle<-90:angle+=180
   angle=max(-45,min(45,angle))
   self.centered((x+u)/2,(y+v)/2,length+width*.24 if horizontal else width,width if horizontal else length+width*.24,depth,mat,angle,z=z)
+ def joined_line(self,a,b,width,depth,mat,z=8):
+  """Native rotation-grid polyline with physical coverage at each joint.
+  Segment perpendicular error is <= .425 width at both ends, so snapped
+  adjacent cuboids overlap at the requested nodes rather than float.
+  """
+  dx,dy=b[0]-a[0],b[1]-a[1];length=math.hypot(dx,dy)
+  if length<.01:return
+  angle=math.atan2(dy,dx);step=math.pi/8
+  drift=abs(math.sin(angle-round(angle/step)*step))*length
+  count=max(1,math.ceil(drift/(width*.85)))
+  for j in range(count):
+   q=lambda i:(a[0]+dx*i/count,a[1]+dy*i/count)
+   self.beam(q(j),q(j+1),width,depth,mat,z)
+ def bow_string_arrow(self,tips,nock_x,grip_x,draw,z=8.66,
+                      string_y=8.28,arrow_x=.55,material='ivory'):
+  """One physically continuous string plane, nock, shaft and side rest.
+  Tip sockets wrap the actual upper/lower limbs. A narrow shaft and fletching
+  share the nock plane rather than being on an unrelated floating layer.
+  """
+  nock=(nock_x,string_y)
+  for x,y in tips:
+   # Socket depth covers the bow core and front-side string plane.
+   self.centered(x,y,.54,.68,max(1.34,(z-8)*2+.20),self.trim,22.5,z=8.06)
+   self.joined_line((x,y),nock,.15,.18,material,z)
+  # Exact nock collider: both rotated string halves terminate in this knot.
+  self.centered(nock_x,string_y,.17,.18,.18,material,z=z)
+  if draw:
+   length=nock_x-arrow_x+.08
+   self.centered((arrow_x+nock_x+.08)/2,string_y,length,.132,.148,'ivory',z=z)
+   self.centered(arrow_x-.15,string_y,.45,.32,.26,'steel',45,z=z)
+   # Thin fletching and nock collar, overlapping the shaft and string.
+   self.centered(nock_x-.20,string_y,.38,.24,.20,'accent',z=z)
+   self.centered(nock_x+.03,string_y,.19,.16,.18,'edge',z=z)
+   # Real side rest joins riser and touches shaft's lower edge.
+   rest_depth=max(.28,z-8+.08)
+   self.centered(grip_x+.08,string_y-.12,.68,.15,rest_depth,'steel',z=8+rest_depth/2)
  def band(self,x,y,w,depth=1.45):self.centered(x,y,w,.45,depth,self.trim)
  def gem(self,x,y,size=.8,z=8.78,depth=.6):
   self.centered(x,y,size*1.32,size*1.32,depth+.35,self.trim,45,z)
@@ -262,8 +298,8 @@ class Mesh:
    35:[(13.0,1.55),(10,2.45),(7.1,4.55),(5.5,7.95),(6.8,11.1),(9.7,13.2),(13.0,14.45)],
    36:[(12.8,1.2),(8.65,2.6),(9.4,5.1),(5.2,8),(9.4,10.9),(8.65,13.4),(12.8,14.8)],
    37:[(14.0,1.7),(10.3,1.3),(6.2,3.7),(4.9,8),(6.2,12.3),(10.3,14.7),(14.0,14.3)]}
-  points=[(a+(d*.37 if i in (0,6) else d*.10 if i in (1,5) else 0),b+(d*.22 if i==0 else -d*.22 if i==6 else 0)) for i,(a,b) in enumerate(profiles[f])]
-  width=.75 if g<=2 else .84 if g<=4 else .98 if not self.royal else 1.24+(.045*(g-9))
+  points=[(a+(d*(.15 if f==37 else .37) if i in (0,6) else d*.10 if i in (1,5) else 0),b+(d*.22 if i==0 else -d*.22 if i==6 else 0)) for i,(a,b) in enumerate(profiles[f])]
+  width=(.75 if g<=2 else .84 if g<=4 else .98 if not self.royal else 1.24+(.045*(g-9)))*1.10
   main=self.body if self.ornate else 'wood'
   for i,(a,b) in enumerate(zip(points,points[1:])):
    # Gold/steel rim is visible around the inlaid navy limbs, not buried
@@ -283,25 +319,17 @@ class Mesh:
     for i in (2,4):
      x,y=points[i]; self.centered(x-.31,y,.60,.58,1.02,self.trim,45)
   if self.royal:
-   # Upper/lower tip decorations visibly establish the high-tier silhouette.
-   for i,side in ((2,-1),(4,1)):
-    x,y=points[i];self.beam((x,y),(x-1.1-(g-9)*.09,y+side*.82),.53,.85,'goldlight')
-    self.centered(x-.83,y+side*.45,.62,.60,.92,'gold',45)
+   # Integrated metal braces and seated tip jewels replace old scattered
+   # branch/tassel pieces. Keep rarity progression and distinct profiles.
+   for i in (2,4):
+    x,y=points[i];self.centered(x,y,1.22,.54,1.36,'goldlight',22.5)
    for i in (0,6):
-    x,y=points[i];self.centered(x-.52,y,1.24,1.24,1.17,self.trim,45);self.centered(x-.52,y,.62,.62,.22,"gemlight",45,z=8.74)
-    sign=1 if i==6 else -1
-    self.beam((x-.3,y),(x+.58,y+sign*.64),.62,.94,'edge')
-   # Small tassel ornament attached to upper limb; bounded, no particles.
-   x,y=points[5];self.beam((x-.05,y),(x-.05,y-1.7-(g-9)*.12),.26,.44,'accent')
-   self.gem(x-.05,y-.12,.34,z=8.78,depth=.44)
+    x,y=points[i];self.centered(x-.28,y,.78,.78,1.12,self.trim,45)
+    self.centered(x-.28,y,.40,.40,.23,'gemlight',45,z=8.67)
    if g>=11:
     for i in (1,5):
-     x,y=points[i];self.centered(x-.85,y,.74,.82,.96,'goldlight',45)
-   if g==12:
-    self.gem(points[3][0]-.47,8,.66,z=8.98,depth=.45)
-    x,y=points[-1];self.beam((x,y),(x+.68,y+.53),.48,.73,'goldlight')
-    self.beam((x-.3,y-.35),(x+.76,y-.05),.40,.72,'accent')
-    self.centered(x+.52,y+.48,.52,.56,.42,'gemlight',45,z=8.7)
+     x,y=points[i];self.centered(x-.26,y,.62,.57,.38,'goldlight',45,z=8.62)
+   if g==12:self.centered(points[3][0]-.32,8.56,.40,.40,.39,'gemlight',45,z=8.82)
   # Each special bow has its own structural motif, not just palette.
   if f==35 and g>=5:
    for i,side in ((1,-1),(5,1)):
@@ -317,13 +345,10 @@ class Mesh:
    if g>=5:
     for i,side in ((2,-1),(4,1)):
      x,y=points[i];self.beam((x,y),(x-.94,y+side*.96),.48,.79,'accent')
-  string=(12.5+d*.7,8)
-  for i in (0,6):self.beam(points[i],string,.10,.16,'ivory')
-  if d:
-   # Slender arrow from hand toward the limb, not a thick floating bolt.
-   self.centered((string[0]+4.0)/2,8.05,string[0]-4.0,.10,.15,'edge' if g<5 else 'gemlight',z=8.25)
-   self.centered(3.95,8.05,.62,.62,.48,'steel',45,z=8.25)
-   self.centered(string[0]-.32,8.05,.55,.48,.32,'accent',z=8.25)
+  # Native arrow nock and both halves of the string share one physically
+  # connected front-side plane. Legacy geometry is thicker than Celestial.
+  self.bow_string_arrow((points[0],points[-1]),min(15.95,(points[0][0]+points[-1][0])/2+d*.58),points[3][0],d,
+                        z=8.86,string_y=8.28,arrow_x=4.0)
   self.signature(points[3][0],7.42,1.00,8.83)
  def staff(self):
   f=self.f;x=8

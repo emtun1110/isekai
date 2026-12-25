@@ -18,7 +18,12 @@ def check(old,new):
             for k in set(aa['display'])-HAND:assert aa['display'][k]==bb['display'][k],(n,k)
             aa0={k:v for k,v in aa.items() if k!='display'}
             bb0={k:v for k,v in bb.items() if k!='display'}
-            assert aa0==bb0,n
+            if style=='bow':
+                # Mesh geometry is deliberately regenerated from checked
+                # generator, but identity/textures/other model fields stay.
+                assert {k:v for k,v in aa0.items() if k!='elements'}=={k:v for k,v in bb0.items() if k!='elements'},n
+                assert bb0['elements'] and len(bb0['elements'])<=78,n
+            else:assert aa0==bb0,n
             p0=aa['display']['firstperson_righthand'];p1=bb['display']['firstperson_righthand']
             if style!='shield':
                 ratio=p1['scale'][1]/p0['scale'][1]
@@ -85,8 +90,8 @@ def check(old,new):
                             # Broad plausible direction, not artificially
                             # rigid reticle projection. Actual projectile aim
                             # and native gameplay are untouched.
-                            a0=(0 if kind else 3.95,8,8.53 if kind else 8.25)
-                            b0=(12,8,8.53 if kind else 8.25)
+                            a0=(.55 if kind else 4.0,8.28,8.68 if kind else 8.86)
+                            b0=(12,8.28,8.68 if kind else 8.86)
                             def shaft(pt):
                                 xyz=add(center,mv(M,tuple((pt[i]-8)*s[i]/16 for i in range(3))))
                                 return (xyz[0]/(-xyz[2]*math.tan(math.radians(35))*16/9),xyz[1]/(-xyz[2]*math.tan(math.radians(35))))
