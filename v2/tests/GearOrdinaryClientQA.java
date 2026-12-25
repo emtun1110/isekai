@@ -16,7 +16,7 @@ public final class GearOrdinaryClientQA {
  static final Path STEP=Path.of("ordinary-step.txt");
  static boolean installed;
  static String step="",ready="";
- static int ticks,actual,packets;
+ static int ticks,actual,packets,waiting;
  static boolean mineOld,enemyOld;
  @SubscribeEvent(priority=EventPriority.HIGHEST) public static void tick(TickEvent.ClientTickEvent e){
   if(e.phase!=TickEvent.Phase.END||!Boolean.getBoolean("isekai.ordinaryqa"))return;
@@ -32,7 +32,7 @@ public final class GearOrdinaryClientQA {
    if(!Files.isRegularFile(STEP))return;
    String next=Files.readString(STEP).strip();
    if(!next.equals(step)){
-    step=next;ready="";ticks=actual=packets=0;
+    step=next;ready="";ticks=actual=packets=waiting=0;
     if(next.equals("done")){BetterCombatClient.config.isMiningWithWeaponsEnabled=mineOld;BetterCombatClient.config.isAttackInsteadOfMineWhenEnemiesCloseEnabled=enemyOld;return;}
     if(!next.equals("mine")&&!next.equals("attack"))throw new AssertionError("Bad ordinary QA step");
     BetterCombatClient.config.isMiningWithWeaponsEnabled=next.equals("mine");
@@ -42,7 +42,12 @@ public final class GearOrdinaryClientQA {
    if(ready.isEmpty()){
     // The driver places a real target block at crosshair and a real melee sword in mainhand.
     int f=PactGearAffixes.family(p.m_21205_()),g=PactGearAffixes.grade(p.m_21205_());
-    if(!PactGearFxPlan.normalMelee(f)||!PactGearCatalog.valid(f,g)||!PactBetterCombatFx.owns(p.m_21205_())||mc.f_91077_==null||mc.f_91077_.m_6662_()!=HitResult.Type.BLOCK)return;
+    boolean owns=PactBetterCombatFx.owns(p.m_21205_());
+    boolean block=mc.f_91077_!=null&&mc.f_91077_.m_6662_()==HitResult.Type.BLOCK;
+    if(!PactGearFxPlan.normalMelee(f)||!PactGearCatalog.valid(f,g)||!owns||!block||p.m_6117_()){
+     if(++waiting%100==0)System.out.println("ORDINARY CLIENT WAIT "+step+" item="+PactGearAffixes.id(p.m_21205_())+" f="+f+" g="+g+" owns="+owns+" hit="+mc.f_91077_+" using="+p.m_6117_());
+     return;
+    }
     ready=next;
     System.out.println("ORDINARY CLIENT INPUT READY "+step+" f="+f+" g="+g);
     return;

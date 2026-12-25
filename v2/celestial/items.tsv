@@ -321,6 +321,13 @@ minecraft:wooden_pickaxe	tool	20
 minecraft:wooden_shovel	tool	20
 minecraft:wooden_sword	sword	10
 minecraft:zombie_head	headwear	0
+mutantmonsters:creeper_shard	dagger	10
+mutantmonsters:endersoul_hand	gauntlet	10
+mutantmonsters:hulk_hammer	hammer	11
+mutantmonsters:mutant_skeleton_boots	boots	16
+mutantmonsters:mutant_skeleton_chestplate	chest	14
+mutantmonsters:mutant_skeleton_leggings	legs	15
+mutantmonsters:mutant_skeleton_skull	headwear	0
 simplyswords:arcanethyst	halberd	10
 simplyswords:awakened_lichblade	greatsword	10
 simplyswords:bramblethorn	rapier	10

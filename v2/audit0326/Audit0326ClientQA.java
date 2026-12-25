@@ -43,7 +43,15 @@ public final class Audit0326ClientQA {
   if(fxSeen&&mc.f_91080_==null&&!clearFxReported){clearFxReported=true;System.out.println("AUDIT0326 FX CLOSED");}
   if(mc.f_91080_ instanceof PactAtlas&&!menuSeen){menuSeen=true;System.out.println("AUDIT0326 PHYSICAL N MENU PASS");}
   if(mc.f_91080_ instanceof CelestialFxScreen&&!fxSeen){fxSeen=true;System.out.println("AUDIT0326 PHYSICAL ALT V PASS");}
-  if(mc.f_91080_!=null||!Files.isRegularFile(STEP))return;
+  if(!Files.isRegularFile(STEP)){
+   if(!requested.isEmpty()){
+    mc.f_91066_.f_92095_.m_7249_(false);mc.f_91066_.m_92157_(CameraType.FIRST_PERSON);
+    requested="";ready=false;block=false;
+    System.out.println("SHIELD CLIENT INPUT RELEASED");
+   }
+   return;
+  }
+  if(mc.f_91080_!=null)return;
   try{
    if(!catalogChecked){FeatureCatalog0326Check.main(new String[0]);catalogChecked=true;}
    String cmd=Files.readString(STEP).trim();

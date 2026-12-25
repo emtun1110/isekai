@@ -1,5 +1,6 @@
 """Create local treasure candidate with identical non-ISEKAI mod binaries and current 5.0 launchers."""
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib,json,re,subprocess,sys,shutil
 root=Path(__file__).resolve().parents[2];sys.path.insert(0,str(root/'v2'))
@@ -29,6 +30,9 @@ from build5 import build as build_bat
 build_bat(out)
 for name in BATS:
  assert b' 7.1\r\n' in (out/name).read_bytes()[:120]
+with TemporaryDirectory() as backup_build:
+ subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-d',backup_build,str(root/'work/repo/tools/Backup.java')],check=True)
+ backup_class=(Path(backup_build)/'Backup.class').read_bytes()
 for side,prefix in enumerate(('overrides/','Server/')):
  srcName=assets(OLD)[side];newPack=out/assets(NEW)[side];modified={}
  with ZipFile(old/srcName) as src:
@@ -38,6 +42,7 @@ for side,prefix in enumerate(('overrides/','Server/')):
    data=src.read(name)
    if name==('' if side else 'overrides/')+BATS[side]:modified[name]=(name,(out/BATS[side]).read_bytes())
    elif name==prefix+'mods/'+oldname:modified[name]=(prefix+'mods/'+newname,binary)
+   elif side and name=='Server/backup/Backup.class':modified[name]=(name,backup_class)
    elif name==prefix+'DANH-SACH-MOD.tsv':
     rows=data.decode().splitlines();indices=[i for i,s in enumerate(rows) if s.startswith('mods/'+oldname+'\t')];assert len(indices)==1
     fragments=rows[indices[0]].split('\t');fragments[:3]=['mods/'+newname,str(len(binary)),hashlib.sha512(binary).hexdigest()];fragments=[x.replace(OLD,NEW) for x in fragments];rows[indices[0]]='\t'.join(fragments)

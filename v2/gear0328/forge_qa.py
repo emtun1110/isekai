@@ -124,6 +124,13 @@ with tempfile.TemporaryDirectory() as tmp:
   tower=d/'tower';compile(tower,candidate,[root/'v2/tests/tower/TowerDiversityForgeCheck.java'])
   settings('tower');overlay(candidate,target,tower)
   boot('tower-high-depth',{},['TOWER ENDLESS CADENCE 0326 FORGE PASS','TOWER DIVERSITY FORGE PASS'])
+  reconnect=d/'reconnect';compile(reconnect,candidate,[root/'v2/tests/tower/TowerReconnectForgeCheck.java'])
+  settings('boss-reconnect');overlay(candidate,target,reconnect)
+  oldargs=jvm.read_bytes()
+  try:
+   jvm.write_bytes(oldargs+b'-Disekai.reconnectQA=true\n')
+   boot('boss-reconnect',{},['TOWER RECONNECT FORGE PASS'])
+  finally:jvm.write_bytes(oldargs)
   mutant=d/'mutant';compile(mutant,candidate,[root/'v2/gear0328/Mutants0328ForgeCheck.java',root/'v2/gear0328/Mutants0328Check.java'])
   settings('mutants');overlay(candidate,target,mutant)
   boot('mutants',{},['MUTANTS0328 FULL FORGE PASS'])

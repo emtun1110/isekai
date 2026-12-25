@@ -16,10 +16,14 @@ public class Backup {
         }catch(Exception e){return false;}
     }
     static void checkLevel() throws IOException {
-        Path file=Path.of("config/rpgleveling/player.toml");
+        // Resolve the working directory first: Windows may canonicalize its spelling
+        // (e.g. short paths or junction-backed temporary directories). Check the
+        // configuration relative to that real root, not the uncanonicalized cwd.
+        Path root=Path.of("").toRealPath();
+        Path file=root.resolve("config/rpgleveling/player.toml");
         boolean player=false,found=false,seen=false;
         String error="Kiem tra config/rpgleveling/player.toml: can [player] maxLevel = 500. Chay CAP-NHAT-SERVER.bat de sua.";
-        if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||!file.toRealPath().equals(file.toAbsolutePath()))throw new IOException(error);
+        if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||!file.toRealPath().equals(file))throw new IOException(error);
         for(String line:Files.readAllLines(file)){
             String row=line.split("#",2)[0].strip();
             if(row.startsWith("[")){

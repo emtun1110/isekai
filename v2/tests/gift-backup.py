@@ -39,6 +39,8 @@ with TemporaryDirectory() as tmp:
         r=subprocess.run(['java','-cp','backup','Backup','--rpg'],cwd=root,capture_output=True)
         assert (r.returncode==0)==ok,r.stderr
     file=root/'world/level.dat'
+    # Existing configuration in Windows CRLF form must also pass.
+    cfg.write_bytes(original.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n'))
     for i in range(5):
         file.write_text(str(i))
         launch()
@@ -50,6 +52,18 @@ with TemporaryDirectory() as tmp:
     launch(False)
     cfg.write_bytes(original.replace(b'maxLevel = 500',b'maxLevel = 100'))
     launch(False)
+    cfg.write_bytes(original)
+    # Reject links to configuration outside its expected location where supported.
+    outside=root/'outside-player.toml'
+    outside.write_bytes(original)
+    cfg.unlink()
+    try:
+        cfg.symlink_to(outside)
+    except OSError:
+        pass
+    else:
+        launch(False)
+        cfg.unlink()
     cfg.write_bytes(original)
     file.unlink()
     launch(False)

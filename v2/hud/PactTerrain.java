@@ -20,11 +20,13 @@ final class PactTerrain {
  static double distanceGate(ServerPlayer p,double oldX,double oldY,double oldZ,Room r){
   if(!plans.containsKey(r)){
    double d=p.m_20275_(oldX,oldY,oldZ);
+   if(d>625&&PactRoomSession.recover(p,r,p.m_284548_()))return 0;
    if(d>625)Isekai.say(p,"§eRời Tháp: bạn đã ra khỏi khu chờ.");
    return d;
   }
   double x=p.m_20185_()-r.x-.5,y=p.m_20186_(),z=p.m_20189_()-.5;
   if(inside(r,x,y,z))return 0;
+  if(PactRoomSession.recover(p,r,p.m_284548_()))return 0;
   if(x>=lo(r)-3.5&&x<=hi(r)+3.5&&z>=lo(r)-3.5&&z<=hi(r)+3.5&&y>=74&&y<=95&&p.f_8906_!=null){
    // Knockback or an unusual movement can put the player just outside the
    // walkable area. Central cross is reserved by the layout generator.
@@ -49,6 +51,7 @@ final class PactTerrain {
  record Sweep(ServerLevel level,Room room,int row,int end){}
  static final Map<Integer,Sweep> cleanup=new LinkedHashMap<>();
  static void retire(ServerLevel l,Room r){
+  PactRoomSession.retire(r);
   queue.remove(r.id);
   var t=plans.remove(r);
   var prep=prepared.remove(r);
@@ -126,6 +129,7 @@ final class PactTerrain {
   boolean sky=PactSky.active(r);
   var t=new TowerLayout(m.seed,r.plan.n,count,r.plan.groupSize(count,1),r.plan.boss,m.kind!=0,sky);
   int a=t.lo,b=t.hi;
+  PactRoomSession.hold(l,r,a,b);
   for(int cx=(r.x+a-1)>>4;cx<=(r.x+b+1)>>4;cx++)
    for(int cz=(a-1)>>4;cz<=(b+1)>>4;cz++)l.m_6325_(cx,cz);
   // A compact event uses a single rune instead of a 5x5 shrine.

@@ -1,0 +1,140 @@
+name: ISEKAI 0.3.28 - official validated release
+on:
+  push:
+    branches: [publish-gear0328-validated]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: isekai-official-gear0328
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact completed candidate, then prepare release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="$(gh run list --workflow gear0328.yml --commit "$GITHUB_SHA" --branch qa-gear0328 --status success --json databaseId --jq '.[0].databaseId')"
+          test -n "$run"
+          test "$(gh run view "$run" --json conclusion,headSha --jq '.conclusion+" "+.headSha')" = "success $GITHUB_SHA"
+          gh api "repos/emtun1110/isekai/actions/runs/$run/jobs" --jq '[.jobs[] | select(.conclusion=="success") | .name]' > verified-jobs.json
+          python -c 'import json; assert {"build","windows-package","forge-and-client (server)","forge-and-client (client)","forge-and-client (held)"} == set(json.load(open("verified-jobs.json")))'
+          gh run download "$run" -n ISEKAI-0.3.28-candidate -D staging
+          (cd staging; sha256sum -c SHA256.txt)
+          python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("staging"),"0.3.28"))==10'
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.27
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = c66ccb676e65de07a58197fb2d7155b021159b6c
+          ! gh release view v0.3.28
+          mapfile -t assets < <(python -c 'from pathlib import Path; from v2.release_assets import verify; print(*verify(Path("staging"),"0.3.28"),sep=chr(10))')
+          test "${#assets[@]}" = 10
+          gh release create v0.3.28 "${assets[@]}" --target "$GITHUB_SHA" --latest --title 'ISEKAI 0.3.28 • Chiến đấu & Tháp Vọng Tinh' --notes-file v2/RELEASE-0328.md
+          test "$(gh release view v0.3.28 --json assets --jq '.assets|length')" = 10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manifest-gear0328
+          path: staging/SHA256.txt
+  live-upgrade:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: manifest-gear0328
+          path: expected
+      - name: Verify both public versions and prepare actual updater capture
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.27 -D old
+          gh release download v0.3.28 -D public
+          (cd old; sha256sum -c SHA256.txt)
+          (cd public; sha256sum -c SHA256.txt)
+          cmp public/SHA256.txt expected/SHA256.txt
+          python v2/gear0328/fetch_deps.py work/deps
+          javac -encoding UTF-8 v2/gear0328/Capture0328.java
+          echo 'Premain-Class: Capture0328' > v2/gear0328/MF
+          jar cfm v2/gear0328/capture.jar v2/gear0328/MF -C v2/gear0328 Capture0328.class
+      - name: Actual Windows updater old to new and repair
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python -u v2/gear0328/live_upgrade.py ${{ matrix.side }} upgrade
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -u v2/gear0328/live_upgrade.py ${{ matrix.side }} current
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-gear0328-${{ matrix.side }}
+          path: |
+            photos/
+            BAT7*/cmd.txt
+            BAT7*/error.*
+            BAT7*/network*.log
+  promote-main:
+    needs: live-upgrade
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: manifest-gear0328
+          path: expected
+      - name: Verify all public assets and fast-forward main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.3.28 -D public
+          (cd public; sha256sum -c SHA256.txt)
+          cmp expected/SHA256.txt public/SHA256.txt
+          python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("public"),"0.3.28"))==10'
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.28
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.28 --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = c66ccb676e65de07a58197fb2d7155b021159b6c
+          gh api -X PATCH repos/emtun1110/isekai/git/refs/heads/main -f sha="$GITHUB_SHA" -F force=false
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+  withdraw:
+    needs: [publish, live-upgrade, promote-main]
+    if: ${{ always() && needs.publish.result == 'success' && needs.promote-main.result != 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Withdraw candidate as latest if live validation fails
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: emtun1110/isekai
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = c66ccb676e65de07a58197fb2d7155b021159b6c
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.28 --jq .object.sha)" = "$GITHUB_SHA"
+          gh release edit v0.3.28 --prerelease --latest=false --title 'ISEKAI 0.3.28 — Candidate, live QA not completed'
+          gh release edit v0.3.27 --latest
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.27

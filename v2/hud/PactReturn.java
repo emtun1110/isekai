@@ -68,11 +68,15 @@ final class PactReturn {
   UUID id=Isekai.id(p);
   Seat s=away.remove(id);
   if(s==null||game.rooms.get(s.room.id)!=s.room||!s.room.party.contains(id))return false;
-  if(now()-s.until>=0||Isekai.val(p,"inside")!=1||p.m_284548_()!=Isekai.tower(p.m_20194_())){
+  var level=Isekai.tower(p.m_20194_());
+  if(now()-s.until>=0||!p.m_6084_()||level==null){
    s.room.drop(id);return false;
   }
   s.age();
   game.retreat.remove(id);
+  Isekai.set(p,"inside",1);
+  if(p.m_284548_()!=level||!PactTerrain.inside(s.room,p.m_20185_()-s.room.x-.5,p.m_20186_(),p.m_20189_()-.5))
+   p.m_8999_(level,s.room.x+.5,80,.5,p.m_146908_(),0);
   if(s.down!=null)PactRescue.down.put(id,s.down);
   // A pillar can rise at the disconnected player's old position.
   if(s.down==null&&PactTerrain.plans.containsKey(s.room)&&

@@ -228,12 +228,15 @@ def run(candidate,server,root,ecj,out,deps):
       marker=screen/(stem+'.ok');shutil.copy2(marker,out/marker.name)
       print('captured',stem,flush=True)
    shots=list(screen.glob('*.png'))
+   # Stop the shield probe's intentional use-key assertion before mouse tests.
+   (game/'qa-shield-step.txt').unlink()
+   waitfor(lambda:'SHIELD CLIENT INPUT RELEASED' in logs(out/'client.log'),15,'shield input release',(sv,cl,xvfb))
    # Real BetterCombat input: same real target block, mining vs attack config.
    cmd('gamemode survival ShieldQA')
    cmd('execute in minecraft:overworld run tp ShieldQA 0 130 0 0 0')
    cmd('execute in minecraft:overworld run fill -2 129 -2 2 129 4 minecraft:smooth_stone')
    cmd('item replace entity ShieldQA weapon.offhand with minecraft:air')
-   cmd('item replace entity ShieldQA weapon.mainhand with minecraft:diamond_sword{vtGear:1,vtGrade:6} 1')
+   cmd('item replace entity ShieldQA weapon.mainhand with simplyswords:netherite_longsword{vtGear:1,vtGrade:6} 1')
    for mode in ('mine','attack'):
     cmd('execute in minecraft:overworld run setblock 0 131 3 minecraft:stone')
     (game/'ordinary-step.txt').write_text(mode)

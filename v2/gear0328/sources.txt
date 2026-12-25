@@ -21,3 +21,6 @@ PactWire
 ChampionsTowerMixin
 PactKeyProfile
 PactInspect
+PactTerrain
+PactReturn
+PactRoomSession
