@@ -1,0 +1,174 @@
+name: ISEKAI 0.3.30 - official validated release
+on:
+  push:
+    branches: [publish-tower0330-validated]
+permissions:
+  contents: read
+  actions: read
+env:
+  QA_COMMIT: 3c883b84cc800b172721324c7047b49c91b075ce
+concurrency:
+  group: isekai-official-tower0330
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact completed candidate, then prepare release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Assert the controller has no untested production source or packaging edits.
+          git fetch --no-tags --depth=1 origin "$QA_COMMIT"
+          test "$(git diff --name-only "$QA_COMMIT" HEAD | sort | paste -sd ' ' -)" = ".github/workflows/publish-tower0330.yml v2/tower0330/Capture0330.java v2/tower0330/live_upgrade.py"
+          run="$(gh run list --workflow tower0330.yml --commit "$QA_COMMIT" --branch qa-tower0330 --status success --json databaseId --jq '.[0].databaseId')"
+          test -n "$run"
+          test "$(gh run view "$run" --json conclusion,headSha --jq '.conclusion+" "+.headSha')" = "success $QA_COMMIT"
+          gh api "repos/emtun1110/isekai/actions/runs/$run/jobs" --jq '[.jobs[] | select(.conclusion=="success") | .name]' > verified-jobs.json
+          python -c 'import json; assert {"build","windows-package","native (server)","native (client)","native (held)","native (career)","native (tower-ui)","native (director)","native (boss)","native (durable)","native (reward)"} == set(json.load(open("verified-jobs.json")))'
+          gh run download "$run" -n ISEKAI-0.3.30-candidate -D staging
+          (cd staging; sha256sum -c SHA256.txt)
+          python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("staging"),"0.3.30"))==10'
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.29
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 6fef4fe6f059cf4d73a20d8ae370c13a8ec1296f
+          # Never replace an unexpected tag or release.
+          if gh release view v0.3.30 >/dev/null 2>&1 || gh api repos/emtun1110/isekai/git/ref/tags/v0.3.30 >/dev/null 2>&1; then echo "Existing release/tag; stop"; exit 1; fi
+          mapfile -t assets < <(python -c 'from pathlib import Path; from v2.release_assets import verify; print(*verify(Path("staging"),"0.3.30"),sep=chr(10))')
+          test "${#assets[@]}" = 10
+          gh release create v0.3.30 "${assets[@]}" --target "$QA_COMMIT" --prerelease --latest=false --title 'ISEKAI 0.3.30 — Candidate, Windows QA' --notes-file v2/RELEASE-0330.md
+          test "$(gh release view v0.3.30 --json assets --jq '.assets|length')" = 10
+          test "$(gh release view v0.3.30 --json isPrerelease --jq .isPrerelease)" = true
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.29
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manifest-tower0330
+          path: staging/SHA256.txt
+  live-upgrade:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [CLIENT, SERVER, BOTH]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: manifest-tower0330
+          path: expected
+      - name: Verify both public versions and prepare actual updater capture
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.29 -D old
+          gh release download v0.3.30 -D public
+          (cd old; sha256sum -c SHA256.txt)
+          (cd public; sha256sum -c SHA256.txt)
+          cmp public/SHA256.txt expected/SHA256.txt
+          python v2/gear0328/fetch_deps.py work/deps
+          javac -encoding UTF-8 v2/tower0330/Capture0330.java
+          echo 'Premain-Class: Capture0330' > v2/tower0330/MF
+          jar cfm v2/tower0330/capture.jar v2/tower0330/MF -C v2/tower0330 Capture0330.class -C v2/tower0330 'Capture0330$Pin.class'
+      - name: Actual Windows updater old to new and repair
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          python -u v2/tower0330/live_upgrade.py ${{ matrix.side }} upgrade
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -u v2/tower0330/live_upgrade.py ${{ matrix.side }} current
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-tower0330-${{ matrix.side }}
+          path: |
+            photos/
+            BAT7*/cmd.txt
+            BAT7*/error.*
+            BAT7*/pin.ok
+            BAT7*/network*.log
+  promote-main:
+    needs: live-upgrade
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: manifest-tower0330
+          path: expected
+      - name: Verify all public assets and fast-forward main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.3.30 -D public
+          (cd public; sha256sum -c SHA256.txt)
+          cmp expected/SHA256.txt public/SHA256.txt
+          python -c 'from pathlib import Path; from v2.release_assets import verify; assert len(verify(Path("public"),"0.3.30"))==10'
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.29
+          test "$(gh release view v0.3.30 --json isPrerelease --jq .isPrerelease)" = true
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.30 --jq .object.sha)" = "$QA_COMMIT"
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 6fef4fe6f059cf4d73a20d8ae370c13a8ec1296f
+          # Only now, after all live installs passed, offer .30 to ordinary players.
+          gh release edit v0.3.30 --prerelease=false --latest --title 'ISEKAI 0.3.30 • Tháp Vọng Tinh 3.0'
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.30
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p checkhome
+          python - <<'PY2'
+          from pathlib import Path
+          import base64
+          for side in ('CLIENT','SERVER','BOTH'):
+              p=Path('public')/f'CAP-NHAT-{side}.bat'
+              data=b''.join(x[7:] for x in p.read_bytes().splitlines() if x.startswith(b'::DATA '))
+              Path(f'{side}.jar').write_bytes(base64.b64decode(data))
+          PY2
+          cat > LatestCheck.java <<'JAVA'
+          public class LatestCheck {
+              public static void main(String[] args) throws Exception {
+                  String tag=Update.latestTag();
+                  if(!tag.equals("v0.3.30")) throw new AssertionError(tag);
+                  System.out.println("Unmodified public BAT Latest check PASS: "+tag);
+              }
+          }
+          JAVA
+          javac -cp CLIENT.jar LatestCheck.java
+          for side in CLIENT SERVER BOTH; do java -Duser.home="$PWD/checkhome" -cp "$side.jar:." LatestCheck; done
+          gh api -X PATCH repos/emtun1110/isekai/git/refs/heads/main -f sha="$QA_COMMIT" -F force=false
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$QA_COMMIT"
+  withdraw:
+    needs: [publish, live-upgrade, promote-main]
+    if: ${{ always() && needs.publish.result == 'success' && needs.promote-main.result != 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Withdraw candidate as latest if live validation fails
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: emtun1110/isekai
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 6fef4fe6f059cf4d73a20d8ae370c13a8ec1296f
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.30 --jq .object.sha)" = "$QA_COMMIT"
+          gh release edit v0.3.30 --prerelease --latest=false --title 'ISEKAI 0.3.30 — Candidate, live QA not completed'
+          gh release edit v0.3.29 --latest
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.29
