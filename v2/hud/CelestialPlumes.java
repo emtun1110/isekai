@@ -48,19 +48,19 @@ public final class CelestialPlumes {
   double span=15+g*.75;
   for(int i=0;i<count;i++){
    double t=i/(count-1.0),x=2+t*span*.64,y=1.3-7*t,z=.10*i;
-   double X=3.7+t*(span-1)+3.2*Math.sin(Math.PI*t),Y=16-19*t-9*Math.pow(t,4);
-   double w=2.54-.48*t;
+   double X=3.7+t*(span-1)+3.6*Math.sin(Math.PI*t),Y=18-20*t-10*Math.pow(t,4);
+   double w=2.72-.72*t;
    double dx=X-x,dy=Y-y;
    // Second swept vane with a slender gold leading edge.
    double ax=x+dx*.56,ay=y+dy*.56;
-   facet(out,ax,ay,X+1.3*t,Y+1.12*(1-t),w*.52,z-.31,SILVER,PALE);
+   facet(out,ax,ay,X+1.1*t,Y+1.65*(1-t),w*.60,z-.31,SILVER,PALE);
    facet(out,x,y,X,Y,w,z,SILVER,WHITE);
-   facet(out,x,y,X-.32,Y-.60,w*.69,z+.34,i%2==0?BLUE:SILVER,i%2==0?SILVER:WHITE);
+   facet(out,x,y,X-.38,Y-.74,w*.77,z+.34,BLUE,i%2==0?SILVER:WHITE);
    facet(out,x,y,X,Y,.15,z+.73,g>=5?GOLD:SILVER,PALE);
-   if(g>=5)facet(out,x-.3,y-.45,x+(X-x)*.71,y+(Y-y)*.70,1.31,z+.91,BLUE,ICE);
+   if(g>=5)facet(out,x-.3,y-.45,x+(X-x)*.78,y+(Y-y)*.76,1.42,z+.91,BLUE,ICE);
    if(high){
     facet(out,x+.17,y+.14,x+dx*.76+.14,y+dy*.76+.14,.19,z+1.42,PALE,GOLD);
-    facet(out,x+dx*.45,y+dy*.45,x+dx*.63,y+dy*.63,.38,z+1.57,ICE,CORE);
+    facet(out,x+dx*.52,y+dy*.52,x+dx*.76,y+dy*.76,.47,z+1.57,ICE,CORE);
    }
    if(high)facet(out,x,y,x+(X-x)*.55,y+(Y-y)*.55,.21,z+1.32,CORE,ICE);
   }
@@ -146,7 +146,7 @@ public final class CelestialPlumes {
   // Gentle idle breathing, stride-linked stagger, and bank into turns; velocity
   // opens the wing fan on a glide, without changing the player's actual flight.
   float cinematic=CelestialFxMotion.effective(CelestialFxSettings.get().motion(),PactGearClient.density())==2?1.55f:1f;
-  float beat=cinematic*(float)Math.sin(age*.094+p.m_19879_()*.4)*(.039f+m.gait*.055f)*(1-.77f*glide);
+  float beat=cinematic*(float)Math.sin(age*.094+p.m_19879_()*.4)*(.045f+m.gait*.068f)*(1-.77f*glide);
   for(int s=-1;s<=1;s+=2){
    float step=(float)Math.sin(stride*.65+s*Math.PI*.45)*m.gait*(1-glide)*.035f*cinematic;
    float yaw=mix(mix(.63f,.98f,fold),.12f-.07f*m.airspeed,glide)+beat+step;
@@ -162,8 +162,8 @@ public final class CelestialPlumes {
    pose.m_85841_(fit.sx(),fit.sy(),fit.sz());
    var mat=pose.m_85850_();
    for(var a:fans.get(g)){
-    float w=Math.min(1,Math.max(0,a.x/1.65f));float bend=flex*w*w;
-    float slope=2*flex*w/1.65f;
+    float w=Math.min(1,Math.max(0,a.x/1.65f));float bend=flex*w*w+(float)Math.sin(age*.13-w*2.2)*w*w*.018f*(1-fold)*(1-glide);
+    float slope=2*flex*w/1.65f+(float)(2*w*Math.sin(age*.13-w*2.2)-2.2*w*w*Math.cos(age*.13-w*2.2))*.018f*(1-fold)*(1-glide)/1.65f;
     v.m_252986_(mat.m_252922_(),s*a.x,a.y,a.z+bend).m_6122_(a.rgb>>16,(a.rgb>>8)&255,a.rgb&255,255)
      .m_7421_(a.u,a.v).m_86008_(655360).m_85969_(a.lit&&g>=9?15728880:light).m_252939_(mat.m_252943_(),s*(a.nx-slope*a.nz),a.ny,a.nz).m_5752_();
    }

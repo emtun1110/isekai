@@ -1,0 +1,5 @@
+[18:34:18] [Server thread/INFO] [STDOUT/]: [vn.isekai.GearFreeCastForgeCheck:run:175]: GEAR FREE CAST FORGE PASS 136 CATALOG 128 ACTUAL HIT 112 FREE MISS 16 LOCK REJECT CHARGE WALL NO MANA NO PROJECTILE NO SPAM 5 VIEWERS FPS CONCEAL REAL SHIELD GUARD THROTTLE 12 REGISTERED AUDIO
+[18:34:18] [Server thread/INFO] [STDOUT/]: [vn.isekai.StaffMagicForgeCheck:run:71]: STAFF MAGIC FORGE PASS 5 reachable staff families, native rejection, hit/miss, cost, duplicate, offhand, identity, G independence
+[18:34:18] [Server thread/INFO] [STDOUT/]: [vn.isekai.GearIdentity0331ForgeCheck:run:25]: GEAR IDENTITY 0331 FORGE PASS
+[18:34:20] [Server thread/INFO] [STDOUT/]: [vn.isekai.BossRecovery0331ForgeCheck:run:70]: BOSS RECOVERY 0331 FORGE PASS
+[18:34:25] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved

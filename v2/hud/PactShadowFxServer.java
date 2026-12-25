@@ -8,6 +8,15 @@ import static vn.isekai.PactShadowFxPlan.*;
 /** Only sends cosmetic start/stop packets, never handles combat. */
 final class PactShadowFxServer {
  private PactShadowFxServer(){}
+ static String audioId(int kind){
+  return switch(kind){
+   case REVEAL,BLINK,MARK,CHARGE -> "isekai:gear_arcane";
+   case DASH,STAB -> "isekai:gear_thrust";
+   case COMBO -> "isekai:gear_dual";
+   case IMPACT -> "isekai:gear_heavy";
+   default -> "";
+  };
+ }
  static void play(ServerPlayer p,int kind,Vec3 origin,Vec3 target,int targetId,int duration,int variation){
   if(p.f_8906_==null||PactWire.channel==null||duration<=0)return;
   if((PactShadowVeil.active(p)||p.m_20145_())&&kind!=VANISH)return;
@@ -16,15 +25,9 @@ final class PactShadowFxServer {
    p.m_19879_(),kind,targetId,Math.min(300,duration),origin.f_82479_,origin.f_82480_,origin.f_82481_,
    target.f_82479_-origin.f_82479_,target.f_82480_-origin.f_82480_,target.f_82481_-origin.f_82481_,d.f_82479_,d.f_82481_,variation);
   send(p,data,kind==VANISH&&p.m_20145_());
-  String sound=switch(kind){
-   case REVEAL,BLINK,DASH -> "entity.enderman.teleport";
-   case STAB,COMBO -> "item.trident.hit";
-   case IMPACT -> "entity.evoker.cast_spell";
-   case MARK -> "block.amethyst_block.chime";
-   case CHARGE -> "block.beacon.activate";
-   default -> "";
-  };
-  if(!sound.isEmpty())Isekai.cmd(p,String.format(Locale.ROOT,"playsound minecraft:%s master @s ~ ~ ~ %.2f %.2f",sound,kind==IMPACT?.70:.42,kind==CHARGE?.65:.9+.06*variation));
+  String sound=audioId(kind);
+  // Caster-only feedback remains at the original lifecycle point.
+  if(!sound.isEmpty())Isekai.cmd(p,String.format(Locale.ROOT,"playsound %s master @s ~ ~ ~ %.2f %.2f",sound,kind==IMPACT?.50:.31,kind==CHARGE?.65:.9+.06*variation));
  }
  static void stop(ServerPlayer p,int kind){if(PactWire.channel!=null&&p.f_8906_!=null)send(p,"~h"+p.m_19879_()+"|"+(-kind),false);}
  private static void send(ServerPlayer p,String data,boolean selfOnly){

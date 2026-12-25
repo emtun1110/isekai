@@ -32,11 +32,11 @@ final class PactGearCombat{
    if(aimFamily(f,ac.shape(),dot,dist,m.m_20205_()))valid.add(new Target(m,dot,dist));
   }
   if(f==38)valid.sort(Comparator.comparingDouble((Target t)->t.m.m_21223_()/Math.max(1f,t.m.m_21233_())).thenComparingDouble(Target::dist));
+  else if(ac.shape()==Shape.LINE)valid.sort(Comparator.comparingDouble((Target t)->t.dist()*t.dot()).thenComparingDouble(Target::dist));
   else valid.sort(ac.shape()==Shape.FOCUS||ac.shape()==Shape.BURST?Comparator.comparingDouble(Target::dot).reversed().thenComparingDouble(Target::dist):Comparator.comparingDouble(Target::dist));
   if(ac.shape()==Shape.BURST&&!valid.isEmpty()){
-   Mob center=valid.get(0).m();var result=new ArrayList<Mob>();result.add(center);
-   all.stream().filter(m->m!=center&&m.m_20280_(center)<=PactGearCatalog.castCluster(f)*PactGearCatalog.castCluster(f)&&center.m_142582_(m)).sorted(Comparator.comparingDouble(center::m_20280_)).limit(ac.targets()-1).forEach(result::add);
-   return List.copyOf(result);
+   Mob center=valid.get(0).m();
+   return PactGearGTargets.secondary(f,center,all,ac.targets(),PactGearCatalog.castCluster(f),Mob::m_20280_,Mob::m_142582_);
   }
   return valid.stream().limit(ac.targets()).map(Target::m).toList();
  }
@@ -118,16 +118,17 @@ final class PactGearCombat{
    float hit=power*weight*PactGearCatalog.castExecute(f,m.m_21223_()/Math.max(1f,m.m_21233_()))*PactGearCatalog.castSelf(f,p.m_21223_()/Math.max(1f,p.m_21233_()));
    int pierce=PactGearCatalog.castPierce(f,g);if(pierce>0)hit=PactJobCombat.piercing(hit,m.m_21230_(),(float)m.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22285_),pierce);
    boolean landed=deal(p,m,hit);
-   if(landed){castStatus(m,f,g,charged);castDisplace(p,m,f,i);}
+   if(landed){castStatus(m,f,g,charged,i);castDisplace(p,m,f,i);}
    if(landed&&charged)trace(p,f,g,m.m_20182_(),true);
    if(landed&&PactGearCatalog.castLeech(f,g)>0)p.m_5634_(Math.min(p.m_21233_()*.04f,hit*PactGearCatalog.castLeech(f,g)));
   }
   return true;
  }
- static void castStatus(Mob m,int f,int g,boolean charged){
+ static void castStatus(Mob m,int f,int g,boolean charged){castStatus(m,f,g,charged,0);}
+ static void castStatus(Mob m,int f,int g,boolean charged,int index){
   if(Titan.alive.containsKey(m))return;
-  int slow=PactGearCatalog.castSlow(f,g);if(slow>0)m.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_,slow,0));
-  int burn=PactGearCatalog.castBurn(f,charged);if(burn>0)m.m_20254_(burn);
+  int slow=PactGearCatalog.castSlow(f,g,index);if(slow>0)m.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_,slow,0));
+  int burn=PactGearCatalog.castBurn(f,charged,index);if(burn>0)m.m_20254_(burn);
   int weakness=PactGearCatalog.castWeakness(f,g);if(weakness>0)Pact.debuff(m,"weakness",weakness,0);
  }
  static void castDisplace(ServerPlayer p,Mob m,int f,int index){

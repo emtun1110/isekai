@@ -290,7 +290,7 @@ public final class Titan {
                         int hits = 0;
 
                         for (ServerPlayer player : players) {
-                           if (player.m_6084_() && player.m_284548_() == level && room.party.contains(Isekai.id(player))) {
+                           if (player.m_6084_() && player.m_284548_() == level && room.party.contains(Isekai.id(player)) && PactAscent.inRoom(player,room) && !PactRescue.fallen(player)) {
                               double x = player.m_20185_() - room.x - 0.5;
                               double z = player.m_20189_() - 0.5;
                               if (Arena.danger(life.cast, x, z, life.centerX - room.x, life.centerZ)) {
@@ -300,7 +300,7 @@ public final class Titan {
                                  Isekai.fx(player, FX[(life.trait + life.phase - 1) % 5], king ? 4 : 3, 0);
                                  player.m_6469_(
                                     player.m_269291_().m_269333_(boss),
-                                    king ? 6 + life.phase * 2 : 2 + Math.min(8, room.plan.n / 55) + life.phase + (life.trait == 8 ? 2 : 0)
+                                    PactBossRecovery.damage(room.plan.n,life.phase,life.trait,king)
                                  );
                                  Isekai.bar(player, "§cTrúng chiêu • " + TRAIT[life.trait]);
                               } else {

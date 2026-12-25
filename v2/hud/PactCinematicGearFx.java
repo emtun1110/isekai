@@ -121,6 +121,111 @@ final class PactCinematicGearFx {
    return lerp(a,b,t).add(side(yaw).mul(sw*env*Math.cos(ang))).add(UP.mul(lift*env*Math.sin(ang)));
   });
  }
+ // High-impact art direction: a quick narrow ignition, sculpted main shape,
+ // and an independently timed wake. Everything is a render-only part, so no
+ // camera shake, fake targets, new damage or extra network packets.
+ private static Part helix(V a,V b,double yaw,double radius,double turns,double phase,double width,int rgb,int light,double start,double grow,double end){
+  V axis=b.sub(a).unit(),u=axis.cross(UP);if(u.len()<.1)u=axis.cross(side(yaw));u=u.unit();V v=axis.cross(u).unit();
+  final V ru=u,rv=v;
+  return stroke(24,width,rgb,light,.92,start,grow,end,.84,false,false,t->{
+   double theta=phase+t*Math.PI*2*turns,env=Math.sin(Math.PI*t);
+   return lerp(a,b,t).add(ru.mul(Math.cos(theta)*radius*env)).add(rv.mul(Math.sin(theta)*radius*env));
+  });
+ }
+ private static Part wing(V center,double yaw,double sign,double height,double width,int rgb,int light,double start,double grow,double end){
+  return stroke(20,width,rgb,light,.96,start,grow,end,.86,false,false,t->{
+   double x=sign*height*(.14+.92*Math.sin(Math.PI*t*.85)),y=height*(.12+1.2*t-.35*t*t);
+   return center.add(side(yaw).mul(x)).add(UP.mul(y)).add(fwd(yaw).mul(-.5*height*Math.sin(Math.PI*t)));
+  });
+ }
+ private static void sealMarks(List<Part> p,V floor,double yaw,double radius,int count,int rgb,int light,double start,double end){
+  for(int i=0;i<count;i++){
+   double a=yaw+i*Math.PI*2/count;
+   V point=floor.add(fwd(a).mul(radius));
+   V inner=floor.add(fwd(a).mul(radius*.82));
+   p.add(line(4,inner,point,a,0,0,.065,rgb,light,.9,start+i*.10,1.55,end,.9));
+   p.add(polygon(point,a,.14,4,1,0,true,.045,rgb,light,.80,start+.4+i*.10,1.8,end));
+  }
+ }
+ private static void signature(List<Part> p,PactGearFxPlan.Cast c,V source,V end,double yaw,double aim,double w,double r,int rgb,int light,int duration){
+  int f=c.family(),g=c.grade();boolean high=g>=9;
+  V floor=UP.mul(.18),targetFloor=new V(c.dx(),c.dy()+.18,c.dz());
+  switch(f){
+   case 1->{ // Solar blade: brilliant crest and a heavier secondary aftercut.
+    p.add(arc(24,source.add(UP.mul(.12)),yaw-.10,r*1.07,2.12,1.50,w*.42,0xffa84c,WHITE,.91,.30,2.0,duration,.87));
+    p.add(arc(16,source.add(UP.mul(-.58)),yaw,r*.86,2.30,.28,w*.72,0xff794a,0xffe9a3,.73,2.1,3.2,duration,.84));
+   }
+   case 2->{ // Moon chain: intersecting violet arcs leave silver blades in their wake.
+    V c0=source.add(fwd(aim).mul(1.52)).add(UP.mul(.28));
+    p.add(arc(18,c0,aim+.85,1.02,1.9,-1.14,w*.43,0x7253ed,0xf5d8ff,.88,3.2,2,duration,.72));
+    p.add(arc(18,c0,aim-.76,.97,1.7,1.16,w*.35,0xb149e8,WHITE,.89,4.1,2,duration,.65));
+   }
+   case 5->{ // Ocean lance: blue twin spirals, not just a white line.
+    p.add(helix(source,end,aim,.43+g*.025,1.6,0,w*.32,0x25c4e8,0xd5ffff,.4,3.1,duration));
+    p.add(helix(source,end,aim,.43+g*.025,1.6,Math.PI,w*.20,0x378bee,WHITE,1.0,3.3,duration));
+   }
+   case 7->{ // A comet launch gate and tapered gold flares around the lane.
+    V gate=lerp(source,end,.22);
+    p.add(ring(22,gate,aim,.49+g*.016,4,.3,false,.14,0xffa43f,WHITE,.88,0,2.0,duration));
+    p.add(helix(source,end,aim,.21+g*.015,2.2,Math.PI,.095,0xffc45c,0xffffdb,.9,3.5,duration));
+   }
+   case 8->{ // Ice cathedral: crystalline spires rise over the frost sigil.
+    double rr=Math.min(3.0,PactGearCatalog.range(f,g)*.43);
+    sealMarks(p,floor,aim,rr*.98,high?6:4,0x6ce7ff,WHITE,2.5,duration);
+    p.add(polygon(floor.add(UP.mul(.1)),yaw,rr*.57,6,1,Math.PI/6,true,.053,0x1db9f7,WHITE,.88,1.4,2.7,duration));
+   }
+   case 9->{ // Blood moon: pulsating gate around the caster and flowing crimson return.
+    V altar=source.add(UP.mul(.84)).add(fwd(aim).mul(.30));
+    p.add(polygon(altar,aim,.83,6,1,.52,false,.07,0xff697c,0xffe1a5,.86,2.1,2.6,duration));
+    p.add(drain(end.add(UP.mul(.82)),source.add(UP.mul(.93)),aim,-.54,.7,2.8,w*.24,0xb60e44,0xffb3a3,1.9,4.3,duration));
+   }
+   case 19->{ // Astral seal: orbiting star glyphs and rising curved aurora.
+    double rr=Math.min(3.0,PactGearCatalog.range(f,g)*.43);
+    sealMarks(p,floor,aim,rr*.90,5,0xc56aff,0xffe0ff,1.7,duration);
+    p.add(helix(floor,source.add(UP.mul(1.2)),yaw,.91,1.1,.7,w*.34,0x9772e5,WHITE,0,3.4,duration));
+   }
+   case 26->{ /* Existing Long Hỏa motion retained as already liked by players. */ }
+   case 29->{ // Dragon line: double-coiled turquoise and gold.
+    p.add(helix(source,end,aim,.35+g*.025,2,0,w*.26,0x39cabd,WHITE,.5,3.0,duration));
+    p.add(helix(source,end,aim,.35+g*.025,2,Math.PI,w*.18,0xffc268,0xffffdb,1.0,3.2,duration));
+   }
+   case 32->{ // Crimson twin cuts: one sharp crossing echo, no invented extra hit.
+    p.add(arc(18,end.add(UP.mul(.08)),aim+Math.PI/2,1.08,1.56,.9,w*.36,0xff5374,WHITE,.89,2.6,2.1,duration,.65));
+   }
+   case 33->{ // Ice lock: four low crystalline anchors frame the square.
+    double rr=Math.min(2.6,PactGearCatalog.range(f,g)*.42);
+    for(int i=0;i<4;i++){double a=yaw+Math.PI*(.25+i*.5);V anchor=floor.add(fwd(a).mul(rr*.82));
+     p.add(crystal(anchor,a,.50+g*.047,.14+g*.008,0x39b3db,0xe5ffff,1.3+i*.15,duration));}
+   }
+   case 34->{ // Chakram: a double orbital gyroscope at its actual endpoint.
+    p.add(ring(20,end,aim,.81+g*.016,4,Math.PI/4,false,.10,0x45cfe7,WHITE,.89,1.7,2.6,duration));
+    p.add(helix(source,end,aim,.55,1.3,.4,.105,0x86cafa,GOLD,.3,3.6,duration));
+   }
+   case 36->{ // Lightning arrow: forked long flash and thunder gate.
+    V gate=lerp(source,end,.30);
+    p.add(polygon(gate,aim,.64,6,1,0,false,.10,0x675aff,WHITE,.83,.35,2.7,duration));
+    p.add(bolt(source,end,aim,.38,31,.15,0xa496ff,WHITE,.75,2.8,duration));
+   }
+   case 38->{ // Eclipse: a black-purple edge crowned in a warm solar wake.
+    p.add(arc(24,source.add(UP.mul(.06)),yaw,r*1.11,2.85,.78,w*.58,0x6739bc,0xffdc97,.92,.4,2.6,duration,.88));
+    p.add(arc(18,source.add(UP.mul(-.34)),yaw,r*.94,2.69,-.35,w*.29,0xf9a04c,WHITE,.80,1.7,3.7,duration,.73));
+   }
+   case 40->{ // Phoenix: paired rising wings, a warm ember corona at the cast end.
+    V rise=targetFloor.add(UP.mul(.16));
+    for(double sign:new double[]{-1,1})p.add(wing(rise,aim,sign,.86+g*.055,.22+g*.010,0xff542e,0xffdf82,2.1,3.4,duration));
+    p.add(ring(18,rise.add(UP.mul(.06)),aim,.92,3,.7,true,.13,0xff943b,WHITE,.87,2.9,3,duration));
+   }
+   case 41->{ // Storm priest: interlaced violet-blue lightning and a grounded star.
+    V a=source.add(UP.mul(.25)),b=end.add(UP.mul(.30));
+    p.add(helix(a,b,aim,.46+g*.017,2.5,Math.PI,.13,0x6e50ee,0xd3deff,.55,3,duration));
+    p.add(polygon(targetFloor,aim,.80,5,2,.35,true,.085,0x8775ff,WHITE,.81,2.5,2.5,duration));
+   }
+   case 42->{ // Dark star: very focused lance with split shadow flanks.
+    p.add(helix(source,end,aim,.30,1.2,.4,.10,0x8054d9,0xe9cafc,.4,2.8,duration));
+    p.add(polygon(end,aim,.71,4,1,0,false,.09,0x7653de,0xf0d2ff,.89,2.0,2.4,duration));
+   }
+  }
+ }
  private static Scene normal(PactGearFxPlan.Cast c,int motion){
   int f=c.family(),g=c.grade(),rgb=color(f,g),light=mix(rgb,WHITE,4,5);
   var p=new ArrayList<Part>();V center=UP.mul(1.07);double yaw=c.yaw();
@@ -148,8 +253,25 @@ final class PactCinematicGearFx {
    if(g>=5)p.add(arc(18,center.add(UP.mul(-.07)),yaw+.11,r*.86,span*.92,tilt,w*.25,rgb,mix(rgb,GOLD,1,2),.64,.3,2.6,duration,.67));
    if(g>=9)p.add(arc(14,center.add(UP.mul(.12)),yaw-.10,r*1.025,span*.88,tilt,w*.12,GOLD,WHITE,.73,.7,2.6,duration,.5));
   }
+  // Short ordinary follow-throughs are related to, but intentionally smaller
+  // than, the family's G spell. Dragon Greatsword's existing motion is retained.
+  if(f!=26)switch(m){
+   case THRUST->{
+    V a=sourceForNormal(yaw,.36),b=sourceForNormal(yaw,1.82+g*.055).add(UP.mul(.12));
+    p.add(helix(a,b,yaw,.11+g*.004,1.1,.3,.064,rgb,light,.25,1.9,duration));
+   }
+   case HEAVY->p.add(arc(16,center.add(UP.mul(-.54)),yaw,r*.99,2.12,-.28,w*.38,rgb,GOLD,.78,.75,2.1,duration,.68));
+   case SCYTHE->p.add(arc(16,center.add(UP.mul(.16)),yaw-.17,r*1.03,2.15,.76,w*.31,rgb,WHITE,.74,.55,2.4,duration,.65));
+   case BLADE->{
+    double turn=f==2||f==31?-1:1;
+    p.add(arc(16,center.add(UP.mul(.13*turn)),yaw-.13,r*1.02,1.59,.68*turn,w*.28,rgb,WHITE,.74,.35,2.1,duration,.69));
+    if(f==38)p.add(arc(14,center.add(UP.mul(-.1)),yaw+.08,r*.88,1.67,-.5,w*.33,0x9c5ee6,GOLD,.68,1.2,2.1,duration,.6));
+   }
+   default->{}
+  }
   return new Scene(List.copyOf(p),duration,motion);
  }
+ private static V sourceForNormal(double yaw,double depth){return UP.mul(1.07).add(fwd(yaw).mul(depth));}
  static Scene scene(PactGearFxPlan.Cast c,int density,int motion){
   if(c==null||!c.valid()||density>=2)return blank();
   motion=Math.max(0,Math.min(2,motion));
@@ -274,6 +396,7 @@ final class PactCinematicGearFx {
     p.add(polygon(end,yaw,.38,4,1,.785,false,.065,GOLD,WHITE,.71,2.6,2.3,duration));}
    default->{return blank();}
   }
+  signature(p,c,source,end,yaw,aim,w,r,rgb,light,duration);
   // Upper grades receive understated engraved accents, independently timed.
   // These are at the source or along the cast silhouette, no fake extra targets.
   if(high&&f!=2&&f!=32){

@@ -163,6 +163,7 @@ public final class PactGearAffixes{
   var identity=PactGearCatalog.weaponSignature(f,g);if(identity!=null)out.add("Bản sắc vũ khí • "+identity.stat().describe(identity.value())+" (không đổi dòng giám định).");
   var launch=PactGearCatalog.normalLaunch(f);if(launch!=null)out.add("Chuột trái • "+launch.name()+" • tầm "+PactGearCatalog.normalRange(f,g)+" ô • nhịp "+launch.ticks()/20f+" giây • "+(launch.magic()?"Công phép":"Công tầm xa")+" (không cần G).");
   else if(PactGearVisualProfile.bow(f))out.add("Chuột phải • sử dụng cung/nỏ gốc; đạn và cơ chế nạp giữ nguyên.");
+  var secondary=PactStaffSpell.profile(f);if(secondary!=null)out.add("Chuột phải • "+secondary.name()+" • "+secondary.effect()+" • "+secondary.mana()+" mana • hồi "+secondary.ticks()/20f+" giây.");
   int bonus=PactGearCatalog.normalBonus(f,g);
   int resonance=PactGearCatalog.resonance(f,g,lines(x));
   if(resonance>0)out.add("Cộng minh • +"+resonance+"% sát thương đòn đúng loại (riêng món này).");

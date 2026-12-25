@@ -13,6 +13,9 @@ final class PactBetterCombatFx {
    var mc=Minecraft.m_91087_();
    if(player!=mc.f_91074_||mc.f_91073_==null||mc.f_91080_!=null)return;
    var item=hand.itemStack();int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
+   // A marked staff is owned by the spell-only input path, never this
+   // native sword callback (including accidental offhand attack frames).
+   if(PactStaffSpell.available(f,g)||PactStaffSpell.available(PactGearAffixes.family(player.m_21205_()),PactGearAffixes.grade(player.m_21205_())))return;
    if(PactOrdinaryInput.actual(true,PactGearCatalog.weapon(f)&&PactGearCatalog.valid(f,g),PactGearVisualProfile.bow(f),hand.isOffHand(),PactGearCatalog.hasNormalLaunch(f)))
     PactWire.requestNormal(hand.isOffHand(),f,g);
   });

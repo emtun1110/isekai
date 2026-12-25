@@ -23,8 +23,8 @@ final class PactGearArmorDetails {
     if(royal){
      for(int sign:new int[]{-1,1}){
       double x=sign*2.9;
-      add(a,Part.HEAD,x-.65,-9.18-t,-4.70,x+.65,-7.65,4.64,STEEL);
-      add(a,Part.HEAD,x-.48,-9.36-t,-4.81,x+.48,-8.82,4.73,GOLDLIGHT);
+      add(a,Part.HEAD,x-.76,-9.38-t,-4.70,x+.76,-7.65,4.64,STEEL);
+      add(a,Part.HEAD,x-.38,-9.64-t,-4.81,x+.38,-8.82,4.73,GOLDLIGHT);
      }
      if(named)add(a,Part.HEAD,-.64,-9.78-t,-4.86,.64,-8.62,-3.62,GOLDLIGHT);
     }
@@ -34,11 +34,11 @@ final class PactGearArmorDetails {
     // and does not occlude the player's hands, durability or armor trim.
     for(Part p:new Part[]{Part.RIGHT_ARM,Part.LEFT_ARM}){
      boolean right=p==Part.RIGHT_ARM;double center=right?-1:1;
-     add(a,p,center-2.69-t,-3.08-t,-2.88,center+2.69+t,-1.16,2.88,STEEL);
-     add(a,p,center-2.80-t,-3.14-t,-2.98,center+2.80+t,-2.69-t,2.98,GOLD);
+     add(a,p,center-2.83-t,-3.24-t,-2.96,center+2.83+t,-1.16,2.96,STEEL);
+     add(a,p,center-2.91-t,-3.30-t,-3.04,center+2.91+t,-2.79-t,3.04,GOLD);
      if(royal){
       double edge=center+(right?-1:1)*1.2;
-      add(a,p,edge-1.50,-3.69-t,-2.82,edge+1.50,-2.78,2.82,EDGE);
+      add(a,p,edge-1.24,-4.05-t,-2.78,edge+1.24,-2.78,2.78,EDGE);
       add(a,p,center-2.72,-1.12,-3.13,center+2.72,-.58,-2.90,GOLDLIGHT);
      }
      if(named)add(a,p,center-.65,-2.27,-3.32,center+.65,-.88,-3.07,GEM);
@@ -77,14 +77,41 @@ final class PactGearArmorDetails {
     for(int j=0;j<2;j++)
      add(a,arm,x-.24,4.22+j*1.08,-2.4,x+.24,5.13+j*1.08,2.4,j==0?GOLD:STEEL);
     double a0=sign*2.32;
-    add(a,Part.BODY,a0-1.25,1.24,2.94,a0+1.25,10.92,3.28,named?STEEL:NAVY);
-    add(a,Part.BODY,a0-.14,1.26,3.26,a0+.14,10.89,3.39,GOLD);
-    if(royal)add(a,Part.BODY,a0-.51,8.38,3.37,a0+.51,9.43,3.52,GEM);
+    add(a,Part.BODY,a0-1.25,1.24,2.94,a0+1.25,10.45,3.48,named?STEEL:NAVY);
+    add(a,Part.BODY,a0-.17,1.26,3.47,a0+.17,10.40,3.62,GOLD);
+    if(royal)add(a,Part.BODY,a0-.51,8.38,3.60,a0+.51,9.43,3.78,GEM);
     add(a,Part.BODY,Math.min(0,sign*2.52),3.28,-3.28,Math.max(0,sign*2.52),3.56,-3.01,GOLDLIGHT);
    }else{
     Part leg=sign<0?Part.RIGHT_LEG:Part.LEFT_LEG;
     double x=sign*(slot==2?2.49:2.94);
     add(a,leg,x-.16,slot==2?1.3:8.44,-1.82,x+.16,slot==2?5.3:11.75,-1.21,GOLD);
+   }
+  }
+  // Named lineages have their own silhouette: stepped crown of Tinh Ve,
+  // inset Long Giap dragon ridges and Van Hanh boot wings. Keep compact
+  // dimensions and the existing 25-panel per piece worst-case ceiling.
+  if(named&&slot==0){
+   for(int sign:new int[]{-1,1}){
+    double x=sign*(royal?3.58:3.28);
+    add(a,Part.HEAD,x-.35,-9.53-t,-4.75,x+.35,-8.38,-4.22,EDGE);
+    if(royal)add(a,Part.HEAD,x-.21,-10.02-t,-4.65,x+.21,-9.42,-4.36,GOLDLIGHT);
+   }
+  }
+  if(named&&slot==2){
+   for(Part p:new Part[]{Part.RIGHT_LEG,Part.LEFT_LEG}){
+    for(int j=0;j<(royal?3:2);j++){
+     double y=4.40+j*.73;
+     add(a,p,-.58-j*.14,y,-2.94-j*.035,.58+j*.14,y+.28,-2.60,j==0?GEM:EDGE);
+    }
+   }
+  }
+  if(named&&slot==3){
+   for(Part p:new Part[]{Part.RIGHT_LEG,Part.LEFT_LEG}){
+    double sign=p==Part.RIGHT_LEG?-1:1;
+    double a0=sign*2.65;
+    add(a,p,a0-.35,9.14,-1.6,a0+.35,10.33,1.2,EDGE);
+    add(a,p,a0-.29,8.85,.75,a0+.29,9.78,2.02,GOLDLIGHT);
+    if(royal)add(a,p,a0-.22,8.35,1.44,a0+.22,9.25,2.42,GEM);
    }
   }
   return List.copyOf(a);

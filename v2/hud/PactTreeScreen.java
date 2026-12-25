@@ -46,7 +46,15 @@ final class PactTreeScreen extends Screen {
   LINK(0b00110,0b01001,0b10101,0b10010,0b01100),
   RESCUE(0b01110,0b11011,0b10001,0b11011,0b01110),
   SPARK(0b00100,0b01110,0b11011,0b00100,0b10001),
-  MAP_PIN(0b01110,0b10101,0b10001,0b01010,0b00100);
+  MAP_PIN(0b01110,0b10101,0b10001,0b01010,0b00100),
+  RANGE(0b10001,0b01010,0b11111,0b01010,0b10001),
+  BOSS_SHIELD(0b10101,0b11111,0b10101,0b01110,0b00100),
+  PROJECTILE_SHIELD(0b11111,0b10101,0b10111,0b01010,0b00100),
+  REGEN(0b00100,0b01110,0b01010,0b11111,0b00100),
+  CAPACITY(0b11111,0b10001,0b10101,0b10101,0b11111),
+  DISCOUNT(0b00100,0b01010,0b01110,0b11111,0b01110),
+  WARDTIME(0b01110,0b10101,0b11111,0b01010,0b00100),
+  TRANSFER(0b10001,0b01110,0b00100,0b01110,0b10001);
   final int mask;
   Icon(int a,int b,int c,int d,int e){mask=a<<20|b<<15|c<<10|d<<5|e;}
  }
@@ -58,21 +66,28 @@ final class PactTreeScreen extends Screen {
   case CRIT_CHANCE -> Icon.TARGET;
   case CRIT_DAMAGE -> Icon.BURST;
   case ATTACK_SPEED -> Icon.SPEED;
-  case RANGED_DAMAGE,SPELL_RANGE -> Icon.ARROW;
-  case BOSS_DAMAGE,BOSS_GUARD -> Icon.CROWN;
+  case RANGED_DAMAGE -> Icon.ARROW;
+  case SPELL_RANGE -> Icon.RANGE;
+  case BOSS_DAMAGE -> Icon.CROWN;
+  case BOSS_GUARD -> Icon.BOSS_SHIELD;
   case RIPOSTE_DAMAGE -> Icon.RIPOSTE;
-  case GUARD,PROJECTILE_GUARD -> Icon.SHIELD;
+  case GUARD -> Icon.SHIELD;
+  case PROJECTILE_GUARD -> Icon.PROJECTILE_SHIELD;
   case MAX_HEALTH -> Icon.HEART;
   case KNOCKBACK_RESIST -> Icon.ANCHOR;
   case FALL_GUARD -> Icon.FALL;
   case HAZARD_GUARD -> Icon.HAZARD;
   case RECOVERY -> Icon.CLOCK;
-  case REGEN_MANA,MANA_CAP,MANA_COST -> Icon.DROP;
-  case EFFECT_DURATION,WARD_DURATION -> Icon.HOURGLASS;
+  case REGEN_MANA -> Icon.REGEN;
+  case MANA_CAP -> Icon.CAPACITY;
+  case MANA_COST -> Icon.DISCOUNT;
+  case EFFECT_DURATION -> Icon.HOURGLASS;
+  case WARD_DURATION -> Icon.WARDTIME;
   case CAST_SPEED -> Icon.BOLT;
   case SUPPORT_HEAL -> Icon.CROSS;
   case SUPPORT_WARD -> Icon.WARD;
-  case AID_RANGE,ALLY_MANA -> Icon.LINK;
+  case AID_RANGE -> Icon.LINK;
+  case ALLY_MANA -> Icon.TRANSFER;
   case RESCUE_SPEED -> Icon.RESCUE;
   case CLEANSE_COOLDOWN -> Icon.SPARK;
  };}
@@ -128,7 +143,7 @@ final class PactTreeScreen extends Screen {
  void geometry(int w,int h){
   if(layout!=null&&screenW==w&&screenH==h)return;
   screenW=w;screenH=h;layout=Layout.of(w,h);
-  Box a=layout.view();view=new PactTreeMap.View(a.x,a.y,a.w,a.h);
+  Box a=layout.view();view=new PactTreeMap.View(a.x,a.y,a.w,a.h);view.focus(focusBranch);
   dragging=false;offset=modalOffset=0;
  }
  void request(int op,int node,int revision,int quote){
@@ -201,21 +216,15 @@ final class PactTreeScreen extends Screen {
  }
  void select(int id){if(id>=0&&id<COUNT){selected=id;offset=0;}}
  boolean displayed(int id){
-  return PactTreeMap.visible(id,focusBranch,readyOnly,id>0&&readyOnly&&reply!=null&&reply.canUse(id)&&reply.state().can(id));
+  return focusBranch<0?PactTreeMap.View.overviewNode(id):PactTreeMap.visible(id,focusBranch,readyOnly,id>0&&readyOnly&&reply!=null&&reply.canUse(id)&&reply.state().can(id));
  }
- void overview(){focusBranch=-1;readyOnly=false;view.reset();select(0);}
- void toggleReady(){readyOnly=!readyOnly;if(!displayed(selected))select(0);}
+ void overview(){focusBranch=-1;readyOnly=false;view.focus(-1);select(0);}
+ void toggleReady(){if(focusBranch<0)return;readyOnly=!readyOnly;if(!displayed(selected))select(0);}
  void focus(int branch){
   focusBranch=branch;
   select(displayed(BRANCH_NODES[branch])?BRANCH_NODES[branch]:0);
-  view.reset();
-  if(restoreFocus(branch))return;
-  var a=layout.view();
-  double cx=a.x+a.w/2.0,cy=a.y+a.h/2.0;
-  view.zoomAt(cx,cy,1.9);
-  // The starter connects to seven routes. Center between it and their first ring.
-  var n=PactTreeBalance.node(BRANCH_NODES[branch]);var q=view.screen(n.x()*4.5,n.y()*4.5);
-  view.pan(cx-q.x(),cy-q.y());
+  view.focus(branch);
+  restoreFocus(branch);
  }
 
  int convergence(int branch){return 250+50*branch;}
@@ -223,11 +232,11 @@ final class PactTreeScreen extends Screen {
   int node=convergence(branch);
   return reply!=null&&!needsRefresh&&reply.canUse(node)&&reply.state().rank(node)>0;
  }
- String focusKey(int branch){return "tree.focus."+branch;}
+ String focusKey(int branch){return "tree.focus.v2."+branch;}
  double centerX(){Box a=layout.view();return a.x+a.w/2.0;}
  double centerY(){Box a=layout.view();return a.y+a.h/2.0;}
  double fit(){
-  Box a=layout.view();return new PactTreeMap.View(a.x,a.y,a.w,a.h).scale();
+  return view.fit();
  }
  void saveFocus(int branch){
   if(!ownsFocus(branch))return;
@@ -293,14 +302,25 @@ final class PactTreeScreen extends Screen {
    try{
     // All edges are batched in a single draw. One thin straight line per prerequisite.
     p.g.m_286007_(() -> {
-     for(int x=a.x+12;x<a.right()-1;x+=19)for(int y=a.y+12;y<a.bottom()-1;y+=19)
-      clip(p,a,x,y,1,1,0xff35405e);
+     if(focusBranch>=0){
+      for(int route=0;route<7;route++){
+       var q=view.position(33+focusBranch*42+route*6);
+       var r=view.position(201+focusBranch*50+route*7+6);
+       int left=(int)Math.round(q.x()-20*view.scale()),right=(int)Math.round(r.x()+25*view.scale());
+       int top=(int)Math.round(q.y()-29*view.scale()),height=Math.max(1,(int)Math.round(58*view.scale()));
+       clip(p,a,left,top,right-left,height,route%2==0?0xff19233a:0xff1b2740);
+      }
+     }
      for(int i=1;i<COUNT;i++){
       if(!displayed(i))continue;
       var q=view.position(i);int color=blend(PactTreeMap.branch(i).color,31);
       for(int parent:REQS[i]){
        if(!displayed(parent))continue;
        boolean lit=i==selected||parent==selected&&parent>0;
+       // Cross-route prerequisite lines are drawn only for the selected node/its dependents.
+       // All exact prerequisites stay visible in the detail panel.
+       boolean bridge=REQS[i].length>1&&parent!=REQS[i][0];
+       if(!lit&&focusBranch>=0&&(bridge||parent==BRANCH_NODES[focusBranch]&&PactTreeBalance.route(i)>=0))continue;
        boolean learned=reply!=null&&reply.state().rank(i)>0&&(parent==0||reply.state().rank(parent)>0);
        edge(p,a,view.position(parent),q,lit||learned?PactTreeMap.branch(i).color:color);
       }
@@ -313,7 +333,27 @@ final class PactTreeScreen extends Screen {
     });
    }finally{p.g.m_280618_();}
   }
-  // Buttons can focus a quadrant even when the canvas fit makes small nodes dense.
+  if(focusBranch<0){
+   for(int b=0;b<4;b++){
+    int id=BRANCH_NODES[b];var at=view.position(id);
+    int n=0;if(reply!=null)for(int j=1;j<COUNT;j++)if(PactTreeBalance.branch(j)==b&&reply.state().rank(j)>0)n++;
+    int tx=(int)Math.round(at.x())-35,ty=(int)Math.round(at.y())+13;
+    if(a.hit(tx,ty)&&tx+70<a.right()&&ty+22<a.bottom()){
+     p.label(PactTreeMap.Branch.values()[b].label,tx,ty,70,PactTreeMap.Branch.values()[b].color);
+     p.label(n+"/100 ô",tx,ty+10,70,MUTED);
+    }
+   }
+   var c=view.position(0);int tx=(int)c.x()-37,ty=(int)c.y()+22;
+   if(a.hit(tx,ty)&&tx+74<a.right())p.label("KHỞI NGUYÊN",tx,ty,74,GOLD);
+  }else if(a.w>=240&&a.h>=90){
+   p.label(PactTreeMap.Branch.values()[focusBranch].label+" • 7 lộ tuyến",a.x+64,a.y+7,a.w-128,GOLD);
+   if(view.scale()>=.32)for(int route=0;route<7;route++){
+    int id=33+focusBranch*42+route*6;var q=view.position(id);
+    int xx=(int)Math.round(q.x()+8),yy=(int)Math.round(q.y()-19*view.scale())-9;
+    if(a.hit(xx,yy)&&xx+100<a.right()&&yy>a.y+20)p.label(PactTreeBalance.routeName(id),xx,yy,100,PactTreeMap.branch(id).color);
+   }
+  }
+  // Buttons switch between focused branches.
   for(int i=0;i<4;i++){
    var b=branchBox(i);if(b==null)continue;
    var branch=PactTreeMap.Branch.values()[i];
@@ -323,10 +363,11 @@ final class PactTreeScreen extends Screen {
   Box minus=zoomBox(-1),plus=zoomBox(1);
   if(minus!=null){button(p,minus,"−",true,mx,my);button(p,plus,"+",true,mx,my);}
   Box ready=readyBox();
-  if(ready!=null)button(p,ready,readyOnly?"✓ Nâng được":"Nâng được",true,mx,my);
+  if(ready!=null&&focusBranch>=0)button(p,ready,readyOnly?"✓ Nâng được":"Nâng được",true,mx,my);
   if(a.h>=68&&a.w>=244)p.label("Kéo / Cuộn để thu phóng",a.x+42,a.bottom()-12,a.w-118,MUTED);
  }
  Box readyBox(){
+  if(focusBranch<0)return null;
   var a=layout.view();
   return a.w<140||a.h<55?null:new Box(a.right()-71,a.bottom()-16,66,13);
  }
@@ -351,11 +392,12 @@ final class PactTreeScreen extends Screen {
   boolean known=reply!=null,owned=known&&id>0&&reply.state().rank(id)>0;
   boolean supported=known&&id>0&&reply.canUse(id);
   // Paint uses the same geometry as hit(); visual emphasis doesn't widen the hit target.
-  int r=Math.max(id==0?3:1,Math.min(8,(int)Math.round(view.scale()*(id==0?29:20))));
+  int r=focusBranch<0?(id==0?14:10):Math.max(id==0?6:3,Math.min(10,(int)Math.round(view.scale()*(id==0?29:20))));
+  if(focusBranch>=0&&view.scale()>=.28&&STYLES[id]!=PactTreeMap.Style.PASSIVE)r=Math.max(r,5);
   if(focus)r=Math.max(r+1,3);
-  boolean ready=supported&&reply.state().available()>=PactTreeBalance.price(id,reply.state().rank(id))&&
-     !owned&&allMet(id);
-  int frame=id==0||focus||owned||ready?color:blend(color,supported?47:28);
+  boolean ready=supported&&reply.state().can(id);
+  int frame=id==0?GOLD:focus?WHITE:ready?0xfff9d990:owned?color:blend(color,supported?47:28);
+  if(owned||ready||focus||id==0)clip(p,a,x-r-2,y-r-2,2*r+5,2*r+5,blend(color,20));
   PactTreeMap.Style style=STYLES[id];
   int inset=r>2?1:0,fill=owned||id==0?blend(color,75):MAP;
   if(style==PactTreeMap.Style.ROOT||style==PactTreeMap.Style.KEYSTONE||style==PactTreeMap.Style.FORK){
@@ -368,6 +410,8 @@ final class PactTreeScreen extends Screen {
    clip(p,a,x-r,y-r,2*r+1,2*r+1,frame);
    if(r>1)clip(p,a,x-r+1,y-r+1,2*r-1,2*r-1,fill);
   }
+  if(owned&&r>=4)clip(p,a,x+r-2,y+r-1,3,2,GREEN);
+  if(ready&&r>=4&&!owned)clip(p,a,x-r,y-r,2,2,GOLD);
   if(iconFits(style,r)){
    // Keep unlock state in the border. Locked nodes use a quieter, but visible, icon.
    paintIcon(p,a,icon(id),x,y,id==0||owned||focus||ready?WHITE:blend(color,58));
@@ -413,11 +457,23 @@ final class PactTreeScreen extends Screen {
  List<String> details(){
   var d=new ArrayList<String>();
   if(selected==0){
-   d.add("Một cây chung · 4 nhánh × 100 ô.");
-   d.add("Chọn tên nhánh để xem riêng. Nút Về tâm cây mở lại toàn bộ.");
-   d.add("Nâng được: chỉ hiện ô đủ điểm và đủ điều kiện.");
-   d.add("Kéo bản đồ, cuộn để phóng to. Chọn ô để xem hiệu ứng.");
-   if(reply!=null)d.add("Điểm đã dùng: "+reply.state().spent());
+   d.add("CHỈ SỐ CÂY ĐÃ HỌC");
+   if(reply==null){d.add("Đang chờ số liệu máy chủ…");return d;}
+   d.add("Đã dùng "+reply.state().spent()+" điểm • còn "+reply.state().available());
+   d.add("Các mức thực tính từ cây đã nâng. Hiệu lực theo điều kiện PvE bên dưới, không phải tổng chỉ số trang bị.");
+   if(needsRefresh)d.add("Dữ liệu cũ • bấm Làm mới.");
+   int j=0;
+   for(var row:PactTreeSummary.rows(reply)){
+    if(j%7==0)d.add("— "+PactTreeMap.Branch.values()[j/7].label.toUpperCase(Locale.ROOT)+" —");
+    d.add(statName(row.stat())+"  "+PactTreeSummary.percent(row.percent()));
+    if(row.stat()==PactTreeBalance.Stat.MAX_HEALTH||row.stat()==PactTreeBalance.Stat.DAMAGE){
+     String context=estimate(row);if(context!=null)d.add(context);
+    }
+    if(row.percent()!=0)d.add(row.qualification());
+    j++;
+   }
+   d.add("Hội tụ/Ghim góc nhìn: không cấp chỉ số.");
+   d.add("Chọn nhánh để xem 100 ô. Viền vàng: nâng được • dấu xanh: đã học • viền mờ: chưa mở.");
    if(!notice.isBlank())d.add(notice);
    return d;
   }
@@ -497,6 +553,21 @@ final class PactTreeScreen extends Screen {
   if(folded.size()>size&&b.h>=20)p.rect(b.right()-1,b.y+(b.h-5)*from/Math.max(1,folded.size()-size),1,5,BLUE);
   return from;
  }
+ static String estimate(PactTreeSummary.Row row){
+  var player=Minecraft.m_91087_().f_91074_;
+  if(player==null||row.percent()<=0)return null;
+  if(row.stat()==PactTreeBalance.Stat.MAX_HEALTH){
+   var hp=player.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22276_);
+   if(hp==null)return null;
+   var modifier=hp.m_22111_(java.util.UUID.fromString("c3d5d976-ea3e-4d13-863a-34d7b174361a"));
+   double current=player.m_21233_(),base=current;
+   if(modifier!=null&&modifier.m_22218_()>0)base/=1+modifier.m_22218_();
+   if(!Double.isFinite(base)||base<=0)return null;
+   return String.format(Locale.ROOT,"≈ +%.2f HP khi hợp lệ%s",base*row.percent()/100,modifier!=null?" · đang có hiệu ứng":"").replace('.',',');
+  }
+  double damage=player.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22281_);
+  return damage>0&&Double.isFinite(damage)?String.format(Locale.ROOT,"≈ +%.2f sát thương theo thuộc tính cầm tay",damage*row.percent()/100).replace('.',','):null;
+ }
  static String effect(int id,int rank){
   var n=PactTreeBalance.node(id);
   double amount=n.effect()*(n.mastery()?PactTreeBalance.endgame(rank):rank)/100.0;
@@ -565,7 +636,11 @@ final class PactTreeScreen extends Screen {
  public boolean m_6348_(double x,double y,int mouse){
   if(!dragging||unit!=mouse)return false;
   dragging=false;
-  if(mouse==0&&!dragMoved&&branchAt(x,y)<0&&zoomAt(x,y)==0)select(view.hit(x,y,this::displayed));
+  if(mouse==0&&!dragMoved&&branchAt(x,y)<0&&zoomAt(x,y)==0){
+   int hit=view.hit(x,y,this::displayed);
+   if(focusBranch<0&&hit>0)focus(PactTreeBalance.branch(hit));
+   else select(hit);
+  }
   return true;
  }
  public boolean m_6050_(double x,double y,double amount){

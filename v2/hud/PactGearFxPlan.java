@@ -5,7 +5,7 @@ final class PactGearFxPlan{
  enum Motif{BLADE,HEAVY,THRUST,SCYTHE,BOW,SEAL,GUARD}
  record Point(double x,double y,double z,int color,float size){}
  record Sound(String id,float volume,float pitch){}
- static final int G=0,GUARD=1,NORMAL_SWING=2,NORMAL_LAUNCH=3;
+ static final int G=0,GUARD=1,NORMAL_SWING=2,NORMAL_LAUNCH=3,STAFF_SECONDARY=4;
  static boolean normalLaunch(int f){return PactGearCatalog.hasNormalLaunch(f);}
  static boolean normalMelee(int f){return PactGearCatalog.weapon(f)&&!normalLaunch(f)&&!PactGearVisualProfile.bow(f);}
  private static final java.util.regex.Pattern DIMENSION=java.util.regex.Pattern.compile("[a-z0-9_.-]+:[a-z0-9_/.-]+");
@@ -18,6 +18,7 @@ final class PactGearFxPlan{
    if(kind==GUARD)return family==12&&grade>=5&&grade<=12&&!charged&&dx==0&&dy==0&&dz==0;
    if(kind==NORMAL_SWING)return normalMelee(family)&&PactGearCatalog.valid(family,grade)&&!charged&&dx==0&&dy==0&&dz==0;
    if(kind==NORMAL_LAUNCH)return normalLaunch(family)&&PactGearCatalog.valid(family,grade)&&!charged&&Math.sqrt(dx*dx+dy*dy+dz*dz)<=PactGearCatalog.normalRange(family,grade)+3;
+   if(kind==STAFF_SECONDARY)return PactStaffSpell.available(family,grade)&&!charged&&Math.sqrt(dx*dx+dy*dy+dz*dz)<=PactGearCatalog.normalRange(family,grade)+3;
    return kind==G&&PactGearCatalog.hasG(family,grade)&&Math.sqrt(dx*dx+dy*dy+dz*dz)<=PactGearCatalog.range(family,grade)+5&&(!charged||family==7||family==26);
   }
  } static List<Point> frame(Cast cast){
@@ -25,6 +26,7 @@ final class PactGearFxPlan{
   if(cast.kind==GUARD)return guardPoints(cast);
   if(cast.kind==NORMAL_SWING)return sample(normalSwingSketch(cast.family,cast.grade,cast.yaw),cast.family,cast.grade,28);
   if(cast.kind==NORMAL_LAUNCH)return sample(normalLaunchSketch(cast),cast.family,cast.grade,32);
+  if(cast.kind==STAFF_SECONDARY)return PactStaffFx.points(cast);
   var out=new ArrayList<>(cast(cast.family,cast.grade,cast.yaw,cast.dx,cast.dy,cast.dz));
   if(cast.charged){
    int n=cast.grade>=9?12:8;

@@ -4,6 +4,10 @@ import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.AABB;
 import vn.isekai.Isekai.Room;
 import static vn.isekai.PactBossMotionPlan.*;
@@ -22,6 +26,10 @@ final class PactBossFocus {
  private double impulseX,impulseZ,impulseY,lastX,lastZ,pathSpeed=.68,lastYaw=Double.NaN,holdYaw;
  private long nextPath,lastPath=Long.MIN_VALUE/2,nextStop,lastMotion=Long.MIN_VALUE;
  private boolean held,tracked;
+ private PactBossRecovery.Spot escape;
+ private long escapingUntil,nextEscape;
+ private UUID escapeTarget;
+ private int escapePhase;
  private Mode lastMode=Mode.SEARCH;
  static double impulseWeight(int frame){return Math.sin(Math.PI*Math.max(0,Math.min(6,frame))/6.0);}
  static boolean holding(Titan.Life life){return life.cast>=0||life.lock>0||life.stun>0;}
@@ -94,7 +102,7 @@ final class PactBossFocus {
    boss.m_146922_((float)holdYaw);boss.m_5616_((float)holdYaw);boss.m_5618_((float)holdYaw);
    lastYaw=holdYaw;
   }else{
-   if(held){held=false;nextPath=0;tracked=false;stalled=0;lastMode=Mode.SEARCH;}
+   if(held){held=false;nextPath=0;tracked=false;lastMode=Mode.SEARCH;}
    double desired=boss.m_146908_(),smoothed=turn(lastYaw,desired,p.turn());
    lastYaw=((smoothed%360+540)%360)-180;
    if(Math.abs(((desired-smoothed)%360+540)%360-180)>.01){
@@ -102,8 +110,67 @@ final class PactBossFocus {
    }
   }
  }
+ /** Safe magical relocation only after repeated failure of ordinary paths.
+  * Check the entire volume, floor footprint, live creatures and line of sight.
+  * There is no damage, target displacement or block change. */
+ static boolean landing(Room r,Mob boss,ServerPlayer target,double x,double z){
+  if(!safeAt(r,boss,x,80,z))return false;
+  var box=offsetBox(boss,x,80,z);var level=boss.m_9236_();
+  for(double xx:new double[]{box.f_82288_+.10,box.f_82291_-.10})for(double zz:new double[]{box.f_82290_+.10,box.f_82293_-.10}){
+   var feet=new AABB(xx-.08,79.82,zz-.08,xx+.08,80.01,zz+.08);
+   if(!level.m_186434_(boss,feet).iterator().hasNext())return false;
+  }
+  // Exclude any living actor, not just the selected target. A five-block
+  // nominal offset cannot crowd another party member hidden behind them.
+  if(!level.m_6443_(LivingEntity.class,box.m_82400_(1.5),e->e!=boss&&e.m_6084_()).isEmpty())return false;
+  double d=Math.hypot(x-target.m_20185_(),z-target.m_20189_());
+  if(d<4||d>9&&d>Math.hypot(boss.m_20185_()-target.m_20185_(),boss.m_20189_()-target.m_20189_())-3)return false;
+  var eye=new Vec3(x,80+Math.min(2,boss.m_20206_()*.75),z);
+  return target.m_284548_().m_45547_(new ClipContext(eye,target.m_146892_(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,boss)).m_6662_()==HitResult.Type.MISS;
+ }
+ void warn(Room r,Mob boss,Titan.Life life,PactBossRecovery.Spot at,boolean done){
+  for(UUID uid:r.party){
+   var p=boss.m_20194_().m_6846_().m_11259_(uid);
+   if(p==null&&occupants.containsKey(uid))p=occupants.get(uid).get();
+   if(!valid(r,boss,p)||p.f_8906_==null)continue;
+   Isekai.bar(p,done?"§6Boss đã đổi vị trí • cảnh giác":"§e⚠ Boss sắp thoát góc • giữ khoảng cách");
+   // Distinct harmless destination ring, confined to the current room.
+   for(int i=0;i<12;i++){
+    double a=i*Math.PI/6,x=at.x()+.8*Math.cos(a),z=at.z()+.8*Math.sin(a);
+    if(PactTerrain.inside(r,x-r.x-.5,80,z-.5))PactSignals.particle(p,PactSignals.GOLD,x,80.25,z,1);
+   }
+  }
+ }
+ static boolean recoveryHeld(Room r,Titan.Life life){
+  var cast=Combat.casts.get(r);
+  return holding(life)||cast!=null&&cast.left>0
+   ||PactPantheon.applies(r.plan)&&PactFrontier.map(r).due>0;
+ }
+ boolean recover(Room r,Mob boss,Titan.Life life,ServerPlayer target,long now){
+  if(escape!=null){
+   if(recoveryHeld(r,life)||!valid(r,boss,target)||!Objects.equals(escapeTarget,Isekai.id(target))||escapePhase!=life.phase){
+    escape=null;nextEscape=now+PactBossRecovery.RETRY;return false;
+   }
+   if(now<escapingUntil){boss.m_21573_().m_26573_();life.wait=Math.max(2,life.wait);return true;}
+   var at=escape;escape=null;
+   // Revalidate live geometry and players at the end of warning; never
+   // change the announced landing point silently.
+   if(!landing(r,boss,target,at.x(),at.z())){nextEscape=now+PactBossRecovery.RETRY;return false;}
+   boss.m_21573_().m_26573_();boss.m_20334_(0,0,0);
+   boss.m_6021_(at.x(),80,at.z());boss.f_19789_=0;
+   warn(r,boss,life,at,true);
+   nextEscape=now+PactBossRecovery.COOLDOWN;stalled=0;tracked=false;nextPath=0;impulseTicks=0;
+   return true;
+  }
+  if(recoveryHeld(r,life)||!valid(r,boss,target)||!PactBossRecovery.due(stalled,now,nextEscape))return false;
+  escape=PactBossRecovery.choose(boss.m_20185_(),boss.m_20189_(),target.m_20185_(),target.m_20189_(),(x,z)->landing(r,boss,target,x,z));
+  if(escape==null){nextEscape=now+PactBossRecovery.RETRY;return false;}
+  escapeTarget=Isekai.id(target);escapePhase=life.phase;escapingUntil=now+PactBossRecovery.WARN;
+  boss.m_21573_().m_26573_();life.wait=Math.max(2,life.wait);warn(r,boss,life,escape,false);return true;
+ }
  void pursue(Room r,Mob boss,Titan.Life life,ServerPlayer p,long now){
   if(holding(life)||p==null||!valid(r,boss,p))return;
+  if(recover(r,boss,life,p,now))return;
   var profile=profile(life.signature);
   boss.m_21563_().m_24960_(p,(float)profile.turn(),10F);
   double tx=p.m_20185_()-boss.m_20185_(),tz=p.m_20189_()-boss.m_20189_(),distance=Math.hypot(tx,tz);
@@ -114,10 +181,10 @@ final class PactBossFocus {
   // Short tactical windows may change the route, but never replan more frequently than once per 8 ticks.
   if(now<nextPath&&(mode==lastMode||now-lastPath<8))return;
   if(now-lastPath<8)return;
-  if(tracked&&distance>3){
+  if(tracked){
    double movement=Math.hypot(boss.m_20185_()-lastX,boss.m_20189_()-lastZ);
-   stalled=movement<.28?Math.min(4,stalled+1):0;
-  }else stalled=0;
+   stalled=PactBossRecovery.blocked(distance,boss.m_142582_(p),movement)?Math.min(4,stalled+1):0;
+  }
   tracked=true;lastX=boss.m_20185_();lastZ=boss.m_20189_();
   mode=mode(profile,false,true,distance,boss.m_142582_(p),stalled,clock);
   nextPath=now+profile.refresh();lastPath=now;lastMode=mode;
@@ -130,7 +197,6 @@ final class PactBossFocus {
     if(mode==Mode.RETREAT&&attempt!=0)break;
     if(Math.hypot(step.x(),step.z())<.25||!safeSweep(r,boss,step.x(),step.z()))continue;
     if(nav.m_26519_(boss.m_20185_()+step.x(),boss.m_20186_(),boss.m_20189_()+step.z(),pathSpeed))return;
-    break;
    }
   }
   // Native pathfinding can climb normal steps and go around opaque cover. Retain the existing melee goal.
@@ -139,7 +205,7 @@ final class PactBossFocus {
  static boolean valid(Room r,Mob boss,ServerPlayer p) {
   var life=Titan.alive.get(boss);
   return p!=null&&life!=null&&life.members.contains(Isekai.id(p))&&p.m_284548_()==boss.m_9236_()&&!p.m_5833_()&&!p.m_7500_()
-      &&PactAscent.inRoom(p,r)&&!PactShadowVeil.active(p)
+      &&PactAscent.inRoom(p,r)&&!PactRescue.fallen(p)&&!PactShadowVeil.active(p)
       &&PactTerrain.inside(r,p.m_20185_()-r.x-.5,p.m_20186_(),p.m_20189_()-.5);
  }
  static void vanish(ServerPlayer p){
@@ -167,7 +233,10 @@ final class PactBossFocus {
    state.motion(boss,life);state.chaseRange(r,boss);state.stance(boss,life,now);state.advanceImpulse(r,boss,life);
   }
   ServerPlayer current=boss.m_5448_() instanceof ServerPlayer p?p:null;
-  if(holding(life)&&valid(r,boss,current))return;
+  if(holding(life)&&valid(r,boss,current)){
+   if(state.escape!=null){state.escape=null;state.nextEscape=now+PactBossRecovery.RETRY;}
+   return;
+  }
   if(state.phase==life.phase&&now<state.next&&valid(r,boss,current)&&Isekai.id(current).equals(state.selected)){
    state.pursue(r,boss,life,current,now);return;
   }
@@ -199,8 +268,8 @@ final class PactBossFocus {
    boolean last=id.equals(selected);
    if(last&&rotate)continue;
    double score=profile.threat()*Math.min(8,Math.log1p(delta))+profile.proximity()*6/(1+Math.sqrt(boss.m_20280_(p))/8)
-     +(boss.m_142582_(p)?2.5:0)+(last?2:0);
-   if(last&&now-since<40)score+=20;
+     +(boss.m_142582_(p)?(stalled>=3?12:2.5):0)+(last?2:0);
+   if(last&&now-since<40&&stalled<3)score+=20;
    // Stable tie break, then deliberately rotate after the per-family focus window.
    if(score>high||score==high&&best!=null&&id.compareTo(Isekai.id(best))<0){high=score;best=p;}
   }

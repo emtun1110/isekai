@@ -40,10 +40,23 @@ public final class PactKeys {
    e.setSwingHand(false);e.setCanceled(true);
    PactWire.shadowHolding=false;PactWire.jobRequest(4,26,0,0);
   }
+  @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.HIGHEST) public static void staffInput(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered e){
+   if(!e.isAttack()&&!e.isUseItem()||PactWire.shadowHolding&&e.isUseItem())return;
+   var mc=Minecraft.m_91087_();
+   if(mc.f_91074_==null||mc.f_91080_!=null||mc.f_91073_==null)return;
+   var item=mc.f_91074_.m_21205_();int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
+   // Claim before ordinary/Better Combat handlers. No sword swing, mining
+   // or native use animation. Server validates the held item and cast state.
+   if(!PactStaffSpell.available(f,g))return;
+   e.setSwingHand(false);e.setCanceled(true);
+   if(e.isAttack())PactWire.requestNormal(false,f,g);
+   else if(e.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND)PactWire.requestStaff(f,g);
+  }
   @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST) public static void normalAttack(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered e){
    if(!e.isAttack())return;var mc=Minecraft.m_91087_();
    if(mc.f_91074_==null||mc.f_91080_!=null||mc.f_91073_==null)return;
    var item=mc.f_91074_.m_21205_();int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
+   if(PactStaffSpell.available(f,g))return;
    if(!PactOrdinaryInput.actual(true,PactGearCatalog.weapon(f)&&PactGearCatalog.valid(f,g),PactGearVisualProfile.bow(f),false,PactGearCatalog.hasNormalLaunch(f)))return;
    boolean better=net.minecraftforge.fml.ModList.get().isLoaded("bettercombat")&&PactBetterCombatFx.owns(item);
    boolean block=mc.f_91077_!=null&&mc.f_91077_.m_6662_()==net.minecraft.world.phys.HitResult.Type.BLOCK;

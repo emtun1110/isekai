@@ -17,6 +17,22 @@ final class PactCareerVisualServer {
   if(body.charAt(body.length()-1)!='|')body.append(';');
   body.append(String.format(Locale.ROOT,"%.3f,%.3f,%.3f",d.f_82479_,d.f_82480_,d.f_82481_));
  }
+ static String audioId(PactCareerCatalog.Theme theme){
+  return switch(theme){
+   case STEEL,BLADE,SWORD -> "isekai:gear_blade";
+   case TWIN -> "isekai:gear_dual";
+   case BLOOD,PACT,SPACE,VEIL,VENOM,CURSE,NECRO,SPIRIT,SUMMON,ARCANE -> "isekai:gear_arcane";
+   case ECLIPSE,SHADOW -> "isekai:gear_scythe";
+   case LIGHT,ELEMENT -> "isekai:gear_storm";
+   case HOLY,SAINT -> "isekai:gear_guard";
+   case GUARD,PALADIN,BARRIER -> "isekai:gear_guard";
+   case FIRE -> "isekai:gear_flame";
+   case FROST,PRISM -> "isekai:gear_frost";
+   case ARROW,HUNT -> "isekai:gear_bow";
+   case SNIPER,MARKSMAN -> "isekai:gear_crossbow";
+   case MUSIC -> "minecraft:block.note_block.chime";
+  };
+ }
  static void play(ServerPlayer p,int kit,int slot,Vec3 dir,int range,List<Mob> targets,int duration,List<ServerPlayer> allies){
   if(PactWire.channel==null||p.f_8906_==null||kit==26)return;
   Vec3 o=p.m_20182_();
@@ -40,21 +56,12 @@ final class PactCareerVisualServer {
     append(body,o,m.m_20182_());
    }
   }
-  String sound=switch(PactCareerCatalog.theme(kit)){
-   case STEEL,BLADE,SWORD,TWIN -> "item.trident.throw";
-   case BLOOD,ECLIPSE,PACT -> "entity.zombie.attack_iron_door";
-   case GUARD,PALADIN,BARRIER -> "item.shield.block";
-   case FIRE -> "entity.blaze.shoot";
-   case FROST -> "block.glass.break";
-   case SPACE,SHADOW,VEIL -> "entity.enderman.teleport";
-   case ARROW,SNIPER,HUNT,MARKSMAN -> "entity.arrow.shoot";
-   case VENOM,CURSE,NECRO -> "entity.witch.throw";
-   case MUSIC -> "block.note_block.chime";
-   case SPIRIT,SUMMON -> "entity.evoker.prepare_summon";
-   case HOLY,LIGHT,SAINT -> "block.amethyst_block.chime";
-   case ARCANE,PRISM,ELEMENT -> "block.beacon.activate";
-  };
-  Isekai.cmd(p,String.format(Locale.ROOT,"playsound minecraft:%s master @s ~ ~ ~ %.2f %.2f",sound,slot==4?.9:.55,slot==4?.72:1+.08*slot));
+  String sound=audioId(PactCareerCatalog.theme(kit));
+  // Existing caster-only cue; retain vanilla MUSIC timbre at its original
+  // level. Short original gear cues have stronger attack, so lower gain.
+  boolean custom=sound.startsWith("isekai:");
+  Isekai.cmd(p,String.format(Locale.ROOT,"playsound %s master @s ~ ~ ~ %.2f %.2f",sound,
+   custom?(slot==4?.64:.40):(slot==4?.9:.55),slot==4?.72:1+.08*slot));
   var packet=new PactWire.Book(body.toString());var room=PactEncounter.room(p);
   for(var q:p.m_284548_().m_6907_())if(q.f_8906_!=null&&p.m_20280_(q)<=2304&&PactEncounter.room(q)==room&&(q==p||!selfOnly&&Pact.n(q,"fps")==0))
    PactWire.channel.send(PacketDistributor.PLAYER.with(()->q),packet);

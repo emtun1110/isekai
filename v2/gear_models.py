@@ -70,7 +70,24 @@ def material_colors(f,g):
  if g==12:
   gold=rgb(0xe0c890);spine=rgb(0x3e4f7a);gem=mix(a,rgb(0x9cecff),.40);steel=rgb(0xc3d8e3)
  if f in ARMOR and g>=5:
-  spine=mix(rgb(0x29496f),a,.12 if g<9 else .06);gold=rgb(0xd4b573);steel=rgb(0xc9dae6);edge=rgb(0xe5edf4);gem=mix(a,rgb(0x74e9ff),.52 if g<9 else .72)
+  # Give each named armor lineage its own forged material instead of
+  # painting every piece navy and cyan. Lower tiers stay understated.
+  pigment,alloy,jewel={
+   13:(0x283c68,0xc2d4ef,0x9aaaff),14:(0x254955,0xbfdcdb,0x67e3c4),
+   15:(0x392e62,0xced0ec,0xc4a6ff),16:(0x274e48,0xd0e4cb,0xb0f7ba),
+   43:(0x163e69,0xb9e6fa,0x6feeff),44:(0x194941,0xb8d9ce,0x5af0c7),
+   45:(0x482c2c,0xd8c3a0,0xffa85f),46:(0x313b60,0xe0e3f0,0xcbd7ff)
+  }[f]
+  spine=mix(rgb(pigment),a,.07+.012*(g-5));steel=mix(rgb(alloy),rgb(0xffffff),.045*(g-5))
+  gold=mix(rgb(0xa8834a),rgb(0xf4d991),(g-4)/6);edge=mix(steel,rgb(0xffffff),.55)
+  gem=mix(rgb(jewel),tier,.09+(g-5)*.025)
+ if f==25 and g>=5:
+  spine=mix(rgb(0x203455),rgb(0x503870),.35 if g>=9 else .12)
+  steel=mix(rgb(0xaacdde),rgb(0xf1fbff),.16+.055*g)
+  gold=mix(rgb(0xb29159),rgb(0xf7d991),.12+.06*g)
+  edge=mix(steel,rgb(0xffffff),.62)
+  gem=mix(rgb(0x64dbff),rgb(0xc5b4ff),.24 if g>=9 else .02)
+
  return {
   "steel":steel,"edge":edge,"spine":spine,"shadow":mix(steel,dark,.45),
   "gold":gold,"goldlight":mix(gold,rgb(0xfff3ce),.56),"wood":wood,"wrap":mix(wood,dark,.40),
@@ -207,6 +224,23 @@ def armor_panel(slot,named,g,x,y,i,j,W,H,col,p):
    if abs(j-(18-d*.85))<.58:col=p['edge']
    if d<1.0 and j==17:col=p['gem']
   if j==22 and 1<=i<W-1:col=p['shadow']
+ # Bright knife-edge bevels and shaded recesses on the individual plates.
+ # They are readable at actual 2x native UV rather than noisy micro patterns.
+ if g>=5:
+  if slot==0 and y==8 and x in (0,16,24):
+   if 2<=j<=8 and i==1+j//3:col=mix(p['edge'],p['goldlight'],.25)
+   if named and g>=8 and j in (2,3) and i in (5,6):col=p['gem']
+  if slot==1 and y==20 and x==20:
+   d=abs(i-7.5)
+   if 3<=j<=12 and abs(d-(6.5-(j-3)*.40))<.51:col=p['goldlight']
+   if 14<=j<=20 and abs(d-(2.0+(j-14)*.43))<.45:col=p['edge']
+   if 14<=j<=20 and abs(d-(3.0+(j-14)*.43))<.45:col=p['shadow']
+  if slot==1 and y==20 and x in (40,44,48,52):
+   if 1<=j<=7 and i==1:col=p['goldlight']
+   if g>=8 and j in (2,5) and i==W-2:col=p['gem']
+  if slot==2 and y==20 and W==8 and 4<=j<=18:
+   if abs(i-3.5)>2.0:col=p['edge'] if i==1 else p['shadow']
+  if slot==3 and y==20 and 14<=j<=21 and i in (1,W-2):col=p['goldlight']
  # Inner rank rivets, progressively present along the upper trim.
  # Use a single pixel and existing accent palette, not extra opaque areas.
  if ((slot==0 and y==8 and x==24) or (slot==1 and y==20 and x==32) or

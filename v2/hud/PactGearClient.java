@@ -153,12 +153,12 @@ public final class PactGearClient{
   // actual local actor and nearest cues. Remaining fresh cues drain later.
   var pending=PactGearArrowState.takeCasts(5,System.nanoTime(),player.m_19879_(),player.m_20185_(),player.m_20186_(),player.m_20189_());
   for(int i=0;i<pending.size();i++){
-   var cast=pending.get(i);boolean major=cast.kind()==PactGearFxPlan.G||cast.kind()==PactGearFxPlan.GUARD;
+   var cast=pending.get(i);boolean major=cast.kind()==PactGearFxPlan.G||cast.kind()==PactGearFxPlan.GUARD||cast.kind()==PactGearFxPlan.STAFF_SECONDARY;
    sound(cast.actor(),cast.x(),cast.y(),cast.z(),cast.family(),cast.grade(),major,cast.actor()==player.m_19879_()?(major?0:1):(major?2:3));
    // Air swing and ordinary launch obey the existing ordinary-impact switch,
    // so disabling the layer or selecting minimal density never adds hidden cost.
    if(!enabled(major?CelestialFxPreferences.Layer.CAST:CelestialFxPreferences.Layer.IMPACT))continue;
-   ribbon(cast.actor(),cast.family(),cast.kind(),cast.x(),cast.y(),cast.z(),level.m_46467_(),major,PactCinematicGearFx.scene(cast,mode,motion()));
+   ribbon(cast.actor(),cast.family(),cast.kind(),cast.x(),cast.y(),cast.z(),level.m_46467_(),major,(cast.kind()==PactGearFxPlan.STAFF_SECONDARY||cast.kind()==PactGearFxPlan.NORMAL_LAUNCH&&PactStaffSpell.available(cast.family(),cast.grade()))?PactStaffFx.scene(cast,mode,motion()):PactCinematicGearFx.scene(cast,mode,motion()));
    int available=Math.min(remaining,PactClientFxBudget.availableGeneric(level,level.m_46467_()));
    int quota=PactGearFxPlan.allowance(cast.grade(),mode);if(!major)quota=Math.max(7,quota/2);if(mode<2)quota=Math.min(quota,major?12:7); // meshes provide the silhouette; dust only accents
    if(cast.kind()==PactGearFxPlan.NORMAL_LAUNCH){

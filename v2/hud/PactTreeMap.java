@@ -41,7 +41,9 @@ final class PactTreeMap {
  }
  private static double clamp(double x,double lo,double hi){return Math.max(lo,Math.min(hi,x));}
  static final class View {
-  private final double x,y,w,h,fit;
+  private final double x,y,w,h;
+  private double fit;
+  private int focus=-2;
   private double scale,dx,dy;
   View(double x,double y,double w,double h){
    this.x=x;this.y=y;this.w=Math.max(1,w);this.h=Math.max(1,h);
@@ -53,12 +55,47 @@ final class PactTreeMap {
    fit=Math.min(this.w/(2.0*rx+140),this.h/(2.0*ry+140));reset();
   }
   double scale(){return scale;}
+  double fit(){return fit;}
+  // Default (-2) retains historical all-node geometry for other callers. The player screen
+  // uses the clean four-way overview (-1) or the selected branch's parallel routes (0..3).
+  void focus(int branch){
+   if(branch<-1||branch>3)throw new IllegalArgumentException("branch focus");
+   focus=branch;
+   fit=branch<0?Math.min(w/560,h/340):Math.min(w/1470,h/860);
+   reset();
+  }
+  boolean overview(){return focus==-1;}
+  int branch(){return focus;}
+  static boolean overviewNode(int id){return id==0||id==1||id==9||id==17||id==25;}
+  static Point branchPoint(int id,int branch){
+   if(id==0)return new Point(-635,0);
+   int route=PactTreeBalance.route(id);
+   if(route<0){
+    int i=(id-1)%8;
+    int[] xx={-545,-455,-365,-275,-455,-365,-185,-95};
+    int[] yy={0,0,0,0,-75,75,0,0};
+    return new Point(xx[i],yy[i]-315);
+   }
+   if(route==7)return new Point(645,0);
+   int depth=id<201?(id-33)%6:6+(id-201)%7;
+   return new Point(-510+depth*84,(route-3)*73.0+65);
+  }
   void reset(){
-   scale=fit;dx=-12*scale;dy=-9.5*scale;
+   scale=fit;dx=focus==-2?-12*scale:0;dy=focus==-2?-9.5*scale:0;
   }
   boolean inside(double u,double v){return u>=x&&u<x+w&&v>=y&&v<y+h;}
   Point screen(double u,double v){return new Point(x+w/2+dx+u*scale,y+h/2+dy+v*scale);}
-  Point position(int id){var n=PactTreeBalance.node(id);return screen(n.x(),n.y());}
+  Point position(int id){
+   if(focus==-1&&overviewNode(id)){
+    if(id==0)return screen(0,0);
+    int b=PactTreeBalance.branch(id);
+    return screen(b<2?-155:155,(b==0||b==2)?-77:77);
+   }
+   if(focus>=0&&(id==0||PactTreeBalance.branch(id)==focus)){
+    var p=branchPoint(id,focus);return screen(p.x,p.y);
+   }
+   var n=PactTreeBalance.node(id);return screen(n.x(),n.y());
+  }
   void pan(double px,double py){
    if(!Double.isFinite(px)||!Double.isFinite(py))return;
    dx=clamp(dx+px,-2000*scale,2000*scale);dy=clamp(dy+py,-2000*scale,2000*scale);
@@ -74,11 +111,11 @@ final class PactTreeMap {
    if(!inside(u,v))return -1;
    int best=-1;double distance=Double.POSITIVE_INFINITY;
    for(int i=0;i<PactTreeBalance.COUNT;i++){
-    if(!displayed.test(i))continue;
+    if(!displayed.test(i)||focus==-1&&!overviewNode(i)||focus>=0&&i>0&&PactTreeBalance.branch(i)!=focus)continue;
     var at=position(i);
     if(!inside(at.x,at.y))continue;
     double d=Math.hypot(u-at.x,v-at.y);
-    double radius=clamp((i==0?23:style(i)==Style.KEYSTONE?19:15)*scale,7,30);
+    double radius=focus==-2?clamp((i==0?23:style(i)==Style.KEYSTONE?19:15)*scale,7,30):focus==-1?18:clamp((i==0?36:25)*scale,5,12);
     if(d<=radius&&d<distance){best=i;distance=d;}
    }
    return best;
