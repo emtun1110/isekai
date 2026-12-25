@@ -87,7 +87,13 @@ def refine(p,key,kind,f,draw,style):
     sign=1 if key.endswith('righthand') else -1
     if style=='shield':return p
     old_r,old_t,old_s=applied(p,sign)
-    s=tuple(round(float(x)*q,5) for x,q in zip(old_s,AXIS[style]))
+    ratios=AXIS[style]
+    if style=='bow' and key.startswith('firstperson'):
+        if kind:ratios=(1.08,1.50,.90)
+        else:
+            fit={7:.95,18:1.00,35:.93,36:.90,37:.86}.get(f,.90)
+            ratios=tuple(v*fit for v in AXIS['bow'])
+    s=tuple(round(float(x)*q,5) for x,q in zip(old_s,ratios))
     angles=list(p['rotation']);g=grip(f,kind,style)
     gp=tuple((x-8)/16 for x in g)
     if key.startswith('thirdperson'):
@@ -112,22 +118,18 @@ def refine(p,key,kind,f,draw,style):
         anchor=add(anchor,(sign*.015,-.015,-.025))
     elif style=='wheel':anchor=add(anchor,(sign*.025,-.025,-.035))
     elif style=='bow':
-        # Fix the view-space grip rather than preserving an inherited
-        # hand transform that sent the bow away and downward on draw.
-        # Native first-person use animation is retained; each draw stage
-        # corrects its model display pivot around the representative age.
+        # Fit the visible bow in the center-side corridor. A stronger long
+        # silhouette is achieved by authored geometry scale, not by throwing
+        # the entire model into the camera or obscuring radar/sidebar.
         if kind:
-            angles=([[-6,-20,-6],[35,-72,10],[35,-72,10],[35,-72,10]] if sign>0
-                    else [[174,20,186],[-144,68,168],[-144,68,168],[-144,68,168]])[draw]
-            distance=1.02
+            angles=([31.884,-75.706,10.017] if sign>0 else [-148.116,75.706,169.983]) if draw else ([1.083,-7.258,1.083] if sign>0 else [181.083,7.258,178.917])
+            target=(sign*(.249 if draw else .28),-.027 if draw else .015,-1.104 if draw else -1.07)
         else:
-            angles=([[3,-32,4],[36.9,-60.83,11.53],[36.9,-60.83,11.53],[36.9,-60.83,11.53]] if sign>0
-                    else [[183,32,176],[-143.1,61.06,168.01],[-143.1,61.06,168.01],[-143.1,61.06,168.01]])[draw]
-            distance=1.32 if f in (35,36,37) else 1.20
+            angles=([30.326,-74.195,7.784] if sign>0 else [-149.674,74.195,172.216]) if draw else ([-14.095,-62,-4.49] if sign>0 else [165.905,62,184.49])
+            target=(sign*((.232 if f==37 else .248) if draw else .22),(.000 if f==37 else -.006) if draw else -.008,-1.425)
         age=(0,4,11,18)[draw]
         progress=((age/20)**2+2*(age/20))/3
         b,N=native(sign,progress,'bow')
-        target=(sign*(.36 if kind else .34),-.12 if kind else -.10,-distance)
         anchor=mv(inv3(N),sub(target,b))
     elif style=='cross':
         anchor=add(anchor,(0,-.025,-.035))

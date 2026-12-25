@@ -22,7 +22,9 @@ def check(old,new):
             p0=aa['display']['firstperson_righthand'];p1=bb['display']['firstperson_righthand']
             if style!='shield':
                 ratio=p1['scale'][1]/p0['scale'][1]
-                assert expected_length(style)-.002<=ratio<=expected_length(style)+.002,(n,ratio)
+                length=expected_length(style)
+                if style=='bow':length=1.50 if kind else 1.42*{7:.95,18:1.00,35:.93,36:.90,37:.86}.get(f,.90)
+                assert length-.002<=ratio<=length+.002,(n,ratio)
                 assert p1['scale'][0]/p0['scale'][0]<ratio+.001,n
                 assert p1['scale'][2]/p0['scale'][2]<ratio+.001,n
                 scale_min[style]=min(scale_min.get(style,100),ratio);scale_max[style]=max(scale_max.get(style,0),ratio)
@@ -60,11 +62,20 @@ def check(old,new):
                         # ages prevents the old bow receding on release/draw.
                         # The longer legacy models have their own safe depth.
                         grip_point=add(center,mv(M,tuple((g[i]-8)*s[i]/16 for i in range(3))))
-                        target_depth=1.02 if kind else 1.32 if f in (35,36,37) else 1.20
-                        target_height=-.12 if kind else -.10
+                        target_depth=(1.104 if d else 1.07) if kind else 1.425
+                        target_height=(-.027 if d else .015) if kind else ((.0 if f==37 else -.006) if d else -.008)
                         assert abs(grip_point[2]+target_depth)<.055 and abs(grip_point[1]-target_height)<.055,(n,hand,progress,grip_point)
                         upright=mv(M,(0,1,0))
                         assert upright[1]>.8 and (abs(upright[0])+abs(upright[2]))/upright[1]<.35,(n,hand,progress,upright)
+                        # Standard 1280x720 GUI sidebar starts at normalized x
+                        # .406; keep upper right item vertices out of it.
+                        if sign>0:
+                            for point in pv:
+                                xx,yy,zz=add(center,mv(M,tuple(point[i]*s[i] for i in range(3))))
+                                x=xx/(-zz*math.tan(math.radians(35))*16/9);y=yy/(-zz*math.tan(math.radians(35)))
+                                if .08<y<.75:assert x<.402,(n,progress,x,y)
+                        assert ymax<.99 and ymin>-1.05,(n,hand,progress,bnd)
+                        if kind:assert ymax-ymin>1.72,(n,hand,progress,bnd)
                         if d:
                             av=mv(M,(-1,0,0)); length=norm(av)
                             assert -av[2]/length>.85 and sign*av[0]<0 and av[1]>-.10,(n,hand,progress,av)
