@@ -159,17 +159,32 @@ def run(candidate,server,root,ecj,out):
    waitfor(lambda:'ShieldQA joined the game' in logs(out/'server.log'),420,'actual client login',(sv,cl,xvfb))
    def cmd(command):
     sv.stdin.write(command+'\n');sv.stdin.flush()
-   time.sleep(4)
-   # Native X11 key injection into the real Minecraft client (not a fake KeyMapping).
-   keyboard=['xdotool','key','--clearmodifiers']
+   # Server join precedes client-side JEI and the world-loading screen by many seconds.
+   # Require the actual client world, no screen, bindings registered, steady ticks and
+   # ModernFix's end-of-world-loading marker before sending any physical input.
+   waitfor(lambda:'AUDIT0326 WORLD INPUT READY' in logs(out/'client.log') and 'Time from main menu to in-game' in logs(out/'client.log'),180,'client completely loaded',(sv,cl,xvfb))
+   assert 'AUDIT0326 WORLD INPUT READY N=78 ALT_V=86' in logs(out/'client.log')
    window=subprocess.check_output(['xdotool','search','--onlyvisible','--name','Minecraft'],env=env,text=True).splitlines()[-1]
-   subprocess.run(['xdotool','windowfocus',window],env=env,check=True)
-   subprocess.run(keyboard+['n'],env=env,check=True)
-   waitfor(lambda:'AUDIT0326 PHYSICAL N MENU PASS' in logs(out/'client.log'),30,'actual N menu',(sv,cl,xvfb))
-   subprocess.run(keyboard+['Escape'],env=env,check=True);time.sleep(1)
-   subprocess.run(keyboard+['alt+v'],env=env,check=True)
-   waitfor(lambda:'AUDIT0326 PHYSICAL ALT V PASS' in logs(out/'client.log'),30,'actual Alt V effects screen',(sv,cl,xvfb))
-   subprocess.run(keyboard+['Escape'],env=env,check=True);time.sleep(1)
+   subprocess.run(['xdotool','windowfocus','--sync',window],env=env,check=True,timeout=10)
+   def physical(key,marker):
+    # Hold over multiple client frames. If no marker, retry once only after
+    # confirming the original press was not delivered to the Forge event bus.
+    before=logs(out/'client.log').count('AUDIT0326 RAW KEY '+('78' if key=='n' else '86'))
+    for attempt in range(2):
+     subprocess.run(['xdotool','keydown','--clearmodifiers',key],env=env,check=True)
+     time.sleep(.35)
+     subprocess.run(['xdotool','keyup',key],env=env,check=True)
+     try:
+      waitfor(lambda:marker in logs(out/'client.log'),15,'actual '+key,(sv,cl,xvfb));return
+     except AssertionError:
+      if logs(out/'client.log').count('AUDIT0326 RAW KEY '+('78' if key=='n' else '86'))>before:raise
+    raise AssertionError('No physical key delivered: '+key)
+   physical('n','AUDIT0326 PHYSICAL N MENU PASS')
+   subprocess.run(['xdotool','key','--clearmodifiers','Escape'],env=env,check=True)
+   waitfor(lambda:'AUDIT0326 MENU CLOSED' in logs(out/'client.log'),15,'menu close',(sv,cl,xvfb))
+   physical('alt+v','AUDIT0326 PHYSICAL ALT V PASS')
+   subprocess.run(['xdotool','key','--clearmodifiers','Escape'],env=env,check=True)
+   waitfor(lambda:'AUDIT0326 FX CLOSED' in logs(out/'client.log'),15,'fx close',(sv,cl,xvfb))
    cmd('gamemode creative ShieldQA')
    cmd('execute in minecraft:overworld run tp ShieldQA 0 130 0 180 0')
    cmd('execute in minecraft:overworld run fill -8 128 -8 8 128 8 minecraft:smooth_stone')

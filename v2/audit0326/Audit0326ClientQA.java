@@ -19,7 +19,8 @@ public final class Audit0326ClientQA {
  static final boolean ENABLED=Boolean.getBoolean("isekai.shieldqa");
  static final Path STEP=Path.of("qa-shield-step.txt"), OUT=Path.of("shield-smoke");
  static String requested="",saved="";
- static int stable;
+ static int stable,worldReadyTicks;
+ static boolean worldReady,clearMenuReported,clearFxReported;
  static boolean ready,catalogChecked,menuSeen,fxSeen;
  static CameraType camera;
  static String itemHand="";
@@ -32,7 +33,14 @@ public final class Audit0326ClientQA {
  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e) {
   if(!ENABLED||e.phase!=TickEvent.Phase.END)return;
   var mc=Minecraft.m_91087_();var p=mc.f_91074_;
-  if(p==null)return;
+  if(p==null||mc.f_91073_==null||mc.m_91403_()==null){worldReadyTicks=0;return;}
+  if(!worldReady){
+   if(mc.f_91080_==null&&PactKeys.keys[12]!=null&&CelestialFxSettings.key!=null){
+    if(++worldReadyTicks>=60){worldReady=true;System.out.println("AUDIT0326 WORLD INPUT READY N="+PactKeys.keys[12].getKey().m_84873_()+" ALT_V="+CelestialFxSettings.key.getKey().m_84873_());}
+   }else worldReadyTicks=0;
+  }
+  if(menuSeen&&mc.f_91080_==null&&!clearMenuReported){clearMenuReported=true;System.out.println("AUDIT0326 MENU CLOSED");}
+  if(fxSeen&&mc.f_91080_==null&&!clearFxReported){clearFxReported=true;System.out.println("AUDIT0326 FX CLOSED");}
   if(mc.f_91080_ instanceof PactAtlas&&!menuSeen){menuSeen=true;System.out.println("AUDIT0326 PHYSICAL N MENU PASS");}
   if(mc.f_91080_ instanceof CelestialFxScreen&&!fxSeen){fxSeen=true;System.out.println("AUDIT0326 PHYSICAL ALT V PASS");}
   if(mc.f_91080_!=null||!Files.isRegularFile(STEP))return;
@@ -60,6 +68,10 @@ public final class Audit0326ClientQA {
    if(expected==null||PactGearModelClient.model(stack,p)!=expected)throw new AssertionError("Baked/selected shield mismatch: "+loc);
    if(++stable>=12&&!saved.equals(requested)){ready=true;}
   }catch(Throwable ex){fail(ex);}
+ }
+ @SubscribeEvent public static void auditRawInput(net.minecraftforge.client.event.InputEvent.Key e){
+  if(ENABLED&&e.getAction()==1&&(e.getKey()==78||e.getKey()==86))
+   System.out.println("AUDIT0326 RAW KEY "+e.getKey()+" mods="+e.getModifiers());
  }
  @SubscribeEvent(priority=EventPriority.LOWEST) public static void capture(RenderGuiEvent.Post e){
   if(!ENABLED||!ready||saved.equals(requested))return;
