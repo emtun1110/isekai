@@ -8,11 +8,18 @@ public final class RepairRpg {
  public static void main(String[] args)throws Exception{
   Path root=Path.of(".").toRealPath(),server=root.resolve("Server");
   Update.require(server.toRealPath().equals(server)&&Files.isRegularFile(root.resolve("CHAY-SERVER.bat"))
-      &&Files.isRegularFile(server.resolve("mods/Isekai-0.3.31.jar")),"Chay trong thu muc chua CHAY-SERVER.bat cua 0.3.31");
+      &&Files.isRegularFile(server.resolve("mods/Isekai-0.3.32.jar")),"Chay trong thu muc chua CHAY-SERVER.bat cua 0.3.32");
   Update.idle(root,true);
   try(var channel=FileChannel.open(root.resolve(".isekai-update.lock"),StandardOpenOption.CREATE,
        StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);var held=channel.tryLock()){
    Update.require(held!=null&&Files.notExists(Update.journal(true)),"Can hoan tat cap nhat truoc");
+   Path mods=server.resolve("mods");
+   Update.require(mods.toRealPath().equals(mods),"Kiem tra thu muc mods");
+   try(var entries=Files.list(mods)){
+    var jars=entries.filter(x->x.getFileName().toString().matches("(?i)isekai-.*[.]jar")).toList();
+    Update.require(jars.size()==1&&Files.isRegularFile(jars.get(0),LinkOption.NOFOLLOW_LINKS),
+        "Chi giu mot ban ISEKAI dung phien ban trong Server/mods");
+   }
    Path stage=Files.createTempDirectory(root,".rpg-");
    try{
     Path file=root.resolve(Update.RPG),incoming=stage.resolve(Update.RPG);

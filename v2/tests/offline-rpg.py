@@ -33,3 +33,22 @@ with TemporaryDirectory() as tmp:
     run(False)
     assert file.read_bytes().endswith(b'bad')
     print('OFFLINE RPG PASS')
+    if version=='0.3.32':
+        wrong.touch()
+        file.write_bytes(custom)
+        run(False)
+        assert file.read_bytes()==custom
+        wrong.unlink()
+        for raw in [
+            '[player]\nitems = [\n [1,2]\n]\nmaxLevel = 120\n',
+            '[player]\nnote = """\nmaxLevel = 100\n"""\n"maxLevel" = 120 # keep\n',
+            "['player']\r\nnote = '''\r\n[player]\r\nmaxLevel = 99\r\n'''\r\n'maxLevel' = 120\r\n",
+            '[player]\n"maxLevel" = 120\n[other]\nmaxLevel = 99\n']:
+            file.write_bytes(raw.encode())
+            run()
+            assert file.read_bytes()==raw.replace('120','500').encode()
+        for raw in ['[player]\nmaxLevel=99\n"maxLevel"=90','[player]\nnote="""\nmaxLevel=99\n"""','[player]\nmaxLevel=120\na=[']:
+            file.write_bytes(raw.encode())
+            run(False)
+            assert file.read_bytes()==raw.encode()
+        print('RPG 0332 PASS')
