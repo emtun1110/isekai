@@ -90,7 +90,11 @@ final class PactAppraisal {
   // Keep market purchases and unknown legacy provenance below their lowest
   // legitimate purchase, while scarce earned high-rank loot receives a fair
   // higher value. Both old and modern appraisal paths use this calculation.
-  if(rarity>0)cap=PactAppraisalMath.rarityCap(rarity,rarity<=10?Bazaar.PRICE[rarity-1]:0,earned(s));
+  if(rarity>0){
+   boolean drop=earned(s)&&!PactGearIdentity.paidArtifact(s);
+   cap=PactAppraisalMath.rarityCap(rarity,rarity<=10?Bazaar.PRICE[rarity-1]:0,drop);
+   base=PactAppraisalMath.earnedBase(base,rarity,drop);
+  }
   String seedKey=gear?id+"#"+PactGearAffixes.seed(s):id;
   int original=PactAppraisalMath.unitCents(seedKey,base,rarity,affix,ench,hp,cap,fresh&&gear);
   if(rarity>0||fresh)return original;

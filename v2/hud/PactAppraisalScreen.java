@@ -158,7 +158,7 @@ final class PactAppraisalScreen extends Screen {
   button(p,l.wide?"‹ Cửa hàng":"‹",l.back,true,this::m_7379_);
   int tx=l.back.right()+6,statusW=l.wide?82:0;
   text(p,"THU MUA & GIÁM ĐỊNH",tx,l.y+7,l.x+l.w-tx-9-statusW,GOLD);
-  if(l.wide){text(p,"Thương hội Tinh Vân",tx,l.y+20,l.w-80,MUTED);rightText(p,ready()?"ĐÃ ĐỒNG BỘ":"ĐANG XỬ LÝ",l.x+l.w-88,l.y+7,80,ready()?ICE:MUTED);p.rect(l.x+7,l.y+31,l.w-14,1,GOLD_EDGE);}
+  if(l.wide){text(p,"NPC trả xu cho bạn",tx,l.y+20,l.w-80,MUTED);rightText(p,ready()?"ĐÃ ĐỒNG BỘ":"ĐANG XỬ LÝ",l.x+l.w-88,l.y+7,80,ready()?ICE:MUTED);p.rect(l.x+7,l.y+31,l.w-14,1,GOLD_EDGE);}
   else p.rect(l.x+5,l.y+19,l.w-10,1,GOLD_EDGE);
  }
  void render(PactOverlay p,int mx,int my){
@@ -273,7 +273,7 @@ final class PactAppraisalScreen extends Screen {
  List<String> detailLines(PactOverlay p,PactAppraisalShop.View v,int width){
   if(detailCache!=null&&detailCache.frame()==frame&&detailCache.slot()==focusSlot&&detailCache.width()==width&&detailCache.font()==p.font)return detailCache.lines();
   var raw=new ArrayList<String>();raw.add("Đã chọn "+frame.selected().size()+" ô • Tổng "+money(frame.coins()));
-  raw.add("Thông tin món đang xem");raw.add(name(v));raw.add(rarity(v)+" • ×"+v.item().m_41613_()+" • "+slotName(v.slot()));raw.add(PactGearDurability.line(v.item()));raw.add(v.sale()?"Giá món: "+money(v.price()):"Không bán: "+v.reason());
+  raw.add("Thông tin món đang xem");raw.add(name(v));raw.add(rarity(v)+" • ×"+v.item().m_41613_()+" • "+slotName(v.slot()));raw.add(PactGearDurability.line(v.item()));raw.add(v.sale()?"NPC trả cho cả ô: "+money(v.price()):"Không bán: "+v.reason());
   if(!v.detail().isBlank())raw.add(v.detail());
   // Use Minecraft's real tooltip path, including Forge ItemTooltipEvent/affixes.
   for(var line:Screen.m_280152_(Minecraft.m_91087_(),v.item()))raw.add(line.getString());
