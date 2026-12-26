@@ -164,7 +164,11 @@ class Art(Mesh):
    for j,(a,c) in enumerate(zip(pts,pts[1:])):
     self.line(a,c,.56-.07*j,['gold','spine','steel','goldlight'][j],8,.62)
    tip=pts[-1]
-   self.line(tip,xy(l+d*(1.65 if cross else 1.49),0),.092,'chain',7.91,.115)
+   nock=xy(l+d*(1.65 if cross else 1.49),0)
+   if k=='crossbow':
+    self.line(tip,nock,.092,'chain',8.65,.115)
+    b(*tip,.26,.26,.76,'steel',0,8.34)
+   else:self.line(tip,nock,.092,'chain',7.91,.115)
    b(*tip,.4,.4,.51,'gold',45)
    self.star(*pts[2],.42,.32)
    if self.ornate:self.line(pts[2],xy(.41,3.38+SWEEP[i]*.44),.23,'accent')

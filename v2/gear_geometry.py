@@ -283,11 +283,15 @@ class Mesh:
    limb=[(1.75+d*.35,10.9+d*.10),(4.0,12.1),(8,10.6),(12.0,12.1),(14.25-d*.35,10.9+d*.10)]
    for p,q in zip(limb,limb[1:]):self.beam(p,q,1.0,1.1,self.body);self.beam(p,q,.31,.80,self.trim)
    pull=(8,7.2-d*.62)
-   for a in (limb[0],limb[-1]):self.beam(a,pull,.18,.35,'ivory')
+   # Keep the cable above the stock and seat both ends in the limb tips.
+   for a in (limb[0],limb[-1]):
+    self.centered(*a,.48,.54,1.26,self.trim,z=8.44)
+    self.joined_line(a,pull,.16,.16,'ivory',z=9)
+   self.centered(*pull,.30,.25,.28,'steel',z=9)
    self.centered(8,2.0,1.75,.75,1.68,self.trim)
    if self.ornate:self.gem(8,10.9,.69,z=8.81)
    if d:
-    self.centered(8,10.2,0.18,6.0,.38,'gemlight',z=9.0);self.centered(8,13.2,.57,.75,.60,'edge',45,z=9)
+    self.centered(8,10.2,0.18,6.0,.38,'gemlight',z=9.0);self.centered(8,pull[1]+8,.57,.75,.60,'edge',45,z=9)
    self.signature(8,10.75,1.65,9.02);return
   # Vertical crescent bow, with grip left, string to the right.
   # Lower tier is thin wood; higher groups add curved faceted metal, gold
