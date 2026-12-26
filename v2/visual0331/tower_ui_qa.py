@@ -125,12 +125,12 @@ def run(candidate,server,root,ecj,out,deps):
  subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),
                  *[str(HERE.parent/'tests'/(n+'.java')) for n in ['Tower0330MenuClientQA','Tower0330MenuServerQA','Tower0330MenuCheck']]],check=True)
  subprocess.run(['java','-cp',os.pathsep.join(map(str,[classes,*dict.fromkeys(libs)])),'vn.isekai.Tower0330MenuCheck'],check=True)
- qa_client=mods/'Isekai-0.3.31.jar';shutil.copy2(candidate,qa_client)
+ qa_client=mods/'Isekai-0.3.32.jar';shutil.copy2(candidate,qa_client)
  with zipfile.ZipFile(qa_client,'a',zipfile.ZIP_DEFLATED) as z:
   f=classes/'vn/isekai/Tower0330MenuClientQA.class';z.write(f,f.relative_to(classes).as_posix())
  original_server=server/'mods/Isekai-0.3.30.jar';assert original_server.exists()
  backup=out/'Isekai-0.3.30.original';original_server.rename(backup)
- qa_server=server/'mods/Isekai-0.3.31.jar';assert not qa_server.exists();shutil.copy2(candidate,qa_server)
+ qa_server=server/'mods/Isekai-0.3.32.jar';assert not qa_server.exists();shutil.copy2(candidate,qa_server)
  with zipfile.ZipFile(qa_server,'a',zipfile.ZIP_DEFLATED) as z:
   f=classes/'vn/isekai/Tower0330MenuServerQA.class';z.write(f,f.relative_to(classes).as_posix())
  for j in deps.glob('*.jar'):

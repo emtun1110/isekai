@@ -2,7 +2,7 @@ import os,sys,time,subprocess as sp,hashlib,shutil,zipfile
 from pathlib import Path as P
 side=sys.argv[1];test=sys.argv[2];name=f'CAP-NHAT-{side}.bat'
 sha=lambda p:hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
-source=P('old' if test=='upgrade' else 'public');version='0.3.30' if test=='upgrade' else '0.3.31'
+source=P('old' if test=='upgrade' else 'public');version='0.3.31' if test=='upgrade' else '0.3.32'
 d=P('BAT7 '+side+' '+test).resolve();d.mkdir()
 bat=d/name;shutil.copyfile(P('old' if test=='upgrade' else 'public')/name,bat)
 roots=[];games=[];preserve=[]
@@ -50,13 +50,14 @@ if test!='migrate':
  (d/'apply.ok').touch()
 wait('repair-ready.ok',420)
 if test=='upgrade':
- # The old .30 and new .31 use the exact same BAT7.1 and external pins.
- assert sha(P('old')/name)==sha(P('public')/name)==sha(bat)
+ # Verify launcher handoff and backup.
+ assert sha(P('old')/name)!=sha(P('public')/name)==sha(bat)
+ assert any(sha(p)==sha(P('old')/name) for p in (state/'backups'/side.lower()).glob('*.bak'))
  gets=[line for line in requests().splitlines() if 'INFO: REQUEST:' in line and line.endswith(' GET')]
  for label in ([side] if side!='BOTH' else ['CLIENT','SERVER']):
-  assert any('/releases/download/v0.3.31/Smart-'+label.title()+'.zip GET' in line for line in gets), 'Missing actual Smart download '+label
- assert not any('/releases/download/v0.3.31/ISEKAI-0.3.31-Client.mrpack GET' in line or '/releases/download/v0.3.31/Isekai-0.3.31-Server.zip GET' in line for line in gets),'Unexpected full pack before repair'
- print(side,'7.1 SMART UPGRADE PASS 0.3.30 -> 0.3.31',flush=True)
+  assert any('/releases/download/v0.3.32/Smart-'+label.title()+'.zip GET' in line for line in gets), 'Missing actual Smart download '+label
+ assert not any('/releases/download/v0.3.32/ISEKAI-0.3.32-Client.mrpack GET' in line or '/releases/download/v0.3.32/Isekai-0.3.32-Server.zip GET' in line for line in gets),'Unexpected full pack before repair'
+ print(side,'7.2 SMART UPGRADE PASS 0.3.31 -> 0.3.32',flush=True)
 if test=='current':
  assert before==files(),'healthy update modified game mods'
  for g in games:next(p for p in sorted((g/'mods').glob('*.jar')) if not p.name.startswith('Isekai-')).unlink()
@@ -71,7 +72,7 @@ if test=='migrate':
  assert any(sha(p)==sha(P('legacy')/name) for p in (state/'backups'/side.lower()).glob('*.bak'))
 else:
  if test=='current':assert {k:v[1] for k,v in before.items()}=={k:v[1] for k,v in files().items()}
- if test=='upgrade':assert all((g/'mods/Isekai-0.3.31.jar').exists() and not (g/'mods/Isekai-0.3.30.jar').exists() for g in games)
+ if test=='upgrade':assert all((g/'mods/Isekai-0.3.32.jar').exists() and not (g/'mods/Isekai-0.3.31.jar').exists() for g in games)
 P('photos').mkdir(exist_ok=True)
 for p in d.glob('*.png'):shutil.copy2(p,P('photos')/(side+'-'+test+'-'+p.name))
 print(side,test,'BAT7 WINDOWS PASS manual compare/update/repair, preserve world',flush=True)

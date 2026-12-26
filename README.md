@@ -1,3 +1,7 @@
+# ISEKAI 0.3.32 • RPG, cửa hàng và BAT 7.2
+
+[Chi tiết 0.3.32](v2/RELEASE-0332.md) · [Bản phát hành](https://github.com/emtun1110/isekai/releases/latest)
+
 # ISEKAI 0.3.14 • Sửa lỗi cân bằng và Thu mua
 
 [Chi tiết 0.3.14](v2/RELEASE-0314.md)

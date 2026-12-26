@@ -1,4 +1,4 @@
-"""Real Forge regression on disposable 0.3.30 -> 0.3.31 test worlds."""
+"""Real Forge regression on disposable 0.3.30 -> 0.3.32 test worlds."""
 import sys,zipfile,os,subprocess,threading,shutil,uuid,tempfile,time
 from pathlib import Path
 root=Path(__file__).resolve().parents[2]
@@ -6,7 +6,7 @@ candidate,server,client,ecj,logs,deps=map(lambda s:Path(s).resolve(),sys.argv[1:
 import json,hashlib
 external=json.loads((root/"v2/gear0328/dependencies.json").read_text())
 for entry in external: assert hashlib.sha256((deps/entry["name"]).read_bytes()).hexdigest()==entry["sha256"]
-mods=server/'mods';old=mods/'Isekai-0.3.30.jar';target=mods/'Isekai-0.3.31.jar'
+mods=server/'mods';old=mods/'Isekai-0.3.30.jar';target=mods/'Isekai-0.3.32.jar'
 assert old.is_file() and not target.exists()
 logs.mkdir(parents=True,exist_ok=True)
 forge=server/'libraries/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-server.jar'

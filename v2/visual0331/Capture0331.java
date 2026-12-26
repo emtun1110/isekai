@@ -17,6 +17,7 @@ public class Capture0331 {
   var c=f.getContentPane();boolean busy=(boolean)field(c,"busy"),checking=(boolean)field(c,"planBusy");boolean done=(boolean)field(c,"done");
   if(f.getTitle().endsWith("ERROR")||f.getTitle().endsWith("STOP"))throw new AssertionError("UI failure "+field(c,"why"));
   if(state==0){
+   if("upgrade".equals(mode)&&f.getTitle().startsWith("ISEKAI 7.2")&&new File("apply.ok").exists()&&!new File("repair-ready.ok").exists()){state=4;return;}
    check(!busy&&!checking&&!((boolean[])field(c,"opts"))[0],"Unexpected startup action"); // corrected below
    if(idle==0)idle=System.currentTimeMillis();
    if(System.currentTimeMillis()-idle<6000)return;
@@ -27,14 +28,14 @@ public class Capture0331 {
   if(state==2&&!checking){
    var plans=(java.util.List<?>)field(c,"plans");check(plans.size()==("both".equals(field(c,"side"))?2:1),"Planner missing "+field(c,"planNote"));
    for(Object p:plans){
-    check("0.3.31".equals(call(p,"target")),"latest changed: "+p);
-    check(f.getTitle().startsWith("ISEKAI 7.1"),"Unexpected BAT title");
+    check("0.3.32".equals(call(p,"target")),"latest changed: "+p);
+    check(f.getTitle().startsWith("upgrade".equals(mode)?"ISEKAI 7.1":"ISEKAI 7.2"),"Unexpected BAT title");
     if("current".equals(mode)){
-     check("0.3.31".equals(call(p,"local"))&&"Đã mới nhất".equals(call(p,"status")),"not current: "+p);
+     check("0.3.32".equals(call(p,"local"))&&"Đã mới nhất".equals(call(p,"status")),"not current: "+p);
      check((int)call(p,"missing")==0&&(int)call(p,"changed")==0&&(int)call(p,"extra")==0,"current manifest differs: "+p);
     }else if("upgrade".equals(mode)){
      String side=call(p,"side").toString();
-     check("0.3.30".equals(call(p,"local"))&&"Có bản cập nhật".equals(call(p,"status")),"Unexpected local plan: "+p);
+     check("0.3.31".equals(call(p,"local"))&&"Có bản cập nhật".equals(call(p,"status")),"Unexpected local plan: "+p);
      check(call(p,"asset").toString().equals("Smart-"+side+".zip"),"Expected Smart plan: "+p);
      check((int)call(p,"missing")==1&&(int)call(p,"changed")==0&&(int)call(p,"extra")==1,"Unexpected manifest comparison: "+p);
     }else throw new AssertionError("Unknown test mode "+mode);
@@ -48,5 +49,5 @@ public class Capture0331 {
   if(state==7&&!busy){check(done,"repair failed");snap(f,"repair-done");new File("finished.ok").createNewFile();state=8;return;}
   if(state==8){f.dispatchEvent(new WindowEvent(f,WindowEvent.WINDOW_CLOSING));}
  }
- public static void premain(String unused){new Thread(()->{try{while(true){Thread.sleep(200);SwingUtilities.invokeAndWait(()->{confirm();for(Frame w:Frame.getFrames())if(w instanceof JFrame f&&f.isShowing()&&f.getTitle().startsWith("ISEKAI 7.1"))try{act(f);}catch(Throwable e){e.printStackTrace();try{snap(f,"error");try(var out=new PrintWriter(new File("error.txt"))){e.printStackTrace(out);}}catch(Exception ignored){}System.exit(5);}});}}catch(Exception e){e.printStackTrace();System.exit(6);}},"QA capture").start();}
+ public static void premain(String unused){new Thread(()->{try{while(true){Thread.sleep(200);SwingUtilities.invokeAndWait(()->{confirm();for(Frame w:Frame.getFrames())if(w instanceof JFrame f&&f.isShowing()&&f.getTitle().startsWith("ISEKAI 7."))try{act(f);}catch(Throwable e){e.printStackTrace();try{snap(f,"error");try(var out=new PrintWriter(new File("error.txt"))){e.printStackTrace(out);}}catch(Exception ignored){}System.exit(5);}});}}catch(Exception e){e.printStackTrace();System.exit(6);}},"QA capture").start();}
 }

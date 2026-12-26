@@ -127,7 +127,9 @@ final class PactStore {
  static int total(int id,int q){
   if(id<0||id>=goods.length||q<1||q>64)return -1;
   int discount=goods[id].ticket()||goods[id].cap()>0?0:q>=20?10:q>=5?5:0;
-  return (goods[id].price()*q*(100-discount)+99)/100;
+  int cost=(goods[id].price()*q*(100-discount)+99)/100;
+  // Keep the 20-pack discount and prevent paying more for 19.
+  return q==19&&discount==5?Math.min(cost,goods[id].price()*18):cost;
  }
  static int buy(ServerPlayer p,int id,int q){
   int cost=total(id,q);

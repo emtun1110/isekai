@@ -16,7 +16,7 @@ class Pair0330CoreTest {
    for(int i=0;i<2;i++){
     Files.createDirectories(roots[i].resolve(i==1?"Server/mods":"mods"));
     for(String dep:Update.EXTERNAL_MODS.keySet())Files.copy(Path.of(args[2],dep),roots[i].resolve(i==1?"Server/mods":"mods").resolve(dep));
-    Path archive=old.resolve(i==1?"Isekai-0.3.30-Server.zip":"ISEKAI-0.3.30-Client.mrpack");
+    Path archive=old.resolve(i==1?"Isekai-0.3.31-Server.zip":"ISEKAI-0.3.31-Client.mrpack");
     Update.apply(roots[i],i==1,archive,Update.hash(archive));
    }
    Path gift=Files.writeString(roots[1].resolve("Server/giftcode.txt"),"# private");
@@ -25,7 +25,7 @@ class Pair0330CoreTest {
    Path save=Files.writeString(Files.createDirectories(roots[0].resolve("saves/Test")).resolve("level.dat"),"save");
    String sums=Files.readString(next.resolve("SHA256.txt"));
    for(int pass=0;pass<2;pass++){
-    Pair.install(roots,"v0.3.31",sums,next);
+    Pair.install(roots,"v0.3.32",sums,next);
     for(int i=0;i<2;i++){
      if(!Update.healthy(roots[i],i==1,next.resolve("MODS.txt"))||Files.exists(Update.journal(i==1)))throw new AssertionError("pair commit");
      int count=0;
@@ -37,7 +37,7 @@ class Pair0330CoreTest {
     if(!Files.readString(gift).equals("# private")||!Files.readString(world).equals("world")||
        !Files.readString(save).equals("save")||!Files.readString(treasure).equals("# private chest pool"))throw new AssertionError("pair data");
    }
-   System.out.println("PAIR 0.3.30 -> 0.3.31 AND REPEAT PASS");
+   System.out.println("PAIR 0.3.31 -> 0.3.32 AND REPEAT PASS");
   }finally{Update.clean(home);}
  }
 }

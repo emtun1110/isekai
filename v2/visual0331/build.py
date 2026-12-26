@@ -1,4 +1,4 @@
-"""Private preview overlay on the exact official ISEKAI 0.3.30 base. No release."""
+"""Apply the 0.3.31 overlays and store patch to the verified 0.3.30 base."""
 from pathlib import Path
 import hashlib,json,os,subprocess,sys,zipfile
 root=Path(__file__).resolve().parents[2]
@@ -12,6 +12,7 @@ libs=[base,forge]+[deps/d['name'] for d in ext]+[f for d in (client/'libraries',
 cp=os.pathsep.join(str(f.resolve()) for f in dict.fromkeys(libs))
 out.mkdir(parents=True,exist_ok=False);classes=out/'classes';classes.mkdir()
 names=(Path(__file__).with_name('sources.txt')).read_text().split()
+names.append('PactStore')
 assert len(names)==len(set(names))
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),*[str(root/'v2/hud'/(n+'.java')) for n in names]],check=True)
 overlay={f.relative_to(classes).as_posix():f.read_bytes() for f in classes.rglob('*.class')}
@@ -21,10 +22,10 @@ sys.path.insert(0,str(root/'v2'))
 from bow_release_audio import append as bow
 from wearable_visual_0331 import append as wearable
 from combat_audio import append as combat
-target=out/'Isekai-0.3.31.jar'
+target=out/'Isekai-0.3.32.jar'
 with zipfile.ZipFile(base) as src:
     toml=src.read('META-INF/mods.toml');assert toml.count(b'version="0.3.30"')==2
-    overlay['META-INF/mods.toml']=toml.replace(b'version="0.3.30"',b'version="0.3.31"')
+    overlay['META-INF/mods.toml']=toml.replace(b'version="0.3.30"',b'version="0.3.32"')
     config='isekai.structures.mixins.json'
     mixins=json.loads(src.read(config))
     additions=json.loads(Path(__file__).with_name('mixin-additions.json').read_text())

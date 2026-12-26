@@ -133,12 +133,12 @@ def run(candidate,server,root,ecj,out,deps):
  subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'audit0326/Audit0326ClientQA.java'),*[str(HERE.parent/'tests'/(n+'.java')) for n in ['FeatureCatalog0326Check','GearOrdinaryClientQA','Orbit0328ClientQA','LegacyCrate0328ClientQA','TowerKeyClientQA','ProfileGuard0328Check','ColdAtlas0328ClientQA','CinematicGearClientQA','GearReleaseSoundClientQA','Menu0329ServerQA','Menu0329Check']]],check=True)
  subprocess.run(['java','-cp',os.pathsep.join(map(str,[classes,*dict.fromkeys(libs)])),'vn.isekai.ProfileGuard0328Check'],check=True)
  subprocess.run(['java','-cp',os.pathsep.join(map(str,[classes,*dict.fromkeys(libs)])),'vn.isekai.Menu0329Check'],check=True)
- qa_jar=mods/'Isekai-0.3.31.jar';shutil.copy2(candidate,qa_jar)
+ qa_jar=mods/'Isekai-0.3.32.jar';shutil.copy2(candidate,qa_jar)
  with zipfile.ZipFile(qa_jar,'a',zipfile.ZIP_DEFLATED) as z:
   for p in classes.rglob('*.class'):z.write(p,p.relative_to(classes).as_posix())
  original_server=server/'mods/Isekai-0.3.30.jar';assert original_server.exists()
  oldserver=out/'Isekai-0.3.30-server.original';original_server.rename(oldserver)
- qa_server=server/'mods/Isekai-0.3.31.jar';assert not qa_server.exists()
+ qa_server=server/'mods/Isekai-0.3.32.jar';assert not qa_server.exists()
  shutil.copy2(candidate,qa_server)
  with zipfile.ZipFile(qa_server,'a',zipfile.ZIP_DEFLATED) as z:
   f=classes/'vn/isekai/Menu0329ServerQA.class';z.write(f,f.relative_to(classes).as_posix())

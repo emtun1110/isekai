@@ -130,12 +130,12 @@ def run(candidate,server,root,ecj,out,deps):
                           if 'isekai-' not in p.name.lower() and not any(s in p.name for s in ('-slim','-extra','server-','installertools'))]
  classes=out/'classes';classes.mkdir()
  subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'celestial/ShieldClientQA.java')],check=True)
- qa_jar=mods/'Isekai-0.3.31.jar';shutil.copy2(candidate,qa_jar)
+ qa_jar=mods/'Isekai-0.3.32.jar';shutil.copy2(candidate,qa_jar)
  with zipfile.ZipFile(qa_jar,'a',zipfile.ZIP_DEFLATED) as z:
   for p in classes.rglob('*.class'):z.write(p,p.relative_to(classes).as_posix())
  original_server=server/'mods/Isekai-0.3.30.jar';assert original_server.exists()
  oldserver=out/'Isekai-0.3.30-server.original';original_server.rename(oldserver)
- qa_server=server/'mods/Isekai-0.3.31.jar';assert not qa_server.exists()
+ qa_server=server/'mods/Isekai-0.3.32.jar';assert not qa_server.exists()
  shutil.copy2(candidate,qa_server)
  for j in deps.glob('*.jar'):
   assert not (server/'mods'/j.name).exists()

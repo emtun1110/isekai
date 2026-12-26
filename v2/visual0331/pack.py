@@ -1,23 +1,25 @@
-"""Build the exact 10-file .29 candidate retaining the official .28 launcher and third-party packages."""
+"""Rebuild 0.3.32 on the pinned 0.3.30 base with all 0.3.31 overlays and BAT 7.2."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib,json,re,shutil,subprocess,sys
 root=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(root/'v2'))
 from release_assets import assets, verify, catalog, BATS
-OLD,NEW='0.3.30','0.3.31'
+OLD,NEW='0.3.30','0.3.32'
 BASE_SHA='4856e5a7a82703c82737b380d8896476767579ed393a002eccc1bf70878d3e18'
 old,jar,out,ecj=map(lambda p:Path(p).resolve(),sys.argv[1:5])
 sha=lambda x:hashlib.sha256(x).hexdigest()
 assert len(verify(old,OLD))==10
 binary=jar.read_bytes();assert sha(binary)!=BASE_SHA
-with ZipFile(jar) as z:assert z.read('META-INF/mods.toml').count(b'version="0.3.31"')==2
+with ZipFile(jar) as z:assert z.read('META-INF/mods.toml').count(b'version="0.3.32"')==2
 out.mkdir(parents=True,exist_ok=False)
-for name in BATS:shutil.copyfile(old/name,out/name)
+from build5 import build
+build(out)
 for index,prefix in enumerate(('overrides/','Server/')):
  oldName,newName=assets(OLD)[index],assets(NEW)[index]
  oldJar,newJar=prefix+'mods/Isekai-'+OLD+'.jar',prefix+'mods/Isekai-'+NEW+'.jar'
- changes={}
+ bat=('' if index else prefix)+BATS[index]
+ changes={bat:(bat,(out/BATS[index]).read_bytes())}
  with ZipFile(old/oldName) as src:
   assert src.testzip() is None and sha(src.read(oldJar))==BASE_SHA
   assert len(src.namelist())==len(set(src.namelist()))
@@ -30,7 +32,7 @@ for index,prefix in enumerate(('overrides/','Server/')):
     if data!=nextData:changes[name]=(name,nextData)
   if index==0:
    name='modrinth.index.json';idx=json.loads(src.read(name));assert idx['versionId']==OLD
-   idx.update(versionId=NEW,name='ISEKAI '+NEW+' • Chiến đấu & ngoại hình · BAT 7.1')
+   idx.update(versionId=NEW,name='ISEKAI '+NEW+' • Chiến đấu & ngoại hình · BAT 7.2')
    changes[name]=(name,json.dumps(idx,ensure_ascii=False).encode())
    name=prefix+'DANH-SACH-MOD.tsv';rows=src.read(name).decode().splitlines()
    key='mods/Isekai-'+OLD+'.jar';matches=[i for i,s in enumerate(rows) if s.startswith(key+'\t')];assert len(matches)==1
@@ -69,4 +71,4 @@ names=assets(NEW)
 (out/'SHA256.txt').write_text(''.join(f'{sha((out/x).read_bytes())}  {x}\n' for x in names),encoding='ascii')
 subprocess.run([sys.executable,'v2/repair_rpg.py',str(out),NEW,str(ecj)],cwd=root,check=True)
 assert len(verify(out,NEW))==10
-print('CORE0331 PACK PASS: 10 assets, old BAT7.1 and dependency manifest preserved, exact RPG repair 0.3.31, 4 identical candidate JARs')
+print('CORE0331 PACK PASS: 10 assets, rebuilt BAT7.2 and dependency manifest preserved, exact RPG repair 0.3.32, 4 identical candidate JARs')

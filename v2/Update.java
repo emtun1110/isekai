@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/7.1").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/7.2").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -29,20 +29,56 @@ public final class Update {
   Files.move(a,b,StandardCopyOption.ATOMIC_MOVE);
  }
  static final String RPG="Server/config/rpgleveling/player.toml";
- // Only edit a single numeric key inside [player]. Preserve comments, CRLF and private settings.
+ // Skip string contents and comments while retaining source offsets. Only
+ // inspect assignments at a top-level TOML statement boundary.
  static String level500(String raw)throws IOException{
-  var section=Pattern.compile("(?m)^\\h*\\[player\\]\\h*(?:#.*)?$").matcher(raw);
-  require(section.find(),"Thieu [player] trong "+RPG);
-  int start=section.end();
-  require(!section.find(),"Trung [player] trong "+RPG);
-  var next=Pattern.compile("(?m)^\\h*\\[").matcher(raw);
-  int end=next.find(start)?next.start():raw.length();
-  var key=Pattern.compile("(?m)^\\h*maxLevel\\h*=[^\\r\\n]*").matcher(raw).region(start,end);
-  require(key.find(),"Thieu maxLevel trong "+RPG);
-  var value=Pattern.compile("maxLevel\\h*=\\h*([0-9]+)\\h*(?:#.*)?$").matcher(key.group());
-  require(value.find(),"Sai maxLevel trong "+RPG);
-  int a=key.start()+value.start(1),b=key.start()+value.end(1);
-  require(!key.find(),"Trung maxLevel trong "+RPG);
+  boolean player=false,seen=false;
+  int depth=0,a=-1,b=-1;
+  Pattern header=Pattern.compile("\\[\\h*(?:player|\"player\"|'player')\\h*\\]\\h*(?:#.*)?");
+  Pattern key=Pattern.compile("(?:maxLevel|\"maxLevel\"|'maxLevel')\\h*=\\h*(.*)");
+  Pattern number=Pattern.compile("(?:[+]?0|[+]?[1-9](?:_?[0-9])*|0x[0-9A-Fa-f](?:_?[0-9A-Fa-f])*|0o[0-7](?:_?[0-7])*|0b[01](?:_?[01])*)\\h*(?:#.*)?");
+  for(int i=0;i<raw.length();){
+   char ch=raw.charAt(i);
+   if(depth==0&&(i==0||raw.charAt(i-1)=='\n')){
+    int end=raw.indexOf('\n',i);if(end<0)end=raw.length();
+    int start=i;while(start<end&&" \t".indexOf(raw.charAt(start))>=0)start++;
+    String line=raw.substring(start,end).stripTrailing();
+    if(line.startsWith("[")){
+     player=header.matcher(line).matches();
+     if(player){require(!seen,"Trung [player] trong "+RPG);seen=true;}
+    }else if(player){
+     Matcher m=key.matcher(line);
+     if(m.matches()){
+      require(a<0,"Trung maxLevel trong "+RPG);
+      String value=m.group(1);
+      require(number.matcher(value).matches(),"Sai maxLevel trong "+RPG);
+      a=start+m.start(1);b=a;
+      while(b<end&&" \t#\r".indexOf(raw.charAt(b))<0)b++;
+     }
+    }
+   }
+   if(ch=='#'){int end=raw.indexOf('\n',i);i=end<0?raw.length():end;continue;}
+   if(ch=='"'||ch==39){
+    boolean multi=i+2<raw.length()&&raw.charAt(i+1)==ch&&raw.charAt(i+2)==ch;
+    i+=multi?3:1;boolean closed=false;
+    while(i<raw.length()){
+     char c=raw.charAt(i++);
+     if(c=='\\'&&ch=='"'){i++;continue;}
+     require(multi||c!='\n',"Sai chuoi TOML");
+     if(c!=ch)continue;
+     if(!multi){closed=true;break;}
+     int count=1;
+     while(i<raw.length()&&raw.charAt(i)==ch){count++;i++;}
+     require(count<=5,"Sai chuoi TOML");
+     if(count>=3){closed=true;break;}
+    }
+    require(closed,"Thieu dau dong chuoi TOML");continue;
+   }
+   if(ch=='['||ch=='{')depth++;
+   if(ch==']'||ch=='}')require(--depth>=0,"Sai TOML");
+   i++;
+  }
+  require(depth==0&&seen&&a>=0,"Thieu [player] hoac maxLevel trong "+RPG);
   return raw.substring(0,a)+"500"+raw.substring(b);
  }
  static boolean levelOK(Path file)throws IOException{
@@ -635,7 +671,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="7.1";
+ static final String UI_VERSION="7.2";
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -716,7 +752,7 @@ public final class Update {
   var emblem=crest();frame.setIconImage(emblem.getImage());top.add(new javax.swing.JLabel(emblem),java.awt.BorderLayout.WEST);
   var heading=panel(new java.awt.GridLayout(3,1,0,1),UI_BG);
   heading.add(label("C E L E S T I A L    F O R G E",12,UI_GOLD,true));
-  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 7.1    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
+  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 7.2    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
   var badge=panel(new java.awt.GridLayout(2,1,0,5),UI_CARD);badge.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(UI_EDGE),javax.swing.BorderFactory.createEmptyBorder(9,15,9,15)));
   modeLabel=label(uiMode,13,UI_ICE,true);versionLabel=label("BẢN ĐÍCH   "+uiTag,12,UI_MUTED,false);badge.add(modeLabel);badge.add(versionLabel);top.add(badge,java.awt.BorderLayout.EAST);root.add(top,java.awt.BorderLayout.NORTH);
   var body=panel(new java.awt.BorderLayout(14,0),UI_BG);
