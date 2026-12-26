@@ -1,0 +1,14 @@
+name: Verify current ISEKAI baseline
+on:
+  push:
+    branches: [fix/0332-rpg-store]
+    paths: [.github/workflows/baseline0332.yml]
+permissions: {contents: read}
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release list --repo emtun1110/isekai --limit 3
+          gh release view --repo emtun1110/isekai --json tagName
