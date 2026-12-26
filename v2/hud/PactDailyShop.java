@@ -101,9 +101,19 @@ final class PactDailyShop {
             if(maybe.isEmpty()){refresh(p);return;}
             var q=maybe.get();
             Realm.msg(p,goods.name()+" ×"+goods.count()+" mỗi lô • "+q.regular()+" → "+q.unit()+" xu");
-            Isekai.btn(p,"Mua 1 lô","vbdailyb"+id+"_1","Mua 5 lô","vbdailyb"+id+"_5",
-                "Mua 10 lô","vbdailyb"+id+"_10",
-                Realm.get(bag,"dealg"+id)>0?"Bỏ ghim":"Ghim món","vbdailyp"+id,"Quay lại","vbdaily");
+            Realm.msg(p,"Ví: "+Isekai.book(p).coin()+" xu • Chọn lô để xem xác nhận");
+            var choices=new ArrayList<String>();
+            for(int lots:new int[]{1,5,10}){
+                PactDailyQuote.make(deal,price,lots,now).ifPresent(option->{
+                    choices.add(option.lotLabel());
+                    choices.add("vbdailyb"+id+"_"+lots);
+                });
+            }
+            choices.add(Realm.get(bag,"dealg"+id)>0?"Bỏ ghim":"Ghim món");
+            choices.add("vbdailyp"+id);
+            choices.add("Về ưu đãi");
+            choices.add("vbdaily");
+            Isekai.btn(p,choices.toArray(String[]::new));
             return;
         }
         int lots=Integer.parseInt(path[1]);
@@ -111,7 +121,7 @@ final class PactDailyShop {
         if(maybe.isEmpty()){refresh(p);return;}
         if(!Shop14.canBuy(p,goods))return;
         var q=maybe.get();
-        Shop14.ask(p,"Mua "+goods.name()+" ×"+goods.count()*lots+" • "+q.total()+" xu",
+        Shop14.ask(p,"Mua "+goods.name()+" ×"+(long)goods.count()*lots+" • "+q.total()+" xu",
             "vbdailyi"+id, player->commit(player,goods,q,Instant.now()));
     }
     static void commit(ServerPlayer p,Catalog.Goods goods,PactDailyQuote q,Instant now){

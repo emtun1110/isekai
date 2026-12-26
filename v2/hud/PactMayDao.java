@@ -184,7 +184,7 @@ final class PactMayDao {
   if(!dailyIcon(d,cmd,label,x,y,w,h))Cards.row(d,cmd,label,x,y,w,h,tint,old,state);
  }
  static boolean dailyIcon(SmartDesk d,String cmd,String label,int x,int y,int w,int h){
-  if(!cmd.matches("vbdailyi[0-9]{1,3}")||w<36||h<19)return false;
+  if(!cmd.matches("vbdailyi[0-9]{1,3}")||w<76||h<22)return false;
   int id=Integer.parseInt(cmd.substring(8));
   if(id>=Catalog.ALL.length)return false;
   var stack=Boutique.pictures.computeIfAbsent(id,
@@ -195,8 +195,13 @@ final class PactMayDao {
   d.box(x,y,w,h,hot?soft:ink);
   d.box(x,y+2,2,h-4,jade);
   int split=label.lastIndexOf(" • ");
-  d.label(split<0?label:label.substring(0,split),x+30,y+2,w-34,white);
-  if(split>=0)d.label(label.substring(split+3),x+30,y+12,w-34,gold);
+  shopLabel(d,split<0?label:label.substring(0,split),x+28,y+2,w-32,white);
+  if(split>=0){
+   String price=label.substring(split+3);
+   int arrow=price.lastIndexOf(" → ");
+   if(arrow>=0 && d.surface.font().m_92895_(price)>w-32)price=price.substring(arrow+3);
+   shopLabel(d,price,x+28,y+12,w-32,gold);
+  }
   d.gui.m_280480_(stack,x+7,y+3);return true;
  }
  static void shopLabel(SmartDesk d,String text,int x,int y,int w,int color){

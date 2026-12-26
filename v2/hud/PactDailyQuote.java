@@ -14,6 +14,7 @@ record PactDailyQuote(PactDailyMarket.Deal deal,int regular,int unit,int lots,In
         return Optional.of(new PactDailyQuote(deal,regular,unit,lots,now));
     }
     int total(){return unit*lots;}
+    String lotLabel(){return lots+" lô • "+total()+" xu";}
     boolean matches(PactDailyMarket.Deal other,int currentRegular,Instant now){
         return deal.equals(other) && regular==currentRegular && !now.isBefore(created)
             && now.isBefore(created.plusSeconds(30)) && PactDailyMarket.isCurrent(deal,now);
