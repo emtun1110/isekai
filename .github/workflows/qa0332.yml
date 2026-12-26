@@ -1,0 +1,16 @@
+name: ISEKAI 0.3.32 regressions
+on:
+  push:
+    branches: [fix/0332-rpg-store]
+    paths: ['v2/**']
+permissions:
+  contents: read
+jobs:
+  regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - run: |
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          python v2/tests/regression0332.py
