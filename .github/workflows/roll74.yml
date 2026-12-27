@@ -1,0 +1,25 @@
+name: Verify and deliver 7.4
+on:
+  push:
+    branches: ['ops/roll74-*']
+permissions:
+  contents: write
+concurrency: isekai-74-release
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 22
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build and check client server and both
+        run: |
+          gh release download v0.3.32 -D old
+          python v2/roll74.py
+      - name: Require tested source on main and publish
+        run: python v2/roll74.py publish
