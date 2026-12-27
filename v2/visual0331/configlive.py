@@ -39,7 +39,7 @@ sv=start(['java','-Xmx2G','-XX:ActiveProcessorCount=3',f'@libraries/net/minecraf
 waitfor(lambda:'Done (' in logs('server.log'),430,'server ready',(sv,))
 import uuid
 games=[game,game.parent/'second']
-shutil.copytree(game,games[1])
+shutil.copytree(game,games[1],ignore=shutil.ignore_patterns('ISEKAI-config-original'))
 cfg=games[1]/'config'
 for f in defs:(cfg/f.name).write_text('mode=2\nsize=2\nside=left\ncustom=false\npin=3\n')
 bat=Path('staging/CAP-NHAT-BOTH.bat').read_bytes()
