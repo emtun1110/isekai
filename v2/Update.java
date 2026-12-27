@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/7.2").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/7.3").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -586,11 +586,58 @@ public final class Update {
   }
   return null;
  }
+ static void clientDefaults(Path real){
+  Path config=real.resolve("config");
+  try{
+   if(Files.notExists(config,LinkOption.NOFOLLOW_LINKS))Files.createDirectory(config);
+   if(!Files.isDirectory(config,LinkOption.NOFOLLOW_LINKS)||!config.toRealPath().equals(config))return;
+   for(String id:List.of("celestial-fx","food","hud-studio","hud","hud65","quick13")){
+    String name="isekai-"+id+".properties";
+    Path target=config.resolve(name);
+    if(!Files.notExists(target,LinkOption.NOFOLLOW_LINKS))continue;
+    try(var in=Update.class.getResourceAsStream("/"+name)){
+     if(in==null)throw new IOException(name);
+     Path tmp=Files.createTempFile(config,".isekai-",".tmp");
+     try{Files.write(tmp,in.readAllBytes());Files.move(tmp,target);}
+     finally{Files.deleteIfExists(tmp);}
+    }
+   }
+  }catch(IOException e){System.err.println("Khong tao duoc cau hinh client: "+e);}
+ }
+ static byte[] historyFile(String url)throws Exception{
+  var req=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(8)).build();
+  var res=http.send(req,HttpResponse.BodyHandlers.ofByteArray());
+  require(res.statusCode()==200&&res.body().length<=262144,"Khong co danh sach cu");
+  return res.body();
+ }
+ static void history(Path dir,boolean server,Map<Path,Map<String,String>> catalogs,Set<String> tried){
+  if(tried.size()>=8)return;
+  try(var list=Files.newDirectoryStream(dir.resolve(server?"Server/mods":"mods"),"Isekai-*.jar")){
+   var it=list.iterator();
+   if(!it.hasNext())return;
+   String jar=it.next().getFileName().toString();
+   if(it.hasNext()||!jar.matches("Isekai-[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,4}[.]jar")
+     ||catalogs.values().stream().anyMatch(m->m.containsKey(jar))||!tried.add(jar))return;
+   String url=base+"download/v"+jar.substring(7,jar.length()-4)+"/";
+   String digest=expectedBat(new String(historyFile(url+"SHA256.txt"),java.nio.charset.StandardCharsets.UTF_8),"MODS.txt");
+   Path tmp=Files.createTempFile(state,"history-",".tmp");
+   try{
+    Files.write(tmp,historyFile(url+"MODS.txt"));
+    require(hash(tmp).equalsIgnoreCase(digest),"Sai SHA-256");
+    var jars=entries(tmp,server);
+    require(jars.containsKey(jar),"Sai ban mod");
+    Path file=state.resolve("mods-"+digest+".txt");
+    Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);
+    catalogs.put(file,jars);
+   }finally{Files.deleteIfExists(tmp);}
+  }catch(Exception e){System.err.println("Giu backup chua xac minh: "+dir+" "+e);}
+ }
  static void tidy(Path root,boolean server,Path index,Path fresh){
   try{
    if(!Files.notExists(journal(server))||!Files.notExists(committed))return;
    Path real=root.toRealPath();
    if(index==null)return;
+   if(!server)clientDefaults(real);
    var catalogs=new LinkedHashMap<Path,Map<String,String>>();
    catalogs.put(index,entries(index,server));
    // The same cache serves both BATs. Retain verified release lists for future repairs.
@@ -614,9 +661,11 @@ public final class Update {
    if(fresh!=null){old.remove(fresh);old.add(0,fresh);}
    Path keep=null;
    var verified=new HashMap<Path,Path>();
+   var tried=new HashSet<String>();
    for(Path candidate:old){
+    if(old.size()>1)history(candidate,server,catalogs,tried);
     Path match=backupIndex(candidate,server,catalogs);
-    if(match==null)continue;
+    if(match==null){System.out.println("Giu backup khong khop ban phat hanh: "+candidate);continue;}
     verified.put(candidate,match);
     if(keep==null)keep=candidate;
    }
@@ -671,7 +720,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="7.2";
+ static final String UI_VERSION="7.3";
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -752,7 +801,7 @@ public final class Update {
   var emblem=crest();frame.setIconImage(emblem.getImage());top.add(new javax.swing.JLabel(emblem),java.awt.BorderLayout.WEST);
   var heading=panel(new java.awt.GridLayout(3,1,0,1),UI_BG);
   heading.add(label("C E L E S T I A L    F O R G E",12,UI_GOLD,true));
-  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 7.2    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
+  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 7.3    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
   var badge=panel(new java.awt.GridLayout(2,1,0,5),UI_CARD);badge.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(UI_EDGE),javax.swing.BorderFactory.createEmptyBorder(9,15,9,15)));
   modeLabel=label(uiMode,13,UI_ICE,true);versionLabel=label("BẢN ĐÍCH   "+uiTag,12,UI_MUTED,false);badge.add(modeLabel);badge.add(versionLabel);top.add(badge,java.awt.BorderLayout.EAST);root.add(top,java.awt.BorderLayout.NORTH);
   var body=panel(new java.awt.BorderLayout(14,0),UI_BG);

@@ -7,7 +7,7 @@ old,new,jar=map(Path,sys.argv[1:4]);binary=jar.read_bytes()
 assert len(verify(old,'0.3.30'))==len(verify(new,'0.3.32'))==10
 deps=json.loads((Path(__file__).resolve().parents[1]/'gear0328'/'dependencies.json').read_text());external={d['name'] for d in deps}
 manifest=''.join(d['name']+'\t'+d['sha256']+'\t'+d['url']+'\n' for d in sorted(deps,key=lambda d:d['name'])).encode()
-for n,side in zip(BATS,('client','server','both')):assert (new/n).read_bytes().splitlines()[1]==f'::ISEKAI {side} 7.2'.encode()
+for n,side in zip(BATS,('client','server','both')):assert (new/n).read_bytes().splitlines()[1]==f'::ISEKAI {side} 7.3'.encode()
 for side,prefix,oldn,newn in [('Client','overrides/','ISEKAI-0.3.30-Client.mrpack','ISEKAI-0.3.32-Client.mrpack'),('Server','Server/','Isekai-0.3.30-Server.zip','Isekai-0.3.32-Server.zip')]:
  with ZipFile(old/oldn) as a,ZipFile(new/newn) as b,ZipFile(new/f'Smart-{side}.zip') as smart:
   mods=lambda z:{n:hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.startswith(prefix+'mods/') and n.endswith('.jar') and '/Isekai-' not in n}

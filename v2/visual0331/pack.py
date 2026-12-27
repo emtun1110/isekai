@@ -1,4 +1,4 @@
-"""Rebuild 0.3.32 on the pinned 0.3.30 base with all 0.3.31 overlays and BAT 7.2."""
+"""Rebuild 0.3.32 on the pinned 0.3.30 base with all 0.3.31 overlays and BAT 7.3."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib,json,re,shutil,subprocess,sys
@@ -32,7 +32,7 @@ for index,prefix in enumerate(('overrides/','Server/')):
     if data!=nextData:changes[name]=(name,nextData)
   if index==0:
    name='modrinth.index.json';idx=json.loads(src.read(name));assert idx['versionId']==OLD
-   idx.update(versionId=NEW,name='ISEKAI '+NEW+' • Chiến đấu & ngoại hình · BAT 7.2')
+   idx.update(versionId=NEW,name='ISEKAI '+NEW+' • Chiến đấu & ngoại hình · BAT 7.3')
    changes[name]=(name,json.dumps(idx,ensure_ascii=False).encode())
    name=prefix+'DANH-SACH-MOD.tsv';rows=src.read(name).decode().splitlines()
    key='mods/Isekai-'+OLD+'.jar';matches=[i for i,s in enumerate(rows) if s.startswith(key+'\t')];assert len(matches)==1
@@ -44,11 +44,15 @@ for index,prefix in enumerate(('overrides/','Server/')):
    for p,(n,b) in changes.items():
     if p!=oldJar:data=data.replace(sha(src.read(p)).encode(),sha(b).encode())
    changes[name]=(name,data)
+  defaults={} if index else {'overrides/config/'+p.name:p.read_bytes() for p in (root/'v2/client-defaults').glob('isekai-*.properties')}
+  for name in defaults.keys() & set(src.namelist()):changes[name]=(name,defaults.pop(name))
   with ZipFile(out/newName,'w',ZIP_DEFLATED,compresslevel=4) as dest:
    for info in src.infolist():
     n,b=changes.get(info.filename,(info.filename,None));dest.writestr(n,src.read(info.filename) if b is None else b)
+   for name,data in sorted(defaults.items()):dest.writestr(name,data)
   with ZipFile(out/newName) as check:
-   assert check.testzip() is None and len(check.namelist())==len(src.namelist()) and len(check.namelist())==len(set(check.namelist()))
+   assert all(check.read(k)==v for k,v in defaults.items())
+   assert check.testzip() is None and len(check.namelist())==len(src.namelist())+len(defaults) and len(check.namelist())==len(set(check.namelist()))
    for info in src.infolist():
     n,b=changes.get(info.filename,(info.filename,None));assert check.read(n)==(src.read(info.filename) if b is None else b)
    assert check.read('EXTERNAL-MODS.tsv')==src.read('EXTERNAL-MODS.tsv')
@@ -71,4 +75,4 @@ names=assets(NEW)
 (out/'SHA256.txt').write_text(''.join(f'{sha((out/x).read_bytes())}  {x}\n' for x in names),encoding='ascii')
 subprocess.run([sys.executable,'v2/repair_rpg.py',str(out),NEW,str(ecj)],cwd=root,check=True)
 assert len(verify(out,NEW))==10
-print('CORE0331 PACK PASS: 10 assets, rebuilt BAT7.2 and dependency manifest preserved, exact RPG repair 0.3.32, 4 identical candidate JARs')
+print('CORE0331 PACK PASS: 10 assets, rebuilt BAT7.3 and dependency manifest preserved, exact RPG repair 0.3.32, 4 identical candidate JARs')
