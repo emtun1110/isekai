@@ -1,0 +1,91 @@
+package vn.isekai;
+import java.math.BigInteger;
+import java.nio.file.*;
+import java.util.*;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.event.server.ServerStartingEvent;
+
+/** Private release candidate; server allowlist has no enabled models by default. */
+@Mod.EventBusSubscriber(modid="isekai")
+public final class PactCosmeticServer {
+ static final Path FILE=Path.of("config","isekai-cosmetics-authorized.tsv");
+ static volatile Map<String,PactCosmeticAuthority.Entry> allowed=Map.of();
+ static long lastSave; static boolean saved;
+ @SubscribeEvent public static void start(ServerStartingEvent e){
+  allowed=Map.of();
+  try{
+   if(!Files.isRegularFile(FILE)){
+    Files.createDirectories(FILE.getParent());
+    Files.writeString(FILE,"# Default: no paid model. Administrator must verify explicit commercial/distribution permission.\n# code<TAB>exact YSM model id<TAB>HTTPS permission evidence\n",StandardOpenOption.CREATE_NEW);
+   }
+   if(Files.size(FILE)<=64*1024)allowed=PactCosmeticAuthority.parse(Files.readAllLines(FILE));
+  }catch(Exception ex){allowed=Map.of();System.err.println("[ISEKAI cosmetics] Invalid or unavailable authorization config; sales disabled.");}
+ }
+ static boolean ysm(ServerPlayer p){
+  // Native YSM must be configured to prevent bypassing the ISEKAI shop.
+  // No automatic modifications to an existing world/server configuration.
+  if(p.m_20194_()==null)return false;
+  try{
+   Path cfg=p.m_20194_().m_129843_(net.minecraft.world.level.storage.LevelResource.f_78182_).resolve("serverconfig/yes_steve_model-server.toml");
+   if(!Files.isRegularFile(cfg)||Files.size(cfg)>128*1024||!Files.readString(cfg).matches("(?s).*?(?m:^\\s*CanSwitchModel\\s*=\\s*false\\s*(?:#.*)?$).*"))return false;
+  }catch(Exception ex){return false;}
+
+  return ModList.get().isLoaded("yes_steve_model") && p.m_20194_()!=null &&
+  p.m_20194_().m_129892_().m_82094_().getRoot().getChild("ysm")!=null;
+ }
+ static boolean safe(ServerPlayer p){return p!=null&&p.m_6084_()&&!p.m_5833_()&&p.m_20194_()!=null;}
+ static boolean command(ServerPlayer p,String action){
+  if(!ysm(p))return false;
+  // UUID selector is derived only from the authenticated sender; model IDs
+  // come exclusively from the validated server configuration.
+  return p.m_20194_().m_129892_().m_230957_(p.m_20194_().m_129893_().m_81324_(),action)>0;
+ }
+ static String selector(ServerPlayer p){return p.m_20148_().toString();}
+ static boolean authorize(ServerPlayer p,PactCosmeticAuthority.Entry e){return command(p,"ysm auth "+selector(p)+" add "+e.modelId());}
+ static boolean wear(ServerPlayer p,PactCosmeticAuthority.Entry e){
+  // Never force ignore_auth, never grant every model.
+  return command(p,"ysm model set "+selector(p)+" "+e.modelId()+" -")&&command(p,"ysm model disable "+selector(p)+" false");
+ }
+ static boolean owned(CompoundTag w,String code){return new Journey(w).read(PactCosmeticAuthority.ownershipKey(code)).signum()>0;}
+ static long availableMask(ServerPlayer p){long mask=0;if(!ysm(p))return 0;var list=PactCosmeticCatalog.models();for(int i=0;i<list.size();i++)if(allowed.containsKey(list.get(i).code()))mask|=1L<<i;return mask;}
+ static long ownedMask(ServerPlayer p){long mask=0;var list=PactCosmeticCatalog.models();var w=PactGift3.wallet(p);for(int i=0;i<list.size();i++)if(owned(w,list.get(i).code()))mask|=1L<<i;return mask;}
+ static final class DetachedWallet implements PactCosmeticAuthority.Wallet{
+  final Journey j;DetachedWallet(CompoundTag w){j=new Journey(w);}
+  public BigInteger balance(){return j.coin();}
+  public boolean owned(String key){return j.read(key).signum()>0;}
+  public void setBalance(BigInteger b){j.save("coin",b);}
+  public void setOwned(String key,boolean value){j.save(key,value?BigInteger.ONE:BigInteger.ZERO);}
+ }
+ static String buy(ServerPlayer p,int index){
+  if(!safe(p)||index<0||index>=PactCosmeticCatalog.models().size())return "UNAVAILABLE";
+  var m=PactCosmeticCatalog.models().get(index);var entry=allowed.get(m.code());
+  if(entry==null||!ysm(p))return "UNAVAILABLE";
+  var before=PactGift3.wallet(p);if(owned(before,m.code()))return "OWNED";
+  if(saved&&System.nanoTime()-lastSave<2_000_000_000L)return "BUSY"; // avoid repeated global saves
+  var copy=before.m_6426_();var result=PactCosmeticAuthority.purchase(new DetachedWallet(copy),entry,true);
+  if(result!=PactCosmeticAuthority.Result.PURCHASED)return result.name();
+  // One root swap includes both coin and ownership. Persist before issuing
+  // external entitlement; if authorization fails restore the prior root.
+  try{
+   PactGift3.save(p,copy);p.m_20194_().m_6846_().m_11302_();lastSave=System.nanoTime();saved=true;
+   if(!authorize(p,entry)){PactGift3.save(p,before);p.m_20194_().m_6846_().m_11302_();return "UNAVAILABLE";}
+   return "PURCHASED";
+  }catch(RuntimeException ex){
+   PactGift3.save(p,before);try{p.m_20194_().m_6846_().m_11302_();}catch(RuntimeException ignored){}
+   return "ERROR";
+  }
+ }
+ static String equip(ServerPlayer p,int index){
+  if(!safe(p)||index<0||index>=PactCosmeticCatalog.models().size())return "UNAVAILABLE";
+  var m=PactCosmeticCatalog.models().get(index);var entry=allowed.get(m.code());
+  if(entry==null||!owned(PactGift3.wallet(p),m.code())||!ysm(p))return "UNAVAILABLE";
+  // Reconcile a missing YSM grant on explicit equip rather than charging again.
+  if(wear(p,entry))return "EQUIPPED";
+  return authorize(p,entry)&&wear(p,entry)?"EQUIPPED":"UNAVAILABLE";
+ }
+ static String reset(ServerPlayer p){return safe(p)&&command(p,"ysm model disable "+selector(p)+" true")?"RESET":"UNAVAILABLE";}
+}

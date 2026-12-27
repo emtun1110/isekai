@@ -1,0 +1,40 @@
+"""Real Forge title-screen cosmetic smoke; public jar has no private assets."""
+import sys,os,shutil,time,subprocess,zipfile
+from pathlib import Path
+here=Path(__file__).resolve().parent
+candidate,client,ecj,output,deps=map(lambda p:Path(p).resolve(),sys.argv[1:6])
+sys.path.insert(0,str(here.parent/'visual0331'))
+from client_qa import launcher
+output.mkdir(parents=True,exist_ok=True)
+game=output/'client';game.mkdir();mods=game/'mods';mods.mkdir()
+for f in (client/'overrides/mods').glob('*.jar'):
+ if not f.name.lower().startswith('isekai-'):shutil.copy2(f,mods/f.name)
+for f in deps.glob('*.jar'):shutil.copy2(f,mods/f.name)
+target=mods/'Isekai-0.3.33.jar';shutil.copy2(candidate,target)
+classes=output/'classes';classes.mkdir()
+cp=os.pathsep.join(map(str,[candidate,*client.joinpath('libraries').rglob('*.jar'),*mods.glob('*.jar')]))
+subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),str(here/'CosmeticPreviewNativeQA.java')],check=True)
+with zipfile.ZipFile(target,'a',zipfile.ZIP_DEFLATED) as z:
+ for f in classes.rglob('*.class'):z.write(f,f.relative_to(classes).as_posix())
+(game/'options.txt').write_text('version:3465\nfullscreen:false\npauseOnLostFocus:false\nrenderDistance:4\nsimulationDistance:4\nmaxFps:30\nenableVsync:false\n')
+cmd=launcher(client,game)
+# Remove auto-join. This test opens the real route from the title screen.
+for flag in ['--quickPlayMultiplayer','--quickPlayPath']:
+ while flag in cmd:
+  i=cmd.index(flag);del cmd[i:i+2]
+cmd.insert(1,'-Disekai.cosmeticpreview.qa=true')
+with (output/'game.log').open('w') as log:
+ p=subprocess.Popen(cmd,cwd=game,stdout=log,stderr=subprocess.STDOUT,env=dict(os.environ,LIBGL_ALWAYS_SOFTWARE='1'))
+ try:
+  evidence=game/'cosmetic-native-evidence'
+  for _ in range(400):
+   if (evidence/'FAILED.txt').exists():raise RuntimeError((evidence/'FAILED.txt').read_text())
+   if (evidence/'PASS.txt').exists():
+    print((evidence/'PASS.txt').read_text(),flush=True);break
+   if p.poll() is not None:raise RuntimeError('Cosmetic client exited')
+   time.sleep(2)
+  else:raise RuntimeError('Cosmetic client timed out')
+ finally:
+  p.terminate()
+  try:p.wait(timeout=15)
+  except subprocess.TimeoutExpired:p.kill()

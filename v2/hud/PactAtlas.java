@@ -872,6 +872,7 @@ final class PactAtlas extends Screen {
   }
   if(e.cmd().equals(PactGiftScreen.ENTRY)){PactGiftScreen.open(this);return;}
   if(e.cmd().equals("@appraisal")){PactAppraisalScreen.open(this);return;}
+  if(e.cmd().equals(PactCosmeticCatalog.ENTRY)){PactCosmeticScreen.open(this);return;}
   String cmd=e.cmd();
   if(cmd.startsWith("khue travel ")&&PactTravel.command(cmd.substring(5))){
    if(travelDisabled(cmd))return;
