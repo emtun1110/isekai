@@ -1,4 +1,4 @@
-"""Rebuild 0.3.32 on the pinned 0.3.30 base with all 0.3.31 overlays and BAT 7.3."""
+"""Rebuild 0.3.32 on the pinned 0.3.30 base with all 0.3.31 overlays and BAT 7.4."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib,json,re,shutil,subprocess,sys
@@ -32,7 +32,7 @@ for index,prefix in enumerate(('overrides/','Server/')):
     if data!=nextData:changes[name]=(name,nextData)
   if index==0:
    name='modrinth.index.json';idx=json.loads(src.read(name));assert idx['versionId']==OLD
-   idx.update(versionId=NEW,name='ISEKAI '+NEW+' • Chiến đấu & ngoại hình · BAT 7.3')
+   idx.update(versionId=NEW,name='ISEKAI '+NEW+' • Chiến đấu & ngoại hình · BAT 7.4')
    changes[name]=(name,json.dumps(idx,ensure_ascii=False).encode())
    name=prefix+'DANH-SACH-MOD.tsv';rows=src.read(name).decode().splitlines()
    key='mods/Isekai-'+OLD+'.jar';matches=[i for i,s in enumerate(rows) if s.startswith(key+'\t')];assert len(matches)==1
@@ -75,4 +75,4 @@ names=assets(NEW)
 (out/'SHA256.txt').write_text(''.join(f'{sha((out/x).read_bytes())}  {x}\n' for x in names),encoding='ascii')
 subprocess.run([sys.executable,'v2/repair_rpg.py',str(out),NEW,str(ecj)],cwd=root,check=True)
 assert len(verify(out,NEW))==10
-print('CORE0331 PACK PASS: 10 assets, rebuilt BAT7.3 and dependency manifest preserved, exact RPG repair 0.3.32, 4 identical candidate JARs')
+print('CORE0331 PACK PASS: 10 assets, rebuilt BAT7.4 and dependency manifest preserved, exact RPG repair 0.3.32, 4 identical candidate JARs')

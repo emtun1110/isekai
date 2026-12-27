@@ -33,6 +33,7 @@ public class DefaultsRetention {
     Path world=Files.createDirectories(root.resolve("ISEKAI-backup-444/world"));
     Files.createFile(Update.journal(server));
     Update.tidy(root,server,index,null);
+    if(!server)assert Files.readString(config.resolve("isekai-food.properties")).equals("custom");
     assert dirs.stream().allMatch(Files::exists);
     Files.delete(Update.journal(server));
     Update.tidy(root,server,index,null);
@@ -44,7 +45,28 @@ public class DefaultsRetention {
       assert Files.readString(files.iterator().next()).equals("private");
      }
     }else{
-     assert Files.readString(config.resolve("isekai-food.properties")).equals("custom");
+     Path original=root.resolve("ISEKAI-config-original/isekai-food.properties");
+     assert Files.readString(original).equals("custom");
+     for(int pass=0;pass<2;pass++){
+      try(var files=Files.list(config)){
+       for(Path f:files.toList())Files.writeString(f,"local");
+      }
+      Update.tidy(root,false,index,null);
+      try(var files=Files.list(config)){
+       for(Path f:files.toList())try(var in=Update.class.getResourceAsStream("/"+f.getFileName())){
+        assert Arrays.equals(Files.readAllBytes(f),in.readAllBytes());
+       }
+      }
+      assert Files.readString(original).equals("custom");
+     }
+     Path other=Files.writeString(config.resolve("other.toml"),"safe");
+     Path last=config.resolve("isekai-quick13.properties");
+     Files.delete(last);Files.createDirectory(last);
+     Path first=Files.writeString(config.resolve("isekai-food.properties"),"untouched");
+     try{Update.clientDefaults(root);throw new AssertionError();}catch(java.io.IOException expected){}
+     assert Files.readString(first).equals("untouched");
+     Files.delete(last);Update.clientDefaults(root);
+     assert Files.readString(other).equals("safe");Files.delete(other);
      try(var files=Files.list(config)){assert files.count()==6;}
      assert !Files.readString(config.resolve("isekai-hud65.properties")).contains("recent");
     }
