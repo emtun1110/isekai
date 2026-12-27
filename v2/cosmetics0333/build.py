@@ -13,7 +13,7 @@ assert forge.is_file()
 jars=[p for p in sorted(libs.rglob('*.jar')) if p!=forge and not any(s in p.name for s in ('-slim','-extra','installertools'))]
 cp=os.pathsep.join(str(x.resolve()) for x in [base,forge,*jars])
 java=os.environ.get('JAVA','java')
-names=['PactCosmeticCatalog','PactCosmeticGallery','PactCosmeticReveal','PactCosmeticAuthority','PactCosmeticServer','PactCosmeticNet','PactCosmeticScreen']
+names=['PactCosmeticCatalog','PactCosmeticGallery','PactCosmeticReveal','PactCosmeticAuthority','PactCosmeticServer','PactCosmeticNet','PactCosmeticScreen','PactGuildOreGuard']
 subprocess.run([java,'-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),*[str(root/'hud'/f'{n}.java') for n in names],str(here/'PatchCosmeticPreview.java')],check=True)
 subprocess.run([java,'-cp',str(classes)+os.pathsep+cp,'PatchCosmeticPreview',str(base),str(classes)],check=True)
 overlay={str(x.relative_to(classes)).replace(os.sep,'/'):x.read_bytes() for x in classes.rglob('*.class') if str(x.relative_to(classes)).startswith('vn/isekai/')}
@@ -26,5 +26,5 @@ with ZipFile(base) as a,ZipFile(out/'Isekai-Cosmetic-System-QA.jar','w',ZIP_DEFL
 with ZipFile(base) as a,ZipFile(out/'Isekai-Cosmetic-System-QA.jar') as b:
  assert b.testzip() is None and len(b.namelist())==len(set(b.namelist()))
  assert not any('/gui/cosmetics/' in n or n.endswith('.ysm') or 'NativeQA' in n for n in b.namelist())
- assert sorted(n for n in a.namelist() if a.getinfo(n).CRC!=b.getinfo(n).CRC)==['vn/isekai/PactAtlas.class','vn/isekai/PactIndex.class']
+ assert sorted(n for n in a.namelist() if a.getinfo(n).CRC!=b.getinfo(n).CRC)==['vn/isekai/Guild.class','vn/isekai/PactAtlas.class','vn/isekai/PactIndex.class']
  print('CODE-ONLY COSMETIC BUILD PASS')

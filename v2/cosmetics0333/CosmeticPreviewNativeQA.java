@@ -11,7 +11,7 @@ import net.minecraftforge.fml.common.Mod;
 /** QA-only: open exact shop from Atlas route even without a world; no commands. */
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class CosmeticPreviewNativeQA {
- static int stage,ticks,revealTier=1; static boolean midShot; static long lastVideo=-100;
+ static int stage,ticks,revealTier=1,stableUnexpected; static Class<?> lastScreen; static boolean midShot; static long lastVideo=-100;
  static final Path OUT=Path.of("cosmetic-native-evidence");
  static void need(boolean b,String m){if(!b)throw new AssertionError(m);}
  static void shot(String n)throws Exception{Files.createDirectories(OUT);try(var im=Screenshot.m_92279_(Minecraft.m_91087_().m_91385_())){im.m_85066_(OUT.resolve(n+".png"));}}
@@ -20,7 +20,13 @@ public final class CosmeticPreviewNativeQA {
   if(e.phase!=TickEvent.Phase.END||!Boolean.getBoolean("isekai.cosmeticpreview.qa")||stage==99)return;
   var mc=Minecraft.m_91087_();
   try{
-   if(stage==0&&mc.f_91080_ instanceof TitleScreen&&++ticks>60){PactAtlas.open(mc,30);stage=1;}
+   if(stage==0){
+    if(mc.f_91080_ instanceof TitleScreen){if(++ticks>60){System.out.println("COSMETIC QA title ready");PactAtlas.open(mc,30);stage=1;}}
+    else if(mc.f_91080_!=null){
+      Class<?> screen=mc.f_91080_.getClass();if(lastScreen!=screen){lastScreen=screen;stableUnexpected=0;System.out.println("COSMETIC QA waiting screen: "+screen.getName());}
+      if(++stableUnexpected>=600){shot("unexpected-startup-screen");throw new AssertionError("Title screen not reached: "+screen.getName());}
+    }
+   }
    else if(stage==2&&mc.f_91080_ instanceof PactAtlas a){
     var entry=PactIndex.all.stream().filter(x->x.tab()==30&&x.cmd().equals(PactCosmeticCatalog.ENTRY)).findFirst().orElseThrow();a.pick(entry);
     need(mc.f_91080_ instanceof PactCosmeticScreen,"menu route");stage=3;

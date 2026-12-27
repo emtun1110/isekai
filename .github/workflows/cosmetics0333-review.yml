@@ -129,7 +129,13 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x720x24" python v2/cosmetics0333/client_qa.py work/exact.jar work/client work/ecj.jar work/cosmetic-evidence work/deps
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: cosmetics0333-ui-evidence, path: work/cosmetic-evidence}
+        with:
+          name: cosmetics0333-ui-evidence
+          path: |
+            work/cosmetic-evidence/game.log
+            work/cosmetic-evidence/client/logs/latest.log
+            work/cosmetic-evidence/client/cosmetic-native-evidence/
+            work/cosmetic-evidence/client/crash-reports/
   windows-package:
     needs: build
     runs-on: windows-latest

@@ -52,13 +52,13 @@ public final class OreProvenanceForgeCheck {
     req(!PactOreProvenance.isPlaced(other,placed),"dimension isolation after restart");
     int progress=Pact.n(p,"progress");int wallet=Isekai.book(p).coin().intValueExact();
     for(int i=0;i<36;i++){
-     MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level,placed,ore,p));
+     var fakeBreak=new BlockEvent.BreakEvent(level,placed,ore,p);req(!PactGuildOreGuard.allow(fakeBreak),"placed ore denied to guild");MinecraftForge.EVENT_BUS.post(fakeBreak);
      level.m_7731_(placed,stone,3);var snap=BlockSnapshot.create(level.m_46472_(),level,placed);
      level.m_7731_(placed,ore,3);MinecraftForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(snap,stone,p));
     }
     req(Pact.n(p,"progress")==progress&&Isekai.book(p).coin().intValueExact()==wallet,"placed repeats ignored");
     req(!PactOreProvenance.isPlaced(level,fresh),"untouched source eligible");
-    level.m_7731_(fresh,ore,3);MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level,fresh,ore,p));
+    level.m_7731_(fresh,ore,3);var realBreak=new BlockEvent.BreakEvent(level,fresh,ore,p);req(PactGuildOreGuard.allow(realBreak),"natural ore eligible for guild");MinecraftForge.EVENT_BUS.post(realBreak);
     req(Pact.n(p,"progress")==progress+1,"natural ore credits once");
     System.out.println("ORE PROVENANCE FORGE PASS read");
    }

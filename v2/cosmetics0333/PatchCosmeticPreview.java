@@ -6,7 +6,7 @@ public final class PatchCosmeticPreview {
   try(var z=new ZipFile(args[0])){
    byte[] index=z.getInputStream(z.getEntry("vn/isekai/PactIndex.class")).readAllBytes();
    byte[] atlas=z.getInputStream(z.getEntry("vn/isekai/PactAtlas.class")).readAllBytes();
-   var counts=new int[2];
+   var counts=new int[3];
    var iw=new ClassWriter(new ClassReader(index),ClassWriter.COMPUTE_MAXS);
    new ClassReader(index).accept(new ClassVisitor(Opcodes.ASM9,iw){
     public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){
@@ -41,10 +41,29 @@ public final class PatchCosmeticPreview {
      };
     }
    },0);
-   if(counts[0]!=1||counts[1]!=1)throw new IllegalStateException("patch counts "+counts[0]+" "+counts[1]);
+   byte[] guild=z.getInputStream(z.getEntry("vn/isekai/Guild.class")).readAllBytes();
+   var gw=new ClassWriter(new ClassReader(guild),ClassWriter.COMPUTE_MAXS);
+   new ClassReader(guild).accept(new ClassVisitor(Opcodes.ASM9,gw){
+    public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){
+     var m=super.visitMethod(a,n,d,s,e);
+     if(!n.equals("mine")||!d.equals("(Lnet/minecraftforge/event/level/BlockEvent$BreakEvent;)V"))return m;
+     counts[2]++;
+     return new MethodVisitor(Opcodes.ASM9,m){
+      public void visitCode(){
+       super.visitCode();var next=new Label();
+       super.visitVarInsn(Opcodes.ALOAD,1);
+       super.visitMethodInsn(Opcodes.INVOKESTATIC,"vn/isekai/PactGuildOreGuard","allow","(Lnet/minecraftforge/event/level/BlockEvent$BreakEvent;)Z",false);
+       super.visitJumpInsn(Opcodes.IFNE,next);super.visitInsn(Opcodes.RETURN);
+       super.visitLabel(next);super.visitFrame(Opcodes.F_SAME,0,null,0,null);
+      }
+     };
+    }
+   },0);
+   if(counts[0]!=1||counts[1]!=1||counts[2]!=1)throw new IllegalStateException("patch counts "+java.util.Arrays.toString(counts));
    var out=Path.of(args[1]);Files.createDirectories(out.resolve("vn/isekai"));
    Files.write(out.resolve("vn/isekai/PactIndex.class"),iw.toByteArray());Files.write(out.resolve("vn/isekai/PactAtlas.class"),aw.toByteArray());
-   System.out.println("Exact baseline menu patched 1 index, 1 route");
+   Files.write(out.resolve("vn/isekai/Guild.class"),gw.toByteArray());
+   System.out.println("Exact baseline patched 1 index, 1 route, 1 guild ore check");
   }
  }
 }

@@ -18,7 +18,7 @@ cp=os.pathsep.join(map(str,[candidate,forge,*libs,*mods.glob('*.jar')]))
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),str(here/'CosmeticPreviewNativeQA.java')],check=True)
 with zipfile.ZipFile(target,'a',zipfile.ZIP_DEFLATED) as z:
  for f in classes.rglob('*.class'):z.write(f,f.relative_to(classes).as_posix())
-(game/'options.txt').write_text('version:3465\nfullscreen:false\npauseOnLostFocus:false\nrenderDistance:4\nsimulationDistance:4\nmaxFps:30\nenableVsync:false\n')
+(game/'options.txt').write_text('version:3465\nfullscreen:false\npauseOnLostFocus:false\nrenderDistance:4\nsimulationDistance:4\nmaxFps:30\nenableVsync:false\nguiScale:2\nsoundCategory_master:0.0\nsoundCategory_music:0.0\nonboardAccessibility:false\n')
 cmd=launcher(client,game)
 # Remove auto-join. This test opens the real route from the title screen.
 for flag in ['--quickPlayMultiplayer','--quickPlayPath']:
@@ -26,7 +26,7 @@ for flag in ['--quickPlayMultiplayer','--quickPlayPath']:
   i=cmd.index(flag);del cmd[i:i+2]
 cmd.insert(1,'-Disekai.cosmeticpreview.qa=true')
 with (output/'game.log').open('w') as log:
- p=subprocess.Popen(cmd,cwd=game,stdout=log,stderr=subprocess.STDOUT,env=dict(os.environ,LIBGL_ALWAYS_SOFTWARE='1'))
+ p=subprocess.Popen(cmd,cwd=game,stdout=log,stderr=subprocess.STDOUT,env=dict(os.environ,LIBGL_ALWAYS_SOFTWARE='1',ALSOFT_DRIVERS='null'))
  try:
   evidence=game/'cosmetic-native-evidence'
   for _ in range(400):
