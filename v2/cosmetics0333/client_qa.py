@@ -12,7 +12,9 @@ for f in (client/'overrides/mods').glob('*.jar'):
 for f in deps.glob('*.jar'):shutil.copy2(f,mods/f.name)
 target=mods/'Isekai-0.3.33.jar';shutil.copy2(candidate,target)
 classes=output/'classes';classes.mkdir()
-cp=os.pathsep.join(map(str,[candidate,*client.joinpath('libraries').rglob('*.jar'),*mods.glob('*.jar')]))
+forge=client/'libraries/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-client.jar'
+libs=[p for p in sorted(client.joinpath('libraries').rglob('*.jar')) if p!=forge and not any(s in p.name for s in ('-slim','-extra','installertools'))]
+cp=os.pathsep.join(map(str,[candidate,forge,*libs,*mods.glob('*.jar')]))
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),str(here/'CosmeticPreviewNativeQA.java')],check=True)
 with zipfile.ZipFile(target,'a',zipfile.ZIP_DEFLATED) as z:
  for f in classes.rglob('*.class'):z.write(f,f.relative_to(classes).as_posix())

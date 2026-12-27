@@ -8,8 +8,10 @@ here=Path(__file__).resolve().parent
 assert hashlib.sha256(base.read_bytes()).hexdigest()=="d3aa6504f59af335e70d74219127990bceee59a8e400fe05c1342856971303ab"
 assert hashlib.sha256(ecj.read_bytes()).hexdigest()=="97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e"
 out.mkdir(parents=True,exist_ok=False);classes=out/'classes';classes.mkdir()
-jars=list(libs.rglob('*.jar'))
-cp=os.pathsep.join(str(x.resolve()) for x in [base,*jars])
+forge=libs/'net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-client.jar'
+assert forge.is_file()
+jars=[p for p in sorted(libs.rglob('*.jar')) if p!=forge and not any(s in p.name for s in ('-slim','-extra','installertools'))]
+cp=os.pathsep.join(str(x.resolve()) for x in [base,forge,*jars])
 java=os.environ.get('JAVA','java')
 names=['PactCosmeticCatalog','PactCosmeticGallery','PactCosmeticReveal','PactCosmeticAuthority','PactCosmeticServer','PactCosmeticNet','PactCosmeticScreen']
 subprocess.run([java,'-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),*[str(root/'hud'/f'{n}.java') for n in names],str(here/'PatchCosmeticPreview.java')],check=True)
