@@ -13,6 +13,7 @@ public final class CosmeticServerForgeCheck {
   var previous=PactCosmeticServer.allowed;
   try{
    var server=e.getServer();var p=new ServerPlayer(server,server.m_129783_(),new GameProfile(UUID.randomUUID(),"CosmeticQA"));
+   need("CosmeticQA".equals(PactCosmeticServer.selector(p)),"native YSM player-only selector uses profile name, not UUID");
    var before=PactGift3.wallet(p);new Journey(before).save("coin",BigInteger.valueOf(100000));before.m_128359_("cosmeticQAUnrelated","preserved");PactGift3.save(p,before);
    PactCosmeticServer.allowed=Map.of();
    need(PactCosmeticServer.availableMask(p)==0,"default unavailable");need("UNAVAILABLE".equals(PactCosmeticServer.buy(p,0)),"default deny");

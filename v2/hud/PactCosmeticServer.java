@@ -28,7 +28,7 @@ public final class PactCosmeticServer {
  static boolean ysm(ServerPlayer p){
   // Native YSM must be configured to prevent bypassing the ISEKAI shop.
   // No automatic modifications to an existing world/server configuration.
-  if(p.m_20194_()==null)return false;
+  if(p==null||p.m_20194_()==null||selector(p)==null||p.m_20194_().m_6846_().m_11259_(p.m_20148_())!=p)return false;
   try{
    Path cfg=p.m_20194_().m_129843_(net.minecraft.world.level.storage.LevelResource.f_78182_).resolve("serverconfig/yes_steve_model-server.toml");
    if(!Files.isRegularFile(cfg)||Files.size(cfg)>128*1024||!Files.readString(cfg).matches("(?s).*?(?m:^\\s*CanSwitchModel\\s*=\\s*false\\s*(?:#.*)?$).*"))return false;
@@ -40,11 +40,12 @@ public final class PactCosmeticServer {
  static boolean safe(ServerPlayer p){return p!=null&&p.m_6084_()&&!p.m_5833_()&&p.m_20194_()!=null;}
  static boolean command(ServerPlayer p,String action){
   if(!ysm(p))return false;
-  // UUID selector is derived only from the authenticated sender; model IDs
+  // Player name is derived only from the authenticated sender (YSM player-only
+  // argument rejects literal UUIDs). Ownership and current-player checks still use UUID. Model IDs
   // come exclusively from the validated server configuration.
   return p.m_20194_().m_129892_().m_230957_(p.m_20194_().m_129893_().m_81324_(),action)>0;
  }
- static String selector(ServerPlayer p){return p.m_20148_().toString();}
+ static String selector(ServerPlayer p){String name=p.m_36316_().getName();return name!=null&&name.matches("[A-Za-z0-9_]{1,16}")?name:null;}
  static boolean authorize(ServerPlayer p,PactCosmeticAuthority.Entry e){return command(p,"ysm auth "+selector(p)+" add "+e.modelId());}
  static boolean wear(ServerPlayer p,PactCosmeticAuthority.Entry e){
   // Never force ignore_auth, never grant every model.
