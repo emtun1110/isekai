@@ -39,7 +39,7 @@ jobs:
           python v2/tests/cosmetic-menu-contract.py
           python v2/tests/cosmetic-gallery-check.py
           python v2/tests/cosmetic-polish-contract.py
-          python v2/cosmetics0333/pack.py old work/candidate/Isekai-Cosmetic-System-QA.jar staging
+          python v2/cosmetics0333/pack.py old work/candidate/Isekai-Cosmetic-System-QA.jar staging work/ecj.jar
           (cd staging; sha256sum -c SHA256.txt)
         env: {JAVA: java}
       - uses: actions/upload-artifact@v4

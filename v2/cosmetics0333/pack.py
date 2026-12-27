@@ -2,13 +2,13 @@
 Keep BAT 7.4, dependency pins and world/config data unchanged."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
-import hashlib,json,sys,shutil,re
+import hashlib,json,sys,shutil,re,subprocess
 root=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(root/'v2'))
 from release_assets import assets,verify,catalog,BATS
 OLD,NEW='0.3.32','0.3.33'
 BASE_SHA='d3aa6504f59af335e70d74219127990bceee59a8e400fe05c1342856971303ab'
-old,jar,out=map(lambda p:Path(p).resolve(),sys.argv[1:4])
+old,jar,out,ecj=map(lambda p:Path(p).resolve(),sys.argv[1:5])
 sha=lambda x:hashlib.sha256(x).hexdigest()
 assert len(verify(old,OLD))==10
 out.mkdir(parents=True,exist_ok=False)
@@ -25,7 +25,7 @@ with ZipFile(jar) as a,ZipFile(newjar) as b:
  assert b.testzip() is None
  assert set(a.namelist())==set(b.namelist()) and [n for n in a.namelist() if a.getinfo(n).CRC!=b.getinfo(n).CRC]==['META-INF/mods.toml']
  assert not any('/gui/cosmetics/' in n or n.endswith('.ysm') or 'NativeQA' in n for n in b.namelist())
-for n in (*BATS,'SUA-RPG.zip'):shutil.copy2(old/n,out/n)
+for n in BATS:shutil.copy2(old/n,out/n)
 for index,prefix in enumerate(('overrides/','Server/')):
  oldName,newName=assets(OLD)[index],assets(NEW)[index]
  oldJar,newJar=prefix+'mods/Isekai-'+OLD+'.jar',prefix+'mods/Isekai-'+NEW+'.jar'
@@ -73,7 +73,8 @@ for index,prefix in enumerate(('overrides/','Server/')):
   for name in smart.namelist():
    if name!='SMART.tsv':assert smart.read(name)==full.read(name)
 (out/'MODS.txt').write_bytes(catalog(out,NEW))
-names=(*assets(NEW),'SUA-RPG.zip')
+names=assets(NEW)
 (out/'SHA256.txt').write_text(''.join(f'{sha((out/x).read_bytes())}  {x}\n' for x in names),encoding='ascii')
+subprocess.run([sys.executable,str(root/"v2/repair_rpg.py"),str(out),NEW,str(ecj)],cwd=root,check=True)
 assert len(verify(out,NEW))==10
 print('COSMETIC0333 10 PACKAGE PASS',sha(binary),flush=True)

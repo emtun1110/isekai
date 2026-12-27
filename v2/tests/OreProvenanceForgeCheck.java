@@ -29,6 +29,12 @@ public final class OreProvenanceForgeCheck {
     @Override public void m_213846_(net.minecraft.network.chat.Component c){}
     @Override public void m_5661_(net.minecraft.network.chat.Component c,boolean overlay){}
    };
+   // Synthetic player can emit genuine RPG XP sync during natural ore credit.
+   // Fixture transport captures/drops packets without affecting event semantics.
+   var wire=new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND){
+    @Override public void m_129512_(net.minecraft.network.protocol.Packet<?> pkt){}
+    @Override public void m_243124_(net.minecraft.network.protocol.Packet<?> pkt,net.minecraft.network.PacketSendListener cb){}
+   };p.f_8906_=new net.minecraft.server.network.ServerGamePacketListenerImpl(server,wire,p);
    p.m_7678_(origin.m_123341_()+.5,300,origin.m_123343_()+.5,0,0);
    Isekai.set(p,"race",1);Isekai.set(p,"job",1);PactJourney.daily(p);
    Isekai.book(p).save("coin",BigInteger.valueOf(1000));
