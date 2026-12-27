@@ -37,6 +37,7 @@ if len(sys.argv)==1:
   raw=base64.b64decode(b''.join(l[7:] for l in data.splitlines() if l.startswith(b'::DATA ')),validate=True)
   assert hashlib.sha256(raw).hexdigest().upper().encode() in data
   Path('updater.jar').write_bytes(raw)
+  with ZipFile(io.BytesIO(raw)) as jar:assert jar.testzip() is None and len([n for n in jar.namelist() if n.endswith('.properties')])==6
   run('cmd','/c',str(out/bat),'/preview')
  run('javac','-cp','updater.jar','-d','.',str(src/'tests/DefaultsRetention.java'))
  run('java','-ea','-cp','.;updater.jar','DefaultsRetention')
