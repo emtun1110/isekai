@@ -1,0 +1,20 @@
+name: Attach Prism installer to v0.3.32
+on:
+  push:
+    branches: [feature/prism-portable-0332]
+    paths: [.github/workflows/attach-prism-0332.yml]
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify pinned installer and add without overwriting
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          file=CAI-ISEKAI-PRISM.bat
+          curl -fsSL "https://raw.githubusercontent.com/emtun1110/isekai/6f327fc6fb982cf2a9dbc6078eeb4e0b7606ce43/$file" -o "$file"
+          echo "684d1fb42fc64962514462bd4b3593d797721b9cd044c9ea0222ee4e48230541  $file" | sha256sum -c -
+          gh release upload v0.3.32 "$file" -R emtun1110/isekai
