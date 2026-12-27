@@ -10,7 +10,7 @@ prism='CAI-ISEKAI-PRISM.bat'
 sums='SHA256.txt'
 client,server=assets(v)[:2]
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-def gh(*args):return subprocess.check_output(['gh',*args],text=True).strip()
+def gh(*args):return subprocess.check_output(['gh',*args],encoding='utf-8').strip()
 def run(*args):subprocess.run(args,check=True)
 def live():
  return {x['name']:x['digest'] for x in json.loads(gh('api','repos/emtun1110/isekai/releases/tags/'+tag))['assets']}
