@@ -39,6 +39,10 @@ public final class CosmeticYsmHeadlessQA {
    need(PactCosmeticServer.ysm(p),"native YSM config/root");
    need((PactCosmeticServer.availableMask(p)&1L)==1L,"authorized fixture available");
    need("UNAVAILABLE".equals(PactCosmeticServer.equip(p,0)),"unowned cannot equip");
+   PactCosmeticServer.allowed=PactCosmeticAuthority.parse(List.of("C005\tmissing_model_test_9876\thttps://example.test/fixture"));
+   need(PactCosmeticServer.availableMask(p)==0,"missing model hidden");
+   need("UNAVAILABLE".equals(PactCosmeticServer.buy(p,0))&&Isekai.book(p).coin().equals(BigInteger.valueOf(100000))&&PactCosmeticServer.ownedMask(p)==0,"missing model never charges");
+   PactCosmeticServer.allowed=previous;
    System.out.println("NATIVE YSM FIXTURE unowned blocked; result="+PactCosmeticServer.buy(p,0)+" balance="+Isekai.book(p).coin()+" owned="+PactCosmeticServer.ownedMask(p));
    need(Isekai.book(p).coin().equals(BigInteger.valueOf(50000))&&PactCosmeticServer.ownedMask(p)==1L,"actual purchase charged exactly once");
    need("OWNED".equals(PactCosmeticServer.buy(p,0)),"duplicate no charge");

@@ -16,7 +16,8 @@ public final class CosmeticServerForgeCheck {
    need("CosmeticQA".equals(PactCosmeticServer.selector(p)),"native YSM player-only selector uses profile name, not UUID");
    var before=PactGift3.wallet(p);new Journey(before).save("coin",BigInteger.valueOf(100000));before.m_128359_("cosmeticQAUnrelated","preserved");PactGift3.save(p,before);
    PactCosmeticServer.allowed=Map.of();
-   need(PactCosmeticServer.availableMask(p)==0,"default unavailable");need("UNAVAILABLE".equals(PactCosmeticServer.buy(p,0)),"default deny");
+   need(PactCosmeticServer.availableMask(p)==0,"default unavailable");need(PactCosmeticServer.loadedModels(p).isEmpty(),"no native catalog without YSM/player");
+   var nested=PactCosmeticAuthority.parse(List.of("C005\tmisc/2_steve\thttps://example.test/fixture")).get("C005");need(PactCosmeticServer.modelArgument(nested).equals("\"misc/2_steve\""),"native nested ID quoted");need("UNAVAILABLE".equals(PactCosmeticServer.buy(p,0)),"default deny");
    need(Isekai.book(p).coin().equals(BigInteger.valueOf(100000)),"no payment");
    // Synthetic allowlist entry: never a real grant or purchase. Native YSM is absent in this fixture.
    var row=PactCosmeticAuthority.parse(List.of("C005\tqa_only\thttps://example.test/fixture")).get("C005");PactCosmeticServer.allowed=Map.of("C005",row);
