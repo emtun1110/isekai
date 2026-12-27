@@ -66,7 +66,7 @@ final class PactCosmeticScreen extends Screen {
  void startReveal(){if(!revealing()&&!rows().isEmpty()){typing=false;revealActual=false;revealStart=System.nanoTime();}}
  PactCosmeticCatalog.Model selected=PactCosmeticCatalog.models().stream().filter(r->r.image()==58).findFirst().orElseThrow();
  double scale=1,ox,oy;
- PactCosmeticScreen(Screen previous){super(Component.m_237113_("Thiên Các Ngoại Trang"));this.previous=previous;}
+ PactCosmeticScreen(Screen previous){super(Component.m_237113_("Ngoại Trang"));this.previous=previous;}
  static void open(Screen previous){var s=new PactCosmeticScreen(previous);Minecraft.m_91087_().m_91152_(s);s.request(0,-1);}
  public boolean m_7043_(){return false;}
  public void m_7379_(){Minecraft.m_91087_().m_91152_(previous);}
@@ -170,7 +170,7 @@ final class PactCosmeticScreen extends Screen {
 
    frame(p,5,5,W-10,31,0xff111d31,0xff69563b);
    p.rect(9,9,26,23,0xff303349);ornament(p,9,9,26,23,GOLD);centered(p,"✦",9,15,26,GOLD);
-   p.label("ISEKAI",43,11,72,GOLD);p.label("THIÊN CÁC NGOẠI TRANG",43,23,300,PAPER);
+   p.label("ISEKAI",43,11,72,GOLD);p.label("NGOẠI TRANG",43,23,300,PAPER);
    if(Minecraft.m_91087_().m_91403_()!=null){frame(p,369,9,116,23,CARD,EDGE);centered(p,"Skin mặc định",369,16,116,MUTED);}
    frame(p,490,9,118,23,CARD,0xff897048);centered(p,"‹ Quay lại",490,16,118,GOLD);
    panel(p,9,41,112,300,GOLD);p.label("PHẨM CHẤT",15,47,100,GOLD);

@@ -41,7 +41,7 @@ for index,prefix in enumerate(('overrides/','Server/')):
     if data!=newData:changes[name]=(name,newData)
   if index==0:
    name='modrinth.index.json';idx=json.loads(src.read(name));assert idx['versionId']==OLD
-   idx.update(versionId=NEW,name='ISEKAI '+NEW+' • Thiên Các Ngoại Trang · BAT 7.4')
+   idx.update(versionId=NEW,name='ISEKAI '+NEW+' • Ngoại Trang · BAT 7.4')
    changes[name]=(name,json.dumps(idx,ensure_ascii=False).encode())
    name=prefix+'DANH-SACH-MOD.tsv';rows=src.read(name).decode().splitlines()
    matches=[i for i,s in enumerate(rows) if s.startswith('mods/Isekai-'+OLD+'.jar\t')];assert len(matches)==1

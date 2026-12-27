@@ -17,7 +17,7 @@ public final class PatchCosmeticPreview {
       public void visitMethodInsn(int op,String owner,String name,String desc,boolean itf){
        super.visitMethodInsn(op,owner,name,desc,itf);
        if(pending&&owner.equals("vn/isekai/PactIndex")&&name.equals("add")&&desc.equals("(ILjava/lang/String;)V")){
-        super.visitIntInsn(Opcodes.BIPUSH,30);super.visitLdcInsn("@cosmetics58;Thiên Các Ngoại Trang");super.visitMethodInsn(Opcodes.INVOKESTATIC,owner,name,desc,false);counts[0]++;
+        super.visitIntInsn(Opcodes.BIPUSH,30);super.visitLdcInsn("@cosmetics58;Ngoại Trang");super.visitMethodInsn(Opcodes.INVOKESTATIC,owner,name,desc,false);counts[0]++;
        }pending=false;
       }
      };
