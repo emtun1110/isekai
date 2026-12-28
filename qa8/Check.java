@@ -29,6 +29,6 @@ public class Check{
   if(!Files.readString(p).equals(invalid?"":"abcdef")||count.get()!=(k.equals("bad")?3:k.equals("retry")?2:1))throw new AssertionError(k);
   System.out.println("PASS "+k);
  }
- for(String side:new String[]{"both","client","server"})if(!Update.launcherVersion(Path.of("out/CAP-NHAT-"+side.toUpperCase()+".bat"),side).equals(Update.number("8.0")))throw new AssertionError();
+ for(String side:new String[]{"both","client","server"})if(!Update.launcherVersion(Path.of("out/CAP-NHAT-"+side.toUpperCase()+".bat"),side).equals(Update.number("8.1")))throw new AssertionError();
  }finally{srv.stop(0);Files.delete(p);}
  }}

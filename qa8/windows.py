@@ -12,7 +12,7 @@ for label,pack in [('CLIENT',f'ISEKAI-{version}-Client.mrpack'),('SERVER',f'Isek
  with zipfile.ZipFile(source/pack) as z:z.extractall(root)
  if label=='CLIENT':root=root/'overrides'
  game=root if label=='CLIENT' else root/'Server'
- for rel,data in ([('saves/Test/level.dat',b'world')] if label=='CLIENT' else [('world/playerdata/test.dat',b'player'),('giftcode.txt',b'private giftcode'),('treasure.txt',b'private pool'),('world/isekai-giftcode-v3.log',b'receipts')]):
+ for rel,data in ([('saves/Test/level.dat',b'world')] if label=='CLIENT' else [('world/playerdata/test.dat',b'player'),('ISEKAI-private-model-sync.txt',b'emtun1110/isekai-models-private'),('giftcode.txt',b'private giftcode'),('treasure.txt',b'private pool'),('world/isekai-giftcode-v3.log',b'receipts')]):
   p=game/rel;p.parent.mkdir(exist_ok=True,parents=True);p.write_bytes(data);preserve.append((p,data))
  ext=next((x/"EXTERNAL-MODS.tsv" for x in [d/label,root] if (x/"EXTERNAL-MODS.tsv").exists()),None)
  if ext:

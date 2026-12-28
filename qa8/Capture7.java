@@ -17,7 +17,7 @@ public class Capture7 {
    var p=pane(d);if(p==null)continue;
    switch(d.getTitle()){
     case "Xác nhận cài đặt","Cập nhật hoặc sửa chữa" -> p.setValue(JOptionPane.YES_OPTION);
-    case "Model riêng" -> p.setValue(JOptionPane.NO_OPTION); // CI has no private models
+    case "Model riêng","Ngoại trang riêng","Đồng bộ model riêng" -> throw new AssertionError("Unexpected private dialog");
     default -> throw new AssertionError("Unexpected dialog: "+d.getTitle());
    }
    d.dispose();
@@ -48,6 +48,6 @@ public class Capture7 {
   if(state==7&&!busy){check(done,"repair failed");snap(f,"repair-done");new File("finished.ok").createNewFile();state=8;return;}
   if(state==8){f.dispatchEvent(new WindowEvent(f,WindowEvent.WINDOW_CLOSING));}
  }
- public static void premain(String unused){new Thread(()->{try{while(true){Thread.sleep(200);SwingUtilities.invokeAndWait(()->{confirm();for(Frame w:Frame.getFrames())if(w instanceof JFrame f&&f.isShowing()&&(f.getTitle().startsWith("ISEKAI 8.0")||f.getTitle().startsWith("ISEKAI 6.1")))try{act(f);}catch(Throwable e){e.printStackTrace();try{snap(f,"error");new File("error.txt").createNewFile();}catch(Exception ignored){}System.exit(5);}});}}catch(Exception e){e.printStackTrace();System.exit(6);}},"QA capture").start();}
+ public static void premain(String unused){new Thread(()->{try{while(true){Thread.sleep(200);SwingUtilities.invokeAndWait(()->{confirm();for(Frame w:Frame.getFrames())if(w instanceof JFrame f&&f.isShowing()&&(f.getTitle().startsWith("ISEKAI 8.1")||f.getTitle().startsWith("ISEKAI 6.1")))try{act(f);}catch(Throwable e){e.printStackTrace();try{snap(f,"error");new File("error.txt").createNewFile();}catch(Exception ignored){}System.exit(5);}});}}catch(Exception e){e.printStackTrace();System.exit(6);}},"QA capture").start();}
 }
 

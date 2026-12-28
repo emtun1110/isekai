@@ -1,4 +1,4 @@
-name: ISEKAI Hub 8.0 - validate and deploy v0.3.38
+name: ISEKAI Hub 8.1 - validate and deploy v0.3.38
 on:
   push:
     branches: [review/hub80]
@@ -8,8 +8,8 @@ concurrency:
   group: isekai-hub80-release
   cancel-in-progress: true
 env:
-  BASE: 33a65d4230fc5095835fd00ffc61d66c4b6f9dff
-  MANIFEST: 27ecb5f1e71a500ebbd31a1d7d5834775b67a9ed2677482fc6cdcb2ff90e9354
+  BASE: c68bce053a7b01d52023d31fb6a7608c06459b39
+  MANIFEST: 506243c9bba99ec7d3af9f8fb1ffdc9def265bee442e2dd6c4fe9bd8c2be8062
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -117,7 +117,8 @@ jobs:
           test "$(gh release view --json tagName --jq .tagName)" = v0.3.38
           gh release download v0.3.38 -p SHA256.txt -D guard
           cmp guard/SHA256.txt original/SHA256.txt
-          sed 's/Giữ nguyên gameplay và BAT 7.7./Giữ nguyên gameplay. BAT 8.0 bổ sung tổng quan, lọc mod, báo cáo TXT, biểu đồ tốc độ và tải tiếp trong phiên./' notes.md > new.md
+          sed 's/BAT 8[.]0 bổ sung/BAT 8.1 đã gỡ chế độ riêng, mã mời và đồng bộ model riêng khỏi cả ba trình cập nhật. Giữ nguyên/' notes.md > new.md
+          grep -Fq 'BAT 8.1' new.md
           upload() {
             gh release upload v0.3.38 "$1"/CAP-NHAT-*.bat "$1"/*Client.mrpack "$1"/*-0.3.38-Server.zip "$1"/Smart-*.zip --clobber &&
             gh release upload v0.3.38 "$1"/SHA256.txt --clobber

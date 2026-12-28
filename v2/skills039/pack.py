@@ -1,5 +1,5 @@
 """Construct all 10 code-only 0.3.39 packages from the verified public 0.3.38 release.
-Keep BAT 8.0, dependency pins and world/config data unchanged."""
+Keep BAT 8.1, dependency pins and world/config data unchanged."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib,json,sys,shutil,re,subprocess
@@ -26,7 +26,7 @@ with ZipFile(jar) as a,ZipFile(newjar) as b:
  assert set(a.namelist())==set(b.namelist()) and [n for n in a.namelist() if a.getinfo(n).CRC!=b.getinfo(n).CRC]==['META-INF/mods.toml']
  assert not any('/gui/cosmetics/' in n or n.endswith('.ysm') or 'NativeQA' in n or 'PrivateYsmForgeCheck' in n for n in b.namelist())
 for n in BATS:
- assert (bats/n).read_bytes().splitlines()[1]==('::ISEKAI '+n[9:-4].lower()+' 8.0').encode(),n
+ assert (bats/n).read_bytes().splitlines()[1]==('::ISEKAI '+n[9:-4].lower()+' 8.1').encode(),n
  shutil.copy2(bats/n,out/n)
 for index,prefix in enumerate(('overrides/','Server/')):
  oldName,newName=assets(OLD)[index],assets(NEW)[index]
@@ -44,7 +44,7 @@ for index,prefix in enumerate(('overrides/','Server/')):
     data=src.read(name);newData=data.replace(OLD.encode(),NEW.encode())
     if name in ('Server/HUONG-DAN.txt','overrides/00-MRPACK.txt'):
      newData+=("""
-ISEKAI 0.3.39 • Bộ Kỹ Năng / BAT 8.0
+ISEKAI 0.3.39 • Bộ Kỹ Năng / BAT 8.1
 - N → Kỹ năng → Chi tiết: xem bậc, MP, hồi chiêu, lực gốc và điều kiện nâng.
 - Không đổi cơ chế, nghề, chỉ số chiến đấu hoặc dữ liệu người chơi.
 - Cập nhật client và server cùng phiên bản. Giữ nguyên cài đặt máy chủ của 0.3.38.
@@ -52,7 +52,7 @@ ISEKAI 0.3.39 • Bộ Kỹ Năng / BAT 8.0
     if data!=newData:changes[name]=(name,newData)
   if index==0:
    name='modrinth.index.json';idx=json.loads(src.read(name));assert idx['versionId']==OLD
-   idx.update(versionId=NEW,name='ISEKAI '+NEW+' • Bộ Kỹ Năng · BAT 8.0')
+   idx.update(versionId=NEW,name='ISEKAI '+NEW+' • Bộ Kỹ Năng · BAT 8.1')
    changes[name]=(name,json.dumps(idx,ensure_ascii=False).encode())
    name=prefix+'DANH-SACH-MOD.tsv';rows=src.read(name).decode().splitlines()
    matches=[i for i,s in enumerate(rows) if s.startswith('mods/Isekai-'+OLD+'.jar\t')];assert len(matches)==1

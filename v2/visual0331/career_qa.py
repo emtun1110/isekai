@@ -28,6 +28,8 @@ def run(candidate,server,root,ecj,out,deps):
  libs=[candidate,forge]+list(deps.glob('*.jar'))+[p for d in (server/'libraries',root/'libraries',original_client) for p in sorted(d.rglob('*.jar')) if 'isekai-' not in p.name.lower() and not any(s in p.name for s in ('-slim','-extra','server-','installertools'))]
  classes=out/'classes';classes.mkdir()
  sources=[HERE.parent/'tests'/('Career0329'+kind+'QA.java') for kind in ('Server','Client')]
+ skill_menu_qa=os.environ.get('ISEKAI_SKILL_MENU_WORLD_QA')=='1'
+ if skill_menu_qa:sources.append(HERE.parent/'skills039/SkillMenuWorldQA.java')
  subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),*map(str,sources)],check=True)
  qa_jar=mods/candidate.name;shutil.copy2(candidate,qa_jar)
  with zipfile.ZipFile(qa_jar,'a',zipfile.ZIP_DEFLATED) as z:
@@ -56,6 +58,7 @@ def run(candidate,server,root,ecj,out,deps):
    def log(name):return (out/name).read_text(errors='replace')
    waitfor(lambda:'Done (' in log('server.log'),420,'server ready',(sv,xvfb))
    args=launcher(root,game);args.insert(1,'-Disekai.career0329.client=true')
+   if skill_menu_qa:args.insert(1,'-Disekai.skills039.worldqa=true')
    cl=subprocess.Popen(args,cwd=game,env=env,stdout=clog,stderr=subprocess.STDOUT)
    waitfor(lambda:'ShieldQA joined the game' in log('server.log'),420,'client login',(sv,cl,xvfb))
    waitfor(lambda:'Time from main menu to in-game' in log('client.log'),180,'client ready',(sv,cl,xvfb))
@@ -97,6 +100,17 @@ def run(candidate,server,root,ecj,out,deps):
     time.sleep(3.8) # skill scene settles before next real cast
    assert len(shots)==10 and len({hashlib.sha256(p.read_bytes()).hexdigest() for p in shots})==10
    print('CAREER0329 REAL FORGE CLIENT 11 PHYSICAL CAREER CASTS / SERVER MANA+CD / 10 MESH SCREENSHOTS / OFF PASS',flush=True)
+   if skill_menu_qa:
+    (game/'career-qa-step.txt').write_text('done')
+    (game/'skills039-world.go').touch()
+    folder=game/'skills039-world'
+    def menu_pass():
+     if (folder/'FAILED.txt').exists():raise AssertionError((folder/'FAILED.txt').read_text())
+     return (folder/'PASS.txt').exists()
+    waitfor(menu_pass,60,'connected skill menu and real server metadata',(sv,cl,xvfb))
+    for name in ('world-overview.png','world-detail.png','PASS.txt'):shutil.copy2(folder/name,out/('skills039-'+name))
+    print('SKILLS039 CONNECTED FORGE MENU PASS',flush=True)
+
  finally:
   if cl and cl.poll() is None:cl.terminate()
   if cl:
