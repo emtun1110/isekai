@@ -1,0 +1,97 @@
+name: ISEKAI 0.3.38 reviewed public-source cosmetics
+on:
+  push:
+    branches: [review/public038]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: isekai-public038-review
+  cancel-in-progress: true
+jobs:
+  updater-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - shell: pwsh
+        name: Real public source, checked SHA, install and repeat on Windows
+        run: |
+          $env:PATH="$env:JAVA_HOME_17_X64\bin;$env:PATH"
+          New-Item -ItemType Directory -Force classes | Out-Null
+          javac --release 17 -encoding UTF-8 -d classes v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/PrivateAssetSync.java v2/ApprovedModelSync.java v2/ApprovedModelSyncCheck.java v2/ApprovedModelSourceCheck.java v2/private037/OfflineAccess.java v2/private037/PrivateTunnel.java v2/private037/PrivateAccessConfig.java v2/private037/OfflineSetup.java v2/hud/PactCosmeticCatalog.java v2/hud/PactCosmeticGallery.java v2/tests/CosmeticGalleryCheck.java
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item v2/private035/catalog.tsv classes/private-model-catalog.tsv
+          Copy-Item v2/approved-model-catalog.tsv classes/
+          java -cp classes ApprovedModelSyncCheck
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          java -cp classes vn.isekai.CosmeticGalleryCheck
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          java -cp classes ApprovedModelSourceCheck work\public-models
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Check exact 0.3.37 baseline and create 10 code-only files
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p old work/server work/client
+          gh release download v0.3.37 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.37-Server.zip 'Server/*' -d work/server
+          python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/public038/build.py work/server/Server/mods/Isekai-0.3.37.jar work/client/libraries work/ecj.jar work/candidate
+          python v2/build5.py
+          python v2/public038/pack.py old work/candidate/Isekai-Public038.jar staging work/ecj.jar out
+          (cd staging; sha256sum -c SHA256.txt)
+      - uses: actions/upload-artifact@v4
+        with: {name: ISEKAI-0.3.38-candidate, path: staging/, compression-level: 0}
+  native-ysm-server:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: ISEKAI-0.3.38-candidate, path: staging}
+      - name: Real Forge and YSM server purchase/equip/reset with approved CatDad
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p work/qa work/client work/pure work/qa-classes
+          (cd staging; sha256sum -c SHA256.txt)
+          unzip -q staging/Isekai-0.3.38-Server.zip 'Server/*' -d work/qa
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          cp work/deps/*.jar work/qa/Server/mods/
+          curl -fsSL --retry 3 'https://cdn.modrinth.com/data/86xjpqqS/versions/Zqooxsd2/ysm-2.6.5-forge%2Bmc1.20.1-release.jar' -o 'work/qa/Server/mods/ysm-2.6.5-forge+mc1.20.1-release.jar'
+          echo 'f3b2c5e7a6928582c7af58c1011a7347558af221389d32d3727af93cdf21f8971de634be3ce62a03859f60f6272f767e037b5ae22918d6dcec37548f56664aa7  work/qa/Server/mods/ysm-2.6.5-forge+mc1.20.1-release.jar' | sha512sum -c -
+          javac --release 17 -encoding UTF-8 -d work/pure v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/PrivateAssetSync.java v2/ApprovedModelSync.java v2/ApprovedModelSourceCheck.java v2/private037/OfflineAccess.java v2/private037/PrivateTunnel.java v2/private037/PrivateAccessConfig.java v2/private037/OfflineSetup.java
+          cp v2/private035/catalog.tsv work/pure/private-model-catalog.tsv
+          cp v2/approved-model-catalog.tsv work/pure/
+          java -cp work/pure ApprovedModelSourceCheck work/qa
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          CP="work/qa/Server/mods/Isekai-0.3.38.jar:$(find work/client/libraries -name '*.jar' ! -name '*-slim.jar' ! -name '*-extra.jar' | paste -sd:)"
+          java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$CP" -d work/qa-classes v2/public038/ApprovedCatDadNativeQA.java
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZIP_DEFLATED
+          jar=Path('work/qa/Server/mods/Isekai-0.3.38.jar')
+          with ZipFile(jar,'a',ZIP_DEFLATED) as z:
+           for f in Path('work/qa-classes').rglob('*.class'):z.write(f,f.relative_to('work/qa-classes').as_posix())
+          PY
+          python v2/public038/native_qa.py work/qa/Server work/native-ysm.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: approved-native-ysm-log, path: work/native-ysm.log, if-no-files-found: ignore}

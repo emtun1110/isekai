@@ -1,2 +1,2 @@
-# Release-reviewed only: code\t exact YSM ID\t bytes\t SHA-256\t authorized HTTPS download\t HTTPS rights evidence
-# No currently cleared assets; leave empty until independent evidence is available.
+# Release-reviewed approved assets only; source bytes are never rehosted.
+C005	C005_CatDad.ysm	535496	ec0df76d5c148da83f29756d05adebe4051e4b82ed1aba7858822d59b20c8e39	https://ysmhub.top/api/models/493/download?version_id=491	https://ysmhub.top/models/import-ec0df76d5c14-7b520bfc

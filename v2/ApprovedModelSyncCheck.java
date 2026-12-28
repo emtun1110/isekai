@@ -19,7 +19,21 @@ public class ApprovedModelSyncCheck {
   check(Files.readString(model).equals("local edit")&&requests[0]==2,"conflict preserved");
   try{ApprovedModelSync.parse(List.of(row.replace("C005","C033").replace("CatDad","Shirou")),catalog,Set.of("C033"));throw new AssertionError("restricted accepted");}catch(java.io.IOException expected){}
   check(ApprovedModelSync.install(r,List.of(),f)==0,"empty manifest no work");
-  check(ApprovedModelSync.sync(r)==0,"empty release catalog: no install");
+  Path backup=Files.createDirectories(r.resolve("ISEKAI-da-tat-rieng-fixture/Server/config/yes_steve_model/auth"));
+  Files.write(backup.resolve("C005_CatDad.ysm"),bytes);
+  Path candidate=r.resolve("restore.ysm");
+  check(ApprovedModelSync.restoreLocal(r,d.get(0),candidate)&&Files.mismatch(candidate,backup.resolve("C005_CatDad.ysm"))==-1,"restore approved local file");
+  check(Files.exists(backup.resolve("C005_CatDad.ysm")),"original backup stays");
+  Files.delete(candidate);Files.writeString(backup.resolve("C005_CatDad.ysm"),"edited");
+  check(!ApprovedModelSync.restoreLocal(r,d.get(0),candidate)&&Files.notExists(candidate),"wrong local hash rejected");
+  Path cache=Files.createDirectories(r.resolve("ISEKAI-da-tat-rieng-fixture/ISEKAI-private-model-cache"));
+  try(var zip=new java.util.zip.ZipOutputStream(Files.newOutputStream(cache.resolve(PrivateAssetSync.ASSET)))){
+   zip.putNextEntry(new java.util.zip.ZipEntry("models/C005_CatDad.ysm"));zip.write(bytes);zip.closeEntry();
+   zip.putNextEntry(new java.util.zip.ZipEntry("models/RESTRICTED.ysm"));zip.write(new byte[]{1,2,3});zip.closeEntry();
+  }
+  check(ApprovedModelSync.restoreLocal(r,d.get(0),candidate)&&Files.readAllBytes(candidate).length==bytes.length,"only approved archive member");
+  check(Files.notExists(r.resolve("RESTRICTED.ysm")),"other archived models not restored");
+
   Files.delete(model);
   try{ApprovedModelSync.install(r,d,(entry,target)->Files.writeString(target,"wrong"));throw new AssertionError("bad hash accepted");}catch(java.io.IOException expected){}
   check(Files.notExists(model),"bad download never installed");
@@ -32,3 +46,4 @@ public class ApprovedModelSyncCheck {
   System.out.println("APPROVED MODEL SYNC PASS");
  }
 }
+

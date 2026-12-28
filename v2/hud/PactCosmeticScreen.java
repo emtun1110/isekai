@@ -36,7 +36,7 @@ final class PactCosmeticScreen extends Screen {
  static int serial;
  long available,owned,deadline,quoteNonce;
  int waiting,waitingIndex=-1;
- boolean confirmPurchase,revealActual;
+ boolean confirmPurchase,revealActual,statusKnown;
  String notice="";
  int index(){return PactCosmeticCatalog.models().indexOf(selected);}
  boolean canBuy(){int i=index();return i>=0&&(available&(1L<<i))!=0;}
@@ -49,6 +49,11 @@ final class PactCosmeticScreen extends Screen {
  static void receive(PactCosmeticNet.State state){
   if(!(Minecraft.m_91087_().f_91080_ instanceof PactCosmeticScreen s)||state.serial()!=s.waiting||state.index()!=s.waitingIndex)return;
   s.waiting=0;s.available=state.available();s.owned=state.owned();
+  if("STATUS".equals(state.result())){
+   s.statusKnown=true;
+   var all=PactCosmeticGallery.filterAvailable(s.tier,true,false,"",s.available|s.owned);
+   if(!all.isEmpty()&&!s.rows().contains(s.selected)){s.tier=all.get(0).tier();s.allTiers=true;s.page=0;s.query="";s.refilter();}
+  }
   s.notice=switch(state.result()){
    case "STATUS"->"";case "PURCHASED"->"Đã mở khóa ngoại trang";case "OWNED"->"Bạn đã sở hữu";
    case "INSUFFICIENT"->"Không đủ xu";case "EQUIPPED"->"Đã mặc ngoại trang";case "RESET"->"Đã về skin Minecraft";
@@ -70,7 +75,7 @@ final class PactCosmeticScreen extends Screen {
  static void open(Screen previous){var s=new PactCosmeticScreen(previous);Minecraft.m_91087_().m_91152_(s);s.request(0,-1);}
  public boolean m_7043_(){return false;}
  public void m_7379_(){Minecraft.m_91087_().m_91152_(previous);}
- List<PactCosmeticCatalog.Model> rows(){return PactCosmeticGallery.filter(tier,allTiers,sortName,query);}
+ List<PactCosmeticCatalog.Model> rows(){return statusKnown?PactCosmeticGallery.filterAvailable(tier,allTiers,sortName,query,available|owned):PactCosmeticGallery.filter(tier,allTiers,sortName,query);}
  int last(){return PactCosmeticGallery.last(rows().size());}
  void refilter(){page=0;var r=rows();if(!r.isEmpty()&&!r.contains(selected))selected=r.get(0);}
  static void frame(PactOverlay p,int x,int y,int w,int h,int fill,int border){
@@ -179,7 +184,7 @@ final class PactCosmeticScreen extends Screen {
     frame(p,14,y,102,27,active?0xff33334a:0xff121f31,active?c:EDGE);
     p.rect(15,y+1,2,25,c);p.label(PactCosmeticCatalog.ROMAN[t]+" · "+PactCosmeticCatalog.TIERS[t],19,y+3,94,c);
     var list=PactCosmeticCatalog.tier(t);p.label(PactCosmeticCatalog.money(list.get(0).price()),19,y+15,79,PAPER);
-    p.label(Integer.toString(list.size()),102,y+15,12,c);
+    int count=statusKnown?PactCosmeticGallery.filterAvailable(t,false,false,"",available|owned).size():list.size();p.label(Integer.toString(count),102,y+15,12,c);
    }
    frame(p,14,304,102,26,allTiers?0xff33334a:CARD,allTiers?GOLD:EDGE);centered(p,"✦ Tất cả",14,313,102,GOLD);
    int selectedAccent=allTiers?GOLD:accent(tier);panel(p,125,41,308,300,selectedAccent);
@@ -197,7 +202,7 @@ final class PactCosmeticScreen extends Screen {
     p.rect(x+2,y+h-25,w-4,23,0xff101a2b);p.rect(x+4,y+h-25,w-8,1,c);
     centered(p,r.name(),x+3,y+h-21,w-6,PAPER);centered(p,PactCosmeticCatalog.money(r.price()),x+3,y+h-10,w-6,c);
    }
-   if(list.isEmpty())centered(p,"Không tìm thấy mẫu phù hợp",128,160,300,MUTED);
+   if(list.isEmpty())centered(p,statusKnown&&(available|owned)==0?"Chưa có mẫu được mở khóa trên server":"Không tìm thấy mẫu phù hợp",128,160,300,MUTED);
    frame(p,130,320,80,15,CARD,EDGE);centered(p,"‹ Trước",130,324,80,page>0?PAPER:MUTED);
    frame(p,344,320,84,15,CARD,EDGE);centered(p,"Sau ›",344,324,84,page<last()?PAPER:MUTED);
    centered(p,(page+1)+"/"+(last()+1),258,324,50,PAPER);
@@ -261,3 +266,4 @@ final class PactCosmeticScreen extends Screen {
  }
  public boolean m_5534_(char c,int mods){if(!revealing()&&!confirmPurchase&&waiting==0&&typing&&!Character.isISOControl(c)&&query.length()<48){query+=c;refilter();return true;}return false;}
 }
+

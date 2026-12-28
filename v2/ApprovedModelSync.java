@@ -82,9 +82,47 @@ public final class ApprovedModelSync {
    if(fl!=null)fl.close();if(fc!=null)fc.close();
   }
  }
+ static boolean restoreLocal(Path root,Entry e,Path target)throws Exception{
+  root=safe(root.toRealPath());
+  try(var dirs=Files.list(root)){
+   for(Path backup:dirs.filter(x->Files.isDirectory(x,LinkOption.NOFOLLOW_LINKS)&&x.getFileName().toString().matches("ISEKAI-da-tat-rieng-[A-Za-z0-9_-]+")).sorted().toList()){
+    for(String folder:List.of("auth","custom")){
+     Path old=safe(backup.resolve("Server/config/yes_steve_model").resolve(folder).resolve(e.id));
+     if(matches(old,e)){Files.copy(old,target,StandardCopyOption.REPLACE_EXISTING);need(matches(target,e),"Local backup changed");return true;}
+    }
+    Path archive=safe(backup.resolve("ISEKAI-private-model-cache").resolve(PrivateAssetSync.ASSET));
+    if(Files.isRegularFile(archive,LinkOption.NOFOLLOW_LINKS)&&Files.size(archive)<=150_000_000L){
+     try(var zip=new java.util.zip.ZipFile(archive.toFile())){
+      var member=zip.getEntry("models/"+e.id);
+      if(member==null||member.isDirectory()||member.getSize()!=e.size)continue;
+      try(var in=zip.getInputStream(member);var out=Files.newOutputStream(target,StandardOpenOption.CREATE_NEW)){
+       byte[] b=new byte[65536];long written=0;
+       for(int n;(n=in.read(b))!=-1;){written+=n;need(written<=e.size,"Archived model too large");out.write(b,0,n);}
+      }
+      if(matches(target,e))return true;Files.deleteIfExists(target);
+     }catch(java.util.zip.ZipException bad){Files.deleteIfExists(target);}
+    }
+
+   }
+  }return false;
+ }
+ static URI resolveSource(HttpClient client,Entry e)throws Exception{
+  URI source=e.source;
+  if(!"ysmhub.top".equals(source.getHost())||!source.getPath().matches("/api/models/[0-9]+/download"))return source;
+  need(source.getRawQuery()!=null&&source.getRawQuery().matches("version_id=[0-9]+"),"Invalid model version link");
+  var response=client.send(HttpRequest.newBuilder(source).timeout(Duration.ofSeconds(30)).header("Origin","https://ysmhub.top").header("Referer",e.permission.toString()).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofInputStream());
+  String json;try(var in=response.body()){need(response.statusCode()==200,"Model source temporarily unavailable");byte[] b=in.readNBytes(16385);need(b.length<=16384,"Invalid download response");json=new String(b,StandardCharsets.UTF_8);}
+  // The published site's download button returns a short-lived URL; never persist or log it.
+  var match=java.util.regex.Pattern.compile("\"url\"\\s*:\\s*\"([^\"\\\\\r\n]+)\"").matcher(json);
+  need(match.find(),"Missing public download URL");
+  URI u;try{u=URI.create(match.group(1));}catch(IllegalArgumentException ex){throw new IOException("Invalid download URL");}
+  need("https".equals(u.getScheme())&&u.getUserInfo()==null&&"models-private.a9080c864d28fe9ed20db3d625f3b533.r2.cloudflarestorage.com".equals(u.getHost()),"Unexpected model storage host");
+  need(u.getPath().startsWith("/models/"+source.getPath().split("/")[3]+"/"),"Unexpected model storage path");
+  return u;
+ }
  static void download(Entry e,Path target)throws Exception{
-  var client=HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(15)).build();
-  var response=client.send(HttpRequest.newBuilder(e.source).timeout(Duration.ofMinutes(3)).GET().build(),HttpResponse.BodyHandlers.ofInputStream());
+  var client=HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).connectTimeout(Duration.ofSeconds(15)).build();
+  var response=client.send(HttpRequest.newBuilder(resolveSource(client,e)).timeout(Duration.ofMinutes(3)).GET().build(),HttpResponse.BodyHandlers.ofInputStream());
   try(var in=response.body()){
    need(response.statusCode()==200&&"https".equals(response.uri().getScheme()),"Model download failed");
    try(var out=Files.newOutputStream(target,StandardOpenOption.CREATE_NEW)){byte[] b=new byte[65536];long size=0;for(int n;(n=in.read(b))!=-1;){size+=n;need(size<=e.size,"Model download too large");out.write(b,0,n);}need(size==e.size,"Model download incomplete");}
@@ -95,7 +133,8 @@ public final class ApprovedModelSync {
    if(manifest==null)return 0;
    List<String> lines=new String(manifest.readAllBytes(),StandardCharsets.UTF_8).lines().toList();
    if(lines.stream().allMatch(l->l.isBlank()||l.stripLeading().startsWith("#")))return 0;
-   return install(root,parse(lines,PrivateAssetSync.catalog(),RESTRICTED),ApprovedModelSync::download);
+   return install(root,parse(lines,PrivateAssetSync.catalog(),RESTRICTED),(entry,target)->{if(!restoreLocal(root,entry,target))download(entry,target);});
   }
  }
 }
+

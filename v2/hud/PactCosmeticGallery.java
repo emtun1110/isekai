@@ -90,6 +90,10 @@ final class PactCosmeticGallery {
  static Box card(int total,int page,int index){int h=cardHeight(total,page);return new Box(127+(index%3)*101,76+(index/3)*(h+5),97,h);}
  static int hit(int total,double x,double y){return hit(total,0,x,y);}
  static int hit(int total,int page,double x,double y){for(int i=0;i<Math.min(6,Math.max(0,total-page*6));i++)if(card(total,page,i).contains(x,y))return i;return -1;}
+ static List<PactCosmeticCatalog.Model> filterAvailable(int tier,boolean allTiers,boolean sortName,String query,long visible){
+  var all=PactCosmeticCatalog.models();
+  return filter(tier,allTiers,sortName,query).stream().filter(model->(visible&(1L<<all.indexOf(model)))!=0).toList();
+ }
  static List<PactCosmeticCatalog.Model> filter(int tier,boolean allTiers,boolean sortName,String query){
   String q=PactCosmeticCatalog.fold(query==null?"":query.trim());
   var stream=(allTiers?PactCosmeticCatalog.models():PactCosmeticCatalog.tier(tier)).stream().filter(r->PactCosmeticCatalog.fold(r.name()+" "+r.code()).contains(q));
@@ -98,3 +102,4 @@ final class PactCosmeticGallery {
   return stream.toList();
  }
 }
+
