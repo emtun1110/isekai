@@ -68,7 +68,7 @@ def build(out=Path('out')):
  root=Path(__file__).resolve().parents[1]
  out.mkdir(exist_ok=True)
  with tempfile.TemporaryDirectory() as d:
-  sources=['v2/'+n+'.java' for n in ['Update','Pair','Launcher','Sky','PrivateAssetSync']]+['v2/private037/'+n+'.java' for n in ['OfflineAccess','PrivateTunnel','PrivateAccessConfig','OfflineSetup']]
+  sources=['v2/'+n+'.java' for n in ['Update','Pair','Launcher','Sky','PrivateAssetSync','ApprovedModelSync']]+['v2/private037/'+n+'.java' for n in ['OfflineAccess','PrivateTunnel','PrivateAccessConfig','OfflineSetup']]
   subprocess.run(['java','-jar','work/ecj.jar','-17','-encoding','UTF-8','-proc:none','-d',d,*sources],cwd=root,check=True)
   buf=io.BytesIO()
   with ZipFile(buf,'w') as z:
@@ -77,6 +77,7 @@ def build(out=Path('out')):
    for cfg in sorted((root/'v2/client-defaults').glob('isekai-*.properties')):
     z.writestr(ZipInfo(cfg.name),cfg.read_bytes())
    info=ZipInfo('private-model-catalog.tsv');info.create_system=0;z.writestr(info,(root/'v2/private035/catalog.tsv').read_bytes())
+   info=ZipInfo('approved-model-catalog.tsv');info.create_system=0;z.writestr(info,(root/'v2/approved-model-catalog.tsv').read_bytes())
    info=ZipInfo('hub7-banner.jpg');info.create_system=0;z.writestr(info,base64.b64decode((root/'v2/hub7-banner.jpg.b64').read_text().strip(),validate=True))
   raw=buf.getvalue();payload=base64.b64encode(raw)
   body=b''.join(b'::DATA '+payload[i:i+120]+b'\r\n' for i in range(0,len(payload),120))
@@ -85,3 +86,4 @@ def build(out=Path('out')):
    (out/('CAP-NHAT-'+side.upper()+'.bat')).write_bytes(text.encode()+body)
  (out/'SHA256.txt').write_bytes(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in sorted(out.glob('CAP-NHAT-*.bat'))).encode())
 if __name__=='__main__':build()
+

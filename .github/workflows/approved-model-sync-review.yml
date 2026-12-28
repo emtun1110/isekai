@@ -1,0 +1,31 @@
+name: Approved-model updater review
+on:
+  push:
+    branches: [review/approved-model-updater]
+permissions:
+  contents: read
+jobs:
+  updater-windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - shell: pwsh
+        name: Verify Java 17 updater and model install/skip/repair
+        run: |
+          $env:PATH="$env:JAVA_HOME_17_X64\bin;$env:PATH"
+          New-Item -ItemType Directory -Force classes | Out-Null
+          javac --release 17 -encoding UTF-8 -d classes v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/PrivateAssetSync.java v2/ApprovedModelSync.java v2/ApprovedModelSyncCheck.java v2/private037/OfflineAccess.java v2/private037/PrivateTunnel.java v2/private037/PrivateAccessConfig.java v2/private037/OfflineSetup.java
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item v2/private035/catalog.tsv classes/private-model-catalog.tsv
+          Copy-Item v2/approved-model-catalog.tsv classes/
+          java -cp classes ApprovedModelSyncCheck
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force work | Out-Null
+          curl.exe -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash work/ecj.jar -Algorithm SHA256).Hash.ToLowerInvariant() -ne "97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e") { throw "Compiler checksum mismatch" }
+          python v2/build5.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c "import pathlib,base64,zipfile,io; p=pathlib.Path('out/CAP-NHAT-SERVER.bat'); z=zipfile.ZipFile(io.BytesIO(base64.b64decode(b''.join(x[7:] for x in p.read_bytes().splitlines() if x.startswith(b'::DATA '))))); assert 'ApprovedModelSync.class' in z.namelist() and 'approved-model-catalog.tsv' in z.namelist(); print('BAT model updater payload PASS')"

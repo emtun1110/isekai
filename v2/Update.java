@@ -760,6 +760,18 @@ public final class Update {
    }finally{Files.deleteIfExists(tmp);}
   }catch(Exception e){System.err.println("Giu backup chua xac minh: "+dir+" "+e);}
  }
+ static void syncApprovedModels(Path root){
+  try{
+   int count=(Integer)Class.forName("ApprovedModelSync").getMethod("sync",Path.class).invoke(null,root);
+   if(count>0)System.out.println("Ngoai trang da duyet: "+count+" model moi.");
+  }catch(ClassNotFoundException old){/* older updater */}
+  catch(Exception ex){
+   Throwable cause=ex.getCause()==null?ex:ex.getCause();
+   String detail="Ngoại trang đã duyệt chưa đồng bộ; không đổi world hay cấu hình mạng. "+cause.getMessage();
+   System.err.println(detail);
+   if(Launcher.live!=null)try{Launcher.live.ask(()->{javax.swing.JOptionPane.showMessageDialog(Launcher.live.win,detail,"Đồng bộ ngoại trang",javax.swing.JOptionPane.WARNING_MESSAGE);return true;});}catch(Exception ignored){}
+  }
+ }
  static void syncPrivateAssets(Path root){
   try{
    String version=version(root,true);
@@ -779,7 +791,7 @@ public final class Update {
    if(index==null)return;
    if(!server)clientDefaults(real);
    ysmDefaults(real,server);
-   if(server)syncPrivateAssets(real);
+   if(server){syncApprovedModels(real);syncPrivateAssets(real);}
   try{
    var catalogs=new LinkedHashMap<Path,Map<String,String>>();
    catalogs.put(index,entries(index,server));
@@ -1316,3 +1328,4 @@ public final class Update {
   }
  }
 }
+
