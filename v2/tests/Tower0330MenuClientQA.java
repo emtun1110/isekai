@@ -16,7 +16,7 @@ public final class Tower0330MenuClientQA {
  static String step="";
  static PactAtlas atlas;
  static int stage,ticks;
- static boolean rendered,ready;
+ static boolean rendered,ready;static int fx,fy,fw,fh;
  static void need(boolean b,String s){if(!b)throw new AssertionError(s);}
  static void fail(Throwable ex){ex.printStackTrace();try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("FAILED.txt"),ex.toString());}catch(Exception ignored){}stage=99;}
  static void picture(String name)throws Exception{
@@ -30,6 +30,13 @@ public final class Tower0330MenuClientQA {
   int ix=a.shownRows.indexOf(entry);a.page=ix/a.capacity;int pos=ix%a.capacity;
   need(a.m_6375_(a.left+8+pos%a.cols*a.cw,a.top+a.gridTop()+2+pos/a.cols*PactAtlas.ROW_STEP,0),"actual screen cell "+cmd);
  }
+ static void deskClick(PactAtlas a,int x,int y){
+  var d=new Desk(a,null,0,0);
+  need(a.m_6375_((a.screenW-540*d.z)/2+x*d.z,(a.screenH-300*d.z)/2+y*d.z,0),"actual desk click");
+ }
+ static void sameFrame(PactAtlas a){
+  need(a.left-a.rail==fx&&a.top==fy&&a.width+a.rail+a.detail==fw&&a.height==fh,"same compact frame");
+ }
  static void clickFooter(PactAtlas a,boolean yes){
   need(a.m_6375_(a.left+(yes?a.width*3/4:a.width/4),a.top+a.height-20,0),"actual footer click");
  }
@@ -42,7 +49,24 @@ public final class Tower0330MenuClientQA {
    if(!next.equals(step)){step=next;ticks=0;rendered=false;stage=0;if(atlas!=null&&(step.equals("small")||step.equals("tiny")))atlas.towerOffset=0;}
    if(++ticks>1500)throw new AssertionError("timeout "+step+" "+stage);
    if(step.equals("wide")){
-    if(stage==0&&rendered){clickRow(atlas,PactTowerView.PREVIEW);need(atlas.towerPreview,"preview stays Atlas");stage=1;rendered=false;}
+    if(stage==0&&rendered){
+     fx=atlas.left-atlas.rail;fy=atlas.top;fw=atlas.width+atlas.rail+atlas.detail;fh=atlas.height;
+     need(atlas.shownRows.stream().noneMatch(v->v.cmd().equals(PactMenuHub.ENTRY)),"no old Alt+V route");
+     for(String action:new String[]{"nhanh","hai","ba","bon","nam","vao"})need(atlas.shownRows.stream().anyMatch(v->v.cmd().equals("@tower: "+action)),"dedicated tower action "+action);
+     clickRow(atlas,"@tower: nhanh");need(atlas.choice!=null&&atlas.pending.equals("hoi nhanh"),"real solo command");clickFooter(atlas,false);
+     clickRow(atlas,"@tower: hai");need(atlas.choice!=null&&atlas.pending.equals("hoi hai"),"real party command");clickFooter(atlas,true);
+     need(mc.f_91080_==atlas&&atlas.choice==null,"queue stays unified Tower");stage=20;rendered=false;
+    }else if(stage==20&&rendered){need(HudLink.current.group().waiting()>0,"server accepted queue");clickRow(atlas,"@tower: huy");clickFooter(atlas,true);stage=21;rendered=false;}
+    else if(stage==21&&rendered){need(HudLink.current.group().waiting()==0,"server cancelled queue");atlas.navigate(0);stage=10;rendered=false;}
+    else if(stage==10&&rendered){sameFrame(atlas);deskClick(atlas,40,48);need(atlas.tab==8&&mc.f_91080_==atlas,"character opens same atlas");stage=11;rendered=false;}
+    else if(stage==11&&rendered){sameFrame(atlas);atlas.back();need(atlas.tab==0,"character back returns home");deskClick(atlas,460,251);need(mc.f_91080_ instanceof Guide32,"real encyclopedia open");stage=12;rendered=false;}
+    else if(stage==12&&rendered&&mc.f_91080_ instanceof Guide32 guide){
+     guide.load(3);need(guide.shown.size()==160,"160 actual profession skills");guide.details(guide.shown.get(0));need(guide.shown.size()==11,"10 ranks and skill effect");stage=13;rendered=false;
+    }else if(stage==13&&rendered&&mc.f_91080_ instanceof Guide32 guide){
+     guide.m_7379_();guide.load(6);need(guide.shown.size()==32,"32 actual careers");guide.load(9);need(guide.shown.size()==17,"17 actual weapon powers");guide.m_7379_();need(mc.f_91080_==atlas,"encyclopedia returns atlas");
+     atlas.pick(PactIndex.entry(0,PactMenuHub.ENTRY,"Mây Đào"));need(mc.f_91080_==atlas&&atlas.tab==41,"Mây Đào main page never opens old menu");stage=15;rendered=false;
+    }else if(stage==15&&rendered){sameFrame(atlas);need(atlas.shownRows.stream().anyMatch(v->v.cmd().equals("@mayaDetails")),"advanced transactions retained");clickRow(atlas,"@20");need(atlas.tab==20&&mc.f_91080_==atlas,"Mây Đào to native Tower");stage=14;rendered=false;
+    }else if(stage==14&&rendered){sameFrame(atlas);clickRow(atlas,PactTowerView.PREVIEW);need(atlas.towerPreview,"preview stays Atlas");stage=1;rendered=false;}
     else if(stage==1&&rendered){mark("wide");stage=2;}
    }else if(step.equals("small")||step.equals("tiny")){
     if(stage==0&&rendered){atlas.scrollTower(999);stage=1;rendered=false;}
@@ -54,6 +78,13 @@ public final class Tower0330MenuClientQA {
      rendered=false;stage=1;
     }else if(stage==1&&rendered){clickFooter(atlas,false);need(atlas.choice==null&&mc.f_91080_==atlas,"cancel remains menu");stage=2;rendered=false;}
     else if(stage==2&&rendered){mark("cancel");stage=3;}
+   }else if(step.equals("solo")){
+    var f=HudLink.current;
+    if(stage==0&&mc.f_91080_==null&&!f.floor().isBlank()){PactAtlas.open(mc,20);stage=1;rendered=false;}
+    else if(stage==1&&rendered){clickRow(atlas,"@tower: ve");clickFooter(atlas,true);need(mc.f_91080_==null,"actual exit closes");stage=2;rendered=false;}
+    else if(stage==2&&f.floor().isBlank()&&mc.f_91080_==null){PactAtlas.open(mc,20);stage=3;rendered=false;}
+    else if(stage==3&&rendered){clickRow(atlas,"@tower: nhanh");need(atlas.pending.equals("hoi nhanh"),"normal solo explicit");clickFooter(atlas,true);need(mc.f_91080_==null,"normal solo confirmation closes");stage=4;rendered=false;}
+    else if(stage==4&&!f.floor().isBlank()){need(f.floor().equals("505"),"normal solo same uncompleted floor");picture("normal-solo-active");mark("solo");stage=5;}
    }else if(step.equals("enter")){
     if(stage==0&&rendered){clickRow(atlas,PactTowerView.RISK);need(atlas.choice!=null,"risk choice");stage=1;rendered=false;}
     else if(stage==1&&rendered){
@@ -66,6 +97,18 @@ public final class Tower0330MenuClientQA {
  @SubscribeEvent public static void rendered(ScreenEvent.Render.Post e){
   if(!Boolean.getBoolean("isekai.tower0330.client")||stage==99||rendered||!Files.isRegularFile(STEP))return;
   try{
+   if(step.equals("wide")){
+    if(stage==20&&e.getScreen()==atlas&&HudLink.current.group().waiting()>0&&atlas.shownRows.stream().anyMatch(v->v.cmd().equals("@tower: huy"))){picture("tower-queue-live");rendered=true;return;}
+    if(stage==21&&e.getScreen()==atlas&&HudLink.current.group().waiting()==0){picture("tower-queue-cancelled");rendered=true;return;}
+    if((stage==10||stage==11)&&e.getScreen()==atlas){need(Desk.home(atlas),"new dashboard layout");picture(stage==10?"unified-home":"unified-character");rendered=true;return;}
+    if((stage==12||stage==13)&&e.getScreen() instanceof Guide32){picture(stage==12?"encyclopedia-home":"encyclopedia-skill-detail");rendered=true;return;}
+    if(stage==15&&e.getScreen()==atlas&&atlas.tab==41){picture("unified-may-dao");rendered=true;return;}
+    if(stage==14&&e.getScreen()==atlas&&atlas.tab==20){picture("tower-unified");rendered=true;return;}
+   }
+   if(step.equals("solo")&&(stage==1||stage==3)&&e.getScreen() instanceof PactAtlas a&&a.tab==20){
+    String expected=stage==1?"@tower: ve":"@tower: nhanh";
+    if(a.shownRows.stream().anyMatch(v->v.cmd().equals(expected))){atlas=a;picture(stage==1?"tower-exit":"tower-normal-solo");rendered=true;}return;
+   }
    if(!(e.getScreen() instanceof PactAtlas a)||a.tab!=20)return;
    var v=PactTowerView.profile(PactWire.profile);
    if(v==null||!v.floor().equals("505")||!v.riskAvailable())return;

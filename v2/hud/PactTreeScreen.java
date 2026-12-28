@@ -12,8 +12,8 @@ import net.minecraft.network.chat.Component;
 /** Client-only map; points, effects and reset quotes remain authoritative on the server. */
 final class PactTreeScreen extends Screen {
  static final String ENTRY="@skilltree";
- static final int PRICE=10_000,INK=0xff15182e,MAP=0xff12182d,PANEL=0xff212542,
-  EDGE=0xff656084,GOLD=0xffffd387,WHITE=0xfff1f4fa,MUTED=0xffa5b3ce,
+ static final int PRICE=10_000,INK=0xff0b192e,MAP=0xff101e31,PANEL=0xff213e5b,
+  EDGE=0xffcba772,GOLD=0xffffd387,WHITE=0xfff1f4fa,MUTED=0xffa5b3ce,
   BLUE=0xff83c6f4,GREEN=0xff83e2b2,RED=0xffffa087;
  static final int[] BRANCH_NODES={1,9,17,25};
  static final int COUNT=PactTreeBalance.COUNT;
@@ -269,9 +269,9 @@ final class PactTreeScreen extends Screen {
   paint(new PactOverlay(g,Minecraft.m_91087_().f_91062_),mx,my);
  }
  void paint(PactOverlay p,int mx,int my){
-  p.rect(0,0,screenW,screenH,0xb8090c18);
+  p.rect(0,0,screenW,screenH,0x95050b14);
   Box frame=layout.frame();
-  box(p,frame,INK,EDGE);
+  box(p,frame,INK,EDGE);for(int xx:new int[]{frame.x,frame.right()-4})for(int yy:new int[]{frame.y,frame.bottom()-2})p.rect(xx,yy,4,2,GOLD);
   button(p,layout.back(),"‹ Quay lại",true,mx,my);
   if(frame.w<140||frame.h<104)return;
   button(p,layout.refresh(),"Làm mới",waiting==0,mx,my);

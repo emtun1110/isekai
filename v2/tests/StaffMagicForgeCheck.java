@@ -16,6 +16,11 @@ public final class StaffMagicForgeCheck {
   ck(PactGearAffixes.family(item)==19&&PactGearAffixes.grade(item)==grade,"ordinary native staff category");
   return item;
  }
+ static void fly(net.minecraft.server.level.ServerPlayer p){for(int i=0;i<20&&PactStaffMagic.flying(p);i++)PactStaffMagic.advance(p);ck(!PactStaffMagic.flying(p),"bounded flight ends");}
+ static void finish(net.minecraft.server.level.ServerPlayer p){
+  var c=PactStaffMagic.PENDING.get(p);ck(c!=null,"pending actual cast");
+  PactStaffMagic.PENDING.put(p,new PactStaffMagic.Pending(c.item(),c.f(),c.g(),0,c.ultimate(),c.point(),c.level(),c.room(),c.phase(),c.hp()));PactGearCombat.tick(p);
+ }
  @SubscribeEvent public static void run(ServerStartedEvent e){
   var server=e.getServer();var w=server.m_129783_();var old=Star.srv;
   double x=w.m_220360_().m_123341_()+.5,z=w.m_220360_().m_123343_()+.5,y=309;
@@ -38,23 +43,55 @@ public final class StaffMagicForgeCheck {
       ck(melee.isCanceled(),"native attack with staff cancelled");
       var use=new PlayerInteractEvent.RightClickItem(p,InteractionHand.MAIN_HAND);net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(use);
       ck(use.isCanceled(),"native use with staff cancelled");
-      float hp=mob.m_21223_();ck(PactGearCombat.normalPress(p),"primary magic accepted");
-      ck(mob.m_21223_()<hp&&wire.casts.stream().anyMatch(c->c.kind()==PactGearFxPlan.NORMAL_LAUNCH),"primary deals and emits actual packet");
+      float hp=mob.m_21223_();ck(!PactGearCombat.normalPress(p),"primary needs mana");Pact.set(p,"mana",100);ck(PactGearCombat.normalPress(p)&&Pact.n(p,"mana")==90,"primary magic costs ten mana");
+      ck(mob.m_21223_()==hp&&PactStaffMagic.flying(p),"no damage at launch");fly(p);ck(mob.m_21223_()<hp&&wire.casts.stream().anyMatch(c->c.kind()==PactGearFxPlan.NORMAL_LAUNCH),"primary deals and emits actual packet");
       hp=mob.m_21223_();wire.casts.clear();mob.f_19802_=0;Pact.set(p,"mana",100);
       long gReady=PactGearCombat.ready(p);
       ck(!PactStaffMagic.cast(p,f,grade)&&Pact.n(p,"mana")==100&&wire.casts.isEmpty(),"LMB recovery blocks immediate RMB");
       PactGearCombat.NORMAL_READY.put(p,System.nanoTime()-1);
       ck(PactStaffMagic.cast(p,f,grade),"secondary accepted");
+      ck(PactStaffMagic.pending(p)&&Pact.n(p,"mana")==100&&mob.m_21223_()==hp,"pending without premature damage or debit");
+      ck(!PactGearCombat.normalPress(p),"pending blocks primary");finish(p);ck(mob.m_21223_()==hp&&PactStaffMagic.flying(p),"charged release launches rather than instant damage");fly(p);
       ck(mob.m_21223_()<hp&&Pact.n(p,"mana")==100-profile.mana(),"secondary costs mana and damages actual target");
-      ck(wire.casts.size()==1&&wire.casts.get(0).kind()==PactGearFxPlan.STAFF_SECONDARY,"distinct bounded cue");
+      ck(wire.casts.stream().filter(cue->cue.kind()==PactGearFxPlan.STAFF_SECONDARY).count()==1,"distinct bounded cue");
       ck(PactGearCombat.ready(p)==gReady,"G independent");
       int mana=Pact.n(p,"mana");
       ck(!PactGearCombat.normalPress(p),"RMB recovery blocks immediate LMB");
       var swapped=staff(f==8?9:8,5);p.m_8061_(EquipmentSlot.MAINHAND,swapped);
       ck(!PactGearCombat.normalPress(p)&&!PactStaffMagic.cast(p,f==8?9:8,5),"slot swap cannot bypass either cooldown");
       p.m_8061_(EquipmentSlot.MAINHAND,item);
-      ck(!PactStaffMagic.cast(p,f,grade)&&Pact.n(p,"mana")==mana&&wire.casts.size()==1,"repeat blocked by server timer");
+      ck(!PactStaffMagic.cast(p,f,grade)&&Pact.n(p,"mana")==mana&&wire.casts.stream().filter(cue->cue.kind()==PactGearFxPlan.STAFF_SECONDARY).count()==1,"repeat blocked by server timer");
+      // Real primary flight cancelled before contact if physical held item changes.
+      PactGearCombat.NORMAL_READY.remove(p);Pact.set(p,"mana",100);float after=mob.m_21223_();
+      ck(PactGearCombat.normalPress(p)&&PactStaffMagic.flying(p),"primary flight before swap");
+      p.m_8061_(EquipmentSlot.MAINHAND,swapped);PactStaffMagic.advance(p);
+      ck(!PactStaffMagic.flying(p)&&mob.m_21223_()==after&&Pact.n(p,"mana")==90,"cancel flight no damage or mana refund");
+      p.m_8061_(EquipmentSlot.MAINHAND,item);
      }finally{mob.m_146870_();}
+     if(grade>=5){
+      Pact.set(p,"mana",0);ck(!PactStaffMagic.ultimate(p,f,grade)&&!PactGearCombat.cast(p),"G insufficient mana and legacy bypass rejected");
+      Pact.set(p,"mana",100);PactGearCombat.NORMAL_READY.remove(p);
+      // Ray meets the top face of a real raised fixture 2–3 blocks ahead.
+      p.m_7678_(x,y,z,0,30f);
+      var floor=new net.minecraft.core.BlockPos((int)Math.floor(x),(int)Math.floor(y)-1,(int)Math.floor(z+3));
+      var oldFloor=w.m_8055_(floor);try{
+       w.m_7731_(floor,Island.block("stone"),3);
+       ck(!PactStaffMagic.ultimate(p,f,grade,x+100,y,z),"stale target rejected");
+       ck(PactStaffMagic.ultimate(p,f,grade),"valid ground target starts G");
+       ck(Pact.n(p,"mana")==100&&PactGearCombat.ready(p)==0,"G no charge while preparing");
+       ck(!PactStaffMagic.ultimate(p,f,grade),"duplicate prevented");
+       // Swapping before impact cancels and does not charge for an uncast ultimate.
+       var held=p.m_21205_();p.m_8061_(EquipmentSlot.MAINHAND,GearFreeCastForgeCheck.weapon(1,5));PactGearCombat.tick(p);
+       ck(!PactStaffMagic.pending(p)&&Pact.n(p,"mana")==100,"swapping cancels pending G");
+       p.m_8061_(EquipmentSlot.MAINHAND,held);ck(PactStaffMagic.ultimate(p,f,grade),"valid recast");
+       var center=GearFreeCastForgeCheck.target(w,x,y,z+2.9);var friend=GearFreeCastForgeCheck.target(w,x+.8,y,z+2.9);friend.m_19880_().add("ally6");
+       try{float hp=center.m_21223_(),ally=friend.m_21223_();finish(p);
+        ck(Pact.n(p,"mana")==0&&PactGearCombat.ready(p)>0,"G pays once and starts 50 second cooldown");
+        ck(center.m_21223_()<hp&&friend.m_21223_()==ally,"G damages center and never damages ally");
+        ck(PactGearCombat.ready(p)>=48_000&&PactGearCombat.ready(p)<=50_000,"G actual 50 sec item timer");
+       }finally{center.m_146870_();friend.m_146870_();}
+      }finally{w.m_7731_(floor,oldFloor,3);}
+     }
      var sword=GearFreeCastForgeCheck.weapon(1,5);ck(net.bettercombat.logic.WeaponRegistry.getAttributes(sword)!=null,"sword keeps Better Combat identity");p.m_8061_(EquipmentSlot.MAINHAND,sword);ck(!PactStaffMagic.cast(p,1,5),"other weapons unaffected");
     }finally{w.m_6907_().remove(p);}
     // Fresh player, empty location: an intentional miss pays mana and emits
@@ -63,7 +100,8 @@ public final class StaffMagicForgeCheck {
     w.m_6907_().add(miss);try{
      miss.m_7678_(x,y,z,180,0);miss.m_8061_(EquipmentSlot.MAINHAND,staff(f,grade));Pact.set(miss,"mana",100);
      int n=GearFreeCastForgeCheck.projectedEntities(miss);
-     ck(PactStaffMagic.cast(miss,f,grade)&&Pact.n(miss,"mana")==100-PactStaffSpell.profile(f).mana()&&mw.casts.size()==1,"valid empty cast charges exactly once");
+     ck(PactStaffMagic.cast(miss,f,grade)&&Pact.n(miss,"mana")==100,"valid empty cast pending"); finish(miss);fly(miss);
+     ck(Pact.n(miss,"mana")==100-PactStaffSpell.profile(f).mana()&&mw.casts.size()==1,"valid empty cast charges exactly once");
      ck(GearFreeCastForgeCheck.projectedEntities(miss)==n,"no invented projectile");
     }finally{w.m_6907_().remove(miss);}
     checks++;

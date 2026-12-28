@@ -2,7 +2,8 @@ package vn.isekai;
 import static vn.isekai.Royal.*;
 import static vn.isekai.Signal40.*;
 import net.minecraft.client.gui.GuiGraphics;
-class Wheel40 extends net.minecraft.client.gui.screens.Screen {
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid="isekai",value=net.minecraftforge.api.distmarker.Dist.CLIENT)
+public class Wheel40 extends net.minecraft.client.gui.screens.Screen {
  static long start;
  static boolean focused(){return org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(mc().m_91268_().m_85439_(),org.lwjgl.glfw.GLFW.GLFW_FOCUSED)!=0;}
  static void press(){if(start==0&&mc().f_91080_==null)start=System.nanoTime();}
@@ -13,6 +14,25 @@ class Wheel40 extends net.minecraft.client.gui.screens.Screen {
  if(System.nanoTime()-start>=220000000L){start=0;mc().m_91152_(new Wheel40());}}
  Wheel40(){super(net.minecraft.network.chat.Component.m_237113_("Ping tổ đội"));}
  public boolean m_7043_(){return false;}
+ // Screen captures mouse selection, but movement is sampled only for this screen.
+ // Respect current key bindings and Forge's vanilla sprint eligibility checks.
+ static boolean down(net.minecraft.client.KeyMapping mapping){
+  var key=mapping.getKey();int code=key.m_84873_();long window=mc().m_91268_().m_85439_();
+  if(key.m_84874_().startsWith("key.mouse."))return code>=0&&code<=7&&org.lwjgl.glfw.GLFW.glfwGetMouseButton(window,code)==1;
+  return code>=32&&code<=348&&org.lwjgl.glfw.GLFW.glfwGetKey(window,code)==1;
+ }
+ static float axis(boolean positive,boolean negative){return positive==negative?0:positive?1:-1;}
+ @net.minecraftforge.eventbus.api.SubscribeEvent public static void movement(net.minecraftforge.client.event.MovementInputUpdateEvent event){
+  if(!(mc().f_91080_ instanceof Wheel40)||!focused()||mc().f_91074_!=event.getEntity())return;
+  var o=mc().f_91066_;var i=event.getInput();
+  i.f_108568_=down(o.f_92085_);i.f_108569_=down(o.f_92087_);
+  i.f_108570_=down(o.f_92086_);i.f_108571_=down(o.f_92088_);
+  i.f_108567_=axis(i.f_108568_,i.f_108569_);i.f_108566_=axis(i.f_108570_,i.f_108571_);
+  i.f_108572_=down(o.f_92089_);i.f_108573_=down(o.f_92090_);
+  if(i.f_108573_||mc().f_91074_.m_108635_()){i.f_108567_*=.3f;i.f_108566_*=.3f;}
+  o.f_92091_.m_7249_(down(o.f_92091_));
+ }
+ public void m_7861_(){mc().f_91066_.f_92091_.m_7249_(false);super.m_7861_();}
  int selected;
  boolean sent;
  void finish(){
@@ -21,7 +41,7 @@ class Wheel40 extends net.minecraft.client.gui.screens.Screen {
  mc().m_91152_(null);}
  public boolean m_7920_(int k,int scan,int mods){if(PactKeys.keys[11].m_90832_(k,scan)){finish();return true;}return false;}
  public boolean m_6348_(double x,double y,int b){if(PactKeys.keys[11].m_90830_(b)){finish();return true;}return false;}
- public void m_86600_(){if(!focused()||mc().f_91074_==null)mc().m_91152_(null);}
+ public void m_86600_(){if(!focused()||mc().f_91074_==null)mc().m_91152_(null);else if(!down(PactKeys.keys[11]))finish();}
  static final String[][] icons={{},{"......##......",".....####.....",".....####.....","....######....","....##..##....","...###..###...","...###..###...","..####..####..","..####..####..",".############.",".#####..#####.","######..######","##############"},
  {"......##......",".....####.....","....######....",".....####.....","......##......",".##........##.","###...##...###","###..####..###",".##..####..##.","......##......","....######....","...########...","...########..."},
  {".....####.....",".....####.....",".....####.....",".....####.....",".############.","##############","##############",".############.",".....####.....",".....####.....",".....####.....",".....####....."},

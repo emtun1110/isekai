@@ -30,7 +30,7 @@ final class Badge{
  u.box(x+1,2,33,20,active>0?0xff354865:0xff152943);
  u.box(x,3,1,19,0xff516079);
  u.box(x+2,2,31,1,cd>0?0xff4b6783:poor?R:colors[icon]);
-  glyph(u,icon,x+3,5,tint);
+  SkillGlyph.draw(u,Royal.at(PactWire.lines,3+2*key),key,x+3,5,tint);
  u.t(PactKeys.binding(key),x+19,3,u.A,14);
  String label=active>0?""+active:cd>0?""+cd:cost>=0?""+cost:"";
  if(cd>0&&cd<5&&active<=0&&val("still",0)==0){

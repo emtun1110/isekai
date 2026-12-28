@@ -6,7 +6,8 @@ def section(file,start,end):
  i=s.index(start)
  return s[i:s.index(end,i)]
 geo=section('PactAtlas',' void geometry(',' // Use the standard')
-desk=section('Desk','int margin=', 'x=(int)') if 'int margin=' in (root/'Desk.java').read_text() else section('Desk','z=Math.min','x=(int)')
+desk=section('Desk','var f=MenuFrame.bounds','x=(int)')
+frame=(root/'MenuFrame.java').read_text().replace('package vn.isekai;','')
 src="""class Layout {
  static boolean toast;
  static class Royal {static boolean toast(){return toast;}}
@@ -18,6 +19,7 @@ src="""class Layout {
  int clamp(int n,int mx){return Math.max(0,Math.min(n,mx));}
  """+geo+"""
  String state(int w,int h){geometry(w,h);float z;"""+desk+"""
+ if(Math.abs(z*540-f.w())>1.9||Math.abs(z*300-f.h())>1.9)throw new AssertionError("home and Atlas footprint drift");
  return top+"/"+height+"/"+capacity+"/"+z+"/"+h;}
  public static void main(String[] a){
  int failures=0,total=0;
@@ -26,7 +28,7 @@ src="""class Layout {
  if(!x.equals(y)){if(failures==0)System.out.println(w+"x"+h+" "+x+" -> "+y);failures++;}total++;}
  System.out.println("toast drift "+failures+"/"+total);if(failures!=0)throw new AssertionError();
  }}
-"""
+"""+frame
 with tempfile.TemporaryDirectory() as d:
  f=Path(d)/'Layout.java';f.write_text(src)
  subprocess.run(['java',str(f)],check=True)

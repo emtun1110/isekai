@@ -9,7 +9,7 @@ public final class StaffSpellCheck{
    ck(PactStaffSpell.available(f,g)==PactGearVisualProfile.staff(f),"staff-only");
    if(!PactStaffSpell.available(f,g)){ck(!cue(PactGearFxPlan.STAFF_SECONDARY,f,g,3).valid(),"unrelated cue rejected");continue;}
    var profile=PactStaffSpell.profile(f);
-   ck(profile.mana()>0&&profile.ticks()>=90&&profile.targets()<=5&&profile.radius()<=3&&profile.power()<=2&&PactStaffSpell.recoveryTicks(f)>=PactGearCatalog.normalLaunch(f).ticks(),"bounded secondary and shared recovery");
+   ck(profile.mana()==25&&profile.ticks()==200&&PactStaffSpell.PRIMARY_MANA==10&&PactStaffSpell.PRIMARY_TICKS==16&&PactStaffSpell.SECONDARY_CAST==60&&PactStaffSpell.ULTIMATE_CAST==40&&PactStaffSpell.ULTIMATE_MANA==100&&PactStaffSpell.ULTIMATE_CD==50&&profile.targets()<=5&&profile.radius()<=3&&profile.power()<=2&&PactStaffSpell.recoveryTicks(f)>=PactGearCatalog.normalLaunch(f).ticks(),"bounded secondary and shared recovery");
    var primary=cue(PactGearFxPlan.NORMAL_LAUNCH,f,g,6);
    var secondary=cue(PactGearFxPlan.STAFF_SECONDARY,f,g,6);
    ck(primary.valid()&&secondary.valid()&&!cue(PactGearFxPlan.STAFF_SECONDARY,f,g,90).valid(),"exact finite range");
@@ -26,6 +26,8 @@ public final class StaffSpellCheck{
    cases++;
   }
   ck(cases==60&&unique.size()==5,"all five staff families");
+  float power=0;for(int i=0;i<5;i++)power+=PactStaffSpell.ultimateWeight(i,0,3);
+  ck(power>=1.94f&&power<=1.951f&&PactStaffSpell.ultimateWeight(0,3,3)==.5f&&PactStaffSpell.ultimateWeight(5,0,3)==0,"bounded ultimate AoE with center falloff");
   ck(!PactStaffSpell.ready(1,2L)&&PactStaffSpell.ready(2,2L)&&PactStaffSpell.ready(1,null),"deadline");
   System.out.println("STAFF SPELL PURE PASS "+cases+" family/grade cases; spell-only inputs, distinct timed FX, limits, expiry, cooldown.");
  }

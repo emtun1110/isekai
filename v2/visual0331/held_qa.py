@@ -129,7 +129,7 @@ def run(candidate,server,root,ecj,out,deps):
  libs=[candidate,forge]+list(deps.glob('*.jar'))+[p for d in (server/'libraries',root/'libraries',original_client) for p in sorted(d.rglob('*.jar'))
                           if 'isekai-' not in p.name.lower() and not any(s in p.name for s in ('-slim','-extra','server-','installertools'))]
  classes=out/'classes';classes.mkdir()
- subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'celestial/ShieldClientQA.java')],check=True)
+ subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'celestial/ShieldClientQA.java'),str(HERE.parent/'hudnext/WheelMovementQA.java'),str(HERE.parent/'hudnext/WheelCountQA.java'),str(HERE.parent/'hudnext/StaffVisualQA.java'),str(HERE.parent/'hudnext/StaffServerQA.java')],check=True)
  qa_jar=mods/'Isekai-0.3.32.jar';shutil.copy2(candidate,qa_jar)
  with zipfile.ZipFile(qa_jar,'a',zipfile.ZIP_DEFLATED) as z:
   for p in classes.rglob('*.class'):z.write(p,p.relative_to(classes).as_posix())
@@ -137,6 +137,9 @@ def run(candidate,server,root,ecj,out,deps):
  oldserver=out/'Isekai-0.3.30-server.original';original_server.rename(oldserver)
  qa_server=server/'mods/Isekai-0.3.32.jar';assert not qa_server.exists()
  shutil.copy2(candidate,qa_server)
+ with zipfile.ZipFile(qa_server,'a',zipfile.ZIP_DEFLATED) as z:
+  for filename in ('WheelCountQA.class','StaffServerQA.class'):
+   p=classes/'vn/isekai'/filename;z.write(p,p.relative_to(classes).as_posix())
  for j in deps.glob('*.jar'):
   assert not (server/'mods'/j.name).exists()
   shutil.copy2(j,server/'mods'/j.name)
@@ -172,6 +175,14 @@ def run(candidate,server,root,ecj,out,deps):
    cmd('gamerule doDaylightCycle false');cmd('time set noon');cmd('gamerule doWeatherCycle false');cmd('weather clear')
    cmd('effect give ShieldQA minecraft:night_vision 99999 0 true')
    time.sleep(3)
+   if os.environ.get('ISEKAI_WHEEL_QA')=='1':
+    sys.path.insert(0,str(HERE.parent/'hudnext'))
+    from wheel_qa import run as wheel_qa
+    wheel_qa(server,game,out,env,cmd,waitfor,(sv,cl,xvfb))
+   if os.environ.get('ISEKAI_STAFF_QA')=='1':
+    sys.path.insert(0,str(HERE.parent/'hudnext'))
+    from staff_qa import run as staff_qa
+    staff_qa(server,game,out,env,cmd,waitfor,(sv,cl,xvfb))
    seq=0;screen=game/'shield-smoke'
    def take(group,hand,camera,pose):
     nonlocal seq

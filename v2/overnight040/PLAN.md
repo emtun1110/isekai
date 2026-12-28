@@ -1,0 +1,10 @@
+# Four-part ISEKAI update — approved implementation plan
+
+Base: exact official 0.3.39 `13203994424add31fea059f369164b8da76e42f8`; preserve stability QA overlay `d8ad9606b369cb16ee628a99588414decca1af4f` (passing run 52351217448). Recheck remote main and tag before integration and publication. Do not change persistent progress, resources, or model catalog; only agreed new gameplay and presentation. All external dependencies retain pins.
+
+- [ ] Bow/shield: verify current grip, draw/string and shield transforms; improve actual renderer and resource models, preserve stats and render first/third person. Run held visual regression.
+- [ ] Staff: server-authoritative LMB 10 MP/16 ticks; RMB 60-tick charge, 200-tick cooldown; held G target then 40-tick charge/100 MP/1000-tick cooldown. Keep existing class and gear restrictions and per-item identity, other weapon behavior unchanged. Test timing, mana, invalid/cancel/death/swap and effect synchronization.
+- [ ] HUD: omit ordinary pickups and point-acquisition floats only; unique skill icons with common render path. Keep H hover/release semantics while enabling movement. Check invalid focus/escape and existing rate limits.
+- [ ] Atlas: compact shared frame, responsive navigation/scroll, no legacy screen fallback for Tower; actual real-data encyclopedia and consistent icon use. Test all menu paths, live input, resize, session refresh and tower entry.
+- [ ] Compile a class/resource allowlisted overlay on verified binary, include previously validated stability changes, compare zip entries, version metadata and packaging. Run pure tests and native visual/server/client regressions on exact candidate. Run Windows fresh and upgrade tests with preservation fixtures. No publishing until all gates pass.
+- [ ] Verify main unchanged or safely integrate new official base after concurrent changes; release 10 artifacts, SHA256 verified, non-force main advancement. No duplicate version. If any gate fails, keep candidate isolated and record blockers.

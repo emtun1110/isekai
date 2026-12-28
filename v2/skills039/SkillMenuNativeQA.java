@@ -56,7 +56,7 @@ public final class SkillMenuNativeQA{
  static void clickSkill(PactAtlas a,int n){
   int i=2+n;int x,y;
   if(a.deck()){int[] q=a.deckBox(i);x=q[0]+q[2]/2;y=q[1]+q[3]-5;}
-  else{x=a.left+6+(i%a.cols)*a.cw+20;y=a.top+a.gridTop()+(i/a.cols)*PactAtlas.ROW_STEP+8;}
+  else{a.page=PactAtlas.pageFor(i,a.firstCount,a.capacity);int pos=i-a.startIndex();x=a.left+6+(pos%a.cols)*a.cw+20;y=a.top+a.gridTop()+(pos/a.cols)*PactAtlas.ROW_STEP+8;}
   need(a.hit(x,y)==i,"hit skill "+n);
   a.m_6375_(x,y,0);need(a.jobChoice()&&PactAtlas.skillId(a.choice)==n+1,"click detail "+n);
  }
@@ -87,7 +87,15 @@ public final class SkillMenuNativeQA{
     else if(stage==4){if(Boolean.getBoolean("isekai.baseline"))a.back();else{a.m_7933_(256,0,0);a.m_7933_(256,0,0);need(a.jobChoice(),"premature ESC close");a.m_7920_(256,0,0);
     need(a.tab==1&&mc.f_91080_==a,"held ESC escaped two levels");}need(!a.jobChoice(),"back");clickSkill(a,1);need(!a.jobMeta.get(2).canUpgrade(),"locked fixture");stage=5;}
     else if(stage==6){a.back();fixture(a);a.jobMeta.put(1,new PactAtlas.JobMeta(24,10,"MAX"));clickSkill(a,0);need(!a.jobMeta.get(1).canUpgrade(),"MAX");stage=7;}
-    else if(stage==8){Files.writeString(OUT.resolve("PASS.txt"),"REAL FORGE GUI: overview, click detail, ready/locked/MAX, "+System.getProperty("isekai.skills039.size")+" PASS");stage=99;}
+    else if(stage==8){
+     if(!Boolean.getBoolean("isekai.baseline")){
+      a.back();int x=a.left-a.rail,y=a.top,w=a.width+a.rail+a.detail,h=a.height;
+      for(int dest:new int[]{0,8,16,3,2,20,30,41,18}){
+       a.navigate(dest);a.geometry(a.screenW,a.screenH);need(a.left-a.rail==x&&a.top==y&&a.width+a.rail+a.detail==w&&a.height==h,"unified geometry "+dest);
+      }
+      need(w<=450&&h<=250,"compact footprint "+w+"x"+h);
+     }
+     Files.writeString(OUT.resolve("PASS.txt"),"REAL FORGE GUI: overview, click detail, ready/locked/MAX, "+System.getProperty("isekai.skills039.size")+" PASS");stage=99;}
    }
   }catch(Throwable t){fail(t);}
  }

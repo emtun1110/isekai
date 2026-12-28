@@ -40,19 +40,45 @@ final class PactStaffFx{
  static PactCinematicGearFx.Scene scene(PactGearFxPlan.Cast c,int density,int motion){
   if(c==null||!c.valid()||density>=2||!PactStaffSpell.available(c.family(),c.grade()))return new PactCinematicGearFx.Scene(List.of(),0,0);
   var s=PactStaffSpell.profile(c.family());boolean second=c.kind()==PactGearFxPlan.STAFF_SECONDARY;
+  if(c.kind()==PactGearFxPlan.G){
+   V center=new V(c.dx(),c.dy()+.12,c.dz());V x=new V(1,0,0),z=new V(0,0,1);
+   var parts=new ArrayList<PactCinematicGearFx.Part>();
+   int color=s.color(),core=s.core(),life=28;
+   parts.add(ring(center,x,z,3,0,0,.10,color,core,0,3,life));
+   parts.add(ring(center.add(UP.mul(.025)),x,z,2.2,6,.3,.12,color,core,0,3,life));
+   parts.add(ring(center.add(UP.mul(.05)),x,z,1.4,3,Math.PI/2,.12,color,core,0,3,life));
+   for(int i=0;i<6;i++){double a=i*Math.PI/3;V top=center.add(UP.mul(4.8)).add(new V(1.4*Math.cos(a),0,1.4*Math.sin(a)));
+    V end=center.add(new V(2.7*Math.cos(a),.22,2.7*Math.sin(a)));
+    parts.add(strip(14,.11,color,core,0,3,life,false,false,t->lerp(top,center,t)));
+    parts.add(strip(12,.15,color,core,3.5,2,life,false,false,t->lerp(center,end,t).add(UP.mul(.65*Math.sin(Math.PI*t)))));
+   }
+   return new PactCinematicGearFx.Scene(List.copyOf(parts),life,Math.max(0,Math.min(2,motion)));
+  }
+
   int duration=second?19:9;motion=Math.max(0,Math.min(2,motion));
   double yaw=c.yaw();V forward=new V(Math.cos(yaw),0,Math.sin(yaw)),right=new V(-Math.sin(yaw),0,Math.cos(yaw));
   V a=UP.mul(1.26).add(forward.mul(.35)),b=new V(c.dx(),c.dy(),c.dz());var parts=new ArrayList<PactCinematicGearFx.Part>();
   int color=s.color(),core=s.core(),family=c.family();
+  // Staff launch packet is a muzzle-only cue; actual flight particles now
+  // follow server collision positions. The secondary cue has its origin at
+  // the collision point, not at the remote caster.
+  boolean impact=second&&b.norm()<.001;
+  if(!second&&b.norm()<=2){
+   parts.add(ring(a,right,UP,.34,6,.1,.075,color,core,0,1.8,5));
+   return new PactCinematicGearFx.Scene(List.copyOf(parts),duration,motion);
+  }
+  if(impact){a=UP.mul(.08);b=UP.mul(.35);}
+
   parts.add(ring(a,right,UP,second?.68:.34,family==19?4:6,.1,.075,color,core,0,1.8,second?9:5));
   double launch=second?2.7:1.8;
   // The primary spell is a compact moving bolt, with a regular staff glyph
   // at the caster's hand; the secondary is a visibly heavier release.
-  parts.add(strip(24,second?.19:.09,color,core,0,launch,duration,false,false,t->lerp(a,b,t)));
-  int trails=second?3:1;
+  final V from=a,to=b;
+  if(!impact)parts.add(strip(24,second?.19:.09,color,core,0,launch,duration,false,false,t->lerp(from,to,t)));
+  int trails=impact?0:second?3:1;
   for(int i=0;i<trails;i++){
    final double phase=i*2*Math.PI/trails;
-   parts.add(strip(22,second?.08:.045,color,0xf6ffff,.4,launch+1,duration-1,false,false,t->{double wave=Math.sin(Math.PI*t),theta=phase+t*Math.PI*(family==41?6:3);return lerp(a,b,t).add(right.mul(wave*(second?.38:.13)*Math.cos(theta))).add(UP.mul(wave*(second?.38:.13)*Math.sin(theta)));}));
+   parts.add(strip(22,second?.08:.045,color,0xf6ffff,.4,launch+1,duration-1,false,false,t->{double wave=Math.sin(Math.PI*t),theta=phase+t*Math.PI*(family==41?6:3);return lerp(from,to,t).add(right.mul(wave*(second?.38:.13)*Math.cos(theta))).add(UP.mul(wave*(second?.38:.13)*Math.sin(theta)));}));
   }
   if(!second){parts.add(ring(b,right,UP,.23,0,0,.05,color,core,1.6,1.4,7));return new PactCinematicGearFx.Scene(List.copyOf(parts),duration,motion);}
   double scale=Math.min(1.7,s.radius()*.7),start=2.2;
@@ -76,7 +102,7 @@ final class PactStaffFx{
    for(int i=0;i<5;i++){double angle=i*2*Math.PI/5;V radial=new V(Math.cos(angle),0,Math.sin(angle));parts.add(strip(18,.18,color,core,start+i*.2,3.6,duration,false,false,t->floor.add(radial.mul(scale*(.48+t*.5))).add(UP.mul(1.85*Math.sin(Math.PI*t)))));}
   }else{
    // Jagged branches spread from the actual point, not guessed enemy locations.
-   for(int i=0;i<5;i++){double angle=i*2*Math.PI/5;V end=b.add(new V(Math.cos(angle)*scale,((i%3)-1)*.40,Math.sin(angle)*scale));final int salt=i;parts.add(strip(18,.09,color,core,start+i*.15,2.4,duration-2,false,false,t->lerp(b,end,t).add(UP.mul(Math.sin(t*Math.PI*8+salt)*.25*Math.sin(Math.PI*t)))));}
+   for(int i=0;i<5;i++){double angle=i*2*Math.PI/5;V end=b.add(new V(Math.cos(angle)*scale,((i%3)-1)*.40,Math.sin(angle)*scale));final int salt=i;parts.add(strip(18,.09,color,core,start+i*.15,2.4,duration-2,false,false,t->lerp(to,end,t).add(UP.mul(Math.sin(t*Math.PI*8+salt)*.25*Math.sin(Math.PI*t)))));}
   }
   return new PactCinematicGearFx.Scene(List.copyOf(parts),duration,motion);
  }

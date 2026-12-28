@@ -19,7 +19,7 @@ final class PactGearCombat{
   var main=p.m_21205_();int f=PactGearAffixes.family(main);
   return PactGearCatalog.hasG(f,PactGearAffixes.grade(main))?main:ItemStack.f_41583_;
  }
- static boolean busy(ServerPlayer p){return PactJobCombat.busyForWeapon(p)||PactShadowVeil.active(p)||PactShadowDash.pending(p)||PactShadowMark.pending(p)||PactShadowUltimate.active(p)||PactCareerRuntime.bursting(p)||CHAINS.containsKey(p);}
+ static boolean busy(ServerPlayer p){return PactJobCombat.busyForWeapon(p)||PactShadowVeil.active(p)||PactShadowDash.pending(p)||PactShadowMark.pending(p)||PactShadowUltimate.active(p)||PactCareerRuntime.bursting(p)||CHAINS.containsKey(p)||PactStaffMagic.pending(p)||PactStaffMagic.flying(p);}
  static long ready(ServerPlayer p){return PactGearCooldown.ready(p);}
  static List<Mob> targets(ServerPlayer p,int f,int g){
   int range=PactGearCatalog.range(f,g);var ac=PactGearCatalog.active(f,g);if(ac==null)return List.of();
@@ -83,6 +83,7 @@ final class PactGearCombat{
   var item=selected(p);int f=PactGearAffixes.family(item),g=PactGearAffixes.grade(item);
   if(f==0||g==0)return fail(p,"Cần vũ khí tay chính có chiêu G.");
   var ac=PactGearCatalog.active(f,g);if(ac==null)return false;
+  if(PactStaffSpell.available(f,g))return PactGearCombat.fail(p,"Giữ và thả G để chọn vùng phép.");
   if(remaining>0)return fail(p,"Kỹ năng G còn "+((remaining+999)/1000)+" giây.");
   int cd=PactGearCatalog.cd(f,g);
   var targets=targets(p,f,g);
@@ -155,7 +156,7 @@ final class PactGearCombat{
   for(Mob m:all){double at=rayHit(eye,look,m.m_20191_().m_82400_(.16),limit);if(Double.isFinite(at)&&(first==null||at<nearest)){first=m;nearest=at;}}
   if(first==null)return new NormalAim(end,List.of());
   var targets=new ArrayList<Mob>();targets.add(first);final Mob center=first;
-  if(profile.targets()>1)all.stream().filter(m->m!=center&&m.m_20280_(center)<=6.25&&center.m_142582_(m)&&p.m_20280_(m)<=range*range)
+  if(profile.targets()>1&&!PactStaffSpell.available(f,g))all.stream().filter(m->m!=center&&m.m_20280_(center)<=6.25&&center.m_142582_(m)&&p.m_20280_(m)<=range*range)
     .sorted(Comparator.comparingDouble(center::m_20280_)).limit(profile.targets()-1).forEach(targets::add);
   return new NormalAim(eye.m_82549_(look.m_82490_(nearest)),List.copyOf(targets));
  }
@@ -173,13 +174,20 @@ final class PactGearCombat{
   }
   var profile=PactGearCatalog.normalLaunch(f);
   long now=System.nanoTime();Long ready=NORMAL_READY.get(p);if(ready!=null&&now<ready)return false;
-  NORMAL_READY.put(p,now+profile.ticks()*50_000_000L);
-  var aim=normalAim(p,f,g);PactGearAffixes.ensure(item);var stats=PactGearAffixes.totals(p,item);
-  PactGearVisualFx.normalSwing(p,f,g,aim.end(),true);
-  if(!aim.targets().isEmpty()){
+  boolean staff=PactStaffSpell.available(f,g);
+  if(staff&&Pact.n(p,"mana")<PactStaffSpell.PRIMARY_MANA)return fail(p,"Thiếu mana cho Linh Quang.");
+  NORMAL_READY.put(p,now+(staff?PactStaffSpell.PRIMARY_TICKS:profile.ticks())*50_000_000L);
+  if(staff){Pact.inc(p,"mana",-PactStaffSpell.PRIMARY_MANA);Pact.combat(p);p.m_6674_(InteractionHand.MAIN_HAND);PactStaffMagic.pose(p,1,8);return PactStaffMagic.launchPrimary(p,item,f,g);}
+  var aim=normalAim(p,f,g);PactGearVisualFx.normalSwing(p,f,g,aim.end(),true);
+  normalHit(p,item,f,g,aim.targets());
+  item.m_41622_(1,p,player->{});return true;
+ }
+ static void normalHit(ServerPlayer p,ItemStack item,int f,int g,List<Mob> targets){
+  var profile=PactGearCatalog.normalLaunch(f);PactGearAffixes.ensure(item);var stats=PactGearAffixes.totals(p,item);
+  if(!targets.isEmpty()){
    Pact.combat(p);
-   for(int i=0;i<aim.targets().size();i++){
-    Mob target=aim.targets().get(i);boolean magic=profile.magic(),ranged=!magic;
+   for(int i=0;i<targets.size();i++){
+    Mob target=targets.get(i);boolean magic=profile.magic(),ranged=!magic;
     int hits=PactGearAffixes.combo(p,target,item);
     var proc=PactGearCatalog.evaluate(f,g,PactGearAffixes.context(p,target,hits,ranged,magic));
     float hit=PactGearCatalog.normalPower(f,g,PactAwake.tier(item))*(1+PactGearAffixes.val(stats,magic?PactGearCatalog.Stat.MAGIC:PactGearCatalog.Stat.RANGED)/100f);
@@ -199,8 +207,6 @@ final class PactGearCombat{
     trace(p,f,g,target.m_20182_(),proc.triggered());
    }
   }
-  // No ammo is consumed by reusable magic/boomerang cue; normal durability still applies.
-  item.m_41622_(1,p,player->{});return true;
  }
  static boolean fail(ServerPlayer p,String s){if(p!=null&&p.f_8906_!=null)Isekai.bar(p,s);return false;}
  static boolean deal(ServerPlayer p,Mob m,float amount){
@@ -210,6 +216,7 @@ final class PactGearCombat{
   return life!=null?life.hp<prior:m.m_21223_()<hp||!m.m_6084_();
  }
  static void tick(ServerPlayer p){
+  PactStaffMagic.tick(p);
   ready(p); // catch hotbar, item replacement and unequip even when G is not pressed
   var c=CHAINS.get(p);if(c==null)return;
   if(!PactJobCombat.canCast(p)||PactShadowVeil.active(p)||selected(p)!=c.item||p.m_284548_()!=c.level||PactEncounter.room(p)!=c.room||c.room!=null&&c.room.phase!=c.phase||

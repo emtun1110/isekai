@@ -49,11 +49,11 @@ final class PactGiftScreen extends Screen {
  @Override public boolean m_7043_(){return false;}
  @Override public void m_88315_(GuiGraphics g,int mx,int my,float delta){
   var p=new PactOverlay(g,f_96547_);var b=layout;if(b==null)return;
-  p.rect(0,0,f_96543_,f_96544_,0xb0000000);
-  p.rect(b.x(),b.y(),b.w(),b.h(),0xffbb905b);p.rect(b.x()+1,b.y()+1,b.w()-2,b.h()-2,0xff171b32);
+  p.rect(0,0,f_96543_,f_96544_,0x95050b14);
+  PactAtlas.frame(p,b.x(),b.y(),b.w(),b.h(),PactAtlas.ink);
   p.label("✦ GIFT CODE • QUÀ TẶNG",b.x()+10,b.y()+9,b.w()-20,0xffffd387);
   p.label("Mã sự kiện • chỉ nhận một lần",b.x()+10,b.y()+22,b.w()-20,0xffa5b3ce);
-  p.rect(b.x()+7,b.statusY()-2,b.w()-14,Math.max(1,b.backY()-b.statusY()-6),0xff232844);
+  p.rect(b.x()+7,b.statusY()-2,b.w()-14,Math.max(1,b.backY()-b.statusY()-6),0xff172d40);
   int y=b.statusY(),end=b.backY()-7;
   for(String line:PactTowerMenu.wrap(notice,b.w()-24,f_96547_::m_92895_)){
    if(y+9>end)break;p.label(line,b.x()+12,y,b.w()-24,notice.startsWith("Đã nhận")?0xff83e2b2:0xffffd387);y+=10;

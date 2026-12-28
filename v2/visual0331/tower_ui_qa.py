@@ -175,6 +175,8 @@ def run(candidate,server,root,ecj,out,deps):
    waitfor(lambda:(checked('cancel') and 'TOWER0330 SERVER RISK PASS' in log(out/'server.log')),90,'actual confirmed risk room',(sv,cl,xvfb))
    waitfor(lambda:checked('enter'),120,'active HUD on real risk floor with cosmetic OFF',(sv,cl,xvfb))
    waitfor(lambda:'TOWER0330 REAL ENVIRONMENT ' in log(out/'server.log'),20,'authoritative real tower environment/objective',(sv,cl,xvfb))
+   server_step.write_text('solo');step.write_text('solo')
+   waitfor(lambda:checked('solo') and 'TOWER0330 SERVER NORMAL SOLO PASS' in log(out/'server.log'),120,'actual leave and normal solo entry from new Tower menu',(sv,cl,xvfb))
    for p in folder.glob('*.png'):shutil.copy2(p,out/p.name)
    for p in folder.glob('*.ok'):shutil.copy2(p,out/p.name)
    assert len(list(out.glob('*.png')))>=9

@@ -158,10 +158,11 @@ public final class PactGearClient{
    // Air swing and ordinary launch obey the existing ordinary-impact switch,
    // so disabling the layer or selecting minimal density never adds hidden cost.
    if(!enabled(major?CelestialFxPreferences.Layer.CAST:CelestialFxPreferences.Layer.IMPACT))continue;
-   ribbon(cast.actor(),cast.family(),cast.kind(),cast.x(),cast.y(),cast.z(),level.m_46467_(),major,(cast.kind()==PactGearFxPlan.STAFF_SECONDARY||cast.kind()==PactGearFxPlan.NORMAL_LAUNCH&&PactStaffSpell.available(cast.family(),cast.grade()))?PactStaffFx.scene(cast,mode,motion()):PactCinematicGearFx.scene(cast,mode,motion()));
+   ribbon(cast.actor(),cast.family(),cast.kind(),cast.x(),cast.y(),cast.z(),level.m_46467_(),major,(PactStaffSpell.available(cast.family(),cast.grade())&&(cast.kind()==PactGearFxPlan.STAFF_SECONDARY||cast.kind()==PactGearFxPlan.NORMAL_LAUNCH||cast.kind()==PactGearFxPlan.G))?PactStaffFx.scene(cast,mode,motion()):PactCinematicGearFx.scene(cast,mode,motion()));
    int available=Math.min(remaining,PactClientFxBudget.availableGeneric(level,level.m_46467_()));
    int quota=PactGearFxPlan.allowance(cast.grade(),mode);if(!major)quota=Math.max(7,quota/2);if(mode<2)quota=Math.min(quota,major?12:7); // meshes provide the silhouette; dust only accents
    if(cast.kind()==PactGearFxPlan.NORMAL_LAUNCH){
+    if(PactStaffSpell.available(cast.family(),cast.grade()))continue;
     if(flights.size()>=8)flights.removeFirst();flights.addLast(new Flight(cast,level.m_46467_()));
    }else particles(level,cast.x(),cast.y(),cast.z(),PactGearFxPlan.frame(cast),PactGearFxPlan.fairQuota(available,pending.size()-i,quota));
   }

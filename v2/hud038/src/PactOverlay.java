@@ -73,12 +73,13 @@ public final class PactOverlay {
  void weaponBar(String status,int center,int y,int screenW){
   var mapping=PactKeys.keys[3];
   status=weaponLabel(status,mapping==null?"G":mapping.m_90863_().getString());
-  int width=Math.min(screenW-12,font.m_92895_(status)+8+size);
+  int width=Math.min(screenW-12,font.m_92895_(status)+23+size);
   int x=Math.max(0,Math.min(screenW-width,center-width/2));
   int right=Math.max(compactX+compactW,x+width);compactX=Math.min(compactX,x);compactW=right-compactX;
   rect(x,y,width,WEAPON_H,bg);
   rect(x,y,width,1,mode==0?0xff61798c:0xffbf945a);
-  label(status,x+4,y+2,width-8,status.endsWith("✓")?ice:gold);
+  var u=new Royal(g);u.push(x+3,y+1,.75f);SkillGlyph.weapon(u,SkillGlyph.heldFamily(),0,0,status.endsWith("✓")?ice:gold);u.pop();
+  label(status,x+15,y+2,width-17,status.endsWith("✓")?ice:gold);
  }
  boolean layoutVisible;
  int compactX,compactW;
@@ -93,7 +94,7 @@ public final class PactOverlay {
  int compactBar(String[] frame,int x,int y,int limit,int screenW){
   String[] labels=new String[6];
   labels[0]="✦ "+frame[1];
-  int[] widths=new int[6],colors=new int[6];
+  int[] widths=new int[6],colors=new int[6],slots=new int[6];
   colors[0]=ice;
   int count=1;
   for(int i=0;i<5;i++){
@@ -107,13 +108,13 @@ public final class PactOverlay {
     while(end<key.length()&&font.m_92895_(key.substring(0,end+1))<=12)end++;
     key=end==0?"#"+(i+1):key.substring(0,end);
    }
-   labels[count]=key+" "+state;
+   slots[count]=i;labels[count]=key+" "+state;
    colors[count++]=active>0?PactSkillActiveHud.COLOR:t==0?ice:gold;
   }
   // Use the actual rendered font widths, not a fixed nominal HUD width.
   // Prefer the familiar cell spacing, then trim padding (not the Mana text).
   int width=1,padding=6+size*2,maxWidth=screenW-12;
-  for(int i=0;i<count;i++){widths[i]=font.m_92895_(labels[i])+padding;width+=widths[i];}
+  for(int i=0;i<count;i++){widths[i]=font.m_92895_(labels[i])+padding+(i==0?0:10);width+=widths[i];}
   while(width>maxWidth&&padding>3){
    padding--;for(int i=0;i<count;i++)widths[i]--;width-=count;
   }
@@ -122,7 +123,7 @@ public final class PactOverlay {
   if(width>maxWidth)for(int i=1;i<count&&width>maxWidth;i++){
    int sep=labels[i].lastIndexOf(' ');if(sep<0)continue;
    labels[i]=labels[i].substring(0,sep)+labels[i].substring(sep+1);
-   int next=font.m_92895_(labels[i])+padding;width+=next-widths[i];widths[i]=next;
+   int next=font.m_92895_(labels[i])+padding+10;width+=next-widths[i];widths[i]=next;
   }
   // Pathological custom font/binding values may exceed even the screen.
   // Keep Mana whole where physically possible; shrink skill cells first.
@@ -138,7 +139,9 @@ public final class PactOverlay {
   rect(left,y,width,1,mode==0?0xff61798c:0xffbf945a);
   for(int i=0;i<count;i++){
    if(i>0&&mode>0)rect(left,y+3,1,7,mode==2&&colors[i]==ice?ice:0xff566981);
-   label(labels[i],left+offset,y+3,Math.max(1,widths[i]-offset-1),colors[i]);
+   boolean glyph=i>0&&widths[i]>=font.m_92895_(labels[i])+11;
+   if(glyph){var u=new Royal(g);u.push(left+offset,y+2,.67f);SkillGlyph.draw(u,frame[3+2*slots[i]],slots[i],0,0,colors[i]);u.pop();}
+   label(labels[i],left+offset+(glyph?10:0),y+3,Math.max(1,widths[i]-offset-1-(glyph?10:0)),colors[i]);
    left+=widths[i];
   }
   return center;

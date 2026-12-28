@@ -166,7 +166,7 @@ public class PactWire {
   if(PactShadowVeil.active(p))return;
   var target=new net.minecraft.core.BlockPos[1];
   int decision=pingSent.computeIfAbsent(p.m_20194_(),k->new PactPing.Rates())
-      .press(id(p),System.nanoTime(),()->(target[0]=PactPingTarget.pick(p))!=null);
+      .press(id(p),System.nanoTime(),()->(target[0]=Smart42.pick(p))!=null);
   if(decision!=0){
    if(decision>0)Isekai.bar(p,"Ping hồi sau "+decision+" giây");
    return;
@@ -174,12 +174,13 @@ public class PactWire {
   var level=p.m_284548_();
   var coords=target[0];
   var mark=new PactPing.Mark(level.m_46472_().m_135782_().toString(),
-      coords.m_123341_(),coords.m_123342_(),coords.m_123343_(),p.m_36316_().getName());
-  var packet=new Book("~p"+mark.encode());
+      coords.m_123341_(),coords.m_123342_(),coords.m_123343_(),Signal40.tag(p.m_36316_().getName()));
+  var packet=new Book("~p"+Smart42.encode(mark));
   for(var q:mates(p))if(q.f_8906_!=null&&q.m_284548_()==level)
    channel.send(PacketDistributor.PLAYER.with(()->q),packet);
  }
  static void receive(String value){
+  if(value.startsWith("~S")){PactStaffClient.pose(value.substring(2));return;}
   if(value.startsWith("~J")){PactGiftScreen.receive(value.substring(2));return;}
   if(value.startsWith("~Q")){PactAppraisalScreen.receive(value.substring(2));return;}
   if(value.startsWith("~h")){PactShadowFxClient.accept(value.substring(2));return;}
@@ -190,7 +191,7 @@ public class PactWire {
   if(value.startsWith("~y")){PactShadowSceneClient.receive(value.substring(2));return;}
   if(value.startsWith("~v")){PactShadowVeilClient.receive(value.substring(2));return;}
   if(value.equals("~u1")||value.equals("~u0")){shadowHolding=value.equals("~u1");return;}
-  if(value.startsWith("~p")){mapPings.receive(PactPing.Mark.decode(value.substring(2)),System.nanoTime());return;}
+  if(value.startsWith("~p")){mapPings.receive(Smart42.decode(value.substring(2)),System.nanoTime());return;}
   if(value.startsWith("~t")){if(value.startsWith("~t"+treeSerial+"|"))treeReply=value.substring(2);return;}
   if(value.startsWith("~k")&&value.length()>4&&value.charAt(3)=='|'&&value.charAt(2)>='0'&&value.charAt(2)<='5'){
    skillPulse.reject(value.charAt(2)-'0',value.substring(4),System.nanoTime());return;
@@ -226,14 +227,20 @@ public class PactWire {
  record WeaponPress(){}
  record NormalPress(boolean offhand,int family,int grade){}
  record StaffPress(int family,int grade){}
+ record StaffUltimate(int family,int grade,double x,double y,double z){}
+ static void requestStaffUltimate(int family,int grade,net.minecraft.world.phys.Vec3 at){if(channel!=null)channel.sendToServer(new StaffUltimate(family,grade,at.f_82479_,at.f_82480_,at.f_82481_));}
  static void requestStaff(int family,int grade){if(channel!=null)channel.sendToServer(new StaffPress(family,grade));}
  static void requestNormal(boolean offhand,int family,int grade){if(channel!=null)channel.sendToServer(new NormalPress(offhand,family,grade));}
  private static final Map<Object,Long> normalRequests=Collections.synchronizedMap(new WeakHashMap<>());
  static boolean allowNormal(Object connection){if(connection==null)return false;long now=System.nanoTime();synchronized(normalRequests){Long before=normalRequests.get(connection);if(before!=null&&now-before<70_000_000L)return false;normalRequests.put(connection,now);return true;}}
  static void requestWeapon(){if(channel!=null)channel.sendToServer(new WeaponPress());}
  @SubscribeEvent public static void setup(FMLCommonSetupEvent e){
-  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"212","212"::equals,"212"::equals);
+  channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai:pact61"),()->"213","213"::equals,"213"::equals);
   TreasureNet.register(channel);
+  channel.registerMessage(19,StaffUltimate.class,(f,b)->{b.m_130130_(f.family());b.m_130130_(f.grade());b.writeDouble(f.x());b.writeDouble(f.y());b.writeDouble(f.z());},b->new StaffUltimate(b.m_130242_(),b.m_130242_(),b.readDouble(),b.readDouble(),b.readDouble()),(f,c)->{
+   var ctx=c.get();var p=ctx.getSender();Object conn=p==null?null:p.f_8906_;
+   if(PactStaffSpell.available(f.family(),f.grade())&&allowNormal(conn))ctx.enqueueWork(()->{if(uiCurrent(p,conn))PactStaffMagic.ultimate(p,f.family(),f.grade(),f.x(),f.y(),f.z());});ctx.setPacketHandled(true);
+  },Optional.of(NetworkDirection.PLAY_TO_SERVER));
   channel.registerMessage(18,StaffPress.class,(f,b)->{b.m_130130_(f.family());b.m_130130_(f.grade());},b->new StaffPress(b.m_130242_(),b.m_130242_()),(f,c)->{
    var ctx=c.get();var p=ctx.getSender();Object conn=p==null?null:p.f_8906_;
    if(PactStaffSpell.available(f.family(),f.grade())&&allowNormal(conn))ctx.enqueueWork(()->{if(uiCurrent(p,conn))PactStaffMagic.cast(p,f.family(),f.grade());});ctx.setPacketHandled(true);
@@ -326,6 +333,7 @@ public class PactWire {
     if(!f.data.isEmpty()&&frame.length<16)return;
     lines=frame;received=System.nanoTime();});ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+  Signal40.register();
  }
  static String snapshot(ServerPlayer p){
   if(n(p,"hud")!=1)return "";

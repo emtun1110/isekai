@@ -86,7 +86,8 @@ public final class GearFreeCastForgeCheck {
    int misses=0,locks=0,hits=0,profiles=0;
    for(int f=1;f<=PactGearCatalog.FAMILIES;f++)for(int g=1;g<=12;g++){
     if(!PactGearCatalog.hasG(f,g))continue;profiles++;check(PactGearCombat.requiresTarget(f,g)==lockOn(f),"catalog target rule "+f+"/"+g);
-    if(f==19)continue; // no valid actual tier-V+ generic staff exists; pure catalog profile only
+    if(f==19)continue; // no valid actual tier-V+ generic staff exists
+    if(PactStaffSpell.available(f,g)){ready(p,wire,weapon(f,g));check(!PactGearCombat.cast(p)&&!PactStaffMagic.ultimate(p,f,g),"staff G requires mana and area selection");continue;}
     var item=weapon(f,g);int range=PactGearCatalog.range(f,g);
     p.m_7678_(x,y,z,0,0);ready(p,wire,item);farWire.particles.clear();farWire.casts.clear();
     check(PactGearCombat.targets(p,f,g).isEmpty(),"empty target fixture "+f+"/"+g);
@@ -109,7 +110,7 @@ public final class GearFreeCastForgeCheck {
      hits++;
     }finally{PactGearCombat.CHAINS.remove(p);mob.m_146870_();}
    }
-   check(profiles==136&&misses==112&&locks==16&&hits==128,"all reachable profiles and theoretical generic staff catalog "+profiles+"/"+misses+"/"+locks+"/"+hits);
+   check(profiles==136&&misses==80&&locks==16&&hits==96,"all reachable profiles and theoretical generic staff catalog "+profiles+"/"+misses+"/"+locks+"/"+hits);
    // Charges require an actual matching target. Missing it must not consume the charge or create burst damage.
    for(int f:new int[]{7,26}){
     var item=weapon(f,5);var m=target(w,x,y,z+2.5);try{
@@ -172,7 +173,7 @@ public final class GearFreeCastForgeCheck {
 
    }finally{for(var q:nearby)w.m_6907_().remove(q);}
    var shield=TowerKit.make(new Stage(BigInteger.ONE,false,false),14,12);ready(p,wire,shield);check(!PactGearCombat.cast(p)&&wire.particles.isEmpty()&&wire.casts.isEmpty(),"shield retains no G");
-   System.out.println("GEAR FREE CAST FORGE PASS 136 CATALOG 128 ACTUAL HIT 112 FREE MISS 16 LOCK REJECT CHARGE WALL NO MANA NO PROJECTILE NO SPAM 5 VIEWERS FPS CONCEAL REAL SHIELD GUARD THROTTLE 12 REGISTERED AUDIO");
+   System.out.println("GEAR FREE CAST FORGE PASS 136 CATALOG 96 NONSTAFF ACTUAL HIT 80 FREE MISS 32 STAFF REJECT 16 LOCK REJECT CHARGE WALL NO MANA NO PROJECTILE NO SPAM 5 VIEWERS FPS CONCEAL REAL SHIELD GUARD THROTTLE 12 REGISTERED AUDIO");
   }catch(Throwable t){System.out.println("GEAR FREE CAST FORGE FAIL");t.printStackTrace();}
   finally{w.m_6907_().remove(p);w.m_6907_().remove(far);PactGearCombat.CHAINS.remove(p);PactGearAffixes.COMBOS.remove(p);Star.srv=old;}
  }

@@ -25,7 +25,7 @@ class Strip33{
  sub=free()?"Chọn nghề để bắt đầu":field(5)+"   •   MP "+mp();var f=wire();
  if(!free()&&f.length>=16){limit=w-174;for(int j=0;j<5;j++){if(Pact.num(f[4+j*2])<0)continue;
  int left=x+w-140+j*27;var inf=Badge.detail(j,f[3+2*j]);int id=inf.length==5?Math.min(4,num(inf[0])):j;
- u.box(left,y+2,25,23,0xff0b192e);u.box(left+1,y+24,23,1,Badge.colors[id]);Badge.glyph(u,id,left+6,y+3,Badge.colors[id]);u.t(PactKeys.binding(j),left+9,y+16,u.A,15);}}}
+ u.box(left,y+2,25,23,0xff0b192e);u.box(left+1,y+24,23,1,Badge.colors[id]);SkillGlyph.draw(u,f[3+2*j],j,left+6,y+3,Badge.colors[id]);u.t(PactKeys.binding(j),left+9,y+16,u.A,15);}}}
  }else{
  int icon=a.tab<PactGlyph.glyphs.length?a.tab:0;
  u.push(x+5,y+4,2);Trim33.icon(u,icon,0,0,M);u.pop();

@@ -79,6 +79,9 @@ public final class PactMenuShell {
  }
  static void desk(GuiGraphics g,SmartDesk d,int sw,int sh){
   var l=deskLayout(sw,sh,d.kind);
+  // Advanced legacy transactions retain native content dimensions; collapse
+  // the duplicated context sidebar, keeping navigation and exact hit regions.
+  if(PactMenuHub.attached(d)&&l.context>0)l=new Layout((sw-l.w-l.rail)/2+l.rail,l.y,l.w,l.h,l.rail,0);
   // HUD drag editor uses full canvas; leave that dedicated interaction intact.
   if(d.kind==0&&Studio.drafts.containsKey(d))l=deskLayout(sw,sh,d.kind, false);
   var compact=transforms.get(d);
@@ -90,6 +93,7 @@ public final class PactMenuShell {
   var p=new PactOverlay(g,Minecraft.m_91087_().f_91062_);
   p.rect(0,0,sw,sh,0x900b1020);
   int selected=PactMenuHub.section(d);
+  if(PactMenuHub.attached(d))PactAtlas.frame(p,l.x-l.rail,l.y,l.w+l.rail,l.h,PactAtlas.ink);
   if(l.rail>0){
    rail(p,l.x-l.rail,l.y,l.h,selected);
    int step=(l.h-28)/NAV.length;

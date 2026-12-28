@@ -4,8 +4,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 class Desk extends Royal{
  int x,y,hit=-1;float z;PactAtlas a;
- static boolean home(PactAtlas a){return mc().f_91074_!=null&&a.tab==0&&!a.directory&&a.query.isEmpty()&&a.choice==null&&!a.moving&&a.featureGroup<0&&a.gearSlot<0&&a.readingDetail==null&&!a.showingResult();}
- Desk(PactAtlas menu,GuiGraphics g,int mx,int my){super(g);a=menu;w=a.f_96543_;h=a.f_96544_;z=Math.min((w-8)/540f,(h-8)/300f);x=(int)((mx-w*.5f)/z+270);y=(int)((my-h*.5f)/z+150);}
+ static boolean home(PactAtlas a){return mc().f_91074_!=null&&(a.tab==0||a.tab==8)&&!a.directory&&a.query.isEmpty()&&a.choice==null&&!a.moving&&a.featureGroup<0&&a.gearSlot<0&&a.readingDetail==null&&!a.showingResult();}
+ Desk(PactAtlas menu,GuiGraphics g,int mx,int my){super(g);a=menu;w=a.f_96543_;h=a.f_96544_;var f=MenuFrame.bounds(w,h);z=Math.min(f.w()/540f,f.h()/300f);x=(int)((mx-w*.5f)/z+270);y=(int)((my-h*.5f)/z+150);}
  boolean button(int id,String s,int left,int top,int width,int height,int color){
  boolean hover=x>=left&&x<left+width&&y>=top&&y<top+height;if(hover)hit=id;
  if(g!=null){box(left,top,width,height,hover?0xff39546c:0x991c314c);box(left,top,hover?2:1,height,hover?A:0xff2f5064);if(hover)box(left+2,top,width-2,1,M);boolean quick=left>=307&&top>=214;
@@ -14,13 +14,13 @@ class Desk extends Royal{
  void layout(){
  if(g!=null){
  box(0,0,w,h,0x9e020917);push((w-540*z)/2,(h-300*z)/2,z);
- card(0,0,540,300,0xfa000000|base);box(0,299,540,1,A);box(8,32,524,1,0x665b7893);
+ card(0,0,540,300,0xff0b192e);Trim33.rim(g,0,0,540,300,Trim33.edge);box(0,299,540,1,A);box(8,32,524,1,0x665b7893);
  push(12,10,1.4f);t("ISEKAI",0,0,A,70);pop();t("SỔ DỊ GIỚI",81,13,D,98);
  }
- button(43,"Vân Mây",172,7,59,20,M);button(90,"Tất cả  /  Gõ để tìm",235,7,126,20,D);button(23,"★  Yêu thích",366,7,78,20,A);button(24,"Gần đây",449,7,54,20,D);button(91,"×",508,7,22,20,R);
+ button(43,"Vân Mây",172,7,59,20,M);button(90,a.tab==8?"Hồ sơ • Thao tác":"Tất cả  /  Gõ để tìm",235,7,126,20,D);button(23,"★  Yêu thích",366,7,78,20,A);button(24,"Gần đây",449,7,54,20,D);button(91,"×",508,7,22,20,R);
  int[] ids={8,1,16,3,2,4,19,20,5,30,22,44,11,18};String[] labels={"Nhân vật","Nghề & kỹ năng","Trang bị","Nhiệm vụ","Tổ đội","Bang hội","Hầm Sao","Tháp Vọng Tinh","Boss raid","Cửa hàng","Đấu giá","Nhà của tôi","Linh thú","Cài đặt"};
- for(int i=0;i<ids.length;i++){button(ids[i],"   "+labels[i],9,39+i*18,105,17,i==1||i==13?A:W);
- if(g!=null)PactGlyph.drawThin(new PactOverlay(g,font),ids[i]==44?0:ids[i],13,44+i*18,i==1||i==13?A:M);}
+ for(int i=0;i<ids.length;i++){button(ids[i],"   "+labels[i],9,39+i*18,105,17,a.tab==ids[i]?A:W);
+ if(g!=null)PactGlyph.drawThin(new PactOverlay(g,font),ids[i]==44?0:ids[i],13,44+i*18,a.tab==ids[i]?A:M);}
  var p=mc().f_91074_;String[] wealth=at(PactWire.profile,1).split(" • ");int sp=num(field(5)),mail=num(at(wealth,3));
  boolean daily=a.days()[9]==1;
  int next=free()||sp>0?1:mail>0?21:daily?38:3;
@@ -46,6 +46,14 @@ class Desk extends Royal{
  else if(x>121&&x<299&&y>80&&y<204)t("Kéo xoay",130,78,D,64);t("XP   "+(int)xp+" / "+(int)xpNeeded,131,215,D,155);bar(131,228,157,3,xp,xpNeeded,M);
  t("HP "+(int)p.m_21223_()+"/"+(int)p.m_21233_(),131,237,W,74);t("MP "+mp(),213,237,W,77);
  bar(131,247,74,2,p.m_21223_(),p.m_21233_(),R);String[] mana=mp().split("/");bar(213,247,75,2,num(at(mana,0)),num(at(mana,1)),0xff65bcff);
+ if(a.tab==8){
+ card(306,39,225,171,0xff132840);t("NHÂN VẬT • CHỈ SỐ",316,48,A,207);
+ int yy=63;
+ for(int j:new int[]{0,1,7,3,2})for(String value:PactAtlas.profileField(PactWire.profile,j).split(" • ")){
+  if(!value.isBlank()&&yy<199){t(value,316,yy,j==0?W:j==1?A:M,205);yy+=11;}
+ }
+ if(Royal.profileStale())t("Đang đồng bộ dữ liệu",316,199,D,206);
+ }else{
  card(306,39,225,50,0xff132840);t(profileStale()?"Dữ liệu cũ":"TÀI SẢN",316,47,A,92);t("SP  "+sp,470,47,M,54);for(int j=0;j<3;j++){int px=315+j*71;box(px,61,67,20,0xff0b1a30);box(px,79,67,2,j==0?M:j==1?0xffb5a3ff:A);t(at(wealth,j),px+4,67,W,61);}
  card(306,96,225,92,0xff132840);
  if(!free()&&learned){
@@ -55,7 +63,7 @@ class Desk extends Royal{
  int bx=318+j*42;String name=frame[3+2*j];if(Pact.num(frame[4+2*j])<0||name.equals("—")||name.isBlank())continue;
  var info=Badge.detail(j,name);int id=info.length==5?Math.min(4,num(info[0])):j;
  boolean hot=x>=bx-2&&x<bx+36&&y>=119&&y<152;
- box(bx-2,119,37,31,hot?0xff355370:0xff0b1a30);Badge.glyph(this,id,bx+10,122,Badge.colors[id]);t(PactKeys.binding(j),bx+13,139,A,21);
+ box(bx-2,119,37,31,hot?0xff355370:0xff0b1a30);SkillGlyph.draw(this,name,j,bx+10,122,Badge.colors[id]);t(PactKeys.binding(j),bx+13,139,A,21);
  box(bx-2,149,37,1,Badge.colors[id]);
  if(info.length==5){
  String cost=info[2]+" MP";
@@ -64,15 +72,17 @@ class Desk extends Royal{
  if(hot)hint=name+(info.length==5?"  •  Bậc "+info[1]+"  •  Hồi "+info[3]+"s":"");}
  t(hint,316,170,W,207);
  }else{t("BƯỚC TIẾP THEO",316,105,A,158);t(free()?"Mở khóa kỹ năng theo nghề":sp>0?"Có điểm kỹ năng chưa dùng":mail>0?"Bạn có thư trong hộp thư":daily?"Có thể điểm danh hôm nay":"Theo dõi hành trình của bạn",316,122,W,207);}
- t(field(6),402,199,M,122);t("TRUY CẬP NHANH",309,199,A,178);}
- if(!free()&&learned){if(x>=306&&x<531&&y>=96&&y<188)hit=1;}
+ t(field(6),402,199,M,122);t("TRUY CẬP NHANH",309,199,A,178);}}
+ if(a.tab==8){button(98,"Chi tiết • Thao tác nhân vật",307,214,224,22,A);button(16,"Trang bị",307,240,109,22,M);button(1,"Kỹ năng",421,240,110,22,M);button(90,"Tất cả thao tác",307,266,224,19,W);}
+ else {if(!free()&&learned){if(x>=306&&x<531&&y>=96&&y<188)hit=1;}
  else button(next,free()?"Chọn nghề   ›":sp>0?"Xem kỹ năng   ›":mail>0?"Đọc thư   ›":daily?"Điểm danh   ›":"Xem nhiệm vụ   ›",315,144,207,31,M);
  button(21,"Thư  ("+mail+")",307,214,109,22,W);button(9,"Tìm đội",421,214,110,22,W);
  button(92,"Nhập giftcode",307,240,109,22,W);button(93,"Bách khoa",421,240,110,22,W);
- button(94,"◆ Chỉnh HUD",121,259,92,26,A);button(97,"Khám Phá",216,259,83,26,M);button(95,Trail32.active()?"Bỏ ghim vị trí":"Ghim điểm ngắm",307,266,109,19,M);button(96,daily?"Điểm danh +":"Phúc lợi",421,266,110,19,A);
+ }
+ button(94,"◆ Chỉnh HUD",121,259,92,26,A);button(97,"Khám Phá",216,259,83,26,M);if(a.tab!=8){button(95,Trail32.active()?"Bỏ ghim vị trí":"Ghim điểm ngắm",307,266,109,19,M);button(96,daily?"Điểm danh +":"Phúc lợi",421,266,110,19,A);
  if(g!=null&&hit==95)t(Trail32.active()?Trail32.direction():"Ghim khối đang ngắm hoặc vị trí đứng",310,287,D,218);
- if(g!=null&&hit==96)t("Chuỗi "+a.days()[0]+" ngày  •  "+a.days()[3]+" vé bù",310,287,D,218);
+ if(g!=null&&hit==96)t("Chuỗi "+a.days()[0]+" ngày  •  "+a.days()[3]+" vé bù",310,287,D,218);}
  if(g!=null)pop();}
  boolean click(int b){if(b==0&&y>=101&&y<183&&(y-101)%30<22&&(x>=126&&x<146||x>=274&&x<294)){a.navigate(16);return true;}if(b==1){a.back();return true;}if(b!=0)return true;layout();switch(hit){
- case -1->{}case 97->PactWorldExploreScreen.open(a);case 90->{a.directory=true;a.page=0;a.filter();}case 91->a.escape();case 92->a.pick(PactIndex.entry(0,PactGiftScreen.ENTRY,"Giftcode"));case 93->mc().m_91152_(new Guide32(a));case 95->Trail32.toggle();case 96->a.navigate(38);case 94->mc().m_91152_(new Studio32(a));default->a.navigate(hit);}return true;}
+ case -1->{}case 97->PactWorldExploreScreen.open(a);case 90,98->{a.directory=true;a.page=0;a.filter();}case 91->a.escape();case 92->a.pick(PactIndex.entry(0,PactGiftScreen.ENTRY,"Giftcode"));case 93->mc().m_91152_(new Guide32(a));case 95->Trail32.toggle();case 96->a.navigate(38);case 94->mc().m_91152_(new Studio32(a));default->a.navigate(hit);}return true;}
 }

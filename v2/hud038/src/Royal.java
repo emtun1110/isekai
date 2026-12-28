@@ -24,14 +24,15 @@ class Royal{
  static boolean toast(){return mc().m_91300_().m_94926_(TutorialToast.class,Toast.f_94894_)!=null;}
  static boolean right(int i){return i==0||i==1||i==5||i==8;}
  static int ask=-100;
+ static java.lang.ref.WeakReference<Object> ref=new java.lang.ref.WeakReference<>(null);
  static void sync(){
- var p=mc().f_91074_;if(ref.get()!=p)ask=-100;
+ var p=mc().f_91074_;if(ref.get()!=p){ask=-100;ref=new java.lang.ref.WeakReference<>(p);}
  if((PactWire.profile.length==0||profileStale()||val("off1",0)==0||TradePanel32.watch&&wire().length==0)&&p.f_19797_>5&&p.f_19797_-ask>=(val("off1",0)==0?40:100)){ask=p.f_19797_;PactWire.requestAtlas(0,PactWire.next());}}
 
  static boolean on(){return !fail&&val("theme",0)!=5;}
  static String[] themes={"ISEKAI","Sakura","Abyss","Frost","Minimal","Classic"};
  static String[] parts={"Nhân vật","Hành trình","Kỹ năng","Mục tiêu","Tổ đội","Hiệu ứng","Thông báo","Boss","Độ bền"};
- static int[] widths={182,182,182,152,138,182,178,200,182},heights={54,30,26,31,66,41,27,27,31};
+ static int[] widths={182,182,182,152,138,182,178,200,182},heights={54,30,42,31,66,41,27,27,31};
  static int W=0xfff4f7ff,D=0xffb0c6df,M=0xff76e0cd,R=0xffff7982;
  int A=new int[]{0xffffd38b,0xffffadd0,0xffc8adff,0xff88e4ff,0xffeeeeee,0xffffd38b}[Math.floorMod(val("theme",0),6)];
  int base=new int[]{0x0a172c,0x301c32,0x17112d,0x0a273c,0x101416,0x101830}[Math.floorMod(val("theme",0),6)];
@@ -94,20 +95,9 @@ class Royal{
  if(val("avoid",1)>0&&x<w/2+14&&x+a>w/2-14&&y<h/2+12&&y+b>h/2-12)y=h/2-b-13;
  if(i==6&&val("x6",-1)<0){for(int j:new int[]{0,8,1,5}){int[] r=bounds(j);if(r[0]>=a+3&&x+a+3>r[0]&&x<r[0]+r[2]&&y+b>r[1]&&y<r[1]+r[3])x=r[0]-a-3;}}
  return new int[]{Math.max(0,Math.min(w-a,x)),Math.max(0,Math.min(h-b,y)),a,b};}
- static java.lang.ref.WeakReference<Object> ref=new java.lang.ref.WeakReference<>(null);static double lastXp;static int xu;static long until;static String gain="";static Map<String,Integer> items=new HashMap<>();static int tick;
- static void gains(){
- var p=mc().f_91074_;if(p.f_19797_/10==tick&&ref.get()==p)return;tick=p.f_19797_/10;
- var now=new HashMap<String,Integer>();for(var item:p.m_150109_().f_35974_)if(!item.m_41619_())now.merge(item.m_41786_().getString(),item.m_41613_(),Integer::sum);
- int money=num(at(at(PactWire.profile,1).split(" • "),2));StringJoiner j=new StringJoiner("   ");
- if(p==ref.get()&&p.f_19797_>60){
- if(xp>lastXp)j.add("+"+(int)(xp-lastXp)+" XP");if(money>xu&&xu>=0)j.add("+"+(money-xu)+" xu");
- now.forEach((k,v)->{int delta=v-items.getOrDefault(k,0);if(delta>0)j.add("+"+delta+" "+k);});
- if(j.length()>0){gain=j.toString();until=System.currentTimeMillis()+3500;}}
- else until=0;
- if(ref.get()!=p)ref=new java.lang.ref.WeakReference<>(p);items=now;lastXp=xp;xu=PactWire.profile.length>1?money:-1;}
  void hud(boolean edit){sizeRows();
  var p=mc().f_91074_;var f=wire();var q=HudLink.current;boolean boss=PactBattleHud.bossActive(q);boolean combat=boss||!at(f,14).isBlank()||p.f_20916_>0||mc().f_91076_ instanceof LivingEntity;
- if(!edit&&mc().f_91080_==null){sync();gains();TradePanel32.sample();Trim33.hotbar(this);Nav36.marker(this);Beacon43.draw(this);}
+ if(!edit&&mc().f_91080_==null){sync();TradePanel32.sample();Trim33.hotbar(this);Nav36.marker(this);Beacon43.draw(this);}
  for(int i=0;i<parts.length;i++){
  if(!edit&&(i==1?Rows35.hidden():val("off"+i,0)>0))continue;
  var b=bounds(i);int a=widths[i],l=heights[i],bg=base|(val("own"+i,val("alpha",88))*255/100<<24);
@@ -128,7 +118,14 @@ class Royal{
  case 1->Rows35.journey(this,bg);
   case 2->{
  if(stale()&&learned()){Trim33.glass(this,0,0,a,l,bg);t("Dữ liệu cũ • Đang đồng bộ",6,8,A,a-12);break;}
- if(f.length<16||free())break;int n=0,count=0;
+ if(f.length<16)break;
+ String weapon=PactOverlay.weaponStatus(f[13]);if(!weapon.isEmpty()){
+  int tint=weapon.endsWith("✓")?M:A;
+  Trim33.glass(this,63,27,56,14,bg);push(66,29,.8f);SkillGlyph.weapon(this,SkillGlyph.heldFamily(),0,0,tint);pop();
+  String key=PactKeys.keys[3]==null?"G":PactKeys.keys[3].m_90863_().getString();
+  t(key+weapon.substring(1),79,30,tint,38);
+ }
+ if(free())break;int n=0,count=0;
  for(int j=0;j<5;j++)if(Pact.num(f[4+2*j])>=0&&!f[3+2*j].isBlank()&&!f[3+2*j].equals("—"))count++;
  int available=num(at(mp().split("/"),0));
  for(int j=0;j<5;j++){
@@ -148,7 +145,7 @@ class Royal{
  for(var fx:p.m_21220_()){Trim33.glass(this,0,y,a,13,bg);int s=(int)Math.ceil(fx.m_19557_()/20.0);int tint=fx.m_19544_().m_19486_()?M:R;
  box(1,y+1,2,11,tint);t(fx.m_19544_().m_19482_().getString()+(fx.m_19564_()>0?" "+(fx.m_19564_()+1):""),6,y+3,tint,125);
  String time=fx.m_19557_()<0?"∞":s/60+":"+(s%60<10?"0":"")+s%60;t(time,Math.max(134,176-font.m_92895_(time)),y+3,s>=0&&s<=5?A:W,43);if((y+=14)>28)break;}}
- case 6->{String s=System.nanoTime()<PactWire.rewardUntil?PactWire.reward:System.currentTimeMillis()<until?gain:"";String pulse=PactWire.skillPulse.notice(System.nanoTime());if(!pulse.isEmpty())s=pulse;else if(!TradePanel32.alert().isEmpty())s=TradePanel32.alert();if(!s.isBlank()){Trim33.glass(this,0,0,a,18,bg);Trim33.icon(this,21,5,4,A);t(s,18,5,M,a-22);}}
+ case 6->{String s=System.nanoTime()<PactWire.rewardUntil?PactWire.reward:"";String pulse=PactWire.skillPulse.notice(System.nanoTime());if(!pulse.isEmpty())s=pulse;else if(!TradePanel32.alert().isEmpty())s=TradePanel32.alert();if(!s.isBlank()){Trim33.glass(this,0,0,a,18,bg);Trim33.icon(this,21,5,4,A);t(s,18,5,M,a-22);}}
  case 7->{if(at(f,14).isBlank()&&!at(PactWire.profile,4).isBlank()&&num(at(PactWire.profile,5))>0&&!at(PactWire.profile,5).startsWith("-")){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,5,5,3,M);t(at(PactWire.profile,4),18,4,A,176);bar(5,16,190,7,num(at(PactWire.profile,5)),100,0xffba3a57);}else if(!at(f,14).isBlank()){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,5,5,3,M);t(f[14],18,4,A,176);bar(5,16,190,7,num(at(f,15)),100,0xffba3a57);}else if(boss){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,5,5,3,M);t(q.boss()+"  •  P"+q.phase(),18,4,A,176);bar(5,16,190,7,q.hp(),q.max(),0xffba3a57);}}
  }
  }finally{pop();}}

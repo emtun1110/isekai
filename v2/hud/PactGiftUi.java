@@ -5,7 +5,9 @@ final class PactGiftUi {
  }
  record Layout(int x,int y,int w,int h,int inputY,int buttonsY,int statusY,int backY){}
  static Layout layout(int w,int h){
-  int pw=Math.min(380,Math.max(1,w-12)),ph=Math.min(230,Math.max(1,h-8)),x=(w-pw)/2,y=(h-ph)/2;
+  var shell=MenuFrame.bounds(w,h);int pw=shell.w(),ph=shell.h(),x=shell.x(),y=shell.y();
+  // Fixed native input and button heights need room for status text on tiny windows.
+  if(ph<128){ph=Math.min(128,Math.max(1,h-8));y=(h-ph)/2;}
   return new Layout(x,y,pw,ph,y+34,y+58,y+82,y+ph-23);
  }
 }

@@ -67,7 +67,7 @@ public final class PactKeys {
   @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
    if(e.phase!=TickEvent.Phase.END)return;
    var mc=Minecraft.m_91087_();
-   if(mc.f_91073_==null||mc.m_91403_()==null){PactWire.shadowHolding=false;PactWire.activeSkillSeconds=new int[5];PactWire.reply=null;PactWire.menuReply=null;PactWire.featureReply=null;PactWire.mapPings.clear(pingMap);PactWire.skillPulse.clear();PactWire.openTab=-1;PactWire.next();PactWire.updated=0;PactWire.received=0;PactWire.nextTree();PactWire.nextMenu();PactWire.profile=new String[0];PactWire.reveal=0;PactWire.rewardUntil=0;PactWire.lines=new String[0];PactWire.motions.clear();return;}
+   if(mc.f_91073_==null||mc.m_91403_()==null){PactStaffClient.cancel();PactWire.shadowHolding=false;PactWire.activeSkillSeconds=new int[5];PactWire.reply=null;PactWire.menuReply=null;PactWire.featureReply=null;PactWire.mapPings.clear(pingMap);PactWire.skillPulse.clear();PactWire.openTab=-1;PactWire.next();PactWire.updated=0;PactWire.received=0;PactWire.nextTree();PactWire.nextMenu();PactWire.profile=new String[0];PactWire.reveal=0;PactWire.rewardUntil=0;PactWire.lines=new String[0];PactWire.motions.clear();return;}
    CelestialFxSettings.pollDefaultChord(mc);
    if(PactWire.openTab>0){
     int dest=PactWire.openTab;PactWire.openTab=-1;
@@ -103,11 +103,11 @@ public final class PactKeys {
      while(key.m_90859_())clicked=true;
      if(PactWire.skillPulse.press(i-5,key.m_90857_(),inGame&&clicked,now))PactWire.requestSkill(i-5);
     }else if(i==3){
-     boolean clicked=false;while(key.m_90859_())clicked=true;if(inGame&&clicked)PactWire.requestWeapon();
+     boolean clicked=false;while(key.m_90859_())clicked=true;if(!PactStaffClient.input(mc,key,inGame,clicked)&&inGame&&clicked)PactWire.requestWeapon();
     }else if(i==11){
      boolean clicked=false;
      while(key.m_90859_())clicked=true;
-     if(inGame&&clicked)PactWire.requestMapPing();
+     if(inGame&&clicked)Wheel40.press();
     }else{
      boolean pressed=false;while(key.m_90859_())pressed=true;
      if(!inGame||!pressed)continue;

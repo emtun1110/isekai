@@ -142,12 +142,12 @@ final class PactCosmeticScreen extends Screen {
   centered(p,ready?(revealActual?"✦ Hoàn tất":"✦ Hoàn tất xem thử"):"Đang mở phong ấn…",204,327,212,ready?ac:MUTED);
  }
  public void m_88315_(GuiGraphics g,int mx,int my,float partial){
-  int sw=g.m_280182_(),sh=g.m_280206_();scale=Math.min(1.35,Math.min((sw-8.0)/W,(sh-8.0)/H));if(scale<=0)return;
+  int sw=g.m_280182_(),sh=g.m_280206_();scale=Math.min(1.0,Math.min((sw-8.0)/W,(sh-8.0)/H));if(scale<=0)return;
   ox=(sw-W*scale)/2;oy=(sh-H*scale)/2;double mouseX=(mx-ox)/scale,mouseY=(my-oy)/scale;
-  var p=new PactOverlay(g,Minecraft.m_91087_().f_91062_);p.rect(0,0,sw,sh,0xe6081020);
+  var p=new PactOverlay(g,Minecraft.m_91087_().f_91062_);p.rect(0,0,sw,sh,0x95050b14);
   var pose=g.m_280168_();pose.m_85836_();try{
    pose.m_85837_(ox,oy,0);pose.m_85841_((float)scale,(float)scale,1f);
-   gradient(p,0,0,W,H,0xff172039,0xff080e19);ornament(p,0,0,W,H,GOLD);
+   gradient(p,0,0,W,H,0xff132840,0xff0b192e);ornament(p,0,0,W,H,GOLD);
    if(revealing()){renderReveal(g,p);return;}
    if(confirmPurchase){
     int ac=accent(selected.tier());panel(p,135,86,350,180,ac);

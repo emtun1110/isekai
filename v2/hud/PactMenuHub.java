@@ -50,7 +50,12 @@ final class PactMenuHub {
  }
  static void leave(SmartDesk d){if(!back(d))navigate(d,section(d));}
  static boolean key(SmartDesk desk,int key){return Finder.key(desk,key)||(key==256&&back(desk));}
+ static boolean attached(SmartDesk desk){return parents.containsKey(desk);}
  static void click(SmartDesk desk,String action){
+  var parent=parents.get(desk);
+  if(parent!=null&&parent.tab==TAB&&java.util.Set.of("~solo","!team","scmap","thap").contains(action)){
+   navigate(desk,20);return;
+  }
   if(action.equals("~atlasBack")){leave(desk);return;}
   if(action.startsWith("~atlasRail")){try{int tab=Integer.parseInt(action.substring(10));for(int valid:PactMenuShell.NAV)if(valid==tab){navigate(desk,tab);break;}}catch(NumberFormatException ignored){}return;}
   if(action.startsWith("vbok")&&(!PactMayaData.canConfirm(SmartDesk.reply.stream().map(r->new PactMayaData.Action(r.label(),r.id())).toList(),action,desk.opened,SmartLog.now())||desk.kind!=2)){

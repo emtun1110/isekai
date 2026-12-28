@@ -30,7 +30,7 @@ public final class GearCooldownForgeCheck {
   try{
    Star.srv=server;var p=player(server,UUID.randomUUID());var w=p.m_284548_();
    var stage=new Stage(BigInteger.valueOf(500),false,false);
-   var a=TowerKit.make(stage,1,12);var b=TowerKit.make(stage,8,5);PactGearAffixes.ensure(a);PactGearAffixes.ensure(b);
+   var a=TowerKit.make(stage,1,12);var b=TowerKit.make(stage,5,5);PactGearAffixes.ensure(a);PactGearAffixes.ensure(b);
    var copiedBefore=a.m_41777_();
    double x=w.m_220360_().m_123341_()+.5,z=w.m_220360_().m_123343_()+.5;p.m_7678_(x,309,z,0,0);
    Pact.set(p,"mana",0);equip(p,a);check(PactGearCombat.cast(p),"directional A accepted");

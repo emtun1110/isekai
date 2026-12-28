@@ -14,7 +14,7 @@ final class PactAppraisalScreen extends Screen {
  String local="Đang lấy túi đồ…";long awaiting,nextRefresh,partialDeadline,partialLimit;
  static final long RESPONSE_TIMEOUT=8_000_000_000L,CHUNK_LIMIT=20_000_000_000L;
  boolean retryable;Object connection;int abandonedClient;
- static final int INK=0xff101d35,ITEM=0xff1b2c46,PANEL=0xff15243e,CARD=0xff182d49,EDGE=0xff364b64,GOLD=0xffeac889,GOLD_EDGE=0xffb18b4a,ICE=0xff8ae8d9,PAPER=0xfff0f4fb,MUTED=0xffacbed1,RED=0xffff9d96,RED_BG=0xff43252c;
+ static final int INK=0xff0b192e,ITEM=0xff1b2c46,PANEL=0xff15243e,CARD=0xff182d49,EDGE=0xff364b64,GOLD=0xffeac889,GOLD_EDGE=0xffb18b4a,ICE=0xff8ae8d9,PAPER=0xfff0f4fb,MUTED=0xffacbed1,RED=0xffff9d96,RED_BG=0xff43252c;
  record DetailCache(PactAppraisalShop.Frame frame,int slot,int width,net.minecraft.client.gui.Font font,List<String> lines){}
  DetailCache detailCache;
  PactAppraisalScreen(Screen parent){super(Component.m_237113_("Thu mua & Giám định"));previous=parent;client=nextClient();}
@@ -155,14 +155,14 @@ final class PactAppraisalScreen extends Screen {
   }
  }
  void header(PactOverlay p,PactAppraisalLayout l){
-  button(p,l.wide?"‹ Cửa hàng":"‹",l.back,true,this::m_7379_);
+  button(p,l.wide?"‹ Quay lại":"‹",l.back,true,this::m_7379_);
   int tx=l.back.right()+6,statusW=l.wide?82:0;
   text(p,"THU MUA & GIÁM ĐỊNH",tx,l.y+7,l.x+l.w-tx-9-statusW,GOLD);
   if(l.wide){text(p,"Thương hội Tinh Vân",tx,l.y+20,l.w-80,MUTED);rightText(p,ready()?"ĐÃ ĐỒNG BỘ":"ĐANG XỬ LÝ",l.x+l.w-88,l.y+7,80,ready()?ICE:MUTED);p.rect(l.x+7,l.y+31,l.w-14,1,GOLD_EDGE);}
   else p.rect(l.x+5,l.y+19,l.w-10,1,GOLD_EDGE);
  }
  void render(PactOverlay p,int mx,int my){
-  advance(System.nanoTime());int sw=p.g.m_280182_(),sh=p.g.m_280206_();hits.clear();slotHits.clear();reviewHits.clear();p.rect(0,0,sw,sh,0xbb08091b);
+  advance(System.nanoTime());int sw=p.g.m_280182_(),sh=p.g.m_280206_();hits.clear();slotHits.clear();reviewHits.clear();p.rect(0,0,sw,sh,0x95050b14);
   if(sw<200||sh<170){text(p,"Giảm GUI Scale để xem túi đồ.",4,4,sw-8,GOLD);return;}
   var l=new PactAppraisalLayout(sw,sh);
   if(!retryable&&partial==null&&frame!=null&&detailOpen&&view(focusSlot)!=null){shell(p,l);details(p,l);return;}

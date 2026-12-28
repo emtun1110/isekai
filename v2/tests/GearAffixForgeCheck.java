@@ -140,7 +140,7 @@ public final class GearAffixForgeCheck{
 
    // Actual casts and rejected passive/low-grade attempts, original unique weapons plus shield.
    var w=e.getServer().m_129783_();double x=w.m_220360_().m_123341_()+.5,z=w.m_220360_().m_123343_()+.5;
-   int casts=0,rejected=0;
+   int casts=0,rejected=0,staff=0;
    for(int f:new int[]{1,2,3,4,5,6,7,8,9,14,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32})for(int rarity:new int[]{1,7,12}){
     var actor=new ServerPlayer(e.getServer(),w,new GameProfile(UUID.randomUUID(),"GearCast")){
      @Override public void m_213846_(net.minecraft.network.chat.Component m){}
@@ -173,6 +173,7 @@ public final class GearAffixForgeCheck{
       check(!PactGearCombat.cast(actor)&&Pact.n(actor,"mana")==0&&PactGearCombat.ready(actor)==0&&mob.m_21223_()==before,"passive/low-tier stays passive "+f+"/"+rarity);
       rejected++;continue;
      }
+     if(PactStaffSpell.available(family,rarity)){check(!PactStaffMagic.ultimate(actor,family,rarity)&&!PactGearCombat.cast(actor)&&mob.m_21223_()==before,"staff G legacy blocked and requires mana");staff++;continue;}
      float secondaryBefore=secondary.m_21223_();
      if(chargedFixture){
       PactAwake.put(weapon,"L",10);
@@ -210,7 +211,7 @@ public final class GearAffixForgeCheck{
      casts++;
     }finally{mob.m_146870_();ally.m_146870_();other.m_146870_();if(chargedFixture)secondary.m_146870_();}
    }
-   check(casts==32&&rejected==49,"coverage "+casts+"/"+rejected);
+   check(casts+staff==32&&staff>0&&rejected==49,"coverage "+casts+"/"+rejected);
    GearPreservationForgeCheck.run(e.getServer());
    GearStationsForgeCheck.run(e.getServer());
    GearCraftingForgeCheck.run(e.getServer());

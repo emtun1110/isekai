@@ -12,8 +12,8 @@ final class PactWorldExploreScreen extends Screen{
  String detail="Đang tải dữ liệu…";
  PactWorldExploreScreen(Screen parent){super(Component.m_237113_("Khám Phá"));this.parent=parent;}
  static void open(Screen parent){Minecraft.m_91087_().m_91152_(new PactWorldExploreScreen(parent));}
- int w(){return Math.min(490,Math.max(156,f_96543_-16));}
- int h(){return Math.min(310,Math.max(110,f_96544_-16));}
+ int w(){return MenuFrame.bounds(f_96543_,f_96544_).w();}
+ int h(){return MenuFrame.bounds(f_96543_,f_96544_).h();}
  int x(){return (f_96543_-w())/2;}int y(){return (f_96544_-h())/2;}
  @Override protected void m_7856_(){if(waiting==0)request();}
  int buttonW(){return (w()-30)/2;}
@@ -49,7 +49,7 @@ final class PactWorldExploreScreen extends Screen{
  }
  @Override public void m_88315_(GuiGraphics g,int mx,int my,float dt){
   var p=new PactOverlay(g,f_96547_);int x=x(),y=y(),w=w(),h=h();
-  p.rect(0,0,f_96543_,f_96544_,0xb0000000);p.rect(x,y,w,h,0xffb99561);p.rect(x+1,y+1,w-2,h-2,0xff101c2c);
+  p.rect(0,0,f_96543_,f_96544_,0x95050b14);PactAtlas.frame(p,x,y,w,h,PactAtlas.ink);
   p.rect(x+3,y+3,w-6,31,0xff132b3b);p.rect(x+3,y+34,w-6,1,0xff6d9aaa);
   p.rect(x+10,y+11,7,1,0xfff3d29b);p.rect(x+13,y+8,1,7,0xfff3d29b);
   p.label("KHÁM PHÁ",x+23,y+8,w-45,0xffffd387);
