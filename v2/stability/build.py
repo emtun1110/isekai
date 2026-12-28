@@ -8,6 +8,7 @@ here=Path(__file__).resolve().parent;src=here.parent/'hud038'
 out.mkdir(parents=True,exist_ok=False);classes=out/'classes';classes.mkdir()
 forge=libs/'net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-client.jar'
 jars=[p for p in sorted(libs.rglob('*.jar')) if p!=forge and not any(s in p.name for s in ('-slim','-extra','installertools','-server.jar','server-'))]
+jars.extend(p for p in Path("work/rpg").rglob("*.jar") if not p.name.lower().startswith("isekai-"))
 cp=os.pathsep.join(map(str,[base,forge,*jars]))
 subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(classes),*[str(src/'src'/n) for n in ('PactAtlas.java','Royal.java','Desk.java')],*[str(here.parent/'hud'/n) for n in ('PactKeys.java','PactWire.java')],str(src/'src/SkillUpgradeView.java'),str(src/'SkillUpgradeViewCheck.java'),str(here.parent/'tests/JobSkillsAtlasCheck.java')],check=True)
 for test in ['SkillUpgradeViewCheck','JobSkillsAtlasCheck']:

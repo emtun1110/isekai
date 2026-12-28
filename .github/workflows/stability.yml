@@ -33,6 +33,7 @@ jobs:
           gh release download v0.3.39 -D baseline
           echo '16b68f644b26399f4d161193993550fb8b6712432558c3f464aa302c26724abe  baseline/SHA256.txt' | sha256sum -c -
           (cd baseline; sha256sum -c SHA256.txt)
+          unzip -q baseline/ISEKAI-0.3.39-Client.mrpack "overrides/mods/*" -d work/rpg
           unzip -p baseline/Isekai-0.3.39-Server.zip Server/mods/Isekai-0.3.39.jar > work/released.jar
           gh release download v0.3.38 -D old
           echo "$MANIFEST  old/SHA256.txt" | sha256sum -c -
@@ -59,6 +60,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: stability-internal-qa, path: staging}
       - name: Actual Forge UI; click and render current/next rank, locked and MAX
+        env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           set -euo pipefail
           export PATH="$JAVA_HOME_17_X64/bin:$PATH"
@@ -72,16 +74,26 @@ jobs:
           python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
           python v2/gear0328/fetch_deps.py work/deps
           sudo apt-get update -qq && sudo apt-get install -y xvfb libgl1-mesa-dri
-          xvfb-run -a -s "-screen 0 1920x1080x24" python v2/skills039/client_qa.py work/exact.jar work/client work/ecj.jar work/ui work/deps ${{ matrix.size }}
+          lscpu | grep -E 'Model name|CPU.s.:'
+          free -m
+          gh release download v0.3.39 -p Isekai-0.3.39-Server.zip -p SHA256.txt -D reference039
+          echo '16b68f644b26399f4d161193993550fb8b6712432558c3f464aa302c26724abe  reference039/SHA256.txt' | sha256sum -c -
+          (cd reference039; grep 'Isekai-0.3.39-Server.zip' SHA256.txt | sha256sum -c -)
+          unzip -p reference039/Isekai-0.3.39-Server.zip Server/mods/Isekai-0.3.39.jar > work/baseline.jar
+          for name in baseline exact; do
+            export JAVA_TOOL_OPTIONS="-Disekai.baseline=$([[ $name == baseline ]] && echo true || echo false)"
+            xvfb-run -a -s "-screen 0 1920x1080x24" python v2/skills039/client_qa.py work/$name.jar work/client work/ecj.jar work/ui-$name work/deps ${{ matrix.size }}
+            echo "$name $(cat work/ui-$name/client/skill-native-evidence/metrics.txt)"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: skill-ui-${{ matrix.size }}
           path: |
-            work/ui/game.log
-            work/ui/client/logs/latest.log
-            work/ui/client/skill-native-evidence/
-            work/ui/client/crash-reports/
+            work/ui-*/game.log
+            work/ui-*/client/logs/latest.log
+            work/ui-*/client/skill-native-evidence/
+            work/ui-*/client/crash-reports/
   native:
     needs: build
     strategy:

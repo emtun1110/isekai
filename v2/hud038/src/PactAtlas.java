@@ -1398,8 +1398,8 @@ final class PactAtlas extends Screen {
   return true;
  }
  private final java.util.Set<Integer> heldActions=new java.util.HashSet<>();
- @Override public boolean m_97352_(int key,int scan,int mods){
-  heldActions.remove(key);return super.m_97352_(key,scan,mods);
+ @Override public boolean m_7920_(int key,int scan,int mods){
+  heldActions.remove(key);return super.m_7920_(key,scan,mods);
  }
  public boolean m_7933_(int key,int scan,int mods){
   if((key==256||key==257||key==335)&&!heldActions.add(key))return true;

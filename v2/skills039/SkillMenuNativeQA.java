@@ -14,7 +14,22 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class SkillMenuNativeQA{
  static final Path OUT=Path.of("skill-native-evidence");
- static int stage,ticks;
+ static int stage,ticks,frames;
+ static long last,gc;
+ static final long[] samples=new long[360];
+ static long gcMs(){return java.lang.management.ManagementFactory.getGarbageCollectorMXBeans().stream().mapToLong(b->Math.max(0,b.getCollectionTime())).sum();}
+ static boolean benchmark()throws Exception{
+  if(++frames<90)return false;
+  if(frames==90){gc=gcMs();last=System.nanoTime();return false;}
+  long now=System.nanoTime();samples[frames-91]=now-last;last=now;
+  if(frames<450)return false;
+  java.util.Arrays.sort(samples);
+  double sum=0,slow=0;for(int i=0;i<360;i++){sum+=samples[i];if(i>=356)slow+=samples[i];}
+  Files.createDirectories(OUT);
+  var r=Runtime.getRuntime();
+  Files.writeString(OUT.resolve("metrics.txt"),"FPS="+360e9/sum+" low1="+4e9/slow+" p95ms="+samples[341]/1e6+" p99ms="+samples[356]/1e6+" gcMs="+(gcMs()-gc)+" heapMiB="+(r.totalMemory()-r.freeMemory())/1048576);
+  return true;
+ }
  static boolean active(){return Boolean.getBoolean("isekai.skills039.qa");}
  static void need(boolean b,String m){if(!b)throw new AssertionError(m);}
  static void shot(String n)throws Exception{Files.createDirectories(OUT);try(var im=Screenshot.m_92279_(Minecraft.m_91087_().m_91385_())){im.m_85066_(OUT.resolve(n+".png"));}}
@@ -54,11 +69,11 @@ public final class SkillMenuNativeQA{
    }else if(mc.f_91080_ instanceof PactAtlas a){
     showFixtureProfile();
     if(stage==2){clickSkill(a,0);
-     var selected=a.choice;PactAtlas.open(mc,1);
-     need(mc.f_91080_==a&&a.choice==selected,"duplicate open lost detail");
+     if(!Boolean.getBoolean("isekai.baseline")){var selected=a.choice;PactAtlas.open(mc,1);
+     need(mc.f_91080_==a&&a.choice==selected,"duplicate open lost detail");}
      need(a.jobMeta.get(1).canUpgrade(),"ready fixture");stage=3;}
-    else if(stage==4){a.m_7933_(256,0,0);a.m_7933_(256,0,0);a.m_97352_(256,0,0);
-    need(a.tab==1&&mc.f_91080_==a,"held ESC escaped two levels");need(!a.jobChoice(),"back");clickSkill(a,1);need(!a.jobMeta.get(2).canUpgrade(),"locked fixture");stage=5;}
+    else if(stage==4){if(Boolean.getBoolean("isekai.baseline"))a.back();else{a.m_7933_(256,0,0);a.m_7933_(256,0,0);a.m_7920_(256,0,0);
+    need(a.tab==1&&mc.f_91080_==a,"held ESC escaped two levels");}need(!a.jobChoice(),"back");clickSkill(a,1);need(!a.jobMeta.get(2).canUpgrade(),"locked fixture");stage=5;}
     else if(stage==6){a.back();fixture(a);a.jobMeta.put(1,new PactAtlas.JobMeta(24,10,"MAX"));clickSkill(a,0);need(!a.jobMeta.get(1).canUpgrade(),"MAX");stage=7;}
     else if(stage==8){Files.writeString(OUT.resolve("PASS.txt"),"REAL FORGE GUI: overview, click detail, ready/locked/MAX, "+System.getProperty("isekai.skills039.size")+" PASS");stage=99;}
    }
@@ -72,7 +87,7 @@ public final class SkillMenuNativeQA{
  @SubscribeEvent public static void render(ScreenEvent.Render.Post e){
   if(!active()||stage==99||!(e.getScreen() instanceof PactAtlas a))return;
   try{
-   if(stage==1){need(a.shownRows.size()>=10,"five skills and loadouts");shot("overview");need(!Royal.free(),"fixture profession must not be cleared");need(a.deck()==Boolean.getBoolean("isekai.skills039.wide"),"expected deck/compact screen="+a.screenW+"x"+a.screenH+" panel="+a.width+"x"+a.height+" capacity="+a.capacity+" job="+Royal.job());stage=2;}
+   if(stage==1){if(!benchmark())return;need(a.shownRows.size()>=10,"five skills and loadouts");shot("overview");need(!Royal.free(),"fixture profession must not be cleared");need(a.deck()==Boolean.getBoolean("isekai.skills039.wide"),"expected deck/compact screen="+a.screenW+"x"+a.screenH+" panel="+a.width+"x"+a.height+" capacity="+a.capacity+" job="+Royal.job());stage=2;}
    else if(stage==3){shot("ready-detail");stage=4;}
    else if(stage==5){shot("locked-detail");stage=6;}
    else if(stage==7){shot("max-detail");stage=8;}

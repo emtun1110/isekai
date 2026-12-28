@@ -7,7 +7,7 @@ royal=(ui/'Royal.java').read_text()
 release=Path('.github/workflows/skills039-release.yml').read_text().split('  promote-main:')[-1]
 checks={
  'same tab retains object':'current.tab==tab' in atlas,
- 'held escape':'m_97352_' in atlas,
+ 'held escape':'m_7920_' in atlas,
  'deck not selected by capacity':'capacity' not in atlas.split(' boolean deck(){')[1].split('int[] deckBox')[0],
  'reject malformed before timestamp':wire.index('if(next.length<5)return;')<wire.index('updated=System.nanoTime();'),
  'session guard':wire.count('ctx.getNetworkManager().m_129536_()')>=3,
