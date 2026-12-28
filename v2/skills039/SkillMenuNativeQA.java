@@ -19,9 +19,10 @@ public final class SkillMenuNativeQA{
  static void need(boolean b,String m){if(!b)throw new AssertionError(m);}
  static void shot(String n)throws Exception{Files.createDirectories(OUT);try(var im=Screenshot.m_92279_(Minecraft.m_91087_().m_91385_())){im.m_85066_(OUT.resolve(n+".png"));}}
  static void fail(Throwable t){t.printStackTrace();try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("FAILED.txt"),t.toString());}catch(Exception ignored){}stage=99;}
+ static final String[] PROFILE={"Hạng F • Kiếm sĩ Lv10 • HP 20/20 • MP 100/100 • XP 0 • SP 5","","","","","","",""};
+ static void showFixtureProfile(){PactWire.profile=PROFILE;PactWire.updated=System.nanoTime();}
  static void fixture(PactAtlas a){
-  String[] profile={"Hạng F • Kiếm sĩ Lv10 • HP 20/20 • MP 100/100 • XP 0 • SP 5","","","","","","",""};
-  PactWire.profile=profile;PactWire.updated=System.nanoTime();
+  showFixtureProfile();
   a.live.clear();a.jobMeta.clear();a.skillInfo.clear();a.query="";
   int[] ranks={1,0,0,0,0};
   for(int i=0;i<5;i++){
@@ -51,7 +52,7 @@ public final class SkillMenuNativeQA{
    if(stage==0&&mc.f_91080_ instanceof TitleScreen&&++ticks>50){
     PactAtlas.open(mc,1);var a=(PactAtlas)mc.f_91080_;fixture(a);stage=1;
    }else if(mc.f_91080_ instanceof PactAtlas a){
-    PactWire.updated=System.nanoTime();
+    showFixtureProfile();
     if(stage==2){clickSkill(a,0);need(a.jobMeta.get(1).canUpgrade(),"ready fixture");stage=3;}
     else if(stage==4){a.back();need(!a.jobChoice(),"back");clickSkill(a,1);need(!a.jobMeta.get(2).canUpgrade(),"locked fixture");stage=5;}
     else if(stage==6){a.back();fixture(a);a.jobMeta.put(1,new PactAtlas.JobMeta(24,10,"MAX"));clickSkill(a,0);need(!a.jobMeta.get(1).canUpgrade(),"MAX");stage=7;}
@@ -59,10 +60,15 @@ public final class SkillMenuNativeQA{
    }
   }catch(Throwable t){fail(t);}
  }
+ // PactWire clears profile when there is no connected player (title-screen QA).
+ // Inject only the synthetic, canonical fixture immediately before the actual render.
+ @SubscribeEvent public static void before(ScreenEvent.Render.Pre e){
+  if(active()&&stage>0&&stage<99&&e.getScreen() instanceof PactAtlas)showFixtureProfile();
+ }
  @SubscribeEvent public static void render(ScreenEvent.Render.Post e){
   if(!active()||stage==99||!(e.getScreen() instanceof PactAtlas a))return;
   try{
-   if(stage==1){need(a.shownRows.size()>=10,"five skills and loadouts");need(a.deck()==Boolean.getBoolean("isekai.skills039.wide"),"expected deck/compact");shot("overview");stage=2;}
+   if(stage==1){need(a.shownRows.size()>=10,"five skills and loadouts");shot("overview");need(!Royal.free(),"fixture profession must not be cleared");need(a.deck()==Boolean.getBoolean("isekai.skills039.wide"),"expected deck/compact screen="+a.screenW+"x"+a.screenH+" panel="+a.width+"x"+a.height+" capacity="+a.capacity+" job="+Royal.job());stage=2;}
    else if(stage==3){shot("ready-detail");stage=4;}
    else if(stage==5){shot("locked-detail");stage=6;}
    else if(stage==7){shot("max-detail");stage=8;}
