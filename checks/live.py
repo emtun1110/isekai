@@ -9,7 +9,7 @@ for d in (game,server):
  for f in P('work/deps').glob('*.jar'):shutil.copy2(f,d/'mods'/f.name)
 jar=game/'mods/Isekai-0.3.39.jar'
 assert jar.read_bytes()==(server/'mods'/jar.name).read_bytes()
-assert hashlib.sha256(jar.read_bytes()).hexdigest()=='0039da7648db579983c5c0b56dd361165979cb709f104953bfbcc14937042095'
+assert hashlib.sha256(jar.read_bytes()).hexdigest()=='18f1c428e880050bc3f502e091556b46413c55678e2107e4f19f30d6519052b0'
 lib=root/'libraries';forge=lib/'net/minecraftforge/forge'/FORGE/('forge-'+FORGE+'-client.jar')
 cp=os.pathsep.join(map(str,[jar,forge,*[x for x in lib.rglob('*.jar') if not any(t in x.name for t in ('-slim','-extra','installertools'))]]))
 sp.run(['javac','-proc:none','-cp',cp,'-d','work/classes','checks/Observe.java','checks/LiveTicks.java'],check=True)
@@ -65,7 +65,7 @@ def connect(i,name):
  key('Escape');time.sleep(3)
  history=[x.split('OBS SCREEN ')[1] for x in log(name).splitlines() if 'OBS SCREEN ' in x]
  print('AFTER HOLD',name,history[-6:],flush=True)
- assert history[-1]=='NONE',history[-4:]
+ assert history[history.index("PactAtlas"):] == ["PactAtlas","NONE"],history[-6:]
  assert 'OBS OPEN ECHO' not in log(name),'open hotkey typed into query'
  waitfor(lambda:'OBS CLOSED' in log(name),15,'exit '+name,(cl,))
  print('REAL MENU PASS',name,flush=True)
@@ -106,4 +106,5 @@ finally:
   (out/(f+'.txt')).write_text('\n'.join(data))
   print(f,'screens',[s for s in data if s.startswith(('SCREEN ','LABEL ','BUTTON '))][-16:])
   if f=='server':print('SESSION',data)
+  stats=[s for s in data if s.startswith("SAMPLE ")];print(f,"network",stats[:1],stats[-1:])
   print(f,len(data),[s[:106] for s in data if 'FPS' in s][:2],data[-1:] if data else [s[:120] for s in lines if any(y in s for y in ['ERROR','Exception','lost connection','joined the game'])][-4:])

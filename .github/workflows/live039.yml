@@ -20,7 +20,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52347184401
+          run-id: 52351217448
           name: stability-internal-qa
           path: staging
       - name: Genuine Forge isolated session
@@ -41,7 +41,7 @@ jobs:
           if [ "${{ matrix.mode }}" != server ]; then
             sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
           fi
-          echo '0039da7648db579983c5c0b56dd361165979cb709f104953bfbcc14937042095  work/exact.jar' | sha256sum -c -
+          echo '18f1c428e880050bc3f502e091556b46413c55678e2107e4f19f30d6519052b0  work/exact.jar' | sha256sum -c -
           if [[ "${{ matrix.mode }}" == world ]]; then
             python v2/world0334/fetch_ysm.py work/deps
             python v2/world0334/native_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
