@@ -1,0 +1,22 @@
+name: Diagnose private035 native timeout
+on:
+  push:
+    branches: [review/private035-diagnose]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52211086131'
+          name: private035-native-evidence
+          path: evidence
+      - name: Inspect native startup log
+        run: |
+          find evidence -type f -print
+          find evidence -type f -name '*.log' -exec sh -c 'echo ==== "$1"; tail -100 "$1"' _ {} \;
