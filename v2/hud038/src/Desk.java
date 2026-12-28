@@ -1,0 +1,78 @@
+package vn.isekai;
+import static com.rpgleveling.client.ClientLevelData.*;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+class Desk extends Royal{
+ int x,y,hit=-1;float z;PactAtlas a;
+ static boolean home(PactAtlas a){return mc().f_91074_!=null&&a.tab==0&&!a.directory&&a.query.isEmpty()&&a.choice==null&&!a.moving&&a.featureGroup<0&&a.gearSlot<0&&a.readingDetail==null&&!a.showingResult();}
+ Desk(PactAtlas menu,GuiGraphics g,int mx,int my){super(g);a=menu;w=a.f_96543_;h=a.f_96544_;int margin=toast()?34:0;z=Math.min((w-8)/540f,(h-margin-8)/300f);h+=margin;x=(int)((mx-w*.5f)/z+270);y=(int)((my-h*.5f)/z+150);}
+ boolean button(int id,String s,int left,int top,int width,int height,int color){
+ boolean hover=x>=left&&x<left+width&&y>=top&&y<top+height;if(hover)hit=id;
+ if(g!=null){box(left,top,width,height,hover?0xff39546c:0x991c314c);box(left,top,hover?2:1,height,hover?A:0xff2f5064);if(hover)box(left+2,top,width-2,1,M);boolean quick=left>=307&&top>=214;
+ if(quick)Trim33.icon(this,switch(id){case 92->30;case 93->3;case 95->1;case 96->18;default->id;},left+5,top+(height-8)/2,hover?A:M);
+ t(s,left+(quick?18:6),top+(height-8)/2,hover?W:color,width-(quick?21:10));}return hover;}
+ void layout(){
+ if(g!=null){
+ box(0,0,w,h,0x9e020917);push((w-540*z)/2,(h-300*z)/2,z);
+ card(0,0,540,300,0xfa000000|base);box(0,299,540,1,A);box(8,32,524,1,0x665b7893);
+ push(12,10,1.4f);t("ISEKAI",0,0,A,70);pop();t("SỔ DỊ GIỚI",81,13,D,98);
+ }
+ button(43,"Vân Mây",172,7,59,20,M);button(90,"Tất cả  /  Gõ để tìm",235,7,126,20,D);button(23,"★  Yêu thích",366,7,78,20,A);button(24,"Gần đây",449,7,54,20,D);button(91,"×",508,7,22,20,R);
+ int[] ids={8,1,16,3,2,4,19,20,5,30,22,44,11,18};String[] labels={"Nhân vật","Nghề & kỹ năng","Trang bị","Nhiệm vụ","Tổ đội","Bang hội","Hầm Sao","Tháp Vọng Tinh","Boss raid","Cửa hàng","Đấu giá","Nhà của tôi","Linh thú","Cài đặt"};
+ for(int i=0;i<ids.length;i++){button(ids[i],"   "+labels[i],9,39+i*18,105,17,i==1||i==13?A:W);
+ if(g!=null)PactGlyph.drawThin(new PactOverlay(g,font),ids[i]==44?0:ids[i],13,44+i*18,i==1||i==13?A:M);}
+ var p=mc().f_91074_;String[] wealth=at(PactWire.profile,1).split(" • ");int sp=num(field(5)),mail=num(at(wealth,3));
+ boolean daily=a.days()[9]==1;
+ int next=free()||sp>0?1:mail>0?21:daily?38:3;
+ String[] frame=wire();boolean learned=false;for(int j=0;j<5;j++)if(frame.length>=16&&Pact.num(frame[4+j*2])>=0&&!frame[3+j*2].equals("—"))learned=true;
+ if(g!=null){
+ card(121,39,178,213,0xff10233c);t(p.m_7755_().getString(),131,48,W,110);t("Lv "+level,251,48,A,44);
+ t(field(0)+"  •  "+job(),131,62,M,162);
+ for(int i=0;i<6;i++){
+ var stack=p.m_6844_(Profile34.slots[i]);int sx=i<3?126:274,sy=101+30*(i%3);
+ box(sx,sy,20,22,0xff0a192c);if(stack.m_41619_())continue;g.m_280480_(stack,sx+2,sy+2);
+ if(stack.m_41763_()){int cap=stack.m_41776_(),dur=cap-stack.m_41773_();bar(sx+1,sy+19,18,2,dur,cap,dur<=cap*.1?R:dur<=cap*.2?A:M);}}
+ for(int i=0;i<90;i++){double v=i*Math.PI/45;box(210+(int)(66*Math.sin(v)),143+(int)(66*Math.cos(v)),1,1,0x908da3bc);}
+ for(int j=0;j<4;j++){
+ int cx=210+(j==0?66:j==2?-66:0),cy=143+(j==1?66:j==3?-66:0);
+ for(int q=-2;q<=2;q++)box(cx-2+Math.abs(q),cy+q,5-2*Math.abs(q),1,A);}
+ box(164,202,92,1,A);
+ if(a.spin==0&&val("still",0)==0)InventoryScreen.m_274545_(g,210,201,61,210-x,127-y,p);
+ else InventoryScreen.renderEntityInInventoryFollowsAngle(g,210,201,61,a.spin,0,p);
+ String hoverGear="";
+ for(int i=0;i<6;i++){int sx=i<3?126:274,sy=101+30*(i%3);if(x>=sx&&x<sx+20&&y>=sy&&y<sy+22){
+ var it=p.m_6844_(Profile34.slots[i]);hoverGear=Rows35.names[i]+(it.m_41763_()?"  "+(it.m_41776_()-it.m_41773_())+"/"+it.m_41776_():"");}}
+ if(!hoverGear.isBlank()){box(127,77,166,13,0xf809162b);t(hoverGear,130,80,W,158);}
+ else if(x>121&&x<299&&y>80&&y<204)t("Kéo xoay",130,78,D,64);t("XP   "+(int)xp+" / "+(int)xpNeeded,131,215,D,155);bar(131,228,157,3,xp,xpNeeded,M);
+ t("HP "+(int)p.m_21223_()+"/"+(int)p.m_21233_(),131,237,W,74);t("MP "+mp(),213,237,W,77);
+ bar(131,247,74,2,p.m_21223_(),p.m_21233_(),R);String[] mana=mp().split("/");bar(213,247,75,2,num(at(mana,0)),num(at(mana,1)),0xff65bcff);
+ card(306,39,225,50,0xff132840);t("TÀI SẢN",316,47,A,92);t("SP  "+sp,470,47,M,54);for(int j=0;j<3;j++){int px=315+j*71;box(px,61,67,20,0xff0b1a30);box(px,79,67,2,j==0?M:j==1?0xffb5a3ff:A);t(at(wealth,j),px+4,67,W,61);}
+ card(306,96,225,92,0xff132840);
+ if(!free()&&learned){
+ t("BỘ KỸ NĂNG",316,105,A,142);t("MP "+mp(),450,105,M,77);
+ String hint="Chọn kỹ năng để xem chi tiết";
+ for(int j=0;j<5;j++){
+ int bx=318+j*42;String name=frame[3+2*j];if(Pact.num(frame[4+2*j])<0||name.equals("—")||name.isBlank())continue;
+ var info=Badge.detail(j,name);int id=info.length==5?Math.min(4,num(info[0])):j;
+ boolean hot=x>=bx-2&&x<bx+36&&y>=119&&y<152;
+ box(bx-2,119,37,31,hot?0xff355370:0xff0b1a30);Badge.glyph(this,id,bx+10,122,Badge.colors[id]);t(PactKeys.binding(j),bx+13,139,A,21);
+ box(bx-2,149,37,1,Badge.colors[id]);
+ if(info.length==5){
+ String cost=info[2]+" MP";
+ float scale=Math.min(.83f,35f/Math.max(1,font.m_92895_(cost)));
+ push(bx+16.5f,154,scale);t(cost,-font.m_92895_(cost)/2,0,hot?M:0xff94cdff,100);pop();}
+ if(hot)hint=name+(info.length==5?"  •  Bậc "+info[1]+"  •  Hồi "+info[3]+"s":"");}
+ t(hint,316,170,W,207);
+ }else{t("BƯỚC TIẾP THEO",316,105,A,158);t(free()?"Mở khóa kỹ năng theo nghề":sp>0?"Có điểm kỹ năng chưa dùng":mail>0?"Bạn có thư trong hộp thư":daily?"Có thể điểm danh hôm nay":"Theo dõi hành trình của bạn",316,122,W,207);}
+ t(field(6),402,199,M,122);t("TRUY CẬP NHANH",309,199,A,178);}
+ if(!free()&&learned){if(x>=306&&x<531&&y>=96&&y<188)hit=1;}
+ else button(next,free()?"Chọn nghề   ›":sp>0?"Xem kỹ năng   ›":mail>0?"Đọc thư   ›":daily?"Điểm danh   ›":"Xem nhiệm vụ   ›",315,144,207,31,M);
+ button(21,"Thư  ("+mail+")",307,214,109,22,W);button(9,"Tìm đội",421,214,110,22,W);
+ button(92,"Nhập giftcode",307,240,109,22,W);button(93,"Bách khoa",421,240,110,22,W);
+ button(94,"◆ Chỉnh HUD",121,259,92,26,A);button(97,"Khám Phá",216,259,83,26,M);button(95,Trail32.active()?"Bỏ ghim vị trí":"Ghim điểm ngắm",307,266,109,19,M);button(96,daily?"Điểm danh +":"Phúc lợi",421,266,110,19,A);
+ if(g!=null&&hit==95)t(Trail32.active()?Trail32.direction():"Ghim khối đang ngắm hoặc vị trí đứng",310,287,D,218);
+ if(g!=null&&hit==96)t("Chuỗi "+a.days()[0]+" ngày  •  "+a.days()[3]+" vé bù",310,287,D,218);
+ if(g!=null)pop();}
+ boolean click(int b){if(b==0&&y>=101&&y<183&&(y-101)%30<22&&(x>=126&&x<146||x>=274&&x<294)){a.navigate(16);return true;}if(b==1){a.back();return true;}if(b!=0)return true;layout();switch(hit){
+ case -1->{}case 97->PactWorldExploreScreen.open(a);case 90->{a.directory=true;a.page=0;a.filter();}case 91->a.escape();case 92->a.pick(PactIndex.entry(0,PactGiftScreen.ENTRY,"Giftcode"));case 93->mc().m_91152_(new Guide32(a));case 95->Trail32.toggle();case 96->a.navigate(38);case 94->mc().m_91152_(new Studio32(a));default->a.navigate(hit);}return true;}
+}
