@@ -6,7 +6,7 @@ base, libs, ecj, external, out = map(lambda p: Path(p).resolve(), sys.argv[1:6])
 assert hashlib.sha256(ecj.read_bytes()).hexdigest() == '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e'
 root=Path(__file__).resolve().parents[2]; v=root/'v2'
 # Each class is authorized either by the passed stability QA or by the four-part scope.
-groups={v/'hud038/src': 'PactAtlas Royal Desk Studio32 SkillUpgradeView Badge Strip33 PactOverlay MenuFrame Guide32 SkillGlyph SkillGlyphRaster', v/'hud': 'PactWire PactKeys PactGearAffixes PactGearCombat PactStaffSpell PactStaffMagic PactStaffClient PactGearClient PactStaffFx PactWorldExploreScreen PactGiftUi PactGiftScreen PactCosmeticScreen PactTreeScreen PactAppraisalScreen PactMenuHub PactMenuShell', v/'hud036/src': 'Wheel40'}
+groups={v/'hud038/src': 'PactAtlas Royal Desk Studio32 SkillUpgradeView Badge Strip33 PactOverlay MenuFrame Guide32 SkillGlyph SkillGlyphRaster', v/'hud': 'PactGlyph PactWire PactKeys PactGearAffixes PactGearCombat PactStaffSpell PactStaffMagic PactStaffClient PactGearClient PactStaffFx PactWorldExploreScreen PactGiftUi PactGiftScreen PactCosmeticScreen PactTreeScreen PactAppraisalScreen PactMenuHub PactMenuShell', v/'hud036/src': 'Wheel40'}
 sources=[p/(n+'.java') for p, names in groups.items() for n in names.split()]
 allowed=tuple(p.stem for p in sources)
 assert len(allowed)==len(set(allowed)) and all(p.is_file() for p in sources)

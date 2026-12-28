@@ -11,14 +11,34 @@ public final class GearSkillDistinctForgeCheck {
   var wire=new GearFreeCastForgeCheck.Wire();var p=GearFreeCastForgeCheck.player(server,wire,"SkillDistinctProbe");
   var w=server.m_129783_();double x=w.m_220360_().m_123341_()+.5,z=w.m_220360_().m_123343_()+.5,y=309;
   try {
-   p.m_7678_(x,y,z,0,0);
+   w.m_6907_().add(p);p.m_7678_(x,y,z,0,0);
    var near=GearFreeCastForgeCheck.target(w,x,y,z+2.5);
    var weak=GearFreeCastForgeCheck.target(w,x,y,z+3.6);weak.m_21153_(1000);
    try{
     check(PactGearCombat.targets(p,38,5).get(0)==weak,"eclipse prioritizes low-health target");
     check(PactGearCombat.targets(p,1,5).get(0)==near,"dawn prioritizes near target");
     var ring=GearFreeCastForgeCheck.weapon(8,5);p.m_8061_(EquipmentSlot.MAINHAND,ring);
-    check(PactGearCombat.cast(p),"actual frost G");
+    // The approved staff G is a two-second ground-targeted charge, not
+    // the old mana-free generic G. Use real ground and native collision.
+    var floor=new net.minecraft.core.BlockPos((int)Math.floor(x),(int)Math.floor(y)-1,(int)Math.floor(z+3));
+    var oldFloor=w.m_8055_(floor);
+    float frostBefore=near.m_21223_();
+    try{
+     w.m_7731_(floor,Island.block("stone"),3);p.m_7678_(x,y,z,0,30f);
+     Pact.set(p,"mana",0);check(!PactStaffMagic.ultimate(p,8,5)&&!PactGearCombat.cast(p),"frost G mana and legacy guard");
+     Pact.set(p,"mana",100);
+     check(PactStaffMagic.ultimate(p,8,5),"actual frost G charge starts");
+     var queued=PactStaffMagic.PENDING.get(p);
+     check(queued!=null&&queued.ultimate()&&queued.until()-PactGearAffixes.ticks(p)==40L,"actual two second cast deadline");
+     check(Pact.n(p,"mana")==100&&near.m_21223_()==frostBefore&&PactGearCombat.ready(p)==0,"no early debit, damage or cooldown");
+     PactGearCombat.tick(p);
+     check(PactStaffMagic.pending(p)&&near.m_21223_()==frostBefore,"no early release before forty ticks");
+     // ServerStartedEvent is synchronous; advance only this fixture deadline,
+     // never the global clock or production state, then invoke the real tick.
+     PactStaffMagic.PENDING.put(p,new PactStaffMagic.Pending(queued.item(),queued.f(),queued.g(),0L,queued.ultimate(),queued.point(),queued.level(),queued.room(),queued.phase(),queued.hp()));
+     PactGearCombat.tick(p);
+     check(!PactStaffMagic.pending(p)&&Pact.n(p,"mana")==0&&near.m_21223_()<frostBefore&&PactGearCombat.ready(p)>=48_000,"frost G landed, debited once, starts fifty second cooldown");
+    }finally{w.m_7731_(floor,oldFloor,3);p.m_7678_(x,y,z,0,0);}
     check(near.m_21023_(net.minecraft.world.effect.MobEffects.f_19597_),"frost applies slowness");
     var weakness=net.minecraftforge.registries.ForgeRegistries.MOB_EFFECTS.getValue(new net.minecraft.resources.ResourceLocation("minecraft","weakness"));
     check(!near.m_21023_(weakness),"frost is not sai weakness");
@@ -30,6 +50,6 @@ public final class GearSkillDistinctForgeCheck {
    }finally{near.m_146870_();weak.m_146870_();}
    System.out.println("GEAR SKILL DISTINCT FORGE PASS");
   }catch(Throwable t){System.out.println("GEAR SKILL DISTINCT FORGE FAIL");t.printStackTrace();}
-  finally{Star.srv=old;}
+  finally{w.m_6907_().remove(p);Star.srv=old;}
  }
 }

@@ -16,7 +16,13 @@ final class PactGlyph {
    case 16->"7f414949221c08";
    case 20->"2a3e3e2a3e3e3e";
    case 21->"007f635549417f";
-   default->glyphs[id];
+   case 39->"08081c2a081c3e"; // farming
+   case 40->"2263227f224163"; // redstone
+   case 41->"083e7f1c3e7f00"; // Mây Đào
+   case 42->"7f081c2a080808"; // tools
+   case 43->"001c2a7f3e0000"; // Vân Mây
+   case 44->"081c3e7f555d7f"; // home
+   default->id>=0&&id<glyphs.length?glyphs[id]:glyphs[0];
   };
  }
  static void draw(PactOverlay p,int id,int x,int y,int c){drawShape(p,id,x,y,c,false);}

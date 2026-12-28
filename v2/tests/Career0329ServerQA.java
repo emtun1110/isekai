@@ -41,6 +41,11 @@ public final class Career0329ServerQA {
   command(srv,"gamemode survival ShieldQA");command(srv,"gamerule doMobSpawning false");command(srv,"gamerule doDaylightCycle false");
   command(srv,"time set midnight");
   p.m_8999_(w,x,309,z,0,8);
+  // The fixture uses rank-10 attacks against high-HP targets. Reflected damage
+  // from a naturally generated Thorny elite can otherwise kill the 20-HP test
+  // actor between casts, invalidating its RPG capability. Keep real survival
+  // and real damage, but give this disposable actor a large health reserve.
+  p.m_21051_(Attributes.f_22276_).m_22100_(1024);
   p.m_21153_(p.m_21233_());Pact.set(p,"mana",200);before=Pact.n(p,"mana");lowestMana=before;beforeHp=0;veilSeen=false;
   var shape=kit==26?PactCareerCatalog.Target.DIRECT:PactCareerCatalog.target(kit,slot);
   if(!a[2].startsWith("miss")&&shape!=PactCareerCatalog.Target.SELF&&shape!=PactCareerCatalog.Target.AID){

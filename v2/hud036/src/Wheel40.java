@@ -2,6 +2,8 @@ package vn.isekai;
 import static vn.isekai.Royal.*;
 import static vn.isekai.Signal40.*;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraftforge.client.settings.IKeyConflictContext;
+import net.minecraftforge.client.settings.KeyConflictContext;
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid="isekai",value=net.minecraftforge.api.distmarker.Dist.CLIENT)
 public class Wheel40 extends net.minecraft.client.gui.screens.Screen {
  static long start;
@@ -30,9 +32,21 @@ public class Wheel40 extends net.minecraft.client.gui.screens.Screen {
   i.f_108567_=axis(i.f_108568_,i.f_108569_);i.f_108566_=axis(i.f_108570_,i.f_108571_);
   i.f_108572_=down(o.f_92089_);i.f_108573_=down(o.f_92090_);
   if(i.f_108573_||mc().f_91074_.m_108635_()){i.f_108567_*=.3f;i.f_108566_*=.3f;}
+  // Forge keyDown is false in a GUI for IN_GAME mappings even when
+  // setDown(true). Temporarily enable only vanilla sprint, preserving
+  // native hunger, collision, crouch, and movement eligibility logic.
+  var wheel=(Wheel40)mc().f_91080_;
+  if(wheel.sprintContext==null)wheel.sprintContext=o.f_92091_.getKeyConflictContext();
+  o.f_92091_.setKeyConflictContext(KeyConflictContext.UNIVERSAL);
   o.f_92091_.m_7249_(down(o.f_92091_));
  }
- public void m_7861_(){mc().f_91066_.f_92091_.m_7249_(false);super.m_7861_();}
+ private IKeyConflictContext sprintContext;
+ public void m_7861_(){
+  var sprint=mc().f_91066_.f_92091_;
+  sprint.m_7249_(false);
+  if(sprintContext!=null){sprint.setKeyConflictContext(sprintContext);sprintContext=null;}
+  super.m_7861_();
+ }
  int selected;
  boolean sent;
  void finish(){

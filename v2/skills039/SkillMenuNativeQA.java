@@ -54,9 +54,9 @@ public final class SkillMenuNativeQA{
   a.page=0;a.filter();
  }
  static void clickSkill(PactAtlas a,int n){
-  int i=2+n;int x,y;
+  int i=2+n;int x,y;a.page=0;
   if(a.deck()){int[] q=a.deckBox(i);x=q[0]+q[2]/2;y=q[1]+q[3]-5;}
-  else{a.page=PactAtlas.pageFor(i,a.firstCount,a.capacity);int pos=i-a.startIndex();x=a.left+6+(pos%a.cols)*a.cw+20;y=a.top+a.gridTop()+(pos/a.cols)*PactAtlas.ROW_STEP+8;}
+  else{a.page=i/a.capacity;int pos=i%a.capacity;x=a.left+6+(pos%a.cols)*a.cw+20;y=a.top+a.gridTop()+(pos/a.cols)*PactAtlas.ROW_STEP+8;}
   need(a.hit(x,y)==i,"hit skill "+n);
   a.m_6375_(x,y,0);need(a.jobChoice()&&PactAtlas.skillId(a.choice)==n+1,"click detail "+n);
  }

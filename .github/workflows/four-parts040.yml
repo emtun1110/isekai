@@ -156,7 +156,20 @@ jobs:
           python v2/visual0331/$script.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: "native-${{ matrix.mode }}", path: work/evidence/}
+        with:
+          name: "native-${{ matrix.mode }}"
+          path: |
+            work/evidence/**/*.log
+            work/evidence/**/*.png
+            work/evidence/**/*.txt
+            work/evidence/**/*.json
+            work/evidence/**/*.ok
+            work/evidence/**/*.csv
+            !work/evidence/client/mods/**
+            !work/evidence/client/resourcepacks/**
+            !work/evidence/client/saves/**
+            !work/evidence/client/config/**
+            !work/evidence/client/defaultconfigs/**
   windows:
     needs: build
     runs-on: windows-latest

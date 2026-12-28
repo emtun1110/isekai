@@ -11,6 +11,10 @@ final class MenuFrameCheck {
   ok(MenuFrame.bounds(854,480).equals(MenuFrame.bounds(854,480)));
   ok(MenuFrame.towerAction("nhanh")&&MenuFrame.towerAction("hai")&&MenuFrame.towerAction("nam"));
   ok(!MenuFrame.towerAction("nv")&&!MenuFrame.towerAction("g0")&&!MenuFrame.towerAction("nhanh 1"));
+  ok(!PactGlyph.shape(44).equals(PactGlyph.shape(0)));
+  for(int id=-1;id<=80;id++){
+   String glyph=PactGlyph.shape(id);ok(glyph.matches("[0-9a-f]{14}"));
+  }
   System.out.println("MENU FRAME PASS");
  }
 }
