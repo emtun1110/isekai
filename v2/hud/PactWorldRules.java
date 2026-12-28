@@ -22,9 +22,20 @@ public final class PactWorldRules {
  static Kind choose(String biome,long dayTime,int roll){
   if(roll<0||roll>=100)throw new IllegalArgumentException("roll");
   boolean night=Math.floorMod(dayTime,24000)>=12000;
-  int r=(roll+region(biome).ordinal()*7)%100;
-  if(night)return r<35?Kind.METEOR:r<63?Kind.PORTAL:r<88?Kind.INVASION:Kind.MERCHANT;
-  return r<40?Kind.MERCHANT:r<67?Kind.INVASION:r<87?Kind.PORTAL:Kind.METEOR;
+  // Actual regional weights, not an offset of a uniform roll. Every
+  // region retains all kinds; daylight favors trade, night favors anomalies.
+  int[] w=switch(region(biome)){
+   case DESERT->night?new int[]{30,25,30,15}:new int[]{55,20,15,10};
+   case FROST->night?new int[]{48,27,15,10}:new int[]{30,20,20,30};
+   case WOOD->night?new int[]{30,20,35,15}:new int[]{30,40,15,15};
+   case WET->night?new int[]{20,30,40,10}:new int[]{25,40,25,10};
+   case MOUNTAIN->night?new int[]{35,40,15,10}:new int[]{25,20,35,20};
+   default->night?new int[]{35,28,25,12}:new int[]{40,27,20,13};
+  };
+  Kind[] order=night?new Kind[]{Kind.METEOR,Kind.PORTAL,Kind.INVASION,Kind.MERCHANT}:new Kind[]{Kind.MERCHANT,Kind.INVASION,Kind.PORTAL,Kind.METEOR};
+  int r=roll;
+  for(int i=0;i<4;i++){if(r<w[i])return order[i];r-=w[i];}
+  throw new AssertionError("invalid regional event weights");
  }
  static boolean safe(boolean danger,double distanceSpawn,boolean loaded,boolean claimed,boolean home,int active,int nearby,double tickMs){
   return loaded&&!claimed&&!home&&Double.isFinite(distanceSpawn)&&distanceSpawn>=(danger?300:160)

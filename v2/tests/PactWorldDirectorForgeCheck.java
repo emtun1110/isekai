@@ -61,8 +61,50 @@ public final class PactWorldDirectorForgeCheck {
    var replay=new net.minecraftforge.event.entity.living.LivingDeathEvent(boss,a.m_269291_().m_269075_(a));
    PactWild.death(replay);TreasureDrops.death(replay);
    for(var p:List.of(a,b))need(PactTreasure.live(p).visible().stream().filter(row->row.source().equals(source)).count()==1,"idempotent");
-   System.out.println("WORLD DIRECTOR FORGE PASS real mobs, home/claim, 2 contributions, zero idle, no replay");
+   data.remove(event.id());
+   noncombat(s,l,data,x+320,z);
+   if(Boolean.getBoolean("isekai.worldRestartQA")){
+    var journal=data.schedule(pos.m_7918_(960,0,0),"minecraft:forest",PactWorldRules.Kind.METEOR,l.m_46467_(),2);
+    need(journal!=null&&data.activate(journal.id(),journal.due()),"persist active event");
+    need(data.progress(journal.id(),new UUID(334,1),0)==1,"persist progress");
+   }
+   System.out.println("WORLD DIRECTOR FORGE PASS real mobs, home/claim, 2 contributions, zero idle, five-player meteor, native merchant, no replay");
   }finally{for(var m:mobs)m.m_146870_();l.m_6907_().removeAll(List.of(a,b,idle));}
+ }
+ static BlockPos flat(ServerLevel l,int x,int z){
+  var pos=new BlockPos(x,176,z);l.m_6325_(x>>4,z>>4);
+  for(int dx=-5;dx<=5;dx++)for(int dz=-5;dz<=5;dz++){
+   var p=pos.m_7918_(dx,0,dz);l.m_7731_(p.m_7495_(),Island.block("grass_block"),3);
+   for(int y=0;y<3;y++)l.m_7731_(p.m_7918_(0,y,0),Island.block("air"),3);
+  }return pos;
+ }
+ static void noncombat(MinecraftServer s,ServerLevel l,PactWorldEventData data,int x,int z)throws Exception{
+  var pos=flat(l,x,z);long now=l.m_46467_();
+  var meteor=data.schedule(pos,"minecraft:plains",PactWorldRules.Kind.METEOR,now,1);
+  need(meteor!=null&&data.activate(meteor.id(),meteor.due()),"meteor activation");
+  var party=new ArrayList<ServerPlayer>();
+  for(int i=0;i<5;i++)party.add(player(s,l,"WorldMeteorQA"+i));
+  for(int i=0;i<3;i++){
+   var node=PactWorldDirector.node(l,data,meteor,i);need(node!=null,"safe meteor node");
+   var block=node.m_7495_();
+   for(var p:party){
+    p.m_7678_(node.m_123341_()+.5,node.m_123342_(),node.m_123343_()+.5,0,0);
+    var hit=new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(block.m_123341_()+.5,block.m_123342_()+1,block.m_123343_()+.5),net.minecraft.core.Direction.UP,block,false);
+    for(int repeat=0;repeat<2;repeat++){
+     var click=new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(p,net.minecraft.world.InteractionHand.MAIN_HAND,block,hit);
+     PactWorldDirector.collect(click);need(click.isCanceled(),"meteor actual block interaction");
+    }
+   }
+  }
+  for(var p:party)need(PactTreasure.live(p).visible().stream().filter(row->row.source().equals("world:event:"+meteor.id())).count()==1,"one meteor receipt for each of five contributors");
+  data.remove(meteor.id());
+  var tradePos=flat(l,x+320,z);
+  var merchant=data.schedule(tradePos,"minecraft:plains",PactWorldRules.Kind.MERCHANT,now,1);
+  need(merchant!=null,"merchant schedule");
+  var trader=PactWorldDirector.trader(l,merchant);
+  need(trader!=null&&data.activate(merchant.id(),merchant.due()),"native wandering merchant created with offers");
+  need(trader.m_6084_()&&trader.m_19880_().contains(PactWorldDirector.TRADER)&&!trader.m_6616_().isEmpty(),"native merchant offers");
+  trader.m_146870_();data.remove(merchant.id());
  }
  @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e){
   if(e.phase!=TickEvent.Phase.END||!Boolean.getBoolean("isekai.worldDirectorQA")||++ticks!=100)return;

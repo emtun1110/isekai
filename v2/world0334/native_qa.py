@@ -20,6 +20,7 @@ shutil.copy2(candidate,target)
 with zipfile.ZipFile(target,'a',zipfile.ZIP_DEFLATED) as z:
  for f in classes.rglob('*.class'):z.write(f,f.relative_to(classes).as_posix())
 (server/'eula.txt').write_text('eula=true\n') # disposable test only; user already authorized native test
+(server/'user_jvm_args.txt').write_text('-Xms768M\n-Xmx3G\n-XX:ActiveProcessorCount=4\n')
 world='qa-world0334-'+uuid.uuid4().hex
 props=server/'server.properties'
 current=props.read_text()
@@ -27,7 +28,7 @@ settings={'server-ip':'127.0.0.1','server-port':'29734','level-name':world,'leve
 props.write_text('\n'.join(s for s in current.splitlines() if s.split('=',1)[0] not in settings)+'\n'+'\n'.join(k+'='+v for k,v in settings.items())+'\n')
 for name,marker in [('worldDirectorQA','WORLD DIRECTOR FORGE PASS'),('worldExploreQA','WORLD EXPLORE FORGE PASS')]:
  with (evidence/(name+'.log')).open('w') as out:
-  p=subprocess.Popen(['java','-Disekai.'+name+'=true','@user_jvm_args.txt','@libraries/net/minecraftforge/forge/1.20.1-47.4.28/unix_args.txt','nogui'],cwd=server,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,stdin=subprocess.PIPE,text=True,bufsize=1)
+  p=subprocess.Popen(['java','-Disekai.'+name+'=true','-Disekai.worldRestartQA=true','@user_jvm_args.txt','@libraries/net/minecraftforge/forge/1.20.1-47.4.28/unix_args.txt','nogui'],cwd=server,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,stdin=subprocess.PIPE,text=True,bufsize=1)
   timed=threading.Timer(480,p.kill);timed.start()
   found=False;failed=False;saved=False
   try:

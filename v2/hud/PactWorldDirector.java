@@ -106,13 +106,14 @@ public final class PactWorldDirector {
    if(!l.m_7967_(m)){if(i==0)return mobs;continue;}mobs.add(m);
   }return mobs;
  }
- static boolean trader(ServerLevel l,PactWorldEventData.Event e){
+ static net.minecraft.world.entity.npc.WanderingTrader trader(ServerLevel l,PactWorldEventData.Event e){
   var type=ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("minecraft","wandering_trader"));
-  if(type==null||!(type.m_20615_(l) instanceof Mob m))return false;
-  var p=e.pos();m.m_7678_(p.m_123341_()+.5,p.m_123342_(),p.m_123343_()+.5,0,0);if(!l.m_45786_(m))return false;
+  if(type==null||!(type.m_20615_(l) instanceof net.minecraft.world.entity.npc.WanderingTrader m))return null;
+  var p=e.pos();m.m_7678_(p.m_123341_()+.5,p.m_123342_(),p.m_123343_()+.5,0,0);if(!l.m_45786_(m))return null;
   m.m_19880_().add(TRADER);m.getPersistentData().m_128362_(EVENT,e.id());m.getPersistentData().m_128356_(PactWild.EXTRA,e.expires());
   m.m_21557_(true);m.m_20331_(true);m.m_20242_(true);m.m_21530_();m.m_6593_(Component.m_237113_("Thương nhân bí ẩn"));m.m_20340_(true);
-  return l.m_7967_(m);
+  if(m.m_6616_().isEmpty())return null;
+  return l.m_7967_(m)?m:null;
  }
  static BlockPos node(ServerLevel l,PactWorldEventData data,PactWorldEventData.Event e,int i){
   int[][] d={{3,0},{-3,0},{0,3}};
@@ -125,7 +126,7 @@ public final class PactWorldDirector {
     // Never spawn on a stale notice or an unloaded/dangerous site.
     if(skip||now-e.due()>100||!audience(l,e.pos())||!safeGround(l,e.pos(),e.kind().danger,data)){data.remove(e.id());continue;}
     if(e.kind().danger&&combat(l,data,e).isEmpty()){data.remove(e.id());continue;}
-    if(e.kind()==PactWorldRules.Kind.MERCHANT&&!trader(l,e)){data.remove(e.id());continue;}
+    if(e.kind()==PactWorldRules.Kind.MERCHANT&&trader(l,e)==null){data.remove(e.id());continue;}
     if(!e.kind().danger){boolean ok=true;for(int i=0;i<3;i++)if(node(l,data,e,i)==null)ok=false;if(!ok){data.remove(e.id());continue;}}
     data.activate(e.id(),now);notify(l,e,e.kind().label+" đã mở! "+(e.kind().danger?"Hạ thủ lĩnh cùng tổ đội.":"Tìm ba dấu sáng, bấm chuột phải để thu thập."));
    }

@@ -11,7 +11,14 @@ public final class PactWorldExploreForgeCheck{
  static int ticks;
  static void need(boolean b,String s){if(!b)throw new AssertionError(s);}
  static void run(net.minecraft.server.MinecraftServer s)throws Exception{
-  var l=s.m_129783_();var spawn=l.m_220360_();int x=((spawn.m_123341_()+800)&~15)+2,z=(spawn.m_123343_()&~15)+2;
+  var l=s.m_129783_();
+  if(Boolean.getBoolean("isekai.worldRestartQA")){
+   var data=PactWorldEventData.get(l);
+   var saved=data.events().stream().filter(event->event.active()&&event.kind()==PactWorldRules.Kind.METEOR&&event.biome().equals("minecraft:forest")).findFirst().orElseThrow();
+   need(data.progress(saved.id(),new UUID(334,1))==1,"native saved event and player progress after clean restart");
+   data.remove(saved.id());
+  }
+  var spawn=l.m_220360_();int x=((spawn.m_123341_()+800)&~15)+2,z=(spawn.m_123343_()&~15)+2;
   for(int dx=-1;dx<=3;dx++)for(int dz=-1;dz<=1;dz++)l.m_6325_((x>>4)+dx,(z>>4)+dz);
   var cmd=s.m_129892_();var src=s.m_129893_();
   // Actual registered structure sets and actual binary template/chest placement;

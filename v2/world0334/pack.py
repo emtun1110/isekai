@@ -56,6 +56,15 @@ for index,prefix in enumerate(('overrides/','Server/')):
   for name in ('Server/HUONG-DAN.txt','overrides/00-MRPACK.txt','overrides/ISEKAI-CLIENT.txt','ISEKAI-SERVER.txt'):
    if name in src.namelist():
     data=src.read(name);newData=data.replace(OLD.encode(),NEW.encode())
+    if name in ('Server/HUONG-DAN.txt','overrides/00-MRPACK.txt'):
+     newData+=("""
+ISEKAI 0.3.34 — THẾ GIỚI DỊ GIỚI SỐNG
+- Người đang chơi: tắt game/server đúng cách, sao lưu world, chạy CAP-NHAT-CLIENT.bat và CAP-NHAT-SERVER.bat hiện có (hoặc BOTH). Khi chọn cập nhật, BAT tự nâng lên 7.5; không cần tạo map mới.
+- YSM 2.6.5 lấy từ nguồn chính thức, tự cài khi import/khởi chạy hoặc cập nhật. Cài đúng cả client/server. Thiết lập chống mặc trái phép được sao lưu trước khi đổi; ngoại trang, xu và dữ liệu world cũ vẫn giữ.
+- Menu N → Cửa hàng → Ngoại Trang: 58 mục trong danh mục, tám bậc. Chỉ những model có tệp hợp lệ trên server và được chủ server xác minh quyền sử dụng mới được bán/mặc. Gói công khai không chứa model bên thứ ba không được phép phân phối. Không trừ xu cho model thiếu.
+- Menu N → Khám Phá: sự kiện gần đây, nhiệm vụ Chill tuần và gợi ý khám phá. Di tích/hầm ngục mới chỉ sinh ở vùng đất chưa tạo; nhà và tiến độ cũ không bị xóa.
+- Phím Z vẫn dành cho chiêu nghề. Menu animation YSM mặc định chuyển sang F10 (nếu trùng phím, để chưa gán); cấu hình tùy chỉnh khác giữ nguyên.
+""").encode('utf-8')
     if data!=newData:changes[name]=(name,newData)
   if index==0:
    name='modrinth.index.json';idx=json.loads(src.read(name));assert idx['versionId']==OLD

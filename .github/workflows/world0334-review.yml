@@ -7,7 +7,7 @@ permissions:
   actions: read
 concurrency:
   group: isekai-world-review0334
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest

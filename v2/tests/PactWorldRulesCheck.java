@@ -6,6 +6,12 @@ public final class PactWorldRulesCheck {
   var types=new HashSet<PactWorldRules.Kind>();
   for(String biome:List.of("minecraft:plains","minecraft:desert","minecraft:snowy_plains","minecraft:forest","terralith:alpine_grove","minecraft:swamp"))
    for(int time:new int[]{1000,13000})for(int roll=0;roll<100;roll++)types.add(PactWorldRules.choose(biome,time,roll));
+  int desertMerchants=0,forestMerchants=0;
+  for(int roll=0;roll<100;roll++){
+   if(PactWorldRules.choose("minecraft:desert",1000,roll)==PactWorldRules.Kind.MERCHANT)desertMerchants++;
+   if(PactWorldRules.choose("minecraft:forest",1000,roll)==PactWorldRules.Kind.MERCHANT)forestMerchants++;
+  }
+  check(desertMerchants>forestMerchants,"desert trade differs from forest, not just shifted random roll");
   check(types.size()==4,"four real event kinds available across biome/time");
   check(PactWorldRules.choose("minecraft:desert",1000,0)!=PactWorldRules.choose("minecraft:desert",13000,0),"time variation");
   check(PactWorldRules.region("minecraft:desert")!=PactWorldRules.region("minecraft:snowy_plains"),"distinct regional biome");
