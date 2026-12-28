@@ -113,7 +113,7 @@ def waitfor(pred,seconds,label,processes=()):
 def run(candidate,server,root,ecj,out,deps):
  assert not (server/'world').exists() and not (root/'saves').exists(),'disposable inputs required'
  out.mkdir(parents=True,exist_ok=False);game=out/'client';game.mkdir();mods=game/'mods';mods.mkdir()
- original_client=root/'overrides/mods';original=original_client/'Isekai-0.3.30.jar'
+ original_client=root/'overrides/mods';original=original_client/('Isekai-'+os.environ.get('ISEKAI_QA_BASE','0.3.30')+'.jar')
  assert original.exists()
  for jar in original_client.glob('*.jar'):
   if jar!=original:shutil.copy2(jar,mods/jar.name)

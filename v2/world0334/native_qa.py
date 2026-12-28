@@ -7,7 +7,7 @@ evidence.mkdir(parents=True,exist_ok=False)
 d=json.loads((here/'ysm-dependency.json').read_text())
 assert hashlib.sha256((deps/d['name']).read_bytes()).hexdigest()==d['sha256']
 mods=server/'mods'
-old=mods/'Isekai-0.3.33.jar';assert old.is_file()
+old=mods/('Isekai-'+os.environ.get('ISEKAI_QA_BASE','0.3.33')+'.jar');assert old.is_file()
 target=mods/'Isekai-0.3.34.jar';assert not target.exists()
 old.unlink()
 for f in deps.glob('*.jar'):shutil.copy2(f,mods/f.name)

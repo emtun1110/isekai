@@ -6,8 +6,10 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: isekai-private037
+  group: isekai-private037-current
   cancel-in-progress: true
+env:
+  ISEKAI_QA_BASE: "0.3.36"
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -64,13 +66,13 @@ jobs:
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
           export PATH="$JAVA_HOME_17_X64/bin:$PATH"
           mkdir -p old work/qa work/client
-          gh release download v0.3.30 -D old
+          gh release download v0.3.36 -D old
           (cd old; sha256sum -c SHA256.txt)
           (cd staging; sha256sum -c SHA256.txt)
           curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
           echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
-          unzip -q old/Isekai-0.3.30-Server.zip 'Server/*' -d work/qa
-          unzip -q old/ISEKAI-0.3.30-Client.mrpack 'overrides/mods/*' -d work/client
+          unzip -q old/Isekai-0.3.36-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.36-Client.mrpack 'overrides/mods/*' -d work/client
           (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
           python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
           python v2/gear0328/fetch_deps.py work/deps
@@ -187,10 +189,10 @@ jobs:
           set -euo pipefail
           export PATH="$JAVA_HOME_17_X64/bin:$PATH"
           mkdir -p old work/qa work/client
-          gh release download v0.3.33 -D old
+          gh release download v0.3.36 -D old
           (cd old; sha256sum -c SHA256.txt)
           (cd staging; sha256sum -c SHA256.txt)
-          unzip -q old/Isekai-0.3.33-Server.zip 'Server/*' -d work/qa
+          unzip -q old/Isekai-0.3.36-Server.zip 'Server/*' -d work/qa
           unzip -q staging/ISEKAI-0.3.37-Client.mrpack 'overrides/mods/*' -d work/client
           (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
           python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar

@@ -120,7 +120,7 @@ def run(candidate,server,root,ecj,out,deps):
  game=out/'client';game.mkdir()
  mods=game/'mods';mods.mkdir()
  original_client=root/'overrides/mods'
- jar_original=original_client/'Isekai-0.3.30.jar'
+ jar_original=original_client/('Isekai-'+os.environ.get('ISEKAI_QA_BASE','0.3.30')+'.jar')
  assert jar_original.exists()
  for jar in original_client.glob('*.jar'):
   if jar!=jar_original:shutil.copy2(jar,mods/jar.name)
