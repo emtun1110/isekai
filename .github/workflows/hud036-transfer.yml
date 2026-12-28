@@ -1,0 +1,45 @@
+name: Verify and transfer HUD 036 candidate for local checks
+on:
+  push:
+    branches: [review/hud036-transfer]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52216146497'
+          name: ISEKAI-0.3.36-candidate
+          path: staging
+      - run: |
+          cd staging
+          sha256sum -c SHA256.txt
+          tar -cf ../package.tar * && split -n 4 -d ../package.tar ../piece
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part0
+          path: piece00
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part1
+          path: piece01
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part2
+          path: piece02
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part3
+          path: piece03
+          retention-days: 1
+          compression-level: 0
