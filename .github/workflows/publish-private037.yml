@@ -1,0 +1,77 @@
+name: ISEKAI 0.3.37 approved publication
+on:
+  push:
+    branches: [release/private037-publish]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: isekai-release-0337
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: emtun1110/isekai
+      TARGET: df045f78176e51cd764f0363e26e55ae7d422728
+      BASE: cc81b2bf5a2be75c7ad9ad2962f155c726937607
+      REVIEW_RUN: '52236890845'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 'df045f78176e51cd764f0363e26e55ae7d422728'
+          persist-credentials: false
+      - name: Verify exact reviewed commit and initial main
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$BASE"
+          gh api "repos/$GH_REPO/actions/runs/$REVIEW_RUN" > review.json
+          jq -e --arg sha "$TARGET" '.head_sha==$sha and .status=="completed" and .conclusion=="success"' review.json
+          gh api "repos/$GH_REPO/actions/runs/$REVIEW_RUN/jobs?filter=latest&per_page=100" > jobs.json
+          jq -e '.total_count==14 and ([.jobs[].conclusion]|all(.=="success"))' jobs.json
+          if gh release view v0.3.37 >/dev/null 2>&1; then echo "Tag/release already exists; refuse duplicate"; exit 1; fi
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52236890845'
+          name: ISEKAI-0.3.37-candidate
+          path: staging
+      - name: Verify all assets and exact code-only candidate
+        run: |
+          set -euo pipefail
+          (cd staging; sha256sum -c SHA256.txt)
+          python - <<'PY'
+          import sys, pathlib, zipfile, io
+          sys.path.insert(0,"v2")
+          import release_assets
+          p=pathlib.Path("staging")
+          assert len(release_assets.verify(p,"0.3.37"))==10
+          assert len(list(p.iterdir()))==10
+          for name,jar in [("ISEKAI-0.3.37-Client.mrpack","overrides/mods/Isekai-0.3.37.jar"),("Isekai-0.3.37-Server.zip","Server/mods/Isekai-0.3.37.jar")]:
+              with zipfile.ZipFile(p/name) as z:
+                  assert not any(n.lower().endswith(".ysm") or "/yes_steve_model/" in n or "cosmetics-authorized.tsv" in n or "isekai-private-access" in n or n.endswith(".p12") for n in z.namelist())
+                  with zipfile.ZipFile(io.BytesIO(z.read(jar))) as j:
+                      assert not any(n.lower().endswith(".ysm") or "CosmeticYsmHeadlessQA" in n or "PactWorldDirectorForgeCheck" in n or "PactWorldExploreForgeCheck" in n or "WorldExploreClientQA" in n or "PrivateYsmForgeCheck" in n or "PrivateYsmRestartQA" in n or "PrivateGatewayFixture" in n or "PrivateTunnelCheck" in n or "OfflineYsmGatewayQA" in n or "/gui/cosmetics/" in n for n in j.namelist())
+          PY
+      - name: Create draft, re-download and verify; publish approved scope
+        run: |
+          set -euo pipefail
+          mapfile -t assets < <(find staging -maxdepth 1 -type f | sort)
+          test "${#assets[@]}" = 10
+          cat > release-notes.md <<'EOF'
+          Ngoại Trang server riêng • BAT 7.7: giữ chế độ online hiện hành; với server offline Internet chỉ bật khi chủ server tự chọn cổng TLS riêng, whitelist và mã mời từng người. Giữ nguyên UUID offline, world, tiến độ và bảng giá, cổng ngoài cũ chuyển sang TLS 1.3, Minecraft backend chỉ loopback; client nhập mã mời một lần trong BAT, khởi động lại game và kết nối 127.0.0.1:25567, dùng đúng tên. Chủ host có thể cấp lại mã để vô hiệu mã cũ khi server tắt. Chờ YSM nạp danh mục sau khi server khởi động. Chỉ host cần quyền GitHub để tải gói model riêng; 55 roots và 58 ID/cosmetic catalog. Mã mời, khóa, model và thông tin host không có trong public release. Chỉ dùng riêng, không thương mại. Sao lưu world trước, không đổi online-mode. Đồng bộ cả client và server 0.3.37. Đã kiểm thử cổng và cập nhật; native Windows toàn bộ hiển thị YSM vẫn cần kiểm tra trên máy thực.
+          EOF
+          gh release create v0.3.37 "${assets[@]}" --target "$TARGET" --draft --title "ISEKAI 0.3.37 • Ngoại Trang Server Riêng" --notes-file release-notes.md
+          gh release download v0.3.37 -D draft
+          (cd draft; sha256sum -c SHA256.txt)
+          cmp staging/SHA256.txt draft/SHA256.txt
+          test "$(gh release view v0.3.37 --json assets --jq '.assets|length')" = 10
+          gh release edit v0.3.37 --draft=false --latest
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.37
+          gh release download v0.3.37 -D public
+          (cd public; sha256sum -c SHA256.txt)
+          cmp staging/SHA256.txt public/SHA256.txt
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v0.3.37" --jq .object.sha)" = "$TARGET"
+
