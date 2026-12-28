@@ -20,6 +20,10 @@ public final class OfflineAccessCheck {
   check(!OfflineAccess.verify(a,server,alice,au,nonce,new byte[31]),"malformed proof rejected");
   check(!OfflineAccess.verify(new byte[3],server,alice,au,nonce,proof),"short key rejected");
   check(OfflineAccess.offlineUuid(alice).equals(au),"same vanilla offline identity");
+  check(au.equals(OfflineAccess.negotiationUuid(alice,null)),"Forge pre-login profile has null UUID; derive expected offline identity");
+  check(au.equals(OfflineAccess.negotiationUuid(alice,au)),"already resolved offline UUID");
+  check(OfflineAccess.negotiationUuid(alice,bu)==null,"wrong claimed UUID rejected");
+  check(OfflineAccess.negotiationUuid("Bad Name",null)==null,"invalid name rejected");
   System.out.println("OFFLINE ACCESS CRYPTO PASS");
  }
 }

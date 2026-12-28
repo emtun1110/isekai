@@ -15,6 +15,11 @@ public final class OfflineAccess {
   if(!name(name))throw new IllegalArgumentException("Invalid player");
   return UUID.nameUUIDFromBytes(("OfflinePlayer:"+name).getBytes(StandardCharsets.UTF_8));
  }
+ public static UUID negotiationUuid(String playerName,UUID claimed){
+  if(!name(playerName))return null;
+  UUID expected=offlineUuid(playerName);
+  return claimed==null||expected.equals(claimed)?expected:null;
+ }
  public static boolean serverId(String id){
   try{return id!=null&&UUID.fromString(id).toString().equals(id);}catch(IllegalArgumentException ex){return false;}
  }

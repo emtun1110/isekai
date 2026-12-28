@@ -9,6 +9,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.event.entity.player.PlayerNegotiationEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraft.server.network.ServerLoginPacketListenerImpl;
 import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 
@@ -43,11 +46,19 @@ public final class PactPrivateGateway {
  @SubscribeEvent public static void negotiate(PlayerNegotiationEvent e){
   if(!mandatory)return;
   var g=gateway;var s=server;var profile=e.getProfile();
-  if(g!=null&&s!=null&&s.m_6846_().m_11311_()&&profile!=null&&g.authorized(e.getConnection().m_129523_(),profile.getName(),profile.getId()))return;
+  // In Forge's offline negotiation the GameProfile ID is still null.
+  // Vanilla resolves its deterministic OfflinePlayer UUID at actual login.
+  // Any non-null mismatching claimed UUID is rejected.
+  if(g!=null&&s!=null&&s.m_6846_().m_11311_()&&profile!=null&&g.authorized(e.getConnection().m_129523_(),profile.getName(),OfflineAccess.negotiationUuid(profile.getName(),profile.getId())))return;
   // Never let an unauthorized Forge login advance, even if another channel
   // replies and disconnect is asynchronous. Future lifetime is this connection.
   e.enqueueWork(new CompletableFuture<Void>());
-  e.getConnection().m_129507_(Component.m_237113_("ISEKAI: truy cập qua cổng riêng với mã mời hợp lệ."));
+  var reason=Component.m_237113_("ISEKAI: truy cập qua cổng riêng với mã mời hợp lệ.");
+  if(e.getConnection().m_129538_() instanceof ServerLoginPacketListenerImpl login)login.m_10053_(reason);
+  else e.getConnection().m_129507_(reason);
+ }
+ @SubscribeEvent(priority=EventPriority.HIGHEST) public static void joined(PlayerEvent.PlayerLoggedInEvent e){
+  if(mandatory&&e.getEntity() instanceof ServerPlayer p&&!allowed(p))p.f_8906_.m_9942_(Component.m_237113_("ISEKAI: xác thực cổng riêng không hợp lệ."));
  }
  static boolean allowed(ServerPlayer p){
   var g=gateway;var s=server;
