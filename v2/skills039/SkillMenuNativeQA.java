@@ -84,7 +84,7 @@ public final class SkillMenuNativeQA{
      need(stamp==PactWire.updated,"bad profile extended lifetime");PactAtlas.open(mc,1);
      need(mc.f_91080_==a&&a.choice==selected,"duplicate open lost detail");}
      need(a.jobMeta.get(1).canUpgrade(),"ready fixture");stage=3;}
-    else if(stage==4){if(Boolean.getBoolean("isekai.baseline"))a.back();else{a.m_7933_(256,0,0);a.m_7933_(256,0,0);a.m_7920_(256,0,0);
+    else if(stage==4){if(Boolean.getBoolean("isekai.baseline"))a.back();else{a.m_7933_(256,0,0);a.m_7933_(256,0,0);need(a.jobChoice(),"premature ESC close");a.m_7920_(256,0,0);
     need(a.tab==1&&mc.f_91080_==a,"held ESC escaped two levels");}need(!a.jobChoice(),"back");clickSkill(a,1);need(!a.jobMeta.get(2).canUpgrade(),"locked fixture");stage=5;}
     else if(stage==6){a.back();fixture(a);a.jobMeta.put(1,new PactAtlas.JobMeta(24,10,"MAX"));clickSkill(a,0);need(!a.jobMeta.get(1).canUpgrade(),"MAX");stage=7;}
     else if(stage==8){Files.writeString(OUT.resolve("PASS.txt"),"REAL FORGE GUI: overview, click detail, ready/locked/MAX, "+System.getProperty("isekai.skills039.size")+" PASS");stage=99;}

@@ -27,6 +27,7 @@ jobs:
           python v2/stability/check.py
           python v2/stability/targets.py
           python v2/stability/held.py
+          python v2/stability/escape.py
           mkdir -p work/logic
           javac --release 17 -encoding UTF-8 -d work/logic v2/hud/Pact{CareerCatalog,ShadowCatalog,JobSkills,UiInput,MenuFlow,SkillPulse,TreeBalance,TreeTxn,Travel,TreeReset,CareerCooldown,CareerLedger}.java v2/tests/{transport/UiInputCheck,menuflow/MenuFlowCheck,hotbar/SkillPulseCheck,tree/SkillTreeServerTxnCheck,JobSkillsRankCheck,JobSkillsCooldownCheck,PactJobSkillsCheck,CareerCatalogTenCheck,CareerLedgerTenCheck,CareerCooldownTenCheck,ShadowCatalogCheck}.java
           for t in UiInputCheck MenuFlowCheck SkillPulseCheck JobSkillsRankCheck JobSkillsCooldownCheck PactJobSkillsCheck SkillTreeServerTxnCheck; do java -ea -cp work/logic vn.isekai.$t; done

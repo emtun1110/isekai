@@ -1420,13 +1420,15 @@ final class PactAtlas extends Screen {
  private final java.util.Set<Integer> heldActions=new java.util.HashSet<>();
  @Override public boolean m_7920_(int key,int scan,int mods){
   if(key==openingKey)openingKey=-1;
+  if(key==256){if(heldActions.remove(key))escape();return true;}
   heldActions.remove(key);return super.m_7920_(key,scan,mods);
  }
  public boolean m_7933_(int key,int scan,int mods){
   if(key==openingKey&&key>=32)return true;
   openingKey=-1;
   if((key==256||key==257||key==335)&&!heldActions.add(key))return true;
-  if(key==256){escape();return true;}
+  // Stay installed for GLFW repeats. Closing on press would send the next repeat to PauseScreen.
+  if(key==256)return true;
   if(resetJobChoice())return true; // Enter held on the previous page cannot spend coins.
   if(jobChoice()&&(key==264||key==265)){skillScroll=clamp(skillScroll+(key==264?1:-1),skillScrollMax);return true;}
   if(readingDetail!=null){if(key==264||key==265)skillScroll=clamp(skillScroll+(key==264?1:-1),skillScrollMax);return true;}
