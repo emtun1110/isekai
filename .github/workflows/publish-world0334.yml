@@ -1,0 +1,77 @@
+name: ISEKAI 0.3.34 approved publication
+on:
+  push:
+    branches: [release/world0334-publish]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: isekai-release-0334
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: emtun1110/isekai
+      TARGET: 7e9245fb7e138448a7af8de02edafb99b0b5249c
+      BASE: 996c3d53ed7abe472aa5157a800250391ff425fc
+      REVIEW_RUN: '52207470218'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '7e9245fb7e138448a7af8de02edafb99b0b5249c'
+          persist-credentials: false
+      - name: Verify exact reviewed commit and initial main
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$BASE"
+          gh api "repos/$GH_REPO/actions/runs/$REVIEW_RUN" > review.json
+          jq -e --arg sha "$TARGET" '.head_sha==$sha and .status=="completed" and .conclusion=="success"' review.json
+          gh api "repos/$GH_REPO/actions/runs/$REVIEW_RUN/jobs?filter=latest&per_page=100" > jobs.json
+          jq -e '.total_count==13 and ([.jobs[].conclusion]|all(.=="success"))' jobs.json
+          if gh release view v0.3.34 >/dev/null 2>&1; then echo "Tag/release already exists; refuse duplicate"; exit 1; fi
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52207470218'
+          name: ISEKAI-0.3.34-candidate
+          path: staging
+      - name: Verify all assets and exact code-only candidate
+        run: |
+          set -euo pipefail
+          (cd staging; sha256sum -c SHA256.txt)
+          python - <<'PY'
+          import sys, pathlib, zipfile, io
+          sys.path.insert(0,"v2")
+          import release_assets
+          p=pathlib.Path("staging")
+          assert len(release_assets.verify(p,"0.3.34"))==10
+          assert len(list(p.iterdir()))==10
+          for name,jar in [("ISEKAI-0.3.34-Client.mrpack","overrides/mods/Isekai-0.3.34.jar"),("Isekai-0.3.34-Server.zip","Server/mods/Isekai-0.3.34.jar")]:
+              with zipfile.ZipFile(p/name) as z:
+                  assert not any(n.lower().endswith(".ysm") or "/yes_steve_model/" in n or "cosmetics-authorized.tsv" in n for n in z.namelist())
+                  with zipfile.ZipFile(io.BytesIO(z.read(jar))) as j:
+                      assert not any(n.lower().endswith(".ysm") or "CosmeticYsmHeadlessQA" in n or "PactWorldDirectorForgeCheck" in n or "PactWorldExploreForgeCheck" in n or "WorldExploreClientQA" in n or "/gui/cosmetics/" in n for n in j.namelist())
+          PY
+      - name: Create draft, re-download and verify; publish approved scope
+        run: |
+          set -euo pipefail
+          mapfile -t assets < <(find staging -maxdepth 1 -type f | sort)
+          test "${#assets[@]}" = 10
+          cat > release-notes.md <<'EOF'
+          Thế Giới Dị Giới Sống: sự kiện vùng/ngày-đêm, quái tinh anh và boss vùng, di tích & hầm ngục sinh ở vùng đất chưa khám phá, rương khám phá, nhiệm vụ Chill tuần, menu Khám Phá. Bảo vệ nhà và khu sở hữu, phần thưởng theo đóng góp, giữ nguyên Tháp Vọng Tinh cùng dữ liệu thế giới và nhân vật. BAT 7.5 tự cập nhật YSM 2.6.5 từ nguồn chính thức, giữ lại các model và quyền sở hữu có sẵn; YSM mặc định trên bản mới, phím Z ISEKAI không bị trùng. Chỉ mở giao dịch đối với model hợp lệ đã được chủ server xác minh quyền sử dụng và khai báo. Gói công khai không kèm model/ảnh bên thứ ba; cài model riêng hợp lệ trên server và YSM tự đồng bộ tới client. Nâng cấp cả client/server cùng phiên bản; sao lưu world trước khi cập nhật.
+          EOF
+          gh release create v0.3.34 "${assets[@]}" --target "$TARGET" --draft --title "ISEKAI 0.3.34 • Thế Giới Dị Giới Sống" --notes-file release-notes.md
+          gh release download v0.3.34 -D draft
+          (cd draft; sha256sum -c SHA256.txt)
+          cmp staging/SHA256.txt draft/SHA256.txt
+          test "$(gh release view v0.3.34 --json assets --jq '.assets|length')" = 10
+          gh release edit v0.3.34 --draft=false --latest
+          test "$(gh release view --json tagName --jq .tagName)" = v0.3.34
+          gh release download v0.3.34 -D public
+          (cd public; sha256sum -c SHA256.txt)
+          cmp staging/SHA256.txt public/SHA256.txt
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v0.3.34" --jq .object.sha)" = "$TARGET"
+
