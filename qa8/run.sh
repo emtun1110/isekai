@@ -6,10 +6,15 @@ from pathlib import Path
 import hashlib,base64,zipfile,io
 for side in ('client','server','both'):
  bat=Path('out/CAP-NHAT-'+side.upper()+'.bat').read_bytes()
- assert bat.splitlines()[1]==f'::ISEKAI {side} 8.0'.encode()
+ assert bat.splitlines()[1]==f'::ISEKAI {side} 8.1'.encode()
  raw=base64.b64decode(b''.join(l[7:] for l in bat.splitlines() if l.startswith(b'::DATA ')),validate=True)
  assert bat.count(hashlib.sha256(raw).hexdigest().upper().encode())==2
- assert zipfile.ZipFile(io.BytesIO(raw)).testzip() is None
+ with zipfile.ZipFile(io.BytesIO(raw)) as z:
+  assert z.testzip() is None
+  data=bat.split(b'::DATA ')[0]+raw+b''.join(z.read(f) for f in z.namelist() if not f.endswith('.jpg'))
+  for token in ('PrivateAssetSync','privateAccess','OfflineAccess','PrivateTunnel','PrivateAccessConfig','OfflineSetup','private-model','private037','clientInvite','manageHost','Ngoại trang riêng','mã mời','Model riêng','syncPrivateAssets'):
+   assert token.lower().encode() not in data.lower(),(side,token)
+  print(side,'private features absent')
  if side=='client':Path('app.zip').write_bytes(raw)
  assert Path('app.zip').read_bytes()==raw
 PY

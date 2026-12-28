@@ -9,7 +9,7 @@ assert len(verify(old,version))==10
 out.mkdir(exist_ok=False)
 for p in old.iterdir():shutil.copy2(p,out/p.name)
 for p in bats.glob('CAP-NHAT-*.bat'):
- assert p.read_bytes().splitlines()[1]==('::ISEKAI '+p.stem[9:].lower()+' 8.0').encode()
+ assert p.read_bytes().splitlines()[1]==('::ISEKAI '+p.stem[9:].lower()+' 8.1').encode()
  shutil.copy2(p,out/p.name)
 for name,prefix,side in [(f'ISEKAI-{version}-Client.mrpack','overrides/','CLIENT'),(f'Isekai-{version}-Server.zip','','SERVER'),('Smart-Client.zip','overrides/','CLIENT'),('Smart-Server.zip','','SERVER')]:
  rel=prefix+f'CAP-NHAT-{side}.bat';tmp=out/(name+'.tmp')
