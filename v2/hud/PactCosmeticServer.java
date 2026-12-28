@@ -14,9 +14,11 @@ import net.minecraftforge.event.server.ServerStartingEvent;
 public final class PactCosmeticServer {
  static final Path FILE=Path.of("config","isekai-cosmetics-authorized.tsv");
  static volatile Map<String,PactCosmeticAuthority.Entry> allowed=Map.of();
+ static volatile Map<String,PactCosmeticAuthority.Entry> personal=Map.of();
+ static final Path PRIVATE=Path.of("config","isekai-cosmetics-private.tsv");
  static long lastSave; static boolean saved;
  @SubscribeEvent public static void start(ServerStartingEvent e){
-  allowed=Map.of();
+  allowed=Map.of();personal=Map.of();
   try{
    if(!Files.isRegularFile(FILE)){
     Files.createDirectories(FILE.getParent());
@@ -24,6 +26,15 @@ public final class PactCosmeticServer {
    }
    if(Files.size(FILE)<=64*1024)allowed=PactCosmeticAuthority.parse(Files.readAllLines(FILE));
   }catch(Exception ex){allowed=Map.of();System.err.println("[ISEKAI cosmetics] Invalid or unavailable authorization config; sales disabled.");}
+  try{
+   if(Files.isRegularFile(PRIVATE,LinkOption.NOFOLLOW_LINKS)&&Files.size(PRIVATE)<=64*1024)
+    personal=PactCosmeticPrivateProfile.parse(Files.readAllLines(PRIVATE));
+  }catch(Exception ex){personal=Map.of();System.err.println("[ISEKAI cosmetics] Invalid private profile; private models disabled.");}
+ }
+ static PactCosmeticAuthority.Entry entry(ServerPlayer p,String code){
+  var normal=allowed.get(code);if(normal!=null)return normal;
+  if(p==null||p.m_20194_()==null)return null;var s=p.m_20194_();
+  return PactCosmeticPrivateProfile.enabled(s.m_6982_(),s.m_129797_(),s.m_6846_().m_11311_())?personal.get(code):null;
  }
  static boolean ysm(ServerPlayer p){
   // Native YSM must be configured to prevent bypassing the ISEKAI shop.
@@ -72,7 +83,7 @@ public final class PactCosmeticServer {
   return command(p,"ysm model set "+selector(p)+" "+modelArgument(e)+" -")&&command(p,"ysm model disable "+selector(p)+" false");
  }
  static boolean owned(CompoundTag w,String code){return new Journey(w).read(PactCosmeticAuthority.ownershipKey(code)).signum()>0;}
- static long availableMask(ServerPlayer p){long mask=0;var loaded=loadedModels(p);var list=PactCosmeticCatalog.models();for(int i=0;i<list.size();i++){var entry=allowed.get(list.get(i).code());if(entry!=null&&loaded.contains(entry.modelId()))mask|=1L<<i;}return mask;}
+ static long availableMask(ServerPlayer p){long mask=0;var loaded=loadedModels(p);var list=PactCosmeticCatalog.models();for(int i=0;i<list.size();i++){var entry=entry(p,list.get(i).code());if(entry!=null&&loaded.contains(entry.modelId()))mask|=1L<<i;}return mask;}
  static long ownedMask(ServerPlayer p){long mask=0;var list=PactCosmeticCatalog.models();var w=PactGift3.wallet(p);for(int i=0;i<list.size();i++)if(owned(w,list.get(i).code()))mask|=1L<<i;return mask;}
  static final class DetachedWallet implements PactCosmeticAuthority.Wallet{
   final Journey j;DetachedWallet(CompoundTag w){j=new Journey(w);}
@@ -83,7 +94,7 @@ public final class PactCosmeticServer {
  }
  static String buy(ServerPlayer p,int index){
   if(!safe(p)||index<0||index>=PactCosmeticCatalog.models().size())return "UNAVAILABLE";
-  var m=PactCosmeticCatalog.models().get(index);var entry=allowed.get(m.code());
+  var m=PactCosmeticCatalog.models().get(index);var entry=entry(p,m.code());
   if(entry==null||!loadedModels(p).contains(entry.modelId()))return "UNAVAILABLE";
   var before=PactGift3.wallet(p);if(owned(before,m.code()))return "OWNED";
   if(saved&&System.nanoTime()-lastSave<2_000_000_000L)return "BUSY"; // avoid repeated global saves
@@ -102,7 +113,7 @@ public final class PactCosmeticServer {
  }
  static String equip(ServerPlayer p,int index){
   if(!safe(p)||index<0||index>=PactCosmeticCatalog.models().size())return "UNAVAILABLE";
-  var m=PactCosmeticCatalog.models().get(index);var entry=allowed.get(m.code());
+  var m=PactCosmeticCatalog.models().get(index);var entry=entry(p,m.code());
   if(entry==null||!owned(PactGift3.wallet(p),m.code())||!loadedModels(p).contains(entry.modelId()))return "UNAVAILABLE";
   // Reconcile a missing YSM grant on explicit equip rather than charging again.
   if(wear(p,entry))return "EQUIPPED";

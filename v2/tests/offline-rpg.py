@@ -33,7 +33,7 @@ with TemporaryDirectory() as tmp:
     run(False)
     assert file.read_bytes().endswith(b'bad')
     print('OFFLINE RPG PASS')
-    if version in ('0.3.32','0.3.33','0.3.34'):
+    if version in ('0.3.32','0.3.33','0.3.34','0.3.35'):
         wrong.touch()
         file.write_bytes(custom)
         run(False)
