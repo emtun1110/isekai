@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.*;
 import java.util.regex.*;
 import javax.swing.*;
+import vn.isekai.PrivateAccessConfig;
 
 /** Private server only. No credential is read, printed, embedded, or copied. */
 public final class PrivateAssetSync {
@@ -35,7 +36,7 @@ public final class PrivateAssetSync {
   Properties p=new Properties();try(var in=Files.newInputStream(safe(root.resolve("Server/server.properties")))){p.load(in);}return p;
  }
  static boolean privateServer(Path root){
-  try{var p=props(root);return "true".equalsIgnoreCase(p.getProperty("white-list","false"))&&"true".equalsIgnoreCase(p.getProperty("online-mode","true"));}catch(Exception e){return false;}
+  try{var p=props(root);return ("true".equalsIgnoreCase(p.getProperty("white-list","false"))&&"true".equalsIgnoreCase(p.getProperty("online-mode","true")))||PrivateAccessConfig.ready(root.resolve("Server"),p);}catch(Exception e){return false;}
  }
  static boolean valid(String s){
   if(s.isEmpty()||s.startsWith("/")||s.contains("\\")||s.contains(":")||s.indexOf('\0')>=0)return false;
@@ -53,7 +54,7 @@ public final class PrivateAssetSync {
   return true;
  }
  static int install(Path root,Path archive,String digest,Map<String,String> catalog)throws Exception{
-  root=safe(root);archive=safe(archive);require(privateServer(root),"Chỉ đồng bộ model cá nhân khi server online-mode=true và white-list=true");
+  root=safe(root);archive=safe(archive);require(privateServer(root),"Chỉ đồng bộ server riêng có whitelist và xác thực hợp lệ");
   require(Files.isRegularFile(archive)&&Files.size(archive)<=150_000_000L&&Update.hash(archive).equals(digest),"Gói model sai SHA-256");
   Path server=safe(root.resolve("Server")),mods=safe(server.resolve("mods"));
   try(var s=Files.list(mods)){require(s.anyMatch(p->p.getFileName().toString().startsWith("ysm-2.6.5-forge")&&p.toString().endsWith(".jar")),"Cần YSM 2.6.5 trên server");}
@@ -174,6 +175,7 @@ public final class PrivateAssetSync {
  }
  static boolean ensurePrivate(Path root)throws Exception{
   if(privateServer(root))return true;
+  if("false".equalsIgnoreCase(props(root).getProperty("online-mode","true")))return OfflineSetup.ensure(root);
   if(!"true".equalsIgnoreCase(props(root).getProperty("online-mode","true"))||Launcher.live==null)return false;
   var players=knownPlayers(root.resolve("Server"));if(players.isEmpty()){
    Launcher.live.ask(()->{JOptionPane.showMessageDialog(Launcher.live.win,"Model riêng chỉ đồng bộ khi server có danh sách bạn bè (whitelist).\nChưa thấy tài khoản Minecraft từng vào server. Vào server một lần rồi bấm Cập nhật lại.","Giữ model riêng tư",JOptionPane.INFORMATION_MESSAGE);return true;});return false;
@@ -209,7 +211,9 @@ public final class PrivateAssetSync {
    if(!yes)return 0;Files.writeString(opt,REPO+"\n",StandardCharsets.UTF_8,StandardOpenOption.CREATE_NEW);
   }
   if(!Files.readString(opt,StandardCharsets.UTF_8).strip().equals(REPO))return 0;
-  if(!ensurePrivate(root)){System.out.println("Model riêng: chỉ đồng bộ khi whitelist và online-mode bật.");return 0;}
+  boolean offline="false".equalsIgnoreCase(props(root).getProperty("online-mode","true"));
+  if(offline){OfflineSetup.recover(root);if(!privateServer(root)&&Launcher.live==null)return 0;}
+  else if(!ensurePrivate(root)){System.out.println("Model riêng: server chưa đủ quyền riêng tư.");return 0;}
   Path cache=safe(root.resolve("ISEKAI-private-model-cache"));Files.createDirectories(cache);Path zip=safe(cache.resolve(ASSET));
   if(!Files.isRegularFile(zip)||Files.size(zip)!=SIZE||!Update.hash(zip).equals(SHA)){
    Path gh=portableGh();
@@ -223,6 +227,7 @@ public final class PrivateAssetSync {
     Files.move(downloaded,zip,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
    }finally{Update.clean(stage);}
   }
+  if(offline&&!ensurePrivate(root)){System.out.println("Model riêng: cổng mã hóa chưa được bật.");return 0;}
   int n=install(root,zip,SHA,catalog());System.out.println("Model riêng: đã đồng bộ "+n+" model mới; danh mục 58, giữ dữ liệu và xu.");
   return n;
  }

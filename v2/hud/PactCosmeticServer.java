@@ -34,7 +34,7 @@ public final class PactCosmeticServer {
  static PactCosmeticAuthority.Entry entry(ServerPlayer p,String code){
   var normal=allowed.get(code);if(normal!=null)return normal;
   if(p==null||p.m_20194_()==null)return null;var s=p.m_20194_();
-  return PactCosmeticPrivateProfile.enabled(s.m_6982_(),s.m_129797_(),s.m_6846_().m_11311_())?personal.get(code):null;
+  return (PactCosmeticPrivateProfile.enabled(s.m_6982_(),s.m_129797_(),s.m_6846_().m_11311_())||PactPrivateGateway.allowed(p))?personal.get(code):null;
  }
  static boolean ysm(ServerPlayer p){
   // Native YSM must be configured to prevent bypassing the ISEKAI shop.

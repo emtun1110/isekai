@@ -56,7 +56,7 @@ public class Launcher extends JPanel {
  void side(){
  g.setPaint(new GradientPaint(0,0,col(0x0b1420),226,H,col(0x0c1b28)));g.fillRect(0,0,226,H);line(225,0,225,H,B);
  crest7(113,56);g.setFont(new Font("Serif",Font.BOLD,33));String brand="ISEKAI";serif(brand,113-g.getFontMetrics().stringWidth(brand)/2,113,33,G);
- center("C E L E S T I A L   H U B   7.6",113,136,10,G);
+ center("C E L E S T I A L   H U B   7.7",113,136,10,G);
  Shape old=g.getClip();g.clipRect(0,150,225,52);g.drawImage(sky,-94,122,393,100,null);g.setPaint(new GradientPaint(0,150,new Color(9,18,29,24),0,202,col(0x0d1824)));g.fillRect(0,150,225,52);g.setClip(old);
  int[] order={0,5,1,2,3,4};for(int k=0;k<order.length;k++){int i=order[k],j=i,y=207+k*48;boolean hot=hit(11,y,202,43,()->go(j));
  if(page==i||hot){rect(11,y,202,43,9,page==i?A:B);rect(12,y+1,200,41,8,page==i?0x143843:0x203240);}
@@ -137,12 +137,12 @@ public class Launcher extends JPanel {
  }catch(Exception ignored){}
  String err=error,ver=v,n=num;
  SwingUtilities.invokeLater(()->{
- if(preview){stage="Xem trước 7.6";detail="Ngoại tuyến • Không thay đổi game";}if(!win.isVisible())win.setVisible(true);
+ if(preview){stage="Xem trước 7.7";detail="Ngoại tuyến • Không thay đổi game";}if(!win.isVisible())win.setVisible(true);
  busy=paused=false;usePlan=false;if(!preview){refreshLocal();planRoots=new Path[0];plans=java.util.List.of();planNote="Quét lại để xem trạng thái mới nhất.";}version=ver;count=n;last=Update.uiTag;done=success&&!cancel&&err==null;fail=err!=null&&!cancel;
  if(!done){stage=fail?"Không thể hoàn tất":"Đã dừng";why=fail?err:"Đã hủy thao tác";
  detail=fail?"Xem chi tiết trong mục Lịch sử":"Có thể kiểm tra lại khi sẵn sàng";}
  else if(mode==2)stage="Đã đồng bộ";
- log(stage+"   /   "+modeName());win.setTitle("ISEKAI 7.6 | "+side+" | "+(done?"OK":fail?"ERROR":"STOP"));go(0);
+ log(stage+"   /   "+modeName());win.setTitle("ISEKAI 7.7 | "+side+" | "+(done?"OK":fail?"ERROR":"STOP"));go(0);
  if(done&&opts[4]){int id=++serial;javax.swing.Timer t=new javax.swing.Timer(5000,e->{if(id==serial&&!busy&&page==0)close();});t.setRepeats(false);t.start();}
  });
  },"ISEKAI-Update").start();
@@ -177,7 +177,21 @@ public class Launcher extends JPanel {
  panel(252,502,840,81);icon(3,280,541,G);text("GitHub",307,532,19,T,true);text(last.isEmpty()?"•  Chưa kiểm tra":"•  "+last,389,532,14,A,true);
  label("Không tự động cập nhật. "+(checked()?"Đã đối chiếu, bạn có thể cập nhật.":"Chọn Kiểm tra bản mới khi cần."),307,558);
  outline("Đổi thư mục",252,603,254,49,!busy&&!planBusy,()->{go(5);compare(true);});
- outline("Kiểm tra và sửa",522,603,276,49,true,()->go(2));outline("Mở nhật ký",814,603,278,49,true,()->open(Update.state.resolve("updater.log")));
+ outline("Kiểm tra và sửa",522,603,276,49,true,()->go(2));outline("Ngoại trang riêng",814,603,278,49,!busy&&!planBusy,()->privateAccess());
+ }
+ void privateAccess(){
+  if(preview||busy||planBusy)return;
+  int chosen=mode;
+  if(mode==2){Object[] opts={"Client: nhập mã mời","Server: mã mời bạn bè"};chosen=JOptionPane.showOptionDialog(win,"Chọn phía cần thiết lập.","Ngoại trang riêng",JOptionPane.DEFAULT_OPTION,JOptionPane.PLAIN_MESSAGE,null,opts,opts[0]);if(chosen<0)return;}
+  boolean server=chosen==1;Path root=savedRoot(server);
+  if(root==null){JOptionPane.showMessageDialog(win,"Chọn thư mục và cập nhật lên bản mới trước.");return;}
+  busy=true;new Thread(()->{
+   try{
+    if(Update.gameVersion(Update.version(root,server)).compareTo(Update.gameVersion("0.3.37"))<0)throw new IOException("Cập nhật mod trước.");
+    Class.forName("OfflineSetup").getMethod(server?"manageHost":"clientInvite",Path.class).invoke(null,root);
+   }catch(Exception ex){try{ask(()->{JOptionPane.showMessageDialog(win,"Chưa thiết lập được. Kiểm tra thư mục, phiên bản và mã mời.");return true;});}catch(Exception ignored){}}
+   finally{SwingUtilities.invokeLater(()->{busy=false;repaint();});}
+  },"ISEKAI-Private-Access").start();
  }
  void progress(){
  panel(252,87,840,548);
@@ -266,7 +280,7 @@ public class Launcher extends JPanel {
  }
  static long remoteSize(String tag,String asset){
   try{
-   var req=java.net.http.HttpRequest.newBuilder(java.net.URI.create(Update.base+"download/"+tag+"/"+asset)).timeout(java.time.Duration.ofSeconds(8)).header("User-Agent","Isekai-Updater/7.6").method("HEAD",java.net.http.HttpRequest.BodyPublishers.noBody()).build();
+   var req=java.net.http.HttpRequest.newBuilder(java.net.URI.create(Update.base+"download/"+tag+"/"+asset)).timeout(java.time.Duration.ofSeconds(8)).header("User-Agent","Isekai-Updater/7.7").method("HEAD",java.net.http.HttpRequest.BodyPublishers.noBody()).build();
    var res=Update.http.send(req,java.net.http.HttpResponse.BodyHandlers.discarding());
    if(res.statusCode()==200)return res.headers().firstValueAsLong("Content-Length").orElse(-1);
   }catch(Exception ignored){}return -1;
@@ -285,7 +299,7 @@ public class Launcher extends JPanel {
   java.util.List<Plan> sample=new ArrayList<>();
   if(mode!=1)sample.add(new Plan("Client","0.3.26","0.3.27","Có bản cập nhật",63,0,1,1,"Smart-Client.zip",36L*1024*1024,"Smart: các mod nền đã khớp.",java.util.List.of("THIẾU  |  Isekai-0.3.27.jar","NGOÀI DANH SÁCH  |  Isekai-0.3.26.jar","KHỚP  |  Mod nền (minh họa)")));
   if(mode!=0)sample.add(new Plan("Server","0.3.26","0.3.27","Có bản cập nhật",51,0,1,1,"Smart-Server.zip",36L*1024*1024,"Smart: các mod nền đã khớp.",java.util.List.of("THIẾU  |  Isekai-0.3.27.jar","NGOÀI DANH SÁCH  |  Isekai-0.3.26.jar","KHỚP  |  Mod nền (minh họa)")));
-  plans=java.util.List.copyOf(sample);remoteBat="7.6";planNote="Dữ liệu minh họa • Không phải trạng thái cài đặt thật.";checkedAt="BẢN XEM TRƯỚC";
+  plans=java.util.List.copyOf(sample);remoteBat="7.7";planNote="Dữ liệu minh họa • Không phải trạng thái cài đặt thật.";checkedAt="BẢN XEM TRƯỚC";
  }
  void compare(boolean reselect){
   if(busy||planBusy)return;
@@ -350,7 +364,7 @@ public class Launcher extends JPanel {
  text("SMART  ·  Nhẹ hơn",274,462,16,A,true);label("Chỉ khi các mod nền đã khớp SHA-256.",274,488);
  line(665,437,665,523,B);text("FULL  ·  Đầy đủ",690,462,16,G,true);label("Dùng khi mod nền thiếu hoặc hỏng.",690,488);}
  int footer=Math.max(560,y+7);label("Đối chiếu chỉ đọc • Tệp ngoài danh sách có thể là mod riêng.",274,footer+18);
-  label("BAT cài đặt 7.6  •  GitHub "+remoteBat+"  •  "+checkedAt,274,footer+39);
+  label("BAT cài đặt 7.7  •  GitHub "+remoteBat+"  •  "+checkedAt,274,footer+39);
   btn("Chọn thư mục",252,631,195,42,B,()->compare(true));
   btn("Trang phát hành",459,631,208,42,B,()->releasePage());
   outline("Cập nhật / sửa ngay",810,631,282,42,checked(),()->manualUpdate());
@@ -388,10 +402,10 @@ public class Launcher extends JPanel {
  if(e.getKeyCode()==10&&focus>=0&&focus<hits.size())hits.get(focus).action.run();repaint();}});
  Path previousPrefs=Files.isRegularFile(prefs())?prefs():Update.state.resolve("desktop5-"+side+".properties");
  if(!preview&&Files.isRegularFile(previousPrefs))try(var in=Files.newInputStream(previousPrefs)){Properties p=new Properties();p.load(in);for(int i=0;i<opts.length;i++)opts[i]=Boolean.parseBoolean(p.getProperty("option"+i,""+opts[i]));}catch(Exception ignored){}
- log("Mở Celestial Hub 7.6");
+ log("Mở Celestial Hub 7.7");
  opts[0]=false; // never inherit automatic startup
  if(offscreen){setSize(W,H);samplePlan();cards=mode==2?java.util.List.of(new LocalCard("Client",Path.of("D:/ISEKAI/Client"),"0.3.27",64),new LocalCard("Server",Path.of("D:/ISEKAI/Server"),"0.3.27",46)):java.util.List.of(new LocalCard(modeName(),Path.of("D:/ISEKAI/"+modeName()),"0.3.27",mode==1?46:64));stage="Sẵn sàng cập nhật";detail="Chỉ cập nhật khi bạn yêu cầu.";version="0.3.27";count=mode==2?"110 JAR":mode==0?"64 JAR":"46 JAR";last="";return;}
- win=new JFrame("ISEKAI 7.6 | "+side);
+ win=new JFrame("ISEKAI 7.7 | "+side);
  win.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);win.addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){close();}});win.setContentPane(this);
  Rectangle bounds=GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
  double q=Math.min(1,Math.min((bounds.height-52.)/H,(bounds.width-30.)/W));
