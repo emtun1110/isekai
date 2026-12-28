@@ -66,7 +66,7 @@ public final class Pair {
   for(int i=0;i<2;i++)if(change[i]){
    String name=files[i];Update.uiDownload(name);
    Path dst=tmp.resolve(name);
-   if(!Files.exists(dst)) { Files.createFile(dst); Update.retry(()->{Update.download(Update.base+"download/"+tag+"/"+name,dst);return true;}); }
+   if(!Files.exists(dst)) { Files.createFile(dst); Update.verified(Update.base+"download/"+tag+"/"+name,dst,digest[i]); }
    Update.uiPhase(3,"XAC MINH SHA-256","Xác minh gói cập nhật",name);
    Update.require(Update.hash(dst).equalsIgnoreCase(digest[i]),"Sai SHA-256 "+name);
   }

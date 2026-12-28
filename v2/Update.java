@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/7.7").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.0").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -116,7 +116,7 @@ public final class Update {
     require(a.length==3&&EXTERNAL_MODS.getOrDefault(a[0],"").equals(a[1]+"\t"+a[2])&&seen.add(a[0]),"Mod ngoài không đúng bản đã xác minh");
     Path dest=stage.resolve(a[0]),current=mods.resolve(a[0]);require(!Files.exists(dest,LinkOption.NOFOLLOW_LINKS),"Mod ngoài trùng");
     if(Files.isRegularFile(current,LinkOption.NOFOLLOW_LINKS)&&hash(current).equalsIgnoreCase(a[1]))Files.copy(current,dest);
-    else {Files.createFile(dest);retry(()->{download(a[2],dest);return true;});}
+    else {Files.createFile(dest);verified(a[2],dest,a[1]);}
     require(hash(dest).equalsIgnoreCase(a[1]),"Sai SHA-256 mod ngoài "+a[0]);
    }
   }
@@ -863,7 +863,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="7.7";
+ static final String UI_VERSION="8.0";
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -944,7 +944,7 @@ public final class Update {
   var emblem=crest();frame.setIconImage(emblem.getImage());top.add(new javax.swing.JLabel(emblem),java.awt.BorderLayout.WEST);
   var heading=panel(new java.awt.GridLayout(3,1,0,1),UI_BG);
   heading.add(label("C E L E S T I A L    F O R G E",12,UI_GOLD,true));
-  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 7.7    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
+  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 8.0    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
   var badge=panel(new java.awt.GridLayout(2,1,0,5),UI_CARD);badge.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(UI_EDGE),javax.swing.BorderFactory.createEmptyBorder(9,15,9,15)));
   modeLabel=label(uiMode,13,UI_ICE,true);versionLabel=label("BẢN ĐÍCH   "+uiTag,12,UI_MUTED,false);badge.add(modeLabel);badge.add(versionLabel);top.add(badge,java.awt.BorderLayout.EAST);root.add(top,java.awt.BorderLayout.NORTH);
   var body=panel(new java.awt.BorderLayout(14,0),UI_BG);
@@ -1034,23 +1034,75 @@ public final class Update {
    }catch(IOException e){System.err.println(e.getMessage());}
   }
  }
+ // The JDK body stream can stall after headers have already arrived.
+ static final class IdleWatch implements AutoCloseable {
+  final java.util.Timer timer=new java.util.Timer("ISEKAI-Download",true);
+  volatile long last=System.nanoTime();
+  IdleWatch(InputStream in,long seconds){
+   timer.schedule(new java.util.TimerTask(){public void run(){
+    Launcher ui=Launcher.live;
+    if(ui!=null&&ui.paused&&!ui.cancel){last=System.nanoTime();return;}
+    if((ui!=null&&ui.cancel)||System.nanoTime()-last>Duration.ofSeconds(seconds).toNanos()){
+     cancel();
+     try{in.close();}catch(IOException ignored){}
+    }
+   }},500,500);
+  }
+  public void close(){timer.cancel();}
+ }
+ static void verified(String url,Path archive,String digest)throws Exception{
+  require(digest.matches("[a-fA-F0-9]{64}"),"SHA-256 khong hop le");
+  retry(()->{
+   if(Launcher.live!=null)Launcher.live.gate();
+   download(url,archive);
+   if(Launcher.live!=null)Launcher.live.gate();
+   if(!hash(archive).equalsIgnoreCase(digest)){
+    try(var f=Files.newOutputStream(archive)){}
+    throw new IOException("Sai SHA-256. Da loai bo goi hong.");
+   }
+   if(Launcher.live!=null)Launcher.live.gate();
+   return true;
+  });
+ }
  static void download(String url,Path archive)throws Exception{
-  var result=http.send(request(url),HttpResponse.BodyHandlers.ofInputStream());
+  long offset=Files.size(archive);
+  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.0").header("Accept-Encoding","identity");
+  if(offset>0)builder.header("Range","bytes="+offset+"-");
+  var result=http.send(builder.build(),HttpResponse.BodyHandlers.ofInputStream());
   try(var in=result.body()){
-   require(result.statusCode()==200,"Tai khong thanh cong");
-   long size=result.headers().firstValueAsLong("Content-Length").orElse(-1);
-   require(size<0||Files.getFileStore(archive).getUsableSpace()>size,"Thieu cho trong o tam");
-   try(var out=Files.newOutputStream(archive)){
+   int status=result.statusCode();
+   long left=result.headers().firstValueAsLong("Content-Length").orElse(-1),size=left;
+   if(status==206){
+    var m=Pattern.compile("bytes ([0-9]+)-([0-9]+)/([0-9]+)").matcher(result.headers().firstValue("Content-Range").orElse(""));
+    boolean valid=false;
+    if(offset>0&&m.matches())try{
+     size=Long.parseLong(m.group(3));
+     valid=Long.parseLong(m.group(1))==offset&&size>offset&&Long.parseLong(m.group(2))==size-1&&(left<0||left==size-offset);
+    }catch(NumberFormatException ignored){}
+    if(!valid){try(var f=Files.newOutputStream(archive)){}throw new IOException("Sai Content-Range");}
+    left=size-offset;
+    System.out.println("Tai tiep tu "+offset+" byte");
+   }else{
+    if(status==416&&offset>0){try(var f=Files.newOutputStream(archive)){}throw new IOException("Tai lai tu dau");}
+    require(status==200,"HTTP "+status+" - tai khong thanh cong");offset=0;
+   }
+   require(left<0||Files.getFileStore(archive).getUsableSpace()>left,"Thieu cho trong o tam");
+   try(var watch=new IdleWatch(in,45);var out=Files.newOutputStream(archive,StandardOpenOption.WRITE,offset>0?StandardOpenOption.APPEND:StandardOpenOption.TRUNCATE_EXISTING)){
     byte[] buf=new byte[131072];
-    long n=0,report=0,start=System.nanoTime();
+    long n=offset,report=offset,start=System.nanoTime();
+    if(offset>0&&Launcher.live!=null){Launcher ui=Launcher.live;javax.swing.SwingUtilities.invokeLater(()->ui.log("Đã nối lại lượt tải"));}
     for(int k;(k=in.read(buf))!=-1;){
      if(Launcher.live!=null)Launcher.live.gate();
-     out.write(buf,0,k);n+=k;
-     if(n>=report||n==size){
-      double speed=n/Math.max(0.001,(System.nanoTime()-start)/1e9);
+     watch.last=System.nanoTime();
+     require(size<0||k<=size-n,"Du lieu vuot kich thuoc");out.write(buf,0,k);n+=k;
+     long now=System.nanoTime();
+     if(now-start>=350_000_000L||n==size){
+      double speed=(n-report)/Math.max(0.001,(now-start)/1e9);
+      Launcher ui=Launcher.live;
+      if(ui!=null)javax.swing.SwingUtilities.invokeLater(()->ui.sample(speed));
       System.out.println(progressLine(n,size,speed));
       progress(size>0?(int)Math.min(100,100.0*n/size):-2,String.format(Locale.ROOT,"%.1f / %s MiB   •   %.1f MiB/s   •   còn %s",n/1048576.,size>0?String.format(Locale.ROOT,"%.1f",size/1048576.):"--",speed/1048576,size>0?Math.max(0,(long)((size-n)/speed))+" s":"--"));
-      report=n+1048576;
+      report=n;start=now;
      }
     }
     require(size<0||n==size,"Tai chua du");
@@ -1299,7 +1351,7 @@ public final class Update {
    System.out.println("Dang tai "+asset);uiDownload(asset);
    Path archive=Files.createTempFile("isekai-",".zip");
    try{
-    retry(()->{download(source+asset,archive);return true;});
+    verified(source+asset,archive,expected);
     uiPhase(3,"XAC MINH SHA-256","Xác minh gói cập nhật","Kiểm tra toàn vẹn trước khi cài");
     System.out.println("Kiem tra SHA-256...");
     idle(root,server);
