@@ -180,6 +180,8 @@ def run(candidate,server,root,ecj,out,deps):
    for p in folder.glob('*.png'):shutil.copy2(p,out/p.name)
    for p in folder.glob('*.ok'):shutil.copy2(p,out/p.name)
    assert len(list(out.glob('*.png')))>=9
+   for name in ("encyclopedia-home","encyclopedia-skill-detail","encyclopedia-mob-detail","encyclopedia-boss-detail","encyclopedia-gear-detail"):
+    f=out/(name+".png");assert f.is_file() and f.stat().st_size>1024,name
    print('TOWER0330 REAL CLIENT MENU PASS',flush=True)
  finally:
   if folder.exists():

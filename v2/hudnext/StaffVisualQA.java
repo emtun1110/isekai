@@ -32,9 +32,9 @@ public final class StaffVisualQA {
   if(pose==null)return;
   var method=pose.getClass().getDeclaredMethod("kind");method.setAccessible(true);int kind=(Integer)method.invoke(pose);
   if(stage.equals("lmb")&&kind==1)shot(mc,"lmb-release");
-  if(stage.equals("rmb")&&kind==2)shot(mc,"rmb-charge");
+  if(stage.equals("rmb")&&kind==2&&(Integer)field("chargeQuads")>0)shot(mc,"rmb-charge");
   if(stage.equals("rmb")&&kind==5)shot(mc,"rmb-release");
-  if(stage.equals("g")&&kind==3)shot(mc,"g-charge");
+  if(stage.equals("g")&&kind==3&&(Integer)field("chargeQuads")>0&&(Integer)field("lockedQuads")>0)shot(mc,"g-charge");
   if(stage.equals("g")&&kind==6)shot(mc,"g-release");
  }
  static void shot(Minecraft mc,String label)throws Exception{

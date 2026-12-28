@@ -1,10 +1,11 @@
 """Optional real Minecraft input and production render screenshot sequence.
 Called by existing client harness after ordinary tests with actual server and
 X11 window ready. No client cue injection, no synthetic image."""
-import subprocess,time,shutil
-def run_cinematic(game,out,env,cmd,waitfor,processes,logs):
+import subprocess,time,shutil,math
+def run_cinematic(server,game,out,env,cmd,waitfor,processes,logs):
     folder=game/'cinematic-smoke'
     step=game/'qa-cinematic-step.txt'
+    staff_step=server/'qa-cinematic-staff.txt'
     player='ShieldQA'
     def wait_marker(msg,timeout=25):
         def check():
@@ -25,6 +26,10 @@ def run_cinematic(game,out,env,cmd,waitfor,processes,logs):
     cmd('gamerule doDaylightCycle false')
     cmd('time set midnight')
     cmd('gamemode survival '+player)
+    # Survive a chance champion reflection without making targets invulnerable
+    # or bypassing server inputs: this is the visual fixture only.
+    cmd('attribute '+player+' minecraft:generic.max_health base set 1024')
+    cmd('effect give '+player+' minecraft:instant_health 1 10 true')
     cmd('execute in minecraft:overworld run fill -8 129 -8 8 129 20 minecraft:smooth_stone')
     cmd('execute in minecraft:overworld run setblock 0 131 3 minecraft:air')
     cases=[
@@ -41,7 +46,9 @@ def run_cinematic(game,out,env,cmd,waitfor,processes,logs):
     # variant uses the actual ID in the active pack's table, never guessed.
     for name,kind,f,g,item,piece,z in cases:
         cmd('kill @e[type=minecraft:zombie,tag=cinematicqa]')
-        cmd('execute in minecraft:overworld run tp '+player+' 0 130 0 0 0')
+        staff=kind==0 and f in (8,9,19,40,41)
+        pitch=math.degrees(math.atan2(1.62,z)) if staff else 0
+        cmd('execute in minecraft:overworld run tp '+player+' 0 130 0 0 '+f'{pitch:.3f}')
         cmd('item replace entity '+player+' weapon.offhand with minecraft:air')
         cmd('item replace entity '+player+' weapon.mainhand with '+item+'{vtGear:'+str(piece)+',vtGrade:'+str(g)+'} 1')
         cmd('execute in minecraft:overworld run summon minecraft:zombie 0 130 '+str(z)+' {Tags:["cinematicqa"],NoAI:1b,Silent:1b,PersistenceRequired:1b,Attributes:[{Name:"minecraft:generic.max_health",Base:1024.0d}],Health:1024.0f}')
@@ -55,15 +62,33 @@ def run_cinematic(game,out,env,cmd,waitfor,processes,logs):
         val=f'{name} {kind} {f} {g}'
         step.write_text(val)
         wait_marker('CINEMATIC INPUT READY '+val)
+        if staff:
+            # Server fixture grants real mana once to the fresh held item.
+            # No fake cast or packet; the subsequent physical key goes through
+            # PactKeys, the ground preview, PactWire, and actual charge.
+            staff_tmp=staff_step.with_suffix('.tmp')
+            staff_tmp.write_text(f'{name} {f} {g}')
+            staff_tmp.replace(staff_step)
+            waitfor(lambda:'CINEMATIC STAFF READY '+name in logs(out/'server.log'),15,'staff ready '+name,processes)
         if kind==2:
             subprocess.run(['xdotool','mousedown','1'],env=env,check=True);time.sleep(.35);subprocess.run(['xdotool','mouseup','1'],env=env,check=True)
         elif kind==9:
             subprocess.run(['xdotool','mousedown','3'],env=env,check=True);time.sleep(1.35);subprocess.run(['xdotool','mouseup','3'],env=env,check=True)
         else:
-            subprocess.run(['xdotool','keydown','--clearmodifiers','g'],env=env,check=True);time.sleep(.2);subprocess.run(['xdotool','keyup','g'],env=env,check=True)
+            subprocess.run(['xdotool','keydown','--clearmodifiers','g'],env=env,check=True)
+            try:
+                time.sleep(.8 if staff else .2)
+                if staff:assert 'CINEMATIC STAFF CHARGING '+name not in logs(out/'server.log'), 'preview cast before key release'
+            finally:subprocess.run(['xdotool','keyup','g'],env=env,check=True)
+            if staff:
+                waitfor(lambda:'CINEMATIC STAFF CHARGING '+name in logs(out/'server.log'),15,'real staff charge '+name,processes)
+                waitfor(lambda:'CINEMATIC STAFF CAST '+name in logs(out/'server.log'),15,'real staff debit '+name,processes)
         for phase in ((1,) if kind==9 else (1,2)): checked_file(name+'-phase'+str(phase))
         time.sleep(.75)
     cmd('kill @e[type=minecraft:zombie,tag=cinematicqa]')
+    staff_tmp=staff_step.with_suffix('.tmp')
+    staff_tmp.write_text('done');staff_tmp.replace(staff_step)
+    cmd('attribute '+player+' minecraft:generic.max_health base set 20')
     step.write_text('done');time.sleep(.5);step.unlink()
 
 def run_release_audio(game,out,env,cmd,waitfor,processes,logs):

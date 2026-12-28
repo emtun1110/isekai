@@ -34,6 +34,20 @@ public final class Tower0330MenuClientQA {
   var d=new Desk(a,null,0,0);
   need(a.m_6375_((a.screenW-540*d.z)/2+x*d.z,(a.screenH-300*d.z)/2+y*d.z,0),"actual desk click");
  }
+ static void guideClick(Guide32 g,int x,int y,int expected){
+  float z=g.scale();double px=(g.f_96543_-Guide32.CW*z)/2+x*z,py=(g.f_96544_-Guide32.CH*z)/2+y*z;
+  need(g.hit(px,py)==expected,"encyclopedia hit "+expected+" at "+x+","+y);
+  need(g.m_6375_(px,py,0),"actual encyclopedia click");
+ }
+ static void guideTab(Guide32 g,int index){guideClick(g,10+65*index+28,Guide32.CATEGORY_Y+11,20+index);}
+ static void guideRow(Guide32 g,String key){
+  var r=g.shown.stream().filter(v->v.source().equals(key)).findFirst().orElseThrow();
+  int i=g.shown.indexOf(r);g.page=i/g.count();int j=i%g.count();
+  int x=g.mode==10?10+130*(j%4)+50:g.detailMode()?Guide32.DETAIL_X+50:10+260*(j%2)+50;
+  int y=g.mode==10?Guide32.LIST_Y+101*(j/4)+45:Guide32.LIST_Y+(g.detailMode()?j:j/2)*Guide32.ROW_H+12;
+  guideClick(g,x,y,j);
+ }
+ static void guideBack(Guide32 g){guideClick(g,514,17,32);}
  static void sameFrame(PactAtlas a){
   need(a.left-a.rail==fx&&a.top==fy&&a.width+a.rail+a.detail==fw&&a.height==fh,"same compact frame");
  }
@@ -61,9 +75,24 @@ public final class Tower0330MenuClientQA {
     else if(stage==10&&rendered){sameFrame(atlas);deskClick(atlas,40,48);need(atlas.tab==8&&mc.f_91080_==atlas,"character opens same atlas");stage=11;rendered=false;}
     else if(stage==11&&rendered){sameFrame(atlas);atlas.back();need(atlas.tab==0,"character back returns home");deskClick(atlas,460,251);need(mc.f_91080_ instanceof Guide32,"real encyclopedia open");stage=12;rendered=false;}
     else if(stage==12&&rendered&&mc.f_91080_ instanceof Guide32 guide){
-     guide.load(3);need(guide.shown.size()==160,"160 actual profession skills");guide.details(guide.shown.get(0));need(guide.shown.size()==11,"10 ranks and skill effect");stage=13;rendered=false;
+     need(guide.mode==10&&guide.shown.size()==8,"eight visual category cards");
+     guideRow(guide,"category:5");need(guide.mode==3&&guide.shown.size()==160,"160 actual profession skills");
+     String first=guide.shown.get(0).source();guideRow(guide,first);
+     need(guide.mode==8&&guide.shown.size()==11&&guide.previewRow.source().equals(first),"10 ranks and actual skill preview");stage=13;rendered=false;
     }else if(stage==13&&rendered&&mc.f_91080_ instanceof Guide32 guide){
-     guide.m_7379_();guide.load(6);need(guide.shown.size()==32,"32 actual careers");guide.load(9);need(guide.shown.size()==17,"17 actual weapon powers");guide.m_7379_();need(mc.f_91080_==atlas,"encyclopedia returns atlas");
+     guideBack(guide);need(guide.mode==3&&guide.shown.size()==160,"skill detail back preserved");
+     guideTab(guide,2);guideRow(guide,"towerMob:0");
+     need(guide.mode==8&&guide.previewRow.icon()!=null&&guide.previewRow.icon().m_41783_().m_128451_("CustomModelData")==731000,"actual tower mob mask");stage=30;rendered=false;
+    }else if(stage==30&&rendered&&mc.f_91080_ instanceof Guide32 guide){
+     guideBack(guide);guideTab(guide,3);guideRow(guide,"boss:105");
+     need(guide.mode==8&&guide.previewRow.source().equals("boss:105")&&guide.shown.size()>=3,"actual boss forecast detail");stage=31;rendered=false;
+    }else if(stage==31&&rendered&&mc.f_91080_ instanceof Guide32 guide){
+     guideBack(guide);guideTab(guide,1);guideRow(guide,"gear:1");
+     need(guide.mode==8&&guide.previewRow.icon()!=null&&PactGearIdentity.tower(guide.previewRow.icon())==5&&PactGearAffixes.family(guide.previewRow.icon())==1,"actual gear grade V model");stage=32;rendered=false;
+    }else if(stage==32&&rendered&&mc.f_91080_ instanceof Guide32 guide){
+     guideBack(guide);guideTab(guide,4);need(guide.shown.size()==32,"32 actual careers");
+     guideTab(guide,6);need(guide.shown.size()==17,"17 actual weapon powers");
+     guideBack(guide);need(mc.f_91080_==atlas,"encyclopedia returns atlas");
      atlas.pick(PactIndex.entry(0,PactMenuHub.ENTRY,"Mây Đào"));need(mc.f_91080_==atlas&&atlas.tab==41,"Mây Đào main page never opens old menu");stage=15;rendered=false;
     }else if(stage==15&&rendered){sameFrame(atlas);need(atlas.shownRows.stream().anyMatch(v->v.cmd().equals("@mayaDetails")),"advanced transactions retained");clickRow(atlas,"@20");need(atlas.tab==20&&mc.f_91080_==atlas,"Mây Đào to native Tower");stage=14;rendered=false;
     }else if(stage==14&&rendered){sameFrame(atlas);clickRow(atlas,PactTowerView.PREVIEW);need(atlas.towerPreview,"preview stays Atlas");stage=1;rendered=false;}
@@ -101,7 +130,9 @@ public final class Tower0330MenuClientQA {
     if(stage==20&&e.getScreen()==atlas&&HudLink.current.group().waiting()>0&&atlas.shownRows.stream().anyMatch(v->v.cmd().equals("@tower: huy"))){picture("tower-queue-live");rendered=true;return;}
     if(stage==21&&e.getScreen()==atlas&&HudLink.current.group().waiting()==0){picture("tower-queue-cancelled");rendered=true;return;}
     if((stage==10||stage==11)&&e.getScreen()==atlas){need(Desk.home(atlas),"new dashboard layout");picture(stage==10?"unified-home":"unified-character");rendered=true;return;}
-    if((stage==12||stage==13)&&e.getScreen() instanceof Guide32){picture(stage==12?"encyclopedia-home":"encyclopedia-skill-detail");rendered=true;return;}
+    if((stage==12||stage==13||stage==30||stage==31||stage==32)&&e.getScreen() instanceof Guide32){
+     picture(switch(stage){case 12->"encyclopedia-home";case 13->"encyclopedia-skill-detail";case 30->"encyclopedia-mob-detail";case 31->"encyclopedia-boss-detail";default->"encyclopedia-gear-detail";});rendered=true;return;
+    }
     if(stage==15&&e.getScreen()==atlas&&atlas.tab==41){picture("unified-may-dao");rendered=true;return;}
     if(stage==14&&e.getScreen()==atlas&&atlas.tab==20){picture("tower-unified");rendered=true;return;}
    }

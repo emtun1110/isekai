@@ -130,7 +130,7 @@ def run(candidate,server,root,ecj,out,deps):
  libs=[candidate,forge]+list(deps.glob('*.jar'))+[p for d in (server/'libraries',root/'libraries',original_client) for p in sorted(d.rglob('*.jar'))
                           if 'isekai-' not in p.name.lower() and not any(s in p.name for s in ('-slim','-extra','server-','installertools'))]
  classes=out/'classes';classes.mkdir()
- subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'audit0326/Audit0326ClientQA.java'),*[str(HERE.parent/'tests'/(n+'.java')) for n in ['FeatureCatalog0326Check','GearOrdinaryClientQA','Orbit0328ClientQA','LegacyCrate0328ClientQA','TowerKeyClientQA','ProfileGuard0328Check','ColdAtlas0328ClientQA','CinematicGearClientQA','GearReleaseSoundClientQA','Menu0329ServerQA','Menu0329Check']]],check=True)
+ subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,dict.fromkeys(libs))),'-d',str(classes),str(HERE.parent/'audit0326/Audit0326ClientQA.java'),*[str(HERE.parent/'tests'/(n+'.java')) for n in ['FeatureCatalog0326Check','GearOrdinaryClientQA','Orbit0328ClientQA','LegacyCrate0328ClientQA','TowerKeyClientQA','ProfileGuard0328Check','ColdAtlas0328ClientQA','CinematicGearClientQA','CinematicStaffServerQA','GearReleaseSoundClientQA','Menu0329ServerQA','Menu0329Check']]],check=True)
  subprocess.run(['java','-cp',os.pathsep.join(map(str,[classes,*dict.fromkeys(libs)])),'vn.isekai.ProfileGuard0328Check'],check=True)
  subprocess.run(['java','-cp',os.pathsep.join(map(str,[classes,*dict.fromkeys(libs)])),'vn.isekai.Menu0329Check'],check=True)
  qa_jar=mods/'Isekai-0.3.32.jar';shutil.copy2(candidate,qa_jar)
@@ -141,7 +141,8 @@ def run(candidate,server,root,ecj,out,deps):
  qa_server=server/'mods/Isekai-0.3.32.jar';assert not qa_server.exists()
  shutil.copy2(candidate,qa_server)
  with zipfile.ZipFile(qa_server,'a',zipfile.ZIP_DEFLATED) as z:
-  f=classes/'vn/isekai/Menu0329ServerQA.class';z.write(f,f.relative_to(classes).as_posix())
+  for filename in ('Menu0329ServerQA.class','CinematicStaffServerQA.class'):
+   f=classes/'vn/isekai'/filename;z.write(f,f.relative_to(classes).as_posix())
  for j in deps.glob('*.jar'):
   assert not (server/'mods'/j.name).exists()
   shutil.copy2(j,server/'mods'/j.name)
@@ -250,7 +251,7 @@ def run(candidate,server,root,ecj,out,deps):
     subprocess.run(['xdotool','mouseup','1'],env=env,check=True)
     waitfor(lambda:'ORDINARY CLIENT '+mode+' PASS' in logs(out/'client.log'),30,'ordinary mode '+mode,(sv,cl,xvfb))
    (game/'ordinary-step.txt').write_text('done')
-   run_cinematic(game,out,env,cmd,waitfor,(sv,cl,xvfb),logs)
+   run_cinematic(server,game,out,env,cmd,waitfor,(sv,cl,xvfb),logs)
    run_release_audio(game,out,env,cmd,waitfor,(sv,cl,xvfb),logs)
    print('CELESTIAL0329 ACTUAL NORMAL/G/BOW VISUAL FRAME AND NATIVE SOUND SELECT PASS',flush=True)
    # Real screen rendering of each wheel type with synthetic non-paying snapshot.
