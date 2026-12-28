@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency:
   group: isekai-hub80-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 env:
   BASE: 33a65d4230fc5095835fd00ffc61d66c4b6f9dff
   MANIFEST: 27ecb5f1e71a500ebbd31a1d7d5834775b67a9ed2677482fc6cdcb2ff90e9354
@@ -82,6 +82,7 @@ jobs:
             photos/
             BAT7*/error.png
   publish:
+    if: ${{ success() && !cancelled() }}
     needs: windows
     runs-on: ubuntu-latest
     timeout-minutes: 20

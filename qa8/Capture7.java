@@ -12,7 +12,17 @@ public class Capture7 {
  static void snap(JFrame f,String s)throws Exception{var c=f.getContentPane();var im=new BufferedImage(c.getWidth(),c.getHeight(),BufferedImage.TYPE_INT_RGB);var g=im.createGraphics();c.printAll(g);g.dispose();ImageIO.write(im,"png",new File(s+".png"));}
  static void tap(JFrame f,int x,int y){var c=f.getContentPane();double q=Math.min(c.getWidth()/1120.,c.getHeight()/714.);int ox=(int)((c.getWidth()-1120*q)/2),oy=(int)((c.getHeight()-714*q)/2);c.dispatchEvent(new MouseEvent(c,MouseEvent.MOUSE_PRESSED,System.currentTimeMillis(),0,ox+(int)(x*q),oy+(int)(y*q),1,false,1));}
  static JOptionPane pane(Component c){if(c instanceof JOptionPane p)return p;if(c instanceof Container a)for(Component b:a.getComponents()){var p=pane(b);if(p!=null)return p;}return null;}
- static void confirm(){for(Window w:Window.getWindows())if(w instanceof JDialog d&&d.isShowing()&&(d.getTitle().equals("Xác nhận cài đặt")||d.getTitle().equals("Cập nhật hoặc sửa chữa"))){var p=pane(d);if(p!=null){p.setValue(JOptionPane.YES_OPTION);d.dispose();}}}
+ static void confirm(){
+  for(Window w:Window.getWindows())if(w instanceof JDialog d&&d.isShowing()){
+   var p=pane(d);if(p==null)continue;
+   switch(d.getTitle()){
+    case "Xác nhận cài đặt","Cập nhật hoặc sửa chữa" -> p.setValue(JOptionPane.YES_OPTION);
+    case "Model riêng" -> p.setValue(JOptionPane.NO_OPTION); // CI has no private models
+    default -> throw new AssertionError("Unexpected dialog: "+d.getTitle());
+   }
+   d.dispose();
+  }
+ }
  static void act(JFrame f)throws Exception{
   var c=f.getContentPane();boolean busy=(boolean)field(c,"busy"),checking=(boolean)field(c,"planBusy");boolean done=(boolean)field(c,"done");
   if(f.getTitle().endsWith("ERROR")||f.getTitle().endsWith("STOP"))throw new AssertionError("UI failure "+field(c,"why"));
