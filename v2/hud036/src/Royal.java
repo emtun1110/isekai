@@ -1,0 +1,122 @@
+package vn.isekai;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.*;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraft.world.entity.LivingEntity;
+import java.util.*;
+import net.minecraft.client.gui.components.toasts.*;
+import java.nio.file.*;
+import static com.rpgleveling.client.ClientLevelData.*;
+class Royal{
+ static Minecraft mc(){return Minecraft.m_91087_();}
+ static Properties cfg=new Properties();
+ static Path path=Path.of("config","isekai-hud32.properties");
+ static{try(var r=Files.newInputStream(path)){cfg.load(r);}catch(Exception ignored){}}
+ static int get(String key,int def){try{return Integer.parseInt(cfg.getProperty(key));}catch(Exception x){return def;}}
+ static int val(String k,int d){return get(get("slot",0)+"."+k,d);}
+ static void put(String k,int v){cfg.setProperty(get("slot",0)+"."+k,""+v);}
+ static boolean fail;
+ static boolean toast(){return mc().m_91300_().m_94926_(TutorialToast.class,Toast.f_94894_)!=null;}
+ static boolean right(int i){return i==0||i==1||i==5||i==8;}
+ static int ask=-100;
+ static void sync(){
+ var p=mc().f_91074_;if(ref.get()!=p)ask=-100;
+ if((PactWire.profile.length==0||val("off1",0)==0||TradePanel32.watch&&wire().length==0)&&p.f_19797_>5&&p.f_19797_-ask>=(val("off1",0)==0?40:100)){ask=p.f_19797_;PactWire.requestAtlas(0,PactWire.next());}}
+
+ static boolean on(){return !fail&&val("theme",0)!=5;}
+ static String[] themes={"ISEKAI","Sakura","Abyss","Frost","Minimal","Classic"};
+ static String[] parts={"Nhân vật","Hành trình","Kỹ năng","Mục tiêu","Tổ đội","Hiệu ứng","Thông báo","Boss","Độ bền"};
+ static int[] widths={182,182,182,152,138,182,178,200,182},heights={54,30,26,31,66,41,27,27,31};
+ static int W=0xfff4f7ff,D=0xffb0c6df,M=0xff76e0cd,R=0xffff7982;
+ int A=new int[]{0xffffd38b,0xffffadd0,0xffc8adff,0xff88e4ff,0xffeeeeee,0xffffd38b}[Math.floorMod(val("theme",0),6)];
+ int base=new int[]{0x0a172c,0x301c32,0x17112d,0x0a273c,0x101416,0x101830}[Math.floorMod(val("theme",0),6)];
+ GuiGraphics g; Font font=mc().f_91062_;int w,h;
+ Royal(GuiGraphics gg){g=gg;if(g!=null){w=g.m_280182_();h=g.m_280206_();}}
+ void push(float x,float y,float z){var p=g.m_280168_();p.m_85836_();p.m_252880_(x,y,0);p.m_85841_(z,z,1);}
+ void pop(){g.m_280168_().m_85849_();}
+ void box(int x,int y,int a,int b,int c){if(a>0&&b>0)g.m_280509_(x,y,x+a,y+b,c);}
+ void card(int x,int y,int a,int b,int c){box(x,y+1,a,b-2,c);box(x+1,y,a-2,1,c);box(x+1,y+b-1,a-2,1,c);box(x+1,y,a-2,1,0x55ffffff&A);box(x,y+2,1,b-4,A);}
+ void t(String s,int x,int y,int c,int max){if(g==null||s==null||s.isEmpty())return;if(font.m_92895_(s)>max){while(s.length()>0&&font.m_92895_(s)>max-7)s=s.substring(0,s.length()-1);s+="…";}g.m_280056_(font,s,x,y,c,true);}
+ void bar(int x,int y,int a,int b,double n,double total,int c){box(x,y,a,b,0xff304059);int l=(int)(a*Math.max(0,Math.min(1,n/Math.max(1,total))));box(x,y,l,b,c);box(x,y,l,1,0x50ffffff);}
+ static String at(String[] f,int i){return f.length>i?f[i]:"";}
+ static String field(int i){return at(at(PactWire.profile,0).split(" • "),i);}
+ static String job(){String s=field(1).replaceAll(" Lv.*","");return s.isBlank()?"—":s;}
+ static int num(String s){try{return Integer.parseInt(s.replaceAll("[^0-9]",""));}catch(Exception e){return 0;}}
+ static String[] wire(){return System.nanoTime()-PactWire.received<7000000000L?PactWire.lines:new String[0];}
+ static String mp(){String v=at(wire(),1);return !v.contains("/")?field(3).replace("MP ",""):v;}
+ static boolean free(){return job().equals("Tự do")||job().equals("—");}
+ void face(int x,int y,int z){net.minecraft.client.gui.components.PlayerFaceRenderer.m_280354_(g,mc().f_91074_.m_108560_(),x,y,z);}
+ static boolean draw(RenderGuiEvent.Post e){
+ if(!on())return false;var m=mc();if(!ClientHud.visible(m)||m.f_91080_!=null)return true;
+ try{var u=new Royal(e.getGuiGraphics());u.hud(false);}catch(RuntimeException|LinkageError x){fail=true;x.printStackTrace();return false;}return true;}
+ float ratio(int i){return Math.min(Math.min((w-4f)/widths[i],(h-4f)/heights[i]),Math.max(.45f,Math.min(1.7f,val("s"+i,i==2?90:100)/100f))*Math.min(1f,w/500f));}
+ static boolean learned(){var w=wire();if(w.length<16||free())return false;for(int j=0;j<5;j++)if(Pact.num(w[4+2*j])>=0&&!w[3+2*j].isBlank()&&!w[3+2*j].equals("—"))return true;return false;}
+ void sizeRows(){
+ widths[8]=Rows35.gw();heights[8]=Rows35.gh();heights[1]=Rows35.jh();}
+ int[] bounds(int i){
+ float z=ratio(i);int a=Math.round(widths[i]*z),b=Math.round(heights[i]*z);
+ int[] xs={990,990,500,500,10,990,500,500,990},ys={20,260,805,170,550,427,680,25,400};
+ int x=Math.round((w-a)*val("x"+i,xs[i])/1000f),y=Math.round((h-b)*val("y"+i,ys[i])/1000f);
+ if(i==2&&val("y2",-1)<0){
+ y=h-b-30;
+ if(mc().f_91080_ instanceof Studio32 st&&!st.top)y=Math.min(y,h-b-66);
+ if(mc().f_91080_==null&&val("auto",1)>0&&x<330&&System.nanoTime()<PactBattleHud.chatUntil)y-=4;}
+ if(right(i)&&val("y"+i,-1)<0){
+ y=4+(toast()?34:0);
+ boolean editing=mc().f_91080_ instanceof Studio32 st&&!st.preview;
+ for(int row:new int[]{0,8,1,5}){
+ if(row==i)break;
+ if(!editing&&(row!=1&&val("off"+row,0)>0||row==2&&!learned()||row==8&&Rows35.total()==0||row==1&&Rows35.hidden()))continue;
+ y+=Math.round(heights[row]*ratio(row))+3;
+ }}
+ if((i==7||i==3)&&val("x"+i,-1)<0)x=Math.min(x,w-9-Math.round(widths[0]*ratio(0))-a);
+ if(val("avoid",1)>0&&x<w/2+14&&x+a>w/2-14&&y<h/2+12&&y+b>h/2-12)y=h/2-b-13;
+ return new int[]{Math.max(0,Math.min(w-a,x)),Math.max(0,Math.min(h-b,y)),a,b};}
+ static java.lang.ref.WeakReference<Object> ref=new java.lang.ref.WeakReference<>(null);static double lastXp;static int xu;static long until;static String gain="";static Map<String,Integer> items=new HashMap<>();static int tick;
+ static void gains(){
+ var p=mc().f_91074_;if(p.f_19797_/10==tick&&ref.get()==p)return;tick=p.f_19797_/10;
+ var now=new HashMap<String,Integer>();for(var item:p.m_150109_().f_35974_)if(!item.m_41619_())now.merge(item.m_41786_().getString(),item.m_41613_(),Integer::sum);
+ int money=num(at(at(PactWire.profile,1).split(" • "),2));StringJoiner j=new StringJoiner("   ");
+ if(p==ref.get()&&p.f_19797_>60){
+ if(xp>lastXp)j.add("+"+(int)(xp-lastXp)+" XP");if(money>xu&&xu>=0)j.add("+"+(money-xu)+" xu");
+ now.forEach((k,v)->{int delta=v-items.getOrDefault(k,0);if(delta>0)j.add("+"+delta+" "+k);});
+ if(j.length()>0){gain=j.toString();until=System.currentTimeMillis()+3500;}}
+ else until=0;
+ if(ref.get()!=p)ref=new java.lang.ref.WeakReference<>(p);items=now;lastXp=xp;xu=PactWire.profile.length>1?money:-1;}
+ void hud(boolean edit){sizeRows();
+ var p=mc().f_91074_;var f=wire();var q=HudLink.current;boolean boss=PactBattleHud.bossActive(q);boolean combat=boss||!at(f,14).isBlank()||p.f_20916_>0||mc().f_91076_ instanceof LivingEntity;
+ if(!edit&&mc().f_91080_==null){sync();gains();TradePanel32.sample();Trim33.hotbar(this);Nav36.marker(this);Beacon43.draw(this);}
+ for(int i=0;i<parts.length;i++){
+ if(!edit&&(i==1?Rows35.hidden():val("off"+i,0)>0))continue;
+ var b=bounds(i);int a=widths[i],l=heights[i],bg=base|(val("own"+i,val("alpha",88))*255/100<<24);
+ push(b[0],b[1],ratio(i));try{
+ if(edit){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,new int[]{8,3,1,6,2,16,21,5,16}[i],5,5,M);t((val("off"+i,0)>0?"× ":"◆ ")+parts[i]+"  "+Math.round(ratio(i)*100)+"%",18,6,val("off"+i,0)>0?R:A,a-10);continue;}
+ switch(i){
+ case 0->Profile34.draw(this);
+ case 8->Rows35.wear(this,bg);
+ case 1->Rows35.journey(this,bg);
+  case 2->{if(f.length<16||free())break;int n=0,count=0;
+ for(int j=0;j<5;j++)if(Pact.num(f[4+2*j])>=0&&!f[3+2*j].isBlank()&&!f[3+2*j].equals("—"))count++;
+ int available=num(at(mp().split("/"),0));
+ for(int j=0;j<5;j++){
+ String name=f[3+j*2];int cd=Pact.num(f[4+j*2]);if(cd<0||name.isBlank()||name.equals("—"))continue;
+ int x=18*(5-count)+36*n++;if(n==1){box(x-1,0,count*36+1,25,bg);Trim33.rim(g,x-1,0,count*36+1,25,Trim33.edge);}int active=PactWire.activeSkillSeconds[j];
+ var info=Badge.detail(j,name);int cost=info.length>=5?num(info[2]):-1;
+ int icon=info.length>=5?Math.min(4,num(info[0])):j;
+ Badge.render(this,x,icon,j,cost,available,active,cd,info.length>=5?num(info[3]):0,bg);
+ }}
+ case 3->{if(mc().f_91076_ instanceof LivingEntity e){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,6,4,3,A);t(e.m_7755_().getString(),16,4,e.m_21233_()>p.m_21233_()*2?R:A,100);t((int)p.m_20270_(e)+" m",120,4,W,30);bar(5,16,142,10,e.m_21223_(),e.m_21233_(),0xffae3655);t("HP  "+(int)Math.ceil(e.m_21223_())+" / "+(int)e.m_21233_(),9,17,W,135);}}
+ case 4->{if(f.length>=18){
+ for(int j=16;j+1<f.length&&j<24;j+=2){int y=(j-16)/2*17;int hp=Pact.num(f[j+1]);String name=f[j];String distance="";
+ for(var v:mc().f_91073_.m_6907_())if(v!=p&&name.contains(v.m_7755_().getString())){distance=(int)p.m_20270_(v)+"m";break;}
+ Trim33.glass(this,0,y,a,15,bg);bar(3,y+11,132,2,hp,100,M);Badge.party(this,name,y);t(name,4,y+3,W,73);t(hp<0?"+ "+(-hp)+"s":hp+"% "+distance,78,y+3,hp<0?R:M,58);}break;}
+ if(q==null||q.group()==null)break;int y=0;for(var r:q.group().rows()){if(r.name().equals(p.m_7755_().getString()))continue;Trim33.glass(this,0,y,a,15,bg);bar(3,y+13,132,2,r.percent(),100,M);var other=mc().f_91073_.m_6907_().stream().filter(v->v.m_7755_().getString().equals(r.name())).findFirst();t((r.ready()?"+ ":"")+r.name(),4,y+3,W,70);t(r.percent()+"% "+(other.isPresent()?(int)p.m_20270_(other.get())+"m":""),76,y+3,M,60);if((y+=17)>=66)break;}}
+ case 5->{int y=0;
+ for(var fx:p.m_21220_()){Trim33.glass(this,0,y,a,13,bg);int s=fx.m_19557_()/20;t(fx.m_19544_().m_19482_().getString()+"   "+(fx.m_19557_()<0?"∞":s/60+"m "+s%60+"s"),5,y+3,fx.m_19544_().m_19486_()?M:R,160);if((y+=14)>28)break;}}
+ case 6->{String s=System.nanoTime()<PactWire.rewardUntil?PactWire.reward:System.currentTimeMillis()<until?gain:"";String pulse=PactWire.skillPulse.notice(System.nanoTime());if(!pulse.isEmpty())s=pulse;else if(!TradePanel32.alert().isEmpty())s=TradePanel32.alert();if(!s.isBlank()){Trim33.glass(this,0,0,a,18,bg);Trim33.icon(this,21,5,4,A);t(s,18,5,M,a-22);}}
+ case 7->{if(at(f,14).isBlank()&&!at(PactWire.profile,4).isBlank()&&num(at(PactWire.profile,5))>0&&!at(PactWire.profile,5).startsWith("-")){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,5,5,3,M);t(at(PactWire.profile,4),18,4,A,176);bar(5,16,190,7,num(at(PactWire.profile,5)),100,0xffba3a57);}else if(!at(f,14).isBlank()){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,5,5,3,M);t(f[14],18,4,A,176);bar(5,16,190,7,num(at(f,15)),100,0xffba3a57);}else if(boss){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,5,5,3,M);t(q.boss()+"  •  P"+q.phase(),18,4,A,176);bar(5,16,190,7,q.hp(),q.max(),0xffba3a57);}}
+ }
+ }finally{pop();}}
+ }
+}

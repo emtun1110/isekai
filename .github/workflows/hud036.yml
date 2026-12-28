@@ -1,0 +1,208 @@
+name: ISEKAI 0.3.36 - HUD Test 19 release checks
+on:
+  push:
+    branches: [review/hud036]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: isekai-hud036
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Verify baseline and setup exact Forge
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p old work/server work/client
+          gh release download v0.3.35 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.35-Server.zip 'Server/*' -d work/server
+          python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
+      - name: Build code-only artifact and verify all ten files
+        run: |
+          set -euo pipefail
+          unzip -q old/ISEKAI-0.3.35-Client.mrpack 'overrides/mods/*' -d work/client
+          python v2/hud036/build.py work/server/Server/mods/Isekai-0.3.35.jar work/client/libraries work/ecj.jar work/candidate work/client/overrides/mods
+          CP="work/candidate/Isekai-HUD036.jar:$(find work/client/libraries -name '*.jar' | paste -sd:)"
+          mkdir -p work/pure
+          java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp "$CP" -d work/pure v2/tests/PactWorldRulesCheck.java v2/tests/PactWorldEventDataCheck.java v2/tests/PactWorldWeeklyCheck.java v2/tests/PactCosmeticPrivateCheck.java
+          for t in PactWorldRulesCheck PactWorldEventDataCheck PactWorldWeeklyCheck PactCosmeticPrivateCheck; do java -cp "work/pure:$CP" vn.isekai.$t; done
+          python -c "import sys,pathlib;sys.path.insert(0,'v2');import release_assets as r;assert len(r.verify(pathlib.Path('old'),'0.3.35'))==10"
+          python v2/build5.py
+          python v2/hud036/pack.py old work/candidate/Isekai-HUD036.jar staging work/ecj.jar out
+          (cd staging; sha256sum -c SHA256.txt)
+        env: {JAVA: java}
+      - uses: actions/upload-artifact@v4
+        with: {name: ISEKAI-0.3.36-candidate, path: staging/, compression-level: 0}
+  native:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [server, client, held, career, tower-ui, director, boss, durable, reward]
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: ISEKAI-0.3.36-candidate, path: staging}
+      - name: Prepare isolated Forge runtime and exact artifact
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p old work/qa work/client
+          gh release download v0.3.30 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -q old/Isekai-0.3.30-Server.zip 'Server/*' -d work/qa
+          unzip -q old/ISEKAI-0.3.30-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          unzip -p staging/Isekai-0.3.36-Server.zip Server/mods/Isekai-0.3.36.jar > work/exact.jar
+          case "${{ matrix.mode }}" in client|held|career|tower-ui) sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool;; esac
+      - name: Native server and client regressions
+        run: |
+          set -euo pipefail
+          export ISEKAI_COSMETIC_QA=1
+          case "${{ matrix.mode }}" in
+            server) script=forge_qa;;
+            client) script=client_qa;;
+            held) script=held_qa;;
+            career) script=career_qa;;
+            tower-ui) script=tower_ui_qa;;
+            director|boss|durable|reward) script=tower_native_qa;;
+          esac
+          if [ "$script" = tower_native_qa ]; then
+            python v2/visual0331/$script.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps "${{ matrix.mode }}"
+          else
+            python v2/visual0331/$script.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hud036-${{ matrix.mode }}-evidence
+          path: |
+            work/evidence/*.log
+            work/evidence/*.png
+            work/evidence/*.ok
+            work/evidence/*.txt
+            work/evidence/client/*-smoke/FAILED.txt
+  cosmetic-ui:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: ISEKAI-0.3.36-candidate, path: staging}
+      - name: Native public gallery without community assets
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/server work/client
+          unzip -q staging/Isekai-0.3.36-Server.zip 'Server/forge-1.20.1-47.4.28-installer.jar' -d work/server
+          unzip -q staging/ISEKAI-0.3.36-Client.mrpack 'overrides/mods/*' -d work/client
+          unzip -p staging/Isekai-0.3.36-Server.zip Server/mods/Isekai-0.3.36.jar > work/exact.jar
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          sudo apt-get update -qq && sudo apt-get install -y xvfb libgl1-mesa-dri
+          xvfb-run -a -s "-screen 0 1280x720x24" python v2/cosmetics0333/client_qa.py work/exact.jar work/client work/ecj.jar work/cosmetic-evidence work/deps
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cosmetics0333-ui-evidence
+          path: |
+            work/cosmetic-evidence/game.log
+            work/cosmetic-evidence/client/logs/latest.log
+            work/cosmetic-evidence/client/cosmetic-native-evidence/
+            work/cosmetic-evidence/client/crash-reports/
+  windows-package:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: ISEKAI-0.3.36-candidate, path: staging}
+      - name: Actual Windows upgrade and preservation of private resources
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.35 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/upgrade
+          python v2/gear0328/fetch_deps.py work/deps
+          python v2/world0334/fetch_ysm.py work/deps
+          javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/PrivateAssetSync.java v2/private035/PrivateAssetSyncCheck.java v2/hud036/UpdatePrivate035Check.java v2/world0334/DefaultYsmUpdaterCheck.java v2/world0334/YsmDefaultsCheck.java v2/world0334/YsmKeyDefaultsCheck.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          cp v2/client-defaults/isekai-*.properties work/upgrade/
+          cp v2/private035/catalog.tsv work/upgrade/private-model-catalog.tsv
+          java -Djava.awt.headless=true -cp work/upgrade PrivateAssetSyncCheck
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest YsmDefaultsCheck YsmKeyDefaultsCheck; do java -Djava.awt.headless=true -cp work/upgrade "$t" work/deps; done
+          java -cp work/upgrade DefaultYsmUpdaterCheck work/deps
+          java -cp work/upgrade UpdatePrivate035Check old staging work/deps
+          python v2/tests/offline-rpg.py staging 0.3.36
+          python v2/tests/gift-backup.py staging/Isekai-0.3.36-Server.zip
+  world-native:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: ISEKAI-0.3.36-candidate, path: staging}
+      - name: Native world, structure, treasure and discovery menu
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p old work/qa work/client
+          gh release download v0.3.33 -D old
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          unzip -q old/Isekai-0.3.33-Server.zip 'Server/*' -d work/qa
+          unzip -q staging/ISEKAI-0.3.36-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          python v2/world0334/fetch_ysm.py work/deps
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -p staging/Isekai-0.3.36-Server.zip Server/mods/Isekai-0.3.36.jar > work/exact.jar
+          python v2/world0334/native_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/world-evidence work/deps
+          sudo apt-get update -qq && sudo apt-get install -y xvfb libgl1-mesa-dri
+          xvfb-run -a -s "-screen 0 1280x720x24" python v2/world0334/client_qa.py work/exact.jar work/client work/ecj.jar work/world-client work/deps
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hud036-native-evidence
+          path: |
+            work/world-evidence/*.log
+            work/world-client/game.log
+            work/world-client/client/world-explore-evidence/
+
