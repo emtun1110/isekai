@@ -387,6 +387,7 @@ final class PactAtlas extends Screen {
    shownRows.add(entry(0,PactLegacyCrates.ENTRY,PactLegacyCrates.TITLE));
    for(int dest:HOME)for(Entry e:all)if(e.tab()==0&&e.cmd().equals("@"+dest)){shownRows.add(e);break;}
    shownRows.add(entry(0,PactGiftScreen.ENTRY,"Giftcode • Quà tặng"));
+   shownRows.add(entry(0,PactWorldExploreScreen.ENTRY,"Khám Phá"));
    shownRows.add(entry(17,DIRECTORY,"Tất cả"));
    for(Entry e:all)if(e.cmd().equals(PactMenuHub.ENTRY)){shownRows.add(e);break;}
    return;
@@ -885,6 +886,7 @@ final class PactAtlas extends Screen {
   p.label("<",r-95,b-16,14,gold);p.label((page+1)+" / "+(last()+1),r-77,b-16,50,paper);p.label(">",r-21,b-16,14,gold);
  }
  void pick(Entry e){
+  if(PactWorldExploreScreen.ENTRY.equals(e.cmd())){PactWorldExploreScreen.open(this);return;}
   if(TradePanel32.action(this,e.cmd()))return;
   if(e.cmd().equals("@studio32")){Minecraft.m_91087_().m_91152_(new Studio32(this));return;}
   if(e.cmd().equals(PactTowerView.PREVIEW)){
@@ -1110,6 +1112,7 @@ final class PactAtlas extends Screen {
   return false;
  }
  void escape(){
+  if(towerLanding()&&towerGroup==0&&trail.isEmpty()&&query.isEmpty()&&choice==null&&!showingResult()){rememberPage();Minecraft.m_91087_().m_91152_(null);return;}
   if(tab!=0||directory||!query.isEmpty()||featureGroup>=0||choice!=null){back();return;}
   if(tab==1&&bindingSkills){back();return;}
   if(!leaveCurrentFeature()){rememberPage();Minecraft.m_91087_().m_91152_(null);}

@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 class Desk extends Royal{
  int x,y,hit=-1;float z;PactAtlas a;
- static boolean home(PactAtlas a){return a.tab==0&&!a.directory&&a.query.isEmpty()&&a.choice==null&&!a.moving&&a.featureGroup<0&&a.gearSlot<0&&a.readingDetail==null&&!a.showingResult();}
+ static boolean home(PactAtlas a){return mc().f_91074_!=null&&a.tab==0&&!a.directory&&a.query.isEmpty()&&a.choice==null&&!a.moving&&a.featureGroup<0&&a.gearSlot<0&&a.readingDetail==null&&!a.showingResult();}
  Desk(PactAtlas menu,GuiGraphics g,int mx,int my){super(g);a=menu;w=a.f_96543_;h=a.f_96544_;int margin=toast()?34:0;z=Math.min((w-8)/540f,(h-margin-8)/300f);h+=margin;x=(int)((mx-w*.5f)/z+270);y=(int)((my-h*.5f)/z+150);}
  boolean button(int id,String s,int left,int top,int width,int height,int color){
  boolean hover=x>=left&&x<left+width&&y>=top&&y<top+height;if(hover)hit=id;
@@ -50,10 +50,10 @@ class Desk extends Royal{
  else button(next,free()?"Chọn nghề   ›":sp>0?"Xem kỹ năng   ›":mail>0?"Đọc thư   ›":daily?"Điểm danh   ›":"Xem nhiệm vụ   ›",315,144,207,31,M);
  button(21,"Thư  ("+mail+")",307,214,109,22,W);button(9,"Tìm đội",421,214,110,22,W);
  button(92,"Nhập giftcode",307,240,109,22,W);button(93,"Bách khoa",421,240,110,22,W);
- button(94,"◆   Chỉnh HUD",121,259,178,26,A);button(95,Trail32.active()?"Bỏ ghim vị trí":"Ghim điểm ngắm",307,266,109,19,M);button(96,daily?"Điểm danh +":"Phúc lợi",421,266,110,19,A);
+ button(94,"◆ Chỉnh HUD",121,259,92,26,A);button(97,"Khám Phá",216,259,83,26,M);button(95,Trail32.active()?"Bỏ ghim vị trí":"Ghim điểm ngắm",307,266,109,19,M);button(96,daily?"Điểm danh +":"Phúc lợi",421,266,110,19,A);
  if(g!=null&&hit==95)t(Trail32.active()?Trail32.direction():"Ghim khối đang ngắm hoặc vị trí đứng",310,287,D,218);
  if(g!=null&&hit==96)t("Chuỗi "+a.days()[0]+" ngày  •  "+a.days()[3]+" vé bù",310,287,D,218);
  if(g!=null)pop();}
  boolean click(int b){if(b==1){a.back();return true;}if(b!=0)return true;layout();switch(hit){
- case -1->{}case 90->{a.directory=true;a.page=0;a.filter();}case 91->a.escape();case 92->a.pick(PactIndex.entry(0,PactGiftScreen.ENTRY,"Giftcode"));case 93->mc().m_91152_(new Guide32(a));case 95->Trail32.toggle();case 96->a.navigate(38);case 94->mc().m_91152_(new Studio32(a));default->a.navigate(hit);}return true;}
+ case -1->{}case 97->PactWorldExploreScreen.open(a);case 90->{a.directory=true;a.page=0;a.filter();}case 91->a.escape();case 92->a.pick(PactIndex.entry(0,PactGiftScreen.ENTRY,"Giftcode"));case 93->mc().m_91152_(new Guide32(a));case 95->Trail32.toggle();case 96->a.navigate(38);case 94->mc().m_91152_(new Studio32(a));default->a.navigate(hit);}return true;}
 }
