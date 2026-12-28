@@ -209,14 +209,13 @@ public class PactWire {
    if(value.startsWith(prefix))book=value.substring(prefix.length());
    return;
   }
-  updated=System.nanoTime();
   var next=value.substring(1).split("\n",-1);
   if(next.length<5)return;
   int currentReward=next.length>11?Pact.num(next[11]):-1,previousReward=profile.length>11?Pact.num(profile[11]):-1;
   if(previousReward>=0&&currentReward>previousReward){
    reward=next[1];rewardUntil=System.nanoTime()+3000000000L;
   }
-  profile=next;
+  profile=next;updated=System.nanoTime();
  }
  record Frame(String data){}
  static volatile String[] lines={};
@@ -316,13 +315,16 @@ public class PactWire {
    var ctx=c.get();ctx.enqueueWork(()->PactFeature.handle(ctx.getSender(),f.id,f.serial));ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_SERVER));
   channel.registerMessage(2,Book.class,(f,b)->b.m_130072_(f.data,16384),b->new Book(b.m_130136_(16384)),(f,c)->{
-   var ctx=c.get();ctx.enqueueWork(()->receive(f.data));ctx.setPacketHandled(true);
+   var ctx=c.get();ctx.enqueueWork(()->{if(ctx.getNetworkManager().m_129536_())receive(f.data);});ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
   channel.registerMessage(1,Motion.class,(f,b)->{b.m_130130_(f.actor);b.m_130130_(f.pose);},b->new Motion(b.m_130242_(),b.m_130242_()),(f,c)->{
-   var ctx=c.get();ctx.enqueueWork(()->{if(motions.size()<24)motions.add(f);});ctx.setPacketHandled(true);
+   var ctx=c.get();ctx.enqueueWork(()->{if(ctx.getNetworkManager().m_129536_()&&motions.size()<24)motions.add(f);});ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
   channel.registerMessage(0,Frame.class,(f,b)->b.m_130072_(f.data,2048),b->new Frame(b.m_130136_(2048)),(f,c)->{
-   var ctx=c.get();ctx.enqueueWork(()->{lines=f.data.split("\n",-1);received=System.nanoTime();});ctx.setPacketHandled(true);
+   var ctx=c.get();ctx.enqueueWork(()->{if(!ctx.getNetworkManager().m_129536_())return;
+    var frame=f.data.split("\n",-1);
+    if(!f.data.isEmpty()&&frame.length<16)return;
+    lines=frame;received=System.nanoTime();});ctx.setPacketHandled(true);
   },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
  }
  static String snapshot(ServerPlayer p){
@@ -379,13 +381,16 @@ public class PactWire {
   }
   return s.toString();
  }
+ static final Map<Object,Integer> lastFrameSecond=new WeakHashMap<>();
  static void send(ServerPlayer p){
   if(n(p,"hud")==1||PactStatus.watching(p))PactStatus.send(p,false);
   if(n(p,"hud")!=1&&!cache.containsKey(id(p)))return;
   if(channel==null||p.f_8906_==null)return;
   String value=snapshot(p);
   if(value.isEmpty()&&!cache.containsKey(id(p)))return;
-  if(value.equals(cache.get(id(p)))&&sec%4!=0)return;
+  if(value.equals(cache.get(id(p)))&&lastFrameSecond.containsKey(p.f_8906_)&&
+     (sec%4!=0||lastFrameSecond.get(p.f_8906_)==sec))return;
+  lastFrameSecond.put(p.f_8906_,sec);
   if(value.isEmpty())cache.remove(id(p));else cache.put(id(p),value);
   channel.send(PacketDistributor.PLAYER.with(()->p),new Frame(value));
  }

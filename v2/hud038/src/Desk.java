@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 class Desk extends Royal{
  int x,y,hit=-1;float z;PactAtlas a;
  static boolean home(PactAtlas a){return mc().f_91074_!=null&&a.tab==0&&!a.directory&&a.query.isEmpty()&&a.choice==null&&!a.moving&&a.featureGroup<0&&a.gearSlot<0&&a.readingDetail==null&&!a.showingResult();}
- Desk(PactAtlas menu,GuiGraphics g,int mx,int my){super(g);a=menu;w=a.f_96543_;h=a.f_96544_;int margin=toast()?34:0;z=Math.min((w-8)/540f,(h-margin-8)/300f);h+=margin;x=(int)((mx-w*.5f)/z+270);y=(int)((my-h*.5f)/z+150);}
+ Desk(PactAtlas menu,GuiGraphics g,int mx,int my){super(g);a=menu;w=a.f_96543_;h=a.f_96544_;z=Math.min((w-8)/540f,(h-8)/300f);x=(int)((mx-w*.5f)/z+270);y=(int)((my-h*.5f)/z+150);}
  boolean button(int id,String s,int left,int top,int width,int height,int color){
  boolean hover=x>=left&&x<left+width&&y>=top&&y<top+height;if(hover)hit=id;
  if(g!=null){box(left,top,width,height,hover?0xff39546c:0x991c314c);box(left,top,hover?2:1,height,hover?A:0xff2f5064);if(hover)box(left+2,top,width-2,1,M);boolean quick=left>=307&&top>=214;
@@ -24,7 +24,7 @@ class Desk extends Royal{
  var p=mc().f_91074_;String[] wealth=at(PactWire.profile,1).split(" • ");int sp=num(field(5)),mail=num(at(wealth,3));
  boolean daily=a.days()[9]==1;
  int next=free()||sp>0?1:mail>0?21:daily?38:3;
- String[] frame=wire();boolean learned=false;for(int j=0;j<5;j++)if(frame.length>=16&&Pact.num(frame[4+j*2])>=0&&!frame[3+j*2].equals("—"))learned=true;
+ String[] frame=PactWire.lines;boolean learned=false;for(int j=0;j<5;j++)if(frame.length>=16&&Pact.num(frame[4+j*2])>=0&&!frame[3+j*2].equals("—"))learned=true;
  if(g!=null){
  card(121,39,178,213,0xff10233c);t(p.m_7755_().getString(),131,48,W,110);t("Lv "+level,251,48,A,44);
  t(field(0)+"  •  "+job(),131,62,M,162);
@@ -49,7 +49,7 @@ class Desk extends Royal{
  card(306,39,225,50,0xff132840);t("TÀI SẢN",316,47,A,92);t("SP  "+sp,470,47,M,54);for(int j=0;j<3;j++){int px=315+j*71;box(px,61,67,20,0xff0b1a30);box(px,79,67,2,j==0?M:j==1?0xffb5a3ff:A);t(at(wealth,j),px+4,67,W,61);}
  card(306,96,225,92,0xff132840);
  if(!free()&&learned){
- t("BỘ KỸ NĂNG",316,105,A,142);t("MP "+mp(),450,105,M,77);
+ t(stale()?"Dữ liệu cũ":"BỘ KỸ NĂNG",316,105,A,142);t(stale()?"MP —":"MP "+mp(),450,105,M,77);
  String hint="Chọn kỹ năng để xem chi tiết";
  for(int j=0;j<5;j++){
  int bx=318+j*42;String name=frame[3+2*j];if(Pact.num(frame[4+2*j])<0||name.equals("—")||name.isBlank())continue;

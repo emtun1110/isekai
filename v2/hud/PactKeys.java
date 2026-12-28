@@ -67,7 +67,7 @@ public final class PactKeys {
   @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
    if(e.phase!=TickEvent.Phase.END)return;
    var mc=Minecraft.m_91087_();
-   if(mc.f_91073_==null||mc.m_91403_()==null){PactWire.shadowHolding=false;PactWire.activeSkillSeconds=new int[5];PactWire.reply=null;PactWire.menuReply=null;PactWire.featureReply=null;PactWire.mapPings.clear(pingMap);PactWire.skillPulse.clear();PactWire.openTab=-1;PactWire.next();PactWire.updated=0;PactWire.profile=new String[0];PactWire.reveal=0;PactWire.rewardUntil=0;PactWire.lines=new String[0];PactWire.motions.clear();return;}
+   if(mc.f_91073_==null||mc.m_91403_()==null){PactWire.shadowHolding=false;PactWire.activeSkillSeconds=new int[5];PactWire.reply=null;PactWire.menuReply=null;PactWire.featureReply=null;PactWire.mapPings.clear(pingMap);PactWire.skillPulse.clear();PactWire.openTab=-1;PactWire.next();PactWire.updated=0;PactWire.received=0;PactWire.nextTree();PactWire.nextMenu();PactWire.profile=new String[0];PactWire.reveal=0;PactWire.rewardUntil=0;PactWire.lines=new String[0];PactWire.motions.clear();return;}
    CelestialFxSettings.pollDefaultChord(mc);
    if(PactWire.openTab>0){
     int dest=PactWire.openTab;PactWire.openTab=-1;
@@ -108,7 +108,9 @@ public final class PactKeys {
      boolean clicked=false;
      while(key.m_90859_())clicked=true;
      if(inGame&&clicked)PactWire.requestMapPing();
-    }else if(key.m_90859_()&&inGame){
+    }else{
+     boolean pressed=false;while(key.m_90859_())pressed=true;
+     if(!inGame||!pressed)continue;
      if(i==12||i<4||i==5)PactAtlas.open(mc,i==12?0:actions[i].charAt(5)-48);
      else mc.m_91403_().m_246623_("khue "+actions[i]);
     }

@@ -44,10 +44,24 @@ class Royal{
  void t(String s,int x,int y,int c,int max){if(g==null||s==null||s.isEmpty())return;if(font.m_92895_(s)>max){while(s.length()>0&&font.m_92895_(s)>max-7)s=s.substring(0,s.length()-1);s+="…";}g.m_280056_(font,s,x,y,c,true);}
  void bar(int x,int y,int a,int b,double n,double total,int c){box(x,y,a,b,0xff304059);int l=(int)(a*Math.max(0,Math.min(1,n/Math.max(1,total))));box(x,y,l,b,c);box(x,y,l,1,0x50ffffff);}
  static String at(String[] f,int i){return f.length>i?f[i]:"";}
- static String field(int i){return at(at(PactWire.profile,0).split(" • "),i);}
- static String job(){String s=field(1).replaceAll(" Lv.*","");return s.isBlank()?"—":s;}
+ // Client thread only. The wire replaces snapshots atomically.
+ private static String header;
+ private static String[] fields;
+ private static String profession;
+ static String field(int i){
+  String next=at(PactWire.profile,0);
+  if(next!=header){
+   fields=next.split(" • ");header=next;
+   String name=at(fields,1).replaceAll(" Lv.*","");
+   profession=name.isBlank()?"—":name;
+  }
+  return at(fields,i);
+ }
+ static String job(){field(1);return profession;}
  static int num(String s){try{return Integer.parseInt(s.replaceAll("[^0-9]",""));}catch(Exception e){return 0;}}
- static String[] wire(){return System.nanoTime()-PactWire.received<7000000000L?PactWire.lines:new String[0];}
+ private static final String[] EMPTY=new String[0];
+ static boolean stale(){return PactWire.lines.length>=16&&System.nanoTime()-PactWire.received>=7000000000L;}
+ static String[] wire(){return stale()?EMPTY:PactWire.lines;}
  static String mp(){String v=at(wire(),1);return !v.contains("/")?field(3).replace("MP ",""):v;}
  static boolean free(){return job().equals("Tự do")||job().equals("—");}
  void face(int x,int y,int z){net.minecraft.client.gui.components.PlayerFaceRenderer.m_280354_(g,mc().f_91074_.m_108560_(),x,y,z);}
@@ -55,7 +69,7 @@ class Royal{
  if(!on())return false;var m=mc();if(!ClientHud.visible(m)||m.f_91080_!=null)return true;
  try{var u=new Royal(e.getGuiGraphics());u.hud(false);}catch(RuntimeException|LinkageError x){fail=true;x.printStackTrace();return false;}return true;}
  float ratio(int i){return Math.min(Math.min((w-4f)/widths[i],(h-4f)/heights[i]),Math.max(.45f,Math.min(1.7f,val("s"+i,i==2?90:100)/100f))*Math.min(1f,w/500f));}
- static boolean learned(){var w=wire();if(w.length<16||free())return false;for(int j=0;j<5;j++)if(Pact.num(w[4+2*j])>=0&&!w[3+2*j].isBlank()&&!w[3+2*j].equals("—"))return true;return false;}
+ static boolean learned(){var w=PactWire.lines;if(w.length<16||free())return false;for(int j=0;j<5;j++)if(Pact.num(w[4+2*j])>=0&&!w[3+2*j].isBlank()&&!w[3+2*j].equals("—"))return true;return false;}
  void sizeRows(){
  widths[8]=Rows35.gw();heights[8]=Rows35.gh();heights[1]=Rows35.jh();}
  int[] bounds(int i){
@@ -67,7 +81,7 @@ class Royal{
  if(mc().f_91080_ instanceof Studio32 st&&!st.top)y=Math.min(y,h-b-66);
  if(mc().f_91080_==null&&val("auto",1)>0&&x<330&&System.nanoTime()<PactBattleHud.chatUntil)y-=4;}
  if(right(i)&&val("y"+i,-1)<0){
- y=4+(toast()?34:0);
+ y=4;
  boolean editing=mc().f_91080_ instanceof Studio32 st&&!st.preview;
  for(int row:new int[]{0,8,1,5}){
  if(row==i)break;
@@ -111,7 +125,9 @@ class Royal{
  case 0->Profile34.draw(this);
  case 8->Rows35.wear(this,bg);
  case 1->Rows35.journey(this,bg);
-  case 2->{if(f.length<16||free())break;int n=0,count=0;
+  case 2->{
+ if(stale()&&learned()){Trim33.glass(this,0,0,a,l,bg);t("Dữ liệu cũ • Đang đồng bộ",6,8,A,a-12);break;}
+ if(f.length<16||free())break;int n=0,count=0;
  for(int j=0;j<5;j++)if(Pact.num(f[4+2*j])>=0&&!f[3+2*j].isBlank()&&!f[3+2*j].equals("—"))count++;
  int available=num(at(mp().split("/"),0));
  for(int j=0;j<5;j++){

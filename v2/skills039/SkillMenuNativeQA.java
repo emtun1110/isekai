@@ -53,8 +53,12 @@ public final class SkillMenuNativeQA{
     PactAtlas.open(mc,1);var a=(PactAtlas)mc.f_91080_;fixture(a);stage=1;
    }else if(mc.f_91080_ instanceof PactAtlas a){
     showFixtureProfile();
-    if(stage==2){clickSkill(a,0);need(a.jobMeta.get(1).canUpgrade(),"ready fixture");stage=3;}
-    else if(stage==4){a.back();need(!a.jobChoice(),"back");clickSkill(a,1);need(!a.jobMeta.get(2).canUpgrade(),"locked fixture");stage=5;}
+    if(stage==2){clickSkill(a,0);
+     var selected=a.choice;PactAtlas.open(mc,1);
+     need(mc.f_91080_==a&&a.choice==selected,"duplicate open lost detail");
+     need(a.jobMeta.get(1).canUpgrade(),"ready fixture");stage=3;}
+    else if(stage==4){a.m_7933_(256,0,0);a.m_7933_(256,0,0);a.m_97352_(256,0,0);
+    need(a.tab==1&&mc.f_91080_==a,"held ESC escaped two levels");need(!a.jobChoice(),"back");clickSkill(a,1);need(!a.jobMeta.get(2).canUpgrade(),"locked fixture");stage=5;}
     else if(stage==6){a.back();fixture(a);a.jobMeta.put(1,new PactAtlas.JobMeta(24,10,"MAX"));clickSkill(a,0);need(!a.jobMeta.get(1).canUpgrade(),"MAX");stage=7;}
     else if(stage==8){Files.writeString(OUT.resolve("PASS.txt"),"REAL FORGE GUI: overview, click detail, ready/locked/MAX, "+System.getProperty("isekai.skills039.size")+" PASS");stage=99;}
    }

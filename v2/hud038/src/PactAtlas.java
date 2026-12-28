@@ -166,6 +166,10 @@ final class PactAtlas extends Screen {
  boolean bindingSkills;int bindingChoice;
  PactAtlas(Component title){super(title);}
  static void open(Minecraft mc,int tab){
+  if(mc.f_91080_ instanceof PactAtlas current){
+   if(current.tab==tab||current.awaiting!=0||current.choice!=null||current.readingDetail!=null||current.gearSlot>=0||current.showingResult())return;
+   current.navigate(tab);return;
+  }
   PactAtlas a=new PactAtlas(Component.m_237113_("Tinh bàn Khế Ước"));mc.m_91152_(a);a.select(tab);
  }
  public boolean m_7043_(){return false;}
@@ -482,15 +486,21 @@ final class PactAtlas extends Screen {
   rail=w>=480&&h>=220?92:0;detail=w>=600&&h>=220?142:0;
   width=Math.min(w-12-rail-detail,526);height=Math.min(h-10,340);
   left=(w-width-rail-detail)/2+rail;top=(h-height)/2;
-  if(Royal.toast()&&h>=280){height=Math.min(height,h-42);top=36;}
+  int oldCapacity=capacity,oldFirst=firstCount;
   cols=tab==1&&width>=420?3:2;cw=(width-12)/cols;capacity=cols*Math.max(1,(height-(gridTop()+48))/ROW_STEP);
+  firstCount=deckContext()?(height>=294?16:10):capacity;
+  if(oldCapacity>0&&(oldCapacity!=capacity||oldFirst!=firstCount)&&cursor>=0&&cursor<shownRows.size()&&page==pageFor(cursor,oldFirst,oldCapacity))page=pageFor(cursor,firstCount,capacity);
   if(towerLanding()&&!towerGroups()&&towerGroup!=0)groupTower(0);
   page=clamp(page,last());if(cursor>=shownRows.size())cursor=-1;
  }
- int last(){return Math.max(0,(shownRows.size()-1)/capacity);}
+ int firstCount;
+ static int pageFor(int index,int first,int rest){return index<first?0:1+(index-first)/rest;}
+ int startIndex(){return page==0?0:firstCount+(page-1)*capacity;}
+ int last(){return pageFor(shownRows.size()-1,firstCount,capacity);}
  // Use the standard Entry objects and actions; only change the card layout.
- boolean deck(){
-  if((capacity>10&&height<294)||(capacity>16)||tab!=1||page!=0||!query.isEmpty()||choice!=null||bindingSkills||width<350||height<220||capacity<10||shownRows.size()<10||Royal.free())return false;
+ boolean deck(){return choice==null&&page==0&&deckContext();}
+ boolean deckContext(){
+  if(tab!=1||!query.isEmpty()||bindingSkills||width<350||height<242||shownRows.size()<10||Royal.free())return false;
   if(!shownRows.get(0).cmd().equals("@bindOpen")||!shownRows.get(1).cmd().equals(PactTreeScreen.ENTRY))return false;
   for(int i=0;i<5;i++)if(!shownRows.get(i+2).cmd().equals("khue jobskill "+(i+1)))return false;
   for(int i=7;i<10;i++)if(!shownRows.get(i).cmd().startsWith("khue bo "))return false;
@@ -508,9 +518,9 @@ final class PactAtlas extends Screen {
   u.box(x,y+41,width-15,15,0xff132b44);
   u.t("KỸ NĂNG  •  "+Royal.job()+"  ·  Chi tiết ›",x+5,y+45,gold,width-173);
   u.t("MP "+Royal.mp()+"   •   SP "+Royal.num(Royal.field(5)),left+width-135,y+45,ice,122);
-  if(capacity>10)u.t("TIẾN HÓA VÀ MỐC NGHỀ",x+1,y+185,gold,width-20);
+  if(firstCount>10)u.t("TIẾN HÓA VÀ MỐC NGHỀ",x+1,y+185,gold,width-20);
   String[] f=Royal.wire();
-  for(int i=0;i<Math.min(capacity,shownRows.size());i++){
+  for(int i=0;i<Math.min(firstCount,shownRows.size());i++){
    var e=shownRows.get(i);int[] r=deckBox(i);int a=r[0],t=r[1],w=r[2],h=r[3];boolean hot=i==hover;
    boolean main=i>=2&&i<7;
    int k=i-2,c=main?Badge.colors[k]:ice;
@@ -555,12 +565,12 @@ final class PactAtlas extends Screen {
   fitted(p,s,mid-span/2,y,span,color);
  }
  int hit(int x,int y){
-  if(deck()){for(int i=0;i<Math.min(capacity,shownRows.size());i++){int[] q=deckBox(i);
+  if(deck()){for(int i=0;i<Math.min(firstCount,shownRows.size());i++){int[] q=deckBox(i);
    if(x>=q[0]&&x<q[0]+q[2]&&y>=q[1]&&y<q[1]+q[3])return i;}return -1;}
   int a=x-left-6,b=y-top-gridTop();
   if(a<0||a>=cols*cw||b<0||b>=capacity/cols*ROW_STEP||
      a%cw>=cw-COLUMN_GAP||b%ROW_STEP>=CARD_HEIGHT)return -1;
-  int id=page*capacity+b/ROW_STEP*cols+a/cw;
+  int id=startIndex()+b/ROW_STEP*cols+a/cw;
   return id<shownRows.size()?id:-1;
  }
  static void frame(PactOverlay p,int x,int y,int w,int h,int color){
@@ -867,7 +877,7 @@ final class PactAtlas extends Screen {
   int hover=cursor>=0?cursor:hit(mx,my);
   rightSidebar(p,mx,my,hover>=0&&hover<shownRows.size()?shownRows.get(hover):null);
   if(deck())deckDraw(p,hover);else for(int k=0;k<capacity;k++){
-   int id=page*capacity+k;if(id>=shownRows.size())break;
+   int id=startIndex()+k;if(id>=shownRows.size())break;
    Entry e=shownRows.get(id);
    int a=x+6+k%cols*cw,t=y+gridTop()+k/cols*ROW_STEP,cardW=cw-COLUMN_GAP;
    boolean blocked=travelDisabled(e.cmd());
@@ -961,7 +971,7 @@ final class PactAtlas extends Screen {
    if(badgeWidth>0)p.label(badge,a+cardW-badgeWidth-3,t+7,badgeWidth-4,focus?ice:gold);
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":"Không tìm thấy • Esc xóa",x+10,y+gridTop(),width-20,gold);
-  if(detail==0&&height>215&&b-47>=y+gridTop()+Math.min(capacity/cols,(Math.max(0,shownRows.size()-page*capacity)+cols-1)/cols)*ROW_STEP-5){
+  if(detail==0&&height>215&&b-47>=y+gridTop()+Math.min(capacity/cols,(Math.max(0,shownRows.size()-startIndex())+cols-1)/cols)*ROW_STEP-5){
    p.rect(x+6,b-47,width-12,25,0xff132a42);p.rect(x+6,b-47,1,25,ice);
   }
   if(hover<0&&!profileOwnsSummary){
@@ -1250,6 +1260,7 @@ final class PactAtlas extends Screen {
   if(!leaveCurrentFeature()){rememberPage();Minecraft.m_91087_().m_91152_(null);}
  }
  public boolean m_6375_(double ax,double ay,int button){
+  if(screenW!=f_96543_||screenH!=f_96544_)geometry(f_96543_,f_96544_);
   if(Desk.home(this))return new Desk(this,null,(int)ax,(int)ay).click(button);
   if(button==0&&TradePanel32.buttons(this,null,(int)ax,(int)ay))return true;
   int x=(int)ax,y=(int)ay;cursor=-1;
@@ -1386,7 +1397,12 @@ final class PactAtlas extends Screen {
   cursor=-1;if(!moving&&choice==null)page=clamp(page+(d>0?-1:1),last());
   return true;
  }
+ private final java.util.Set<Integer> heldActions=new java.util.HashSet<>();
+ @Override public boolean m_97352_(int key,int scan,int mods){
+  heldActions.remove(key);return super.m_97352_(key,scan,mods);
+ }
  public boolean m_7933_(int key,int scan,int mods){
+  if((key==256||key==257||key==335)&&!heldActions.add(key))return true;
   if(key==256){escape();return true;}
   if(resetJobChoice())return true; // Enter held on the previous page cannot spend coins.
   if(jobChoice()&&(key==264||key==265)){skillScroll=clamp(skillScroll+(key==264?1:-1),skillScrollMax);return true;}
@@ -1400,15 +1416,15 @@ final class PactAtlas extends Screen {
   if(choice==null&&towerGroups()&&(mods&2)!=0&&key>=49&&key<=52){groupTower(key-49);return true;}
   if(choice==null&&key>=262&&key<=265&&!shownRows.isEmpty()&&capacity>0){
    int delta=key==262?1:key==263?-1:key==264?cols:-cols;
-   cursor=clamp(cursor<0?page*capacity:cursor+delta,shownRows.size()-1);
-   page=cursor/capacity;return true;
+   cursor=clamp(cursor<0?startIndex():cursor+delta,shownRows.size()-1);
+   page=pageFor(cursor,firstCount,capacity);return true;
   }
   if(key==259){cursor=-1;
    if(choice==null){if(!query.isEmpty())query=query.substring(0,query.length()-1);page=0;filter();}
    else if(pending.isEmpty()&&!value.isEmpty())value=value.substring(0,value.length()-1);
   }
   if((key==257||key==335)&&capacity>0){
-   if(choice==null&&!shownRows.isEmpty())pick(shownRows.get(clamp(cursor>=0?cursor:page*capacity,shownRows.size()-1)));
+   if(choice==null&&!shownRows.isEmpty())pick(shownRows.get(clamp(cursor>=0?cursor:startIndex(),shownRows.size()-1)));
    else if(choice!=null&&(pending.isEmpty()||(mods&2)!=0))submit();
   }
   return true;

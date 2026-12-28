@@ -1,0 +1,32 @@
+from pathlib import Path
+import tempfile,subprocess
+root=Path('v2/hud038/src')
+def section(file,start,end):
+ s=(root/(file+'.java')).read_text()
+ i=s.index(start)
+ return s[i:s.index(end,i)]
+geo=section('PactAtlas',' void geometry(',' // Use the standard')
+desk=section('Desk','int margin=', 'x=(int)') if 'int margin=' in (root/'Desk.java').read_text() else section('Desk','z=Math.min','x=(int)')
+src="""class Layout {
+ static boolean toast;
+ static class Royal {static boolean toast(){return toast;}}
+ boolean toast(){return toast;}
+ int screenW,screenH,rail,detail,width,height,left,top,cols,cw,capacity,page,cursor=-1,tab=1,towerGroup,ROW_STEP=30;
+ java.util.List<Integer> shownRows=java.util.Collections.nCopies(43,0);
+ boolean deckContext(){return false;} boolean towerLanding(){return false;}boolean towerGroups(){return false;}
+ void groupTower(int g){} int gridTop(){return height>=242?77:45;}
+ int clamp(int n,int mx){return Math.max(0,Math.min(n,mx));}
+ """+geo+"""
+ String state(int w,int h){geometry(w,h);float z;"""+desk+"""
+ return top+"/"+height+"/"+capacity+"/"+z+"/"+h;}
+ public static void main(String[] a){
+ int failures=0,total=0;
+ for(int w:new int[]{320,360,426,480,557,600,810,960})for(int h=200;h<=420;h++){
+ Layout l=new Layout();toast=false;String x=l.state(w,h);toast=true;String y=l.state(w,h);
+ if(!x.equals(y)){if(failures==0)System.out.println(w+"x"+h+" "+x+" -> "+y);failures++;}total++;}
+ System.out.println("toast drift "+failures+"/"+total);if(failures!=0)throw new AssertionError();
+ }}
+"""
+with tempfile.TemporaryDirectory() as d:
+ f=Path(d)/'Layout.java';f.write_text(src)
+ subprocess.run(['java',str(f)],check=True)
