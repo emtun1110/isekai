@@ -28,7 +28,7 @@ jobs:
           gh release download v0.3.38 -D old
           echo "$MANIFEST  old/SHA256.txt" | sha256sum -c -
           (cd old; sha256sum -c SHA256.txt)
-          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.1/ecj-3.38.1.jar -o work/ecj.jar
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
           unzip -q old/Isekai-0.3.38-Server.zip 'Server/forge-1.20.1-47.4.28-installer.jar' 'Server/mods/Isekai-0.3.38.jar' -d work/server
           python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
           python v2/skills039/build.py work/server/Server/mods/Isekai-0.3.38.jar work/client/libraries work/ecj.jar work/candidate
@@ -58,7 +58,7 @@ jobs:
           unzip -q staging/Isekai-0.3.39-Server.zip 'Server/forge-1.20.1-47.4.28-installer.jar' -d work/server
           unzip -q staging/ISEKAI-0.3.39-Client.mrpack 'overrides/mods/*' -d work/client
           unzip -p staging/Isekai-0.3.39-Server.zip Server/mods/Isekai-0.3.39.jar > work/exact.jar
-          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.1/ecj-3.38.1.jar -o work/ecj.jar
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
           echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
           python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
           python v2/gear0328/fetch_deps.py work/deps
@@ -97,7 +97,7 @@ jobs:
           (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
           python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
           python v2/gear0328/fetch_deps.py work/deps
-          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.1/ecj-3.38.1.jar -o work/ecj.jar
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
           echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
           unzip -p staging/Isekai-0.3.39-Server.zip Server/mods/Isekai-0.3.39.jar > work/exact.jar
           if [ "${{ matrix.mode }}" != server ]; then
