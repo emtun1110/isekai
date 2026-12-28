@@ -160,7 +160,7 @@ jobs:
           python v2/world0334/fetch_ysm.py work/deps
           javac -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/world0334/UpdateWorld0334Check.java v2/world0334/DefaultYsmUpdaterCheck.java v2/world0334/YsmDefaultsCheck.java v2/world0334/YsmKeyDefaultsCheck.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
           cp v2/client-defaults/isekai-*.properties work/upgrade/
-          for t in ManualStartupTest RestartHandoffCheck PlannerTest YsmDefaultsCheck YsmKeyDefaultsCheck; do java -Djava.awt.headless=true -cp work/upgrade "$t"; done
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest YsmDefaultsCheck YsmKeyDefaultsCheck; do java -Djava.awt.headless=true -cp work/upgrade "$t" work/deps; done
           java -cp work/upgrade DefaultYsmUpdaterCheck work/deps
           java -cp work/upgrade UpdateWorld0334Check old staging work/deps
           python v2/tests/offline-rpg.py staging 0.3.34
