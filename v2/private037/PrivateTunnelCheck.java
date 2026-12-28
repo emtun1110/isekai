@@ -39,6 +39,29 @@ public final class PrivateTunnelCheck {
    }
    backend.setSoTimeout(1000);try{backend.accept().close();throw new AssertionError("unauthorized connection reached Minecraft");}catch(SocketTimeoutException expected){}
   }
+  // A real client may close the game and immediately reopen it or the host.
+  // TIME_WAIT must not block the fixed local/public port, but a live listener
+  // must never be silently replaced or shared with another process.
+  try(var backend=new ServerSocket(0,10,ip)){
+   var dest=new InetSocketAddress(ip,backend.getLocalPort());
+   var tls=PrivateTunnel.serverContext(ks,password);
+   var first=new PrivateTunnel.Gateway(tls,new InetSocketAddress(ip,0),dest,id,Map.of("Alice",key));
+   var addr=first.start();var bridge=new PrivateTunnel.Bridge(new InetSocketAddress(ip,0),addr,id,"Alice",key,pin);var local=bridge.start();
+   try(var other=new PrivateTunnel.Gateway(tls,addr,dest,id,Map.of("Alice",key))){
+    try{other.start();throw new AssertionError("live host port shared");}catch(BindException expected){}
+   }
+   try(var other=new PrivateTunnel.Bridge(local,addr,id,"Alice",key,pin)){
+    try{other.start();throw new AssertionError("live client port shared");}catch(BindException expected){}
+   }
+   try(var c=new Socket()){c.connect(local);c.setSoTimeout(10000);c.getOutputStream().write(5);c.getOutputStream().flush();
+    backend.setSoTimeout(10000);
+    try(var game=backend.accept()){game.setSoTimeout(10000);check(game.getInputStream().read()==5,"before restart data");first.close();bridge.close();}
+   }finally{first.close();bridge.close();}
+   try(var again=new PrivateTunnel.Gateway(tls,addr,dest,id,Map.of("Alice",key));var againClient=new PrivateTunnel.Bridge(local,addr,id,"Alice",key,pin)){
+    again.start();againClient.start();
+   }
+  }
+  System.out.println("PRIVATE TLS SAME PORT RESTART PASS");
   System.out.println("PRIVATE TLS GATEWAY PASS");
  }
 }

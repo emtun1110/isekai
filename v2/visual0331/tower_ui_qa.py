@@ -128,7 +128,7 @@ def run(candidate,server,root,ecj,out,deps):
  qa_client=mods/'Isekai-0.3.32.jar';shutil.copy2(candidate,qa_client)
  with zipfile.ZipFile(qa_client,'a',zipfile.ZIP_DEFLATED) as z:
   f=classes/'vn/isekai/Tower0330MenuClientQA.class';z.write(f,f.relative_to(classes).as_posix())
- original_server=server/'mods/Isekai-0.3.30.jar';assert original_server.exists()
+ original_server=server/('mods/Isekai-'+os.environ.get('ISEKAI_QA_BASE','0.3.30')+'.jar');assert original_server.exists()
  backup=out/'Isekai-0.3.30.original';original_server.rename(backup)
  qa_server=server/'mods/Isekai-0.3.32.jar';assert not qa_server.exists();shutil.copy2(candidate,qa_server)
  with zipfile.ZipFile(qa_server,'a',zipfile.ZIP_DEFLATED) as z:

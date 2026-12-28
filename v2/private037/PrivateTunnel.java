@@ -53,11 +53,12 @@ public final class PrivateTunnel {
   ScheduledFuture<?> deadline(Socket... sockets){return deadlines.schedule(()->{for(Socket s:sockets)PrivateTunnel.close(s);},AUTH_MS*2L,TimeUnit.MILLISECONDS);}
   synchronized InetSocketAddress listen(ServerSocket server,InetSocketAddress bind)throws IOException{
    if(listener!=null||closed){server.close();throw new IOException("Already started or closed");}
-   try{server.setReuseAddress(false);server.bind(bind,16);listener=server;}
+   try{server.setReuseAddress(true);server.bind(bind,16);listener=server;}
    catch(IOException e){server.close();throw e;}
    daemon(()->{
     while(!closed){
      Socket s;try{s=server.accept();}catch(IOException e){break;}
+     try{s.setReuseAddress(true);}catch(IOException e){PrivateTunnel.close(s);continue;}
      if(closed){PrivateTunnel.close(s);break;}
      if(active.incrementAndGet()>LIMIT){active.decrementAndGet();PrivateTunnel.close(s);continue;}
      add(s);daemon(()->{try{handle(s);}catch(IOException|GeneralSecurityException|RuntimeException ignored){}

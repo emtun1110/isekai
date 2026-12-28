@@ -133,7 +133,7 @@ def run(candidate,server,root,ecj,out,deps):
  qa_jar=mods/'Isekai-0.3.32.jar';shutil.copy2(candidate,qa_jar)
  with zipfile.ZipFile(qa_jar,'a',zipfile.ZIP_DEFLATED) as z:
   for p in classes.rglob('*.class'):z.write(p,p.relative_to(classes).as_posix())
- original_server=server/'mods/Isekai-0.3.30.jar';assert original_server.exists()
+ original_server=server/('mods/Isekai-'+os.environ.get('ISEKAI_QA_BASE','0.3.30')+'.jar');assert original_server.exists()
  oldserver=out/'Isekai-0.3.30-server.original';original_server.rename(oldserver)
  qa_server=server/'mods/Isekai-0.3.32.jar';assert not qa_server.exists()
  shutil.copy2(candidate,qa_server)
