@@ -89,7 +89,7 @@ public final class PactKeys {
    if(towerKey!=null){
     boolean clicked=false;while(towerKey.m_90859_())clicked=true;
     if(clicked&&mc.f_91080_==null&&mc.f_91074_!=null)
-     PactAtlas.open(mc,TOWER_TAB);
+     PactAtlas.openFromKey(mc,TOWER_TAB,towerKey);
    }
    for(int i=0;i<keys.length;i++){
     var key=keys[i];if(key==null)continue;
@@ -111,7 +111,7 @@ public final class PactKeys {
     }else{
      boolean pressed=false;while(key.m_90859_())pressed=true;
      if(!inGame||!pressed)continue;
-     if(i==12||i<4||i==5)PactAtlas.open(mc,i==12?0:actions[i].charAt(5)-48);
+     if(i==12||i<4||i==5)PactAtlas.openFromKey(mc,i==12?0:actions[i].charAt(5)-48,key);
      else mc.m_91403_().m_246623_("khue "+actions[i]);
     }
    }

@@ -165,6 +165,13 @@ final class PactAtlas extends Screen {
  int previewSkillX,previewSkillW;
  boolean bindingSkills;int bindingChoice;
  PactAtlas(Component title){super(title);}
+ int openingKey=-1;
+ static void openFromKey(Minecraft mc,int tab,net.minecraft.client.KeyMapping key){
+  // Screen installation releases vanilla key mappings. Sample first.
+  int code=key.m_90857_()?key.getKey().m_84873_():-1;
+  open(mc,tab);
+  if(mc.f_91080_ instanceof PactAtlas a&&code>=32&&code<=348)a.openingKey=code;
+ }
  static void open(Minecraft mc,int tab){
   if(mc.f_91080_ instanceof PactAtlas current){
    if(current.tab==tab||current.awaiting!=0||current.choice!=null||current.readingDetail!=null||current.gearSlot>=0||current.showingResult())return;
@@ -1412,9 +1419,12 @@ final class PactAtlas extends Screen {
  }
  private final java.util.Set<Integer> heldActions=new java.util.HashSet<>();
  @Override public boolean m_7920_(int key,int scan,int mods){
+  if(key==openingKey)openingKey=-1;
   heldActions.remove(key);return super.m_7920_(key,scan,mods);
  }
  public boolean m_7933_(int key,int scan,int mods){
+  if(key==openingKey&&key>=32)return true;
+  openingKey=-1;
   if((key==256||key==257||key==335)&&!heldActions.add(key))return true;
   if(key==256){escape();return true;}
   if(resetJobChoice())return true; // Enter held on the previous page cannot spend coins.
@@ -1443,6 +1453,7 @@ final class PactAtlas extends Screen {
   return true;
  }
  public boolean m_5534_(char c,int mods){
+  if(openingKey>=32)return true;
   if(gearSlot>=0||resetJobChoice())return true;
   if(showingResult())return true;
   if(secrets())return true;

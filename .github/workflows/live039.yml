@@ -1,0 +1,57 @@
+name: Supplemental isolated live worlds
+on:
+  push:
+    branches: [qa/live-039-checks]
+permissions:
+  contents: read
+  actions: read
+env:
+  ISEKAI_QA_BASE: "0.3.39"
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix: {mode: [solo, pair]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52342950964
+          name: stability-internal-qa
+          path: staging
+      - name: Genuine Forge isolated session
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          export ISEKAI_COSMETIC_QA=1
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/qa work/client
+          unzip -q staging/Isekai-0.3.39-Server.zip 'Server/*' -d work/qa
+          unzip -q staging/ISEKAI-0.3.39-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -p staging/Isekai-0.3.39-Server.zip Server/mods/Isekai-0.3.39.jar > work/exact.jar
+          if [ "${{ matrix.mode }}" != server ]; then
+            sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          fi
+          echo 'e57f5277f9ab8af56b32a22831dc7c5d103bda0ef2b8b3b50bd6ed264f1e027e  work/exact.jar' | sha256sum -c -
+          if [[ "${{ matrix.mode }}" == world ]]; then
+            python v2/world0334/fetch_ysm.py work/deps
+            python v2/world0334/native_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
+          else
+            python -u checks/live.py ${{ matrix.mode }}
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-${{ matrix.mode }}
+          path: |
+            work/evidence/*.png
+            work/evidence/*.txt
