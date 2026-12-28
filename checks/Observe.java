@@ -52,6 +52,7 @@ public class Observe {
    try(var im=Screenshot.m_92279_(mc.m_91385_())){im.m_85066_(out.resolve("home.png"));}
    pass=2;System.out.println("OBS HOME");
   }
+  if(pass==2&&mc.f_91080_ instanceof PactAtlas menu&&!menu.query.isEmpty())System.out.println("OBS OPEN ECHO "+menu.query.length());
   if(pass==2&&mc.f_91080_==null){pass=3;System.out.println("OBS CLOSED");}
   if(pass!=3||mc.f_91080_!=null){last=0;return;}
   long now=System.nanoTime();if(last!=0)times[frames++]=now-last;last=now;

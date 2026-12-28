@@ -9,12 +9,13 @@ for d in (game,server):
  for f in P('work/deps').glob('*.jar'):shutil.copy2(f,d/'mods'/f.name)
 jar=game/'mods/Isekai-0.3.39.jar'
 assert jar.read_bytes()==(server/'mods'/jar.name).read_bytes()
-assert hashlib.sha256(jar.read_bytes()).hexdigest()=='e57f5277f9ab8af56b32a22831dc7c5d103bda0ef2b8b3b50bd6ed264f1e027e'
+assert hashlib.sha256(jar.read_bytes()).hexdigest()=='0039da7648db579983c5c0b56dd361165979cb709f104953bfbcc14937042095'
 lib=root/'libraries';forge=lib/'net/minecraftforge/forge'/FORGE/('forge-'+FORGE+'-client.jar')
 cp=os.pathsep.join(map(str,[jar,forge,*[x for x in lib.rglob('*.jar') if not any(t in x.name for t in ('-slim','-extra','installertools'))]]))
-sp.run(['javac','-proc:none','-cp',cp,'-d','work/classes','checks/Observe.java'],check=True)
+sp.run(['javac','-proc:none','-cp',cp,'-d','work/classes','checks/Observe.java','checks/LiveTicks.java'],check=True)
+with zipfile.ZipFile(server/'mods'/jar.name,'a') as z:z.write('work/classes/vn/isekai/LiveTicks.class','vn/isekai/LiveTicks.class')
 with zipfile.ZipFile(jar,'a') as z:
- for f in P('work/classes').rglob('*.class'):z.write(f,f.relative_to('work/classes').as_posix())
+ for f in P('work/classes').rglob('Observe*.class'):z.write(f,f.relative_to('work/classes').as_posix())
 (game/'options.txt').write_text('version:3465\nfullscreen:false\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\nmaxFps:40\nenableVsync:false\nguiScale:2\nsoundCategory_master:0.0\nsoundCategory_music:0.0\nonboardAccessibility:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\ntutorialStep:none\n')
 (server/'eula.txt').write_text('eula=true\n')
 (server/'server.properties').write_text('server-ip=127.0.0.1\nserver-port=29649\nonline-mode=false\nenforce-secure-profile=false\nlevel-name=Sample\nlevel-seed=19305\nlevel-type=minecraft:flat\ngenerate-structures=false\ngamemode=survival\nview-distance=5\nsimulation-distance=5\ndifficulty=normal\nspawn-protection=0\n')
@@ -39,7 +40,7 @@ def connect(i,name):
   j=args.index('--quickPlayMultiplayer');args[j:j+2]=['--quickPlaySingleplayer','Sample']
  cl=start(args,d,name,env)
  def ui(*a):return sp.check_output(['xdotool',*a],env=env,text=True,timeout=20)
- def key(k):ui('keydown',k);time.sleep(.65);ui('keyup',k)
+ def key(k):ui('keydown',k);time.sleep(.88);ui('keyup',k)
  if solo:
   for attempt in range(65):
    time.sleep(3)
@@ -64,8 +65,8 @@ def connect(i,name):
  key('Escape');time.sleep(3)
  history=[x.split('OBS SCREEN ')[1] for x in log(name).splitlines() if 'OBS SCREEN ' in x]
  print('AFTER HOLD',name,history[-6:],flush=True)
- if history[-1] in ['PauseScreen','PactAtlas']:
-  ui('key','Escape');time.sleep(2)
+ assert history[-1]=='NONE',history[-4:]
+ assert 'OBS OPEN ECHO' not in log(name),'open hotkey typed into query'
  waitfor(lambda:'OBS CLOSED' in log(name),15,'exit '+name,(cl,))
  print('REAL MENU PASS',name,flush=True)
  return cl
@@ -104,4 +105,5 @@ finally:
   data=[s.split('OBS ')[-1] for s in lines if 'OBS ' in s]
   (out/(f+'.txt')).write_text('\n'.join(data))
   print(f,'screens',[s for s in data if s.startswith(('SCREEN ','LABEL ','BUTTON '))][-16:])
+  if f=='server':print('SESSION',data)
   print(f,len(data),[s[:106] for s in data if 'FPS' in s][:2],data[-1:] if data else [s[:120] for s in lines if any(y in s for y in ['ERROR','Exception','lost connection','joined the game'])][-4:])

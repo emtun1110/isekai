@@ -11,7 +11,7 @@ jobs:
   check:
     strategy:
       fail-fast: false
-      matrix: {mode: [solo, pair]}
+      matrix: {mode: [solo, pair, world]}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52342950964
+          run-id: 52347184401
           name: stability-internal-qa
           path: staging
       - name: Genuine Forge isolated session
@@ -41,7 +41,7 @@ jobs:
           if [ "${{ matrix.mode }}" != server ]; then
             sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
           fi
-          echo 'e57f5277f9ab8af56b32a22831dc7c5d103bda0ef2b8b3b50bd6ed264f1e027e  work/exact.jar' | sha256sum -c -
+          echo '0039da7648db579983c5c0b56dd361165979cb709f104953bfbcc14937042095  work/exact.jar' | sha256sum -c -
           if [[ "${{ matrix.mode }}" == world ]]; then
             python v2/world0334/fetch_ysm.py work/deps
             python v2/world0334/native_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
