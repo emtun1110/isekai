@@ -69,7 +69,19 @@ public final class SkillMenuNativeQA{
    }else if(mc.f_91080_ instanceof PactAtlas a){
     showFixtureProfile();
     if(stage==2){clickSkill(a,0);
-     if(!Boolean.getBoolean("isekai.baseline")){var selected=a.choice;PactAtlas.open(mc,1);
+     if(!Boolean.getBoolean("isekai.baseline")){     var selected=a.choice;
+     a.m_6375_(a.left+8+(a.width-16)/3-1,a.top+a.height-20,0);
+     need(a.choice==selected,"unpainted gutter changed screen");
+     PactWire.lines=new String[16];PactWire.received=System.nanoTime()-8000000000L;
+     need(Royal.wire().length==0&&PactWire.lines.length==16,"expired frame offered as live");
+     PactWire.lines=new String[0];PactWire.received=0;
+     int seq=PactWire.next();PactWire.book=null;
+     PactWire.receive((seq-1)+":1\nold");
+     need(PactWire.book==null,"late book accepted");
+     PactWire.receive(seq+":1\ncurrent");
+     need("1\ncurrent".equals(PactWire.book),"fresh reply lost");PactWire.book=null;
+     long stamp=PactWire.updated;PactWire.receive("!broken");
+     need(stamp==PactWire.updated,"bad profile extended lifetime");PactAtlas.open(mc,1);
      need(mc.f_91080_==a&&a.choice==selected,"duplicate open lost detail");}
      need(a.jobMeta.get(1).canUpgrade(),"ready fixture");stage=3;}
     else if(stage==4){if(Boolean.getBoolean("isekai.baseline"))a.back();else{a.m_7933_(256,0,0);a.m_7933_(256,0,0);a.m_7920_(256,0,0);

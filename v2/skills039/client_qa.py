@@ -24,8 +24,13 @@ cmd=launcher(client,game)
 for flag in ['--quickPlayMultiplayer','--quickPlayPath']:
  while flag in cmd:
   i=cmd.index(flag);del cmd[i:i+2]
-wide=sys.argv[6]=='wide'
+wide=sys.argv[6] in ('wide','scale2')
+scale={'scale2':2,'scale4':4}.get(sys.argv[6],3)
+opts=game/'options.txt'
+opts.write_text(opts.read_text().replace('guiScale:3','guiScale:'+str(scale)))
 size=('1672','940') if wide else ('1280','720')
+if scale==2:size=('1114','626')
+if scale==4:size=('1680','960')
 for flag,value in zip(('--width','--height'),size):
  if flag in cmd:cmd[cmd.index(flag)+1]=value
  else:cmd.extend([flag,value])

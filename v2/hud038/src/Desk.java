@@ -46,7 +46,7 @@ class Desk extends Royal{
  else if(x>121&&x<299&&y>80&&y<204)t("Kéo xoay",130,78,D,64);t("XP   "+(int)xp+" / "+(int)xpNeeded,131,215,D,155);bar(131,228,157,3,xp,xpNeeded,M);
  t("HP "+(int)p.m_21223_()+"/"+(int)p.m_21233_(),131,237,W,74);t("MP "+mp(),213,237,W,77);
  bar(131,247,74,2,p.m_21223_(),p.m_21233_(),R);String[] mana=mp().split("/");bar(213,247,75,2,num(at(mana,0)),num(at(mana,1)),0xff65bcff);
- card(306,39,225,50,0xff132840);t("TÀI SẢN",316,47,A,92);t("SP  "+sp,470,47,M,54);for(int j=0;j<3;j++){int px=315+j*71;box(px,61,67,20,0xff0b1a30);box(px,79,67,2,j==0?M:j==1?0xffb5a3ff:A);t(at(wealth,j),px+4,67,W,61);}
+ card(306,39,225,50,0xff132840);t(profileStale()?"Dữ liệu cũ":"TÀI SẢN",316,47,A,92);t("SP  "+sp,470,47,M,54);for(int j=0;j<3;j++){int px=315+j*71;box(px,61,67,20,0xff0b1a30);box(px,79,67,2,j==0?M:j==1?0xffb5a3ff:A);t(at(wealth,j),px+4,67,W,61);}
  card(306,96,225,92,0xff132840);
  if(!free()&&learned){
  t(stale()?"Dữ liệu cũ":"BỘ KỸ NĂNG",316,105,A,142);t(stale()?"MP —":"MP "+mp(),450,105,M,77);

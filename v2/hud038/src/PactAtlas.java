@@ -198,7 +198,7 @@ final class PactAtlas extends Screen {
    PactWire.reply=null;refreshAt=0;
   }
   if(System.nanoTime()>refreshAt)refresh();
-  if(PactWire.profile.length>0&&System.nanoTime()-PactWire.updated>11000000000L)PactWire.profile=new String[0];
+
   if(profileSeen!=PactWire.profile){
    boolean had=profileSeen!=null&&profileSeen.length>27;
    profileSeen=PactWire.profile;
@@ -759,7 +759,8 @@ final class PactAtlas extends Screen {
   if(tab==PactTravel.CLOUD_TAB)headline=travelInCloud()?"Bạn đang ở Vân Mây":"Cổng đến Vân Mây";
   boolean profileOwnsSummary=detail>0&&info.length>=8;
   boolean contextualHeadline=tab==PactTravel.CLOUD_TAB||tab==38||(tab==29&&clock36()>0)||(tab==19&&info.length>=8&&!info[4].isEmpty());
-  if(!feedback&&(!profileOwnsSummary||contextualHeadline))p.label(headline,x+108,y+7,width-159,ice);
+  if(!feedback&&Royal.profileStale())p.label("Dữ liệu cũ • Đang đồng bộ",x+108,y+7,width-159,gold);
+  else if(!feedback&&(!profileOwnsSummary||contextualHeadline))p.label(headline,x+108,y+7,width-159,ice);
   p.label("⌂",r-39,y+7,13,gold);
   p.label("×",r-16,y+7,12,paper);
   if(readingDetail!=null){paintReadDetails(p,x,y,b);return;}
@@ -777,7 +778,7 @@ final class PactAtlas extends Screen {
      yy+=13;
     }
    }
-   frame(p,x+8,b-32,width/2-12,24,glow);frame(p,x+width/2+4,b-32,width/2-12,24,0xff482934);
+   for(int i=0;i<2;i++){var rect=footer(2,i);frame(p,rect.x,rect.y,rect.w,rect.h,i==0?glow:0xff482934);}
    p.label("‹ Hủy",x+16,b-24,width/2-24,paper);
    p.label("Xác nhận · 5.000 xu",x+width/2+12,b-24,width/2-24,gold);
    return;
@@ -786,7 +787,7 @@ final class PactAtlas extends Screen {
    paintSkillInfo(p,x+8,y+22,width-16,height-53,choice,true);
    int cell=(width-16)/3,id=skillId(choice);var meta=jobMeta.get(id);
    boolean ready=meta!=null&&meta.canUpgrade();
-   for(int i=0;i<3;i++)frame(p,x+8+cell*i,b-32,cell-3,24,i==1?(ready?0xff154c3b:0xff17283d):glow);
+   for(int i=0;i<3;i++){var rect=footer(3,i);frame(p,rect.x,rect.y,rect.w,rect.h,i==1?(ready?0xff154c3b:0xff17283d):glow);}
    p.label("‹ Quay lại",x+13,b-24,cell-10,paper);
    p.label(meta==null?"Đang tải":meta.rank>=meta.max()?"MAX":meta.action,x+13+cell,b-24,cell-10,ready?0xff83efaa:gold);
    p.label(id<5&&meta!=null&&meta.rank>0?"Gán phím":"—",x+13+cell*2,b-24,cell-10,ice);
@@ -794,7 +795,7 @@ final class PactAtlas extends Screen {
   }
   if(choice!=null&&skillId(choice)>0){
    paintSkillInfo(p,x+8,y+22,width-16,height-53,choice,true);
-   frame(p,x+8,b-32,width/2-12,24,glow);frame(p,x+width/2+4,b-32,width/2-12,24,0xff482934);
+   for(int i=0;i<2;i++){var rect=footer(2,i);frame(p,rect.x,rect.y,rect.w,rect.h,i==0?glow:0xff482934);}
    p.label("‹ Quay lại",x+16,b-24,width/2-24,paper);
    p.label(pending.isEmpty()?"Tiếp tục ›":"Xác nhận học",x+width/2+12,b-24,width/2-24,gold);
    return;
@@ -813,7 +814,7 @@ final class PactAtlas extends Screen {
      for(int i=0;i<Math.min(limit,riskLines.size());i++)p.label(riskLines.get(i),x+13,y+82+12*i,width-26,gold);
     }
     if(!error.isEmpty())p.label(error,x+13,y+96,width-26,0xffff8981);
-    frame(p,x+8,b-32,width/2-12,24,glow);frame(p,x+width/2+4,b-32,width/2-12,24,0xff482934);
+    for(int i=0;i<2;i++){var rect=footer(2,i);frame(p,rect.x,rect.y,rect.w,rect.h,i==0?glow:0xff482934);}
     p.label("‹ Quay lại",x+16,b-24,width/2-24,paper);p.label("Xác nhận vào",x+width/2+12,b-24,width/2-24,gold);return;
    }
    frame(p,x+8,y+24,width-16,38,glow);
@@ -864,7 +865,7 @@ final class PactAtlas extends Screen {
     p.label("Nhận qua thư • chừa 1 ô trống",x+12,y+134,width-24,paper);
    }
    }
-   frame(p,x+8,b-32,width/2-12,24,glow);frame(p,x+width/2+4,b-32,width/2-12,24,0xff482934);
+   for(int i=0;i<2;i++){var rect=footer(2,i);frame(p,rect.x,rect.y,rect.w,rect.h,i==0?glow:0xff482934);}
    p.label("‹ Quay lại",x+16,b-24,width/2-24,paper);
    p.label(pending.isEmpty()?"Tiếp tục ›":"Xác nhận",x+width/2+12,b-24,width/2-24,gold);return;
   }
@@ -1145,6 +1146,11 @@ final class PactAtlas extends Screen {
   long pressedAt=System.nanoTime();
   if(lastSubmit!=0&&pressedAt-lastSubmit<350000000L)return;
   if(Minecraft.m_91087_().m_91403_()==null){error="Chưa kết nối máy chủ";return;}
+  if(Royal.profileStale()){
+   result="Đang đồng bộ • vui lòng thử lại";noticeUntil=pressedAt+2000000000L;
+   if(refreshAt-pressedAt<4000000000L)refresh();
+   return;
+  }
   lastSubmit=pressedAt;
   if(resetJobChoice()){
    if(!canResetJob())return;
@@ -1259,6 +1265,18 @@ final class PactAtlas extends Screen {
   if(tab==1&&bindingSkills){back();return;}
   if(!leaveCurrentFeature()){rememberPage();Minecraft.m_91087_().m_91152_(null);}
  }
+ record Footer(int x,int y,int w,int h){
+  boolean contains(int px,int py){return px>=x&&px<x+w&&py>=y&&py<y+h;}
+ }
+ Footer footer(int n,int i){
+  int cell=(width-16)/3;
+  int x=n==2?(i==0?8:width/2+4):8+cell*i;
+  return new Footer(left+x,top+height-32,n==2?width/2-12:cell-3,24);
+ }
+ int hitFooter(int x,int y,int n){
+  for(int i=0;i<n;i++)if(footer(n,i).contains(x,y))return i;
+  return -1;
+ }
  public boolean m_6375_(double ax,double ay,int button){
   if(screenW!=f_96543_||screenH!=f_96544_)geometry(f_96543_,f_96544_);
   if(Desk.home(this))return new Desk(this,null,(int)ax,(int)ay).click(button);
@@ -1344,7 +1362,7 @@ final class PactAtlas extends Screen {
    }
   }else if(jobChoice()){
    if(y>=top+height-32&&y<top+height-8){
-    int cell=Math.max(1,(width-16)/3),action=(x-left-8)/cell;
+    int action=hitFooter(x,y,3);
     if(action==0)back();
     else if(action==1)submit();
     else if(action==2){
@@ -1352,14 +1370,9 @@ final class PactAtlas extends Screen {
      if(id<5&&meta!=null&&meta.rank>0){choice=null;bindingSkills=true;bindingChoice=id;query="";page=0;cursor=-1;filter();}
     }
    }
-  }else if(resetJobChoice()){
-   if(y>=top+height-32&&y<top+height-8){
-    int dx=x-left;
-    if(dx>=8&&dx<width/2-4)back();
-    else if(dx>=width/2+4&&dx<width-8)submit();
-   }
   }else if(choice!=null){
-   if(y>=top+height-32&&y<top+height-8){if(x<left+width/2)back();else submit();}
+   int action=hitFooter(x,y,2);
+   if(action==0)back();else if(action==1)submit();
   }else if(towerGroups()&&y>=top+57&&y<top+73){
    groupTower(PactTowerMenu.groupHit(x-left-6,width-12));
   }else if(y>=top+height-20){

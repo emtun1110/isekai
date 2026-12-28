@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: stability-qa-039
+  group: stability-qa-039-${{ github.sha }}
   cancel-in-progress: false
 env:
   BASE: 0ab692d2180af9bb931b6cce14580389a0280c95
@@ -25,6 +25,10 @@ jobs:
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
           export PATH="$JAVA_HOME_17_X64/bin:$PATH"
           python v2/stability/check.py
+          python v2/stability/targets.py
+          mkdir -p work/logic
+          javac --release 17 -encoding UTF-8 -d work/logic v2/hud/Pact{CareerCatalog,ShadowCatalog,JobSkills,UiInput,MenuFlow,SkillPulse,TreeBalance,TreeTxn,Travel,TreeReset,CareerCooldown,CareerLedger}.java v2/tests/{transport/UiInputCheck,menuflow/MenuFlowCheck,hotbar/SkillPulseCheck,tree/SkillTreeServerTxnCheck,JobSkillsRankCheck,JobSkillsCooldownCheck,PactJobSkillsCheck,CareerCatalogTenCheck,CareerLedgerTenCheck,CareerCooldownTenCheck,ShadowCatalogCheck}.java
+          for t in UiInputCheck MenuFlowCheck SkillPulseCheck JobSkillsRankCheck JobSkillsCooldownCheck PactJobSkillsCheck SkillTreeServerTxnCheck; do java -ea -cp work/logic vn.isekai.$t; done
           python v2/stability/regression.py
           python v2/stability/profile.py
           test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = 13203994424add31fea059f369164b8da76e42f8
@@ -42,7 +46,7 @@ jobs:
           unzip -q old/Isekai-0.3.38-Server.zip 'Server/forge-1.20.1-47.4.28-installer.jar' 'Server/mods/Isekai-0.3.38.jar' -d work/server
           python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
           python v2/stability/build.py work/released.jar work/client/libraries work/ecj.jar work/candidate
-          python v2/stability/pack.py old work/candidate/Isekai-SKILLS039.jar staging work/ecj.jar old
+          python v2/stability/pack.py baseline work/candidate/Isekai-SKILLS039.jar staging work/ecj.jar baseline
           (cd staging; sha256sum -c SHA256.txt)
           for side in CLIENT SERVER BOTH; do cmp "old/CAP-NHAT-$side.bat" "staging/CAP-NHAT-$side.bat"; done
       - uses: actions/upload-artifact@v4
@@ -51,7 +55,7 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      matrix: {size: [wide, compact]}
+      matrix: {size: [wide, compact, scale2, scale4]}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -98,7 +102,7 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      matrix: {mode: [server, career, client, held, tower-ui]}
+      matrix: {mode: [measure, server, career, client, held, tower-ui]}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -106,6 +110,14 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
         with: {name: stability-internal-qa, path: staging}
+      - name: Restore exact released mod for upgrade and load tests
+        if: matrix.mode == 'server' || matrix.mode == 'measure'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          gh release download v0.3.39 -p Isekai-0.3.39-Server.zip -p SHA256.txt -D baseline
+          echo '16b68f644b26399f4d161193993550fb8b6712432558c3f464aa302c26724abe  baseline/SHA256.txt' | sha256sum -c -
+          (cd baseline; grep 'Isekai-0.3.39-Server.zip' SHA256.txt | sha256sum -c -)
       - name: Actual Forge regression of profession skills and combat
         run: |
           set -euo pipefail
@@ -124,7 +136,16 @@ jobs:
           if [ "${{ matrix.mode }}" != server ]; then
             sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
           fi
+          if [[ "${{ matrix.mode }}" == server || "${{ matrix.mode }}" == measure ]]; then
+            unzip -p baseline/Isekai-0.3.39-Server.zip Server/mods/Isekai-0.3.39.jar > work/baseline.jar
+            cp work/baseline.jar work/qa/Server/mods/Isekai-0.3.39.jar
+          fi
           case "${{ matrix.mode }}" in
+            measure)
+              lscpu | grep -E 'Model name|CPU.s.:'
+              free -m
+              python v2/stability/server.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
+              exit 0;;
             server) script=forge_qa;;
             career) script=career_qa; export ISEKAI_SKILL_MENU_WORLD_QA=1;;
             client) script=client_qa;;

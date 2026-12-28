@@ -282,9 +282,9 @@ public class PactWire {
   channel.registerMessage(7,JobRequest.class,(f,b)->{
    b.m_130130_(f.op);b.m_130130_(f.kit);b.m_130130_(f.skill);b.m_130130_(f.value);
   },b->new JobRequest(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{
-   var ctx=c.get();ctx.enqueueWork(()->{
-    var p=ctx.getSender();
-    if(p==null||p.f_8906_==null||f.op<0||f.op>4)return;
+   var ctx=c.get();var p=ctx.getSender();Object careerConnection=p==null?null:p.f_8906_;
+   ctx.enqueueWork(()->{
+    if(!uiCurrent(p,careerConnection)||!ctx.getNetworkManager().m_129536_()||f.op<0||f.op>4)return;
     if(f.op>=3){if(PactShadowUltimate.holding(p)){
      if(f.op==3)PactShadowUltimate.release(p);else PactShadowUltimate.cancel(p);
      shadowHold(p,false);

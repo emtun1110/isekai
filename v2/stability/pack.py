@@ -1,4 +1,4 @@
-"""Construct all 10 code-only 0.3.39 packages from the verified public 0.3.38 release.
+"""Construct all 10 code-only 0.3.39 packages from the verified public 0.3.39 release.
 Keep BAT 8.1, dependency pins and world/config data unchanged."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -6,8 +6,8 @@ import hashlib,json,sys,shutil,re,subprocess
 root=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(root/'v2'))
 from release_assets import assets,verify,catalog,BATS
-OLD,NEW='0.3.38','0.3.39'
-with ZipFile(Path(sys.argv[1])/'Isekai-0.3.38-Server.zip') as z:BASE_SHA=hashlib.sha256(z.read('Server/mods/Isekai-0.3.38.jar')).hexdigest()
+OLD=NEW='0.3.39'
+with ZipFile(Path(sys.argv[1])/'Isekai-0.3.39-Server.zip') as z:BASE_SHA=hashlib.sha256(z.read('Server/mods/Isekai-0.3.39.jar')).hexdigest()
 old,jar,out,ecj,bats=map(lambda p:Path(p).resolve(),sys.argv[1:6])
 sha=lambda x:hashlib.sha256(x).hexdigest()
 assert len(verify(old,OLD))==10
@@ -32,21 +32,7 @@ for index,prefix in enumerate(('overrides/','Server/')):
   changes[oldJar]=(newJar,binary)
   bat=("" if index else "overrides/")+BATS[index]
   changes[bat]=(bat,(bats/BATS[index]).read_bytes())
-  for name in ('CHAY-SERVER.bat','Server/HUONG-DAN.txt','overrides/00-MRPACK.txt','overrides/ISEKAI-CLIENT.txt','ISEKAI-SERVER.txt'):
-   if name in src.namelist():
-    data=src.read(name);newData=data.replace(OLD.encode(),NEW.encode())
-    if name in ('Server/HUONG-DAN.txt','overrides/00-MRPACK.txt'):
-     newData+=("""
-ISEKAI 0.3.39 • Bộ Kỹ Năng / BAT 8.1
-- N → Kỹ năng → Chi tiết: xem bậc, MP, hồi chiêu, lực gốc và điều kiện nâng.
-- Không đổi cơ chế, nghề, chỉ số chiến đấu hoặc dữ liệu người chơi.
-- Cập nhật client và server cùng phiên bản. Giữ nguyên cài đặt máy chủ của 0.3.38.
-""").encode('utf-8')
-    if data!=newData:changes[name]=(name,newData)
   if index==0:
-   name='modrinth.index.json';idx=json.loads(src.read(name));assert idx['versionId']==OLD
-   idx.update(versionId=NEW,name='ISEKAI '+NEW+' • Bộ Kỹ Năng · BAT 8.1')
-   changes[name]=(name,json.dumps(idx,ensure_ascii=False).encode())
    name=prefix+'DANH-SACH-MOD.tsv';rows=src.read(name).decode().splitlines()
    matches=[i for i,s in enumerate(rows) if s.startswith('mods/Isekai-'+OLD+'.jar\t')];assert len(matches)==1
    n=matches[0];row=rows[n].split('\t');row[:3]=['mods/Isekai-'+NEW+'.jar',str(len(binary)),hashlib.sha512(binary).hexdigest()];rows[n]='\t'.join(row)

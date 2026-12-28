@@ -81,7 +81,12 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
  if(step>1){if(Math.abs(v-max/2.0)<4)return 500;if(Math.abs(v-max)<4)return 1000;if(Math.abs(v)<4)return 0;}
  return pos(v,step,max);}
  int pos(double v,int s,int max){return (int)Math.min(1000,Math.max(0,Math.round(v/s)*s*1000/Math.max(max,1)));}
+ private final Set<Integer> heldKeys=new HashSet<>();
+ @Override public boolean m_7920_(int k,int scan,int mods){
+  heldKeys.remove(k);return super.m_7920_(k,scan,mods);
+ }
  public boolean m_7933_(int k,int scan,int mods){
+ if((k<262||k>265)&&!heldKeys.add(k))return true;
  if(help){if(k==293||k==256)help=false;return true;}if(k==293&&detail==null){help=true;drag=false;return true;}if(detail!=null){if(k==256||k==257)detail=null;return true;}
  if((mods&2)!=0&&(k==69||k==73)){preset(k==69);return true;}
  if(k==76){mark();put("lock"+sel,1-val("lock"+sel,0));return true;}

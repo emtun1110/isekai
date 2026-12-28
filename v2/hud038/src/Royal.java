@@ -26,7 +26,7 @@ class Royal{
  static int ask=-100;
  static void sync(){
  var p=mc().f_91074_;if(ref.get()!=p)ask=-100;
- if((PactWire.profile.length==0||val("off1",0)==0||TradePanel32.watch&&wire().length==0)&&p.f_19797_>5&&p.f_19797_-ask>=(val("off1",0)==0?40:100)){ask=p.f_19797_;PactWire.requestAtlas(0,PactWire.next());}}
+ if((PactWire.profile.length==0||profileStale()||val("off1",0)==0||TradePanel32.watch&&wire().length==0)&&p.f_19797_>5&&p.f_19797_-ask>=(val("off1",0)==0?40:100)){ask=p.f_19797_;PactWire.requestAtlas(0,PactWire.next());}}
 
  static boolean on(){return !fail&&val("theme",0)!=5;}
  static String[] themes={"ISEKAI","Sakura","Abyss","Frost","Minimal","Classic"};
@@ -60,6 +60,7 @@ class Royal{
  static String job(){field(1);return profession;}
  static int num(String s){try{return Integer.parseInt(s.replaceAll("[^0-9]",""));}catch(Exception e){return 0;}}
  private static final String[] EMPTY=new String[0];
+ static boolean profileStale(){return PactWire.profile.length>0&&System.nanoTime()-PactWire.updated>11000000000L;}
  static boolean stale(){return PactWire.lines.length>=16&&System.nanoTime()-PactWire.received>=7000000000L;}
  static String[] wire(){return stale()?EMPTY:PactWire.lines;}
  static String mp(){String v=at(wire(),1);return !v.contains("/")?field(3).replace("MP ",""):v;}
