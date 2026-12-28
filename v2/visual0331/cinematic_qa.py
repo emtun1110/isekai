@@ -2,6 +2,13 @@
 Called by existing client harness after ordinary tests with actual server and
 X11 window ready. No client cue injection, no synthetic image."""
 import subprocess,time,shutil,math
+
+def write_step(path,value):
+    """Publish a whole QA command atomically across Python and Forge ticks."""
+    tmp=path.with_suffix(path.suffix+'.tmp')
+    tmp.write_text(value)
+    tmp.replace(path)
+
 def run_cinematic(server,game,out,env,cmd,waitfor,processes,logs):
     folder=game/'cinematic-smoke'
     step=game/'qa-cinematic-step.txt'
@@ -60,7 +67,7 @@ def run_cinematic(server,game,out,env,cmd,waitfor,processes,logs):
         cmd('effect give @e[type=minecraft:zombie,tag=cinematicqa,limit=1] minecraft:resistance 60 2 true')
         if kind==9:cmd('item replace entity '+player+' hotbar.1 with minecraft:arrow 64')
         val=f'{name} {kind} {f} {g}'
-        step.write_text(val)
+        write_step(step,val)
         wait_marker('CINEMATIC INPUT READY '+val)
         if staff:
             # Server fixture grants real mana once to the fresh held item.
@@ -89,7 +96,7 @@ def run_cinematic(server,game,out,env,cmd,waitfor,processes,logs):
     staff_tmp=staff_step.with_suffix('.tmp')
     staff_tmp.write_text('done');staff_tmp.replace(staff_step)
     cmd('attribute '+player+' minecraft:generic.max_health base set 20')
-    step.write_text('done');time.sleep(.5);step.unlink()
+    write_step(step,'done');time.sleep(.5);step.unlink()
 
 def run_release_audio(game,out,env,cmd,waitfor,processes,logs):
     folder=game/'cinematic-smoke'
@@ -107,7 +114,7 @@ def run_release_audio(game,out,env,cmd,waitfor,processes,logs):
         cmd('item replace entity ShieldQA weapon.mainhand with minecraft:bow'+suffix+' 1')
         cmd('item replace entity ShieldQA hotbar.1 with minecraft:arrow 64')
         value=f'{name} {family} {grade} {str(toggle).lower()} {expected}'
-        step.write_text(value)
+        write_step(step,value)
         def ready():
             if (folder/'FAILED.txt').exists():raise AssertionError((folder/'FAILED.txt').read_text())
             return 'RELEASE AUDIO READY '+value in logs(out/'client.log')
@@ -118,4 +125,4 @@ def run_release_audio(game,out,env,cmd,waitfor,processes,logs):
             return (folder/(name+'.ok')).exists()
         waitfor(done,30,'physical release '+name,processes)
         shutil.copy2(folder/(name+'.ok'),out/(name+'.ok'))
-    step.write_text('done');time.sleep(.5);step.unlink()
+    write_step(step,'done');time.sleep(.5);step.unlink()

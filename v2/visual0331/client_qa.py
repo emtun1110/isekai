@@ -9,7 +9,7 @@ A standalone client QA class is compiled into a test-only copy of the candidate.
 """
 from pathlib import Path
 import hashlib,json,os,re,shutil,subprocess,sys,time,uuid,zipfile,threading
-from cinematic_qa import run_cinematic,run_release_audio
+from cinematic_qa import run_cinematic,run_release_audio,write_step
 HERE=Path(__file__).resolve().parent
 VER='1.20.1-forge-47.4.28'
 MC='1.20.1'
@@ -195,18 +195,18 @@ def run(candidate,server,root,ecj,out,deps):
    physical('alt+v','AUDIT0326 PHYSICAL ALT V PASS')
    subprocess.run(['xdotool','key','--clearmodifiers','Escape'],env=env,check=True)
    waitfor(lambda:'AUDIT0326 FX CLOSED' in logs(out/'client.log'),15,'fx close',(sv,cl,xvfb))
-   (game/'tower-key-step.txt').write_text('default')
+   write_step(game/'tower-key-step.txt','default')
    waitfor(lambda:'TOWER KEY READY default' in logs(out/'client.log'),30,'tower default ready',(sv,cl,xvfb))
    subprocess.run(['xdotool','key','--clearmodifiers','apostrophe'],env=env,check=True)
    waitfor(lambda:'TOWER KEY PASS default' in logs(out/'client.log'),15,'tower default key',(sv,cl,xvfb))
    subprocess.run(['xdotool','key','--clearmodifiers','Escape'],env=env,check=True)
    subprocess.run(['xdotool','key','--clearmodifiers','t'],env=env,check=True)
-   (game/'tower-key-step.txt').write_text('chat')
+   write_step(game/'tower-key-step.txt','chat')
    waitfor(lambda:'TOWER KEY READY chat' in logs(out/'client.log'),15,'tower chat ready',(sv,cl,xvfb))
    subprocess.run(['xdotool','key','--clearmodifiers','apostrophe'],env=env,check=True)
    subprocess.run(['xdotool','key','--clearmodifiers','Escape'],env=env,check=True)
    waitfor(lambda:'TOWER KEY CHAT PASS' in logs(out/'client.log'),15,'tower chat protection',(sv,cl,xvfb))
-   (game/'tower-key-step.txt').write_text('remap')
+   write_step(game/'tower-key-step.txt','remap')
    waitfor(lambda:'TOWER KEY READY remap' in logs(out/'client.log'),15,'tower remap ready',(sv,cl,xvfb))
    subprocess.run(['xdotool','key','--clearmodifiers','alt+F9'],env=env,check=True)
    waitfor(lambda:'TOWER KEY PASS remap' in logs(out/'client.log'),15,'tower remap actual',(sv,cl,xvfb))
@@ -245,12 +245,12 @@ def run(candidate,server,root,ecj,out,deps):
    cmd('item replace entity ShieldQA weapon.mainhand with simplyswords:netherite_longsword{vtGear:1,vtGrade:6} 1')
    for mode in ('mine','attack'):
     cmd('execute in minecraft:overworld run setblock 0 131 3 minecraft:stone')
-    (game/'ordinary-step.txt').write_text(mode)
+    write_step(game/'ordinary-step.txt',mode)
     waitfor(lambda:'ORDINARY CLIENT INPUT READY '+mode in logs(out/'client.log'),30,'ordinary ready '+mode,(sv,cl,xvfb))
     subprocess.run(['xdotool','mousedown','1'],env=env,check=True);time.sleep(.6)
     subprocess.run(['xdotool','mouseup','1'],env=env,check=True)
     waitfor(lambda:'ORDINARY CLIENT '+mode+' PASS' in logs(out/'client.log'),30,'ordinary mode '+mode,(sv,cl,xvfb))
-   (game/'ordinary-step.txt').write_text('done')
+   write_step(game/'ordinary-step.txt','done')
    run_cinematic(server,game,out,env,cmd,waitfor,(sv,cl,xvfb),logs)
    run_release_audio(game,out,env,cmd,waitfor,(sv,cl,xvfb),logs)
    print('CELESTIAL0329 ACTUAL NORMAL/G/BOW VISUAL FRAME AND NATIVE SOUND SELECT PASS',flush=True)
@@ -258,7 +258,7 @@ def run(candidate,server,root,ecj,out,deps):
    for wheel in (0,1,4,5,6,7,8,9):
     for phase in ('catalog','spin','reveal'):
      key=f'{wheel}-{phase}'
-     (game/'qa-orbit-step.txt').write_text(f'{wheel} {phase}')
+     write_step(game/'qa-orbit-step.txt',f'{wheel} {phase}')
      folder=game/'orbit-smoke'
      def checked_orbit():
       if (folder/'FAILED.txt').exists():raise AssertionError((folder/'FAILED.txt').read_text())
@@ -267,7 +267,7 @@ def run(candidate,server,root,ecj,out,deps):
      shutil.copy2(folder/(key+'.png'),out/('orbit-'+key+'.png'))
    (game/'qa-orbit-step.txt').unlink()
    for kind in range(3):
-    (game/'qa-legacy-crate-step.txt').write_text(str(kind))
+    write_step(game/'qa-legacy-crate-step.txt',str(kind))
     folder=game/'legacy-crate-smoke'
     def checked_legacy():
      if (folder/'FAILED.txt').exists():raise AssertionError((folder/'FAILED.txt').read_text())
@@ -275,7 +275,7 @@ def run(candidate,server,root,ecj,out,deps):
     waitfor(checked_legacy,30,f'legacy crate {kind}',(sv,cl,xvfb))
     shutil.copy2(folder/f'legacy-{kind}.png',out/f'legacy-{kind}.png')
    (game/'qa-legacy-crate-step.txt').unlink()
-   (game/'qa-cold-atlas-step.txt').write_text('start')
+   write_step(game/'qa-cold-atlas-step.txt','start')
    folder=game/'cold-atlas-smoke'
    def checked_cold():
     if (folder/'FAILED.txt').exists():raise AssertionError((folder/'FAILED.txt').read_text())
