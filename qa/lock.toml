@@ -1,0 +1,4 @@
+DefaultModelId = "default"
+DefaultModelTexture = "default"
+CanSwitchModel = false
+ClientNotDisplayModels = []

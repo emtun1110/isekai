@@ -1,0 +1,4 @@
+[general]
+DisclaimerShow = false
+DisableSelfModel = false
+DisableOtherModel = false
