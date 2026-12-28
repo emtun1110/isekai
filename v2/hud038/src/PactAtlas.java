@@ -506,7 +506,7 @@ final class PactAtlas extends Screen {
  void deckDraw(PactOverlay p,int hover){
   var u=new Royal(p.g);int x=left+6,y=top;
   u.box(x,y+41,width-15,15,0xff132b44);
-  u.t("KỸ NĂNG  •  "+Royal.job(),x+5,y+45,gold,width-173);
+  u.t("KỸ NĂNG  •  "+Royal.job()+"  ·  Chi tiết ›",x+5,y+45,gold,width-173);
   u.t("MP "+Royal.mp()+"   •   SP "+Royal.num(Royal.field(5)),left+width-135,y+45,ice,122);
   if(capacity>10)u.t("TIẾN HÓA VÀ MỐC NGHỀ",x+1,y+185,gold,width-20);
   String[] f=Royal.wire();
@@ -519,7 +519,7 @@ final class PactAtlas extends Screen {
    if(main){
     var data=skillInfo.get(k+1);var meta=jobMeta.get(k+1);
     String name=data==null?e.label().split(" • ",2)[0]:data.name();
-    String tag=meta==null?"":meta.badge();
+    String tag=meta==null?"Đang tải":SkillUpgradeView.action(meta.rank(),meta.max(),meta.action());
     int mid=a+w/2;
     u.box(a+1,t+1,w-2,2,c);u.box(mid-11,t+6,22,21,0xff08192e);
     u.push(mid-8,t+8,1.35f);Badge.glyph(u,k,0,0,c);u.pop();
@@ -527,11 +527,15 @@ final class PactAtlas extends Screen {
     if(f.length>=16)for(int j=0;j<5;j++)if(name.equals(f[3+2*j])&&Pact.num(f[4+2*j])>=0){slot=j;break;}
     if(slot>=0)u.t(PactKeys.binding(slot),a+5,t+8,c,w/2-17);
     String[] inf=slot>=0?Badge.detail(slot,name):Badge.empty;
-    String stats=inf.length==5?inf[2]+" MP · "+inf[3]+"s":meta==null?"Chi tiết":meta.rank()>0?"Bậc "+meta.rank():"Chưa học";
-    centerDeck(p,name,mid,t+31,w-6,paper);
-    centerDeck(p,stats,mid,t+43,w-5,c);
-    u.box(a+4,t+54,w-8,13,0xff091d34);
-    centerDeck(p,tag.startsWith("Lv")?"Cần "+tag:tag.isEmpty()?"Xem chiêu":tag,mid,t+57,w-10,meta!=null&&meta.canUpgrade()?ice:gold);
+    String stats=inf.length==5?inf[2]+" MP · "+inf[3]+"s":meta==null?"Chi tiết":SkillUpgradeView.summary(meta.kit(),k,meta.rank());
+    centerDeck(p,name,mid,t+26,w-6,paper);
+    centerDeck(p,stats,mid,t+35,w-5,c);
+    centerDeck(p,meta==null?"—":"Bậc "+meta.rank()+"/"+meta.max(),mid,t+44,w-5,paper);
+    boolean ready=meta!=null&&meta.canUpgrade();
+    u.box(a+3,t+52,w-6,10,ready?0xff154c3b:0xff091d34);
+    centerDeck(p,tag,mid,t+52,w-8,ready?0xff83efaa:gold);
+    // The whole card opens its details; it must never purchase directly.
+    centerDeck(p,"Chi tiết ›",mid,t+62,w-8,hot?ice:0xff9db4ca);
    }else{
     u.box(a,t+1,2,h-2,hot?gold:i<10?ice:0xff65859c);
     if(i<10){Trim33.icon(u,i==0?18:i==1?1:8,a+6,t+6,hot?gold:ice);
@@ -771,9 +775,10 @@ final class PactAtlas extends Screen {
   if(jobChoice()){
    paintSkillInfo(p,x+8,y+22,width-16,height-53,choice,true);
    int cell=(width-16)/3,id=skillId(choice);var meta=jobMeta.get(id);
-   for(int i=0;i<3;i++)frame(p,x+8+cell*i,b-32,cell-3,24,i==1?0xff482934:glow);
+   boolean ready=meta!=null&&meta.canUpgrade();
+   for(int i=0;i<3;i++)frame(p,x+8+cell*i,b-32,cell-3,24,i==1?(ready?0xff154c3b:0xff17283d):glow);
    p.label("‹ Quay lại",x+13,b-24,cell-10,paper);
-   p.label(meta==null?"Đang tải":meta.rank>=meta.max()?"MAX":meta.canUpgrade()?meta.action:"Đang khóa",x+13+cell,b-24,cell-10,gold);
+   p.label(meta==null?"Đang tải":meta.rank>=meta.max()?"MAX":meta.action,x+13+cell,b-24,cell-10,ready?0xff83efaa:gold);
    p.label(id<5&&meta!=null&&meta.rank>0?"Gán phím":"—",x+13+cell*2,b-24,cell-10,ice);
    return;
   }
@@ -892,7 +897,23 @@ final class PactAtlas extends Screen {
    String badge=skill!=null&&skill.lines().get(0).startsWith("Bậc ")?skill.lines().get(0).split(" ")[1]:peek!=null?peek.count():recipe!=null?recipe.price():"";
    if(node){
     var meta=jobMeta.get(skillId(e));
-    if(meta!=null)badge=meta.badge();
+    if(meta!=null){
+     if(cardW>=108){
+      int end=a+cardW-4,begin=a+labelInset,avail=end-begin;
+      String rank="Bậc "+meta.rank()+"/"+meta.max(),action=SkillUpgradeView.action(meta.rank(),meta.max(),meta.action());
+      int rankWidth=Math.min(avail/2,Math.max(26,p.font.m_92895_(rank)+3));
+      fitted(p,title,begin,t+3,avail-rankWidth-3,focus?gold:paper);
+      fitted(p,rank,end-rankWidth,t+3,rankWidth,paper);
+      String summary=SkillUpgradeView.summary(meta.kit(),skillId(e)-1,meta.rank());
+      if(avail>=126)summary+=" · Chi tiết";
+      int actionWidth=Math.min(avail/2,Math.max(35,p.font.m_92895_(action+" ›")+4));
+      fitted(p,summary,begin,t+12,avail-actionWidth-3,ice);
+      fitted(p,action+" ›",end-actionWidth,t+12,actionWidth,meta.canUpgrade()?0xff83efaa:gold);
+      if(focus)p.hint="Bấm • Xem chi tiết "+title;
+      continue;
+     }
+     badge=SkillUpgradeView.action(meta.rank(),meta.max(),meta.action());
+    }
    }
    int badgeWidth=badge.isEmpty()?0:p.font.m_92895_(badge)+10;
    // On narrow windows the complete price remains in the preview.
@@ -1456,15 +1477,29 @@ final class PactAtlas extends Screen {
   var data=skillInfo.get(skillId(entry));
   var rows=new ArrayList<String>();
   String name=data==null?entry.label().split(" • ",2)[0]:data.name();
-  rows.addAll(PactGearDetail.wrap(name,w-20,p.font::m_92895_));
+  if(expanded&&w>=252)fitted(p,name,x+125,y+8,w-135,ice);
+  else rows.addAll(PactGearDetail.wrap(name,w-20,p.font::m_92895_));
   int titleRows=rows.size();
   var meta=entry.cmd().startsWith("khue jobskill ")?jobMeta.get(skillId(entry)):null;
+  var compare=expanded&&meta!=null&&w>=200?SkillUpgradeView.rows(meta.kit(),skillId(entry)-1,meta.rank()):List.<SkillUpgradeView.Row>of();
+  boolean table=!compare.isEmpty()&&h>=23+15*(compare.size()+1)+5+24+13;
+  String requirement="";
+  if(table&&data!=null){
+   for(String line:data.lines())if(line.startsWith("Bậc "+(meta.rank()+1)+":")||line.startsWith("Bậc tiếp:")||line.equals("Đã đạt bậc tối đa.")||line.equals("MAX")){requirement=line;break;}
+   if(!requirement.isEmpty())rows.addAll(PactGearDetail.wrap(requirement,w-20,p.font::m_92895_));
+  }
   if(meta!=null&&meta.kit==26){
    String rank=meta.rank>=meta.max()?"Bậc "+meta.max()+"/"+meta.max()+" · MAX":"Bậc "+meta.rank+"/"+meta.max()+" → "+(meta.rank+1)+"/"+meta.max();
    rows.addAll(PactGearDetail.wrap(rank,w-20,p.font::m_92895_));
    if(meta.rank<meta.max()&&!meta.canUpgrade())rows.addAll(PactGearDetail.wrap("Đang khóa: "+meta.action,w-20,p.font::m_92895_));
   }
   if(data!=null)for(String line:data.lines()){
+   if(table){
+    if(!requirement.isEmpty()&&line.equals(requirement))continue;
+    if(line.startsWith("Mana: ")||line.startsWith("Hồi chiêu gốc: "))continue;
+    if(compare.stream().anyMatch(q->q.label().equals("Sức mạnh gốc")||q.label().equals("Hồi máu gốc"))
+        &&(line.startsWith("Tổng lực gốc: ")||line.startsWith("Hồi máu gốc: ")||line.startsWith("Tổng lực: ")||line.startsWith("Lực gốc: ")))continue;
+   }
    if(meta!=null&&meta.kit==26&&line.startsWith("Bậc "))continue;
    if(line.startsWith("Ô đang gán: ")){
     var keys=new java.util.StringJoiner(", ");
@@ -1477,12 +1512,32 @@ final class PactAtlas extends Screen {
   }else for(String line:entry.label().split(" • "))if(!line.equals(name))
    rows.addAll(PactGearDetail.wrap(line,w-20,p.font::m_92895_));
   if(rows.size()==titleRows)rows.add("Chưa nhận đủ chỉ số.");
-  int visible=Math.max(0,(h-36)/12),offset=0;
+  int contentTop=23;
+  if(table){
+    int tx=x+7,ty=y+23,tw=w-14;
+    int[] border={0,tw*34/100,tw*56/100,tw*78/100,tw};
+    String[] head={"CHỈ SỐ GỐC",meta.rank()==0?"Chưa học":"Bậc "+meta.rank()+"/"+meta.max(),meta.rank()>=meta.max()?"MAX":"Bậc "+(meta.rank()+1)+"/"+meta.max(),"Thay đổi"};
+    for(int j=0;j<4;j++){
+     p.rect(tx+border[j],ty,border[j+1]-border[j]-1,14,0xff213d57);
+     fitted(p,head[j],tx+border[j]+4,ty+3,border[j+1]-border[j]-7,gold);
+    }
+    for(int i=0;i<compare.size();i++){
+     var q=compare.get(i);String[] fields={q.label(),q.before(),q.after(),q.delta()};
+     for(int j=0;j<4;j++){
+      int yy=ty+15*(i+1);
+      p.rect(tx+border[j],yy,border[j+1]-border[j]-1,14,0xff14273d);
+      fitted(p,fields[j],tx+border[j]+4,yy+3,border[j+1]-border[j]-7,j==3?(q.tone()>0?0xff83efaa:q.tone()<0?0xffffb071:paper):j==2?ice:paper);
+     }
+    }
+    contentTop+=15*(compare.size()+1)+5;
+    // Keep original situational/evolution rows; only exact duplicated base values were omitted.
+  }
+  int visible=Math.max(0,(h-contentTop-13)/12),offset=0;
   if(expanded){
    skillScrollMax=Math.max(0,rows.size()-visible);skillScroll=clamp(skillScroll,skillScrollMax);offset=skillScroll;
   }
   for(int i=0;i<visible&&i+offset<rows.size();i++)
-   p.label(rows.get(i+offset),x+9,y+23+i*12,w-18,i+offset<titleRows?ice:paper);
+   p.label(rows.get(i+offset),x+9,y+contentTop+i*12,w-18,(i+offset<titleRows||table&&i+offset==titleRows&&!requirement.isEmpty())?ice:paper);
   if(expanded&&skillScrollMax>0)p.label("Cuộn để xem tiếp",x+9,y+h-12,w-18,ice);
   if(!expanded)p.label(entry.cmd().startsWith("@bindSkill")?"Kéo hoặc bấm chọn phím":"Bấm để xem chi tiết",x+9,y+h-12,w-18,ice);
  }
