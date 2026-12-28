@@ -13,7 +13,8 @@ assert hashlib.sha256(jar.read_bytes()).hexdigest()=='e57f5277f9ab8af56b32a22831
 lib=root/'libraries';forge=lib/'net/minecraftforge/forge'/FORGE/('forge-'+FORGE+'-client.jar')
 cp=os.pathsep.join(map(str,[jar,forge,*[x for x in lib.rglob('*.jar') if not any(t in x.name for t in ('-slim','-extra','installertools'))]]))
 sp.run(['javac','-proc:none','-cp',cp,'-d','work/classes','checks/Observe.java'],check=True)
-with zipfile.ZipFile(jar,'a') as z:z.write('work/classes/vn/isekai/Observe.class','vn/isekai/Observe.class')
+with zipfile.ZipFile(jar,'a') as z:
+ for f in P('work/classes').rglob('*.class'):z.write(f,f.relative_to('work/classes').as_posix())
 (game/'options.txt').write_text('version:3465\nfullscreen:false\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\nmaxFps:40\nenableVsync:false\nguiScale:2\nsoundCategory_master:0.0\nsoundCategory_music:0.0\nonboardAccessibility:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\ntutorialStep:none\n')
 (server/'eula.txt').write_text('eula=true\n')
 (server/'server.properties').write_text('server-ip=127.0.0.1\nserver-port=29649\nonline-mode=false\nenforce-secure-profile=false\nlevel-name=Sample\nlevel-seed=19305\nlevel-type=minecraft:flat\ngenerate-structures=false\ngamemode=survival\nview-distance=5\nsimulation-distance=5\ndifficulty=normal\nspawn-protection=0\n')
@@ -39,11 +40,33 @@ def connect(i,name):
  cl=start(args,d,name,env)
  def ui(*a):return sp.check_output(['xdotool',*a],env=env,text=True,timeout=20)
  def key(k):ui('keydown',k);time.sleep(.65);ui('keyup',k)
- waitfor(lambda:'OBS READY' in log(name),420,'login '+name,(cl,))
+ if solo:
+  for attempt in range(65):
+   time.sleep(3)
+   logtext=log(name)
+   if 'OBS READY' in logtext or cl.poll()!=None:break
+   state=logtext.split('OBS SCREEN ')[-1]
+   scene=state.splitlines()[0] if state else ''
+   if scene=='TitleScreen' and attempt>22:
+    for entry in state.splitlines():
+     if 'OBS BUTTON Singleplayer ' in entry:
+      x,y=map(int,entry.split()[-2:]);ui('mousemove',str(2*x+40),str(2*y+16),'click','1');time.sleep(2)
+   if scene=='SelectWorldScreen' and attempt>22:
+    ui('mousemove','640','135','click','--repeat','2','--delay','80','1');time.sleep(2)
+   if 'experimental' in state.lower() and 'OBS BUTTON Proceed ' in state:
+    entry=next(l for l in state.splitlines() if 'OBS BUTTON Proceed ' in l)
+    x,y=map(int,entry.split()[-2:]);ui('mousemove',str(2*x+30),str(2*y+16),'click','1');time.sleep(3)
+ waitfor(lambda:'OBS READY' in log(name),75 if solo else 235,'login '+name,(cl,))
  win=ui('search','--onlyvisible','--name','Minecraft').splitlines()[-1];ui('windowfocus','--sync',win)
  key('n');waitfor(lambda:'OBS HOME' in log(name),45,'home '+name,(cl,))
  shutil.copy2(d/'samples/home.png',out/(name+'.png'))
- key('Escape');waitfor(lambda:'OBS CLOSED' in log(name),35,'exit '+name,(cl,))
+ time.sleep(2)
+ key('Escape');time.sleep(3)
+ history=[x.split('OBS SCREEN ')[1] for x in log(name).splitlines() if 'OBS SCREEN ' in x]
+ print('AFTER HOLD',name,history[-6:],flush=True)
+ if history[-1] in ['PauseScreen','PactAtlas']:
+  ui('key','Escape');time.sleep(2)
+ waitfor(lambda:'OBS CLOSED' in log(name),15,'exit '+name,(cl,))
  print('REAL MENU PASS',name,flush=True)
  return cl
 try:
@@ -80,4 +103,5 @@ finally:
   lines=log(f).splitlines()
   data=[s.split('OBS ')[-1] for s in lines if 'OBS ' in s]
   (out/(f+'.txt')).write_text('\n'.join(data))
+  print(f,'screens',[s for s in data if s.startswith(('SCREEN ','LABEL ','BUTTON '))][-16:])
   print(f,len(data),[s[:106] for s in data if 'FPS' in s][:2],data[-1:] if data else [s[:120] for s in lines if any(y in s for y in ['ERROR','Exception','lost connection','joined the game'])][-4:])

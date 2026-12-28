@@ -9,6 +9,20 @@ import java.util.*;
 import java.nio.file.*;
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public class Observe {
+ static String current="";
+ static long first;
+ static final java.util.concurrent.atomic.AtomicLong rx=new java.util.concurrent.atomic.AtomicLong(),tx=new java.util.concurrent.atomic.AtomicLong();
+ @SubscribeEvent public static void login(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingIn e){
+  first=System.nanoTime();
+  e.getConnection().channel().pipeline().addFirst("counter",new io.netty.channel.ChannelDuplexHandler(){
+   @Override public void channelRead(io.netty.channel.ChannelHandlerContext c,Object o)throws Exception{
+    if(o instanceof io.netty.buffer.ByteBuf b)rx.addAndGet(b.readableBytes());super.channelRead(c,o);
+   }
+   @Override public void write(io.netty.channel.ChannelHandlerContext c,Object o,io.netty.channel.ChannelPromise p)throws Exception{
+    if(o instanceof io.netty.buffer.ByteBuf b)tx.addAndGet(b.readableBytes());super.write(c,o,p);
+   }
+  });
+ }
  static int n,frames,pass;
  static long last;
  static final long[] times=new long[900];
@@ -16,8 +30,17 @@ public class Observe {
  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e)throws Exception{
   if(e.phase!=TickEvent.Phase.END)return;
   var mc=Minecraft.m_91087_();
+  String scene=mc.f_91080_==null?"NONE":mc.f_91080_.getClass().getSimpleName();
+  if(!scene.equals(current)){
+   current=scene;System.out.println("OBS SCREEN "+scene);
+   if(mc.f_91080_!=null&&mc.f_91074_==null){
+    System.out.println("OBS LABEL "+mc.f_91080_.m_96636_().getString());
+    for(var w:mc.f_91080_.m_6702_())if(w instanceof net.minecraft.client.gui.components.Button btn)
+      System.out.println("OBS BUTTON "+btn.m_6035_().getString()+" "+btn.m_252754_()+" "+btn.m_252907_());
+   }
+  }
   if(mc.f_91073_==null||mc.f_91074_==null)return;
-  if(++n%100==0)System.out.println("OBS SAMPLE "+n+" level="+mc.f_91073_.m_46472_().m_135782_()+" hp="+mc.f_91074_.m_21223_()+" profile="+PactWire.profile.length+" lines="+PactWire.lines.length+" heap="+(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())/1048576);
+  if(++n%100==0)System.out.println("OBS SAMPLE "+n+" level="+mc.f_91073_.m_46472_().m_135782_()+" hp="+mc.f_91074_.m_21223_()+" profile="+PactWire.profile.length+" lines="+PactWire.lines.length+" rx="+rx+" tx="+tx+" seconds="+(System.nanoTime()-first)/1000000000+" heap="+(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())/1048576);
   if(n>100&&mc.f_91080_==null&&pass==0){pass=1;System.out.println("OBS READY");}
  }
  @SubscribeEvent public static void render(TickEvent.RenderTickEvent e)throws Exception{
