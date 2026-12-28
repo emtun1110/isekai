@@ -110,25 +110,11 @@ public final class PactWildEvents {
   if(server.m_129921_()%100!=0)return;
   boolean skip=busy;busy=false;
   var l=server.m_129783_();long now=l.m_46467_();
-  cooldown.values().removeIf(t->t<=now);
+  cooldown.values().removeIf(t->t<=now); // retained for legacy API compatibility
   PactWild.farms.values().removeIf(f->now-f.tick()>1200);
-  queue.removeIf(n->{
-   if(now<n.due)return false;
-   if(!skip)start(l,n,now);
-   return true;
-  });
-  if(skip||server.m_129921_()%1200!=0)return;
-  for(var p:l.m_6907_()){
-   if(!eligible(p))continue;
-   var pos=site(l,p.m_20183_());
-   if(pos==null||cooldown.keySet().stream().anyMatch(q->close(q,pos,260)))continue;
-   String b=biome(l,pos);
-   if(!b.equals("minecraft:plains")&&!b.equals("minecraft:desert"))continue;
-   if(monsters(l,pos,64).size()>=12)continue;
-   queue.add(new Notice(pos,now+400,b));cooldown.put(pos,now+12000);
-   for(var q:l.m_6907_())if(close(q.m_20183_(),pos,64))
-    q.m_213846_(Component.m_237113_("Vết nứt mở sau 20 giây • X "+pos.m_123341_()+" • Z "+pos.m_123343_()));
-  }
+  queue.clear(); // legacy notices are no longer produced; one durable director owns scheduling.
+  PactWorldDirector.tick(l,now,skip,server.m_129921_()%1200==0);
+
  }
  @SubscribeEvent public static void expire(LivingEvent.LivingTickEvent e){
   if(!(e.getEntity() instanceof Mob m)||m.f_19797_%40!=0||!(m.m_9236_() instanceof ServerLevel l))return;

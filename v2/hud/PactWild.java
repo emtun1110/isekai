@@ -318,6 +318,8 @@ public final class PactWild {
   if(source.m_128471_(TreasureDrops.NATURAL))data.m_128379_(TreasureDrops.NATURAL,true);
   if(source.m_128471_(TreasureDrops.ROLLED))data.m_128379_(TreasureDrops.ROLLED,true);
   if(source.m_128441_(EXTRA))data.m_128356_(EXTRA,source.m_128454_(EXTRA));
+  if(source.m_128403_(PactWorldDirector.EVENT))data.m_128362_(PactWorldDirector.EVENT,source.m_128342_(PactWorldDirector.EVENT));
+  if(source.m_128441_(PactWorldDirector.DIFFICULTY))data.m_128405_(PactWorldDirector.DIFFICULTY,source.m_128451_(PactWorldDirector.DIFFICULTY));
   if(source.m_128441_(CREDIT))data.m_128365_(CREDIT,source.m_128437_(CREDIT,10).m_6426_());
   if(old.m_19880_().contains(PactWildEvents.BOSS))next.m_19880_().add(PactWildEvents.BOSS);
   float fraction=healthFraction(old);
@@ -501,6 +503,9 @@ public final class PactWild {
   int pool=reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),
       com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),d.m_128451_("rpgleveling_level"),stars,
       m instanceof Witch||m instanceof Vindicator?2:1,penalty(count));
+  int difficulty=d.m_128451_(PactWorldDirector.DIFFICULTY);
+  boolean roaming=d.m_128403_(PactWorldDirector.EVENT)&&difficulty>0&&l==l.m_7654_().m_129783_()&&m.m_19880_().contains(PactWildEvents.BOSS);
+  if(roaming)pool=PactWorldRules.eventXp(pool,difficulty);
   split(pool,map).forEach((id,amount)->{
    var p=players.get(id);
    if(amount>0)p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).ifPresent(data->{
@@ -508,6 +513,17 @@ public final class PactWild {
     NetworkHandler.sendXpPopup(p,amount);NetworkHandler.sync(p);
    });
   });
+  if(roaming){
+   var event=PactWorldEventData.get(l).event(d.m_128342_(PactWorldDirector.EVENT));
+   if(event!=null&&event.active()&&l.m_46467_()<event.expires()){
+    double peak=map.values().stream().mapToDouble(Double::doubleValue).max().orElse(0);
+    double threshold=Math.min(3,Math.max(1,peak*.0025));
+    for(var row:map.entrySet())if(row.getValue()>=threshold){
+     var p=players.get(row.getKey());if(p!=null&&!(p instanceof net.minecraftforge.common.util.FakePlayer)&&PactWildEvents.eligible(p))
+      PactTreasure.earned(p,"world:boss:"+event.id(),"boss");
+    }
+   }
+  }
   if(stars>0){
    m.m_19983_(prize(stars));
    players.get(lead).m_213846_(Component.m_237113_("Tinh anh "+"★".repeat(stars)+" • Quỹ tổ đội "+pool+" XP"));

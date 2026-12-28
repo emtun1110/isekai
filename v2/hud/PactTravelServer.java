@@ -50,6 +50,7 @@ final class PactTravelServer {
      return reply(p,"Chọn một nền vững có khoảng trống, ngoài khu chung.",false);
     Isekai.set(p,"hasHouse",1);Isekai.set(p,"forestHouse",garden?1:0);
     Isekai.set(p,"hx",p.m_146903_());Isekai.set(p,"hy",p.m_146904_());Isekai.set(p,"hz",p.m_146907_());
+    PactWorldDirector.remember(p);
     return reply(p,"Đã lưu vị trí nhà tại đây.",true);
    }
    default: return 0;

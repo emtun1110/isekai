@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/7.4").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/7.5").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -102,7 +102,9 @@ public final class Update {
  }
  static final Map<String,String> EXTERNAL_MODS=Map.of(
   "MutantMonsters-v8.0.8-1.20.1-Forge.jar","9a1835dd388a04c37acb1384e7c39650804103b3dd9d4b3910fd49022d18a4bf\thttps://cdn.modrinth.com/data/derP0ten/versions/CUgYzMnF/MutantMonsters-v8.0.8-1.20.1-Forge.jar",
-  "PuzzlesLib-v8.1.36-1.20.1-Forge.jar","103f1d46c16023e346802a9b2024db885cf8dc3a43ee5106bcd5ed8165073efd\thttps://cdn.modrinth.com/data/QAGBst4M/versions/hOfDHA4g/PuzzlesLib-v8.1.36-1.20.1-Forge.jar");
+  "PuzzlesLib-v8.1.36-1.20.1-Forge.jar","103f1d46c16023e346802a9b2024db885cf8dc3a43ee5106bcd5ed8165073efd\thttps://cdn.modrinth.com/data/QAGBst4M/versions/hOfDHA4g/PuzzlesLib-v8.1.36-1.20.1-Forge.jar",
+  "ysm-2.6.5-forge+mc1.20.1-release.jar","25b5e902b96f4c298690208f8b433cbc31737c23f87590354dbd86f00207bc8f\thttps://cdn.modrinth.com/data/86xjpqqS/versions/Zqooxsd2/ysm-2.6.5-forge%2Bmc1.20.1-release.jar");
+ static final String YSM_MOD="ysm-2.6.5-forge+mc1.20.1-release.jar";
  static boolean externalMod(String name,String digest){String pinned=EXTERNAL_MODS.get(name);return pinned!=null&&pinned.startsWith(digest+"\t");}
  static void externalMods(ZipFile zip,Path mods,Path stage)throws Exception{
   var entry=zip.getEntry("EXTERNAL-MODS.tsv");if(entry==null)return;
@@ -118,7 +120,8 @@ public final class Update {
     require(hash(dest).equalsIgnoreCase(a[1]),"Sai SHA-256 mod ngoài "+a[0]);
    }
   }
-  require(seen.equals(EXTERNAL_MODS.keySet()),"Thiếu mod phụ");
+  var legacy=new HashSet<>(EXTERNAL_MODS.keySet());legacy.remove(YSM_MOD);
+  require(seen.equals(EXTERNAL_MODS.keySet())||seen.equals(legacy),"Thiếu mod phụ");
  }
  static void apply(Path root,boolean server,Path archive,String expected)throws Exception{
   apply(root,server,archive,expected,p->{} );
@@ -598,6 +601,95 @@ public final class Update {
    else Files.move(tmp,path);
   }finally{Files.deleteIfExists(tmp);}
  }
+ static final String YSM_CONFIG="yes_steve_model-server.toml";
+ static final String YSM_DEFAULT="DefaultModelId = \"default\"\nDefaultModelTexture = \"default\"\nCanSwitchModel = false\nClientNotDisplayModels = []\n";
+ static String ysmFixed(String raw)throws IOException{
+  require(raw.length()<=131072,"Cau hinh YSM qua lon");
+  var assignments=Pattern.compile("(?m)^\\h*CanSwitchModel\\h*=").matcher(raw);
+  require(assignments.find()&&!assignments.find(),"CanSwitchModel thieu hoac trung");
+  var value=Pattern.compile("(?m)^(\\h*CanSwitchModel\\h*=\\h*)(true|false)(\\h*(?:#[^\\r\\n]*)?)(?=\\r?$)").matcher(raw);
+  require(value.find(),"CanSwitchModel khong hop le");
+  return raw.substring(0,value.start(2))+"false"+raw.substring(value.end(2));
+ }
+ static void safeConfigParents(Path base,Path target)throws IOException{
+  require(target.normalize().startsWith(base)&&!target.equals(base),"Duong dan cau hinh khong an toan");
+  Path current=base;
+  for(Path component:base.relativize(target)) {current=current.resolve(component);configDirectory(current);}
+ }
+ static final String YSM_WHEEL="key_key.yes_steve_model.animation_roulette.desc:";
+ static String ysmOptions(String raw)throws IOException{
+  require(raw.length()<=4194304,"options.txt qua lon");
+  String lineEnd=raw.contains("\r\n")?"\r\n":"\n";
+  var matcher=Pattern.compile("(?m)^"+Pattern.quote(YSM_WHEEL)+"([^\r\n]*)").matcher(raw);
+  int a=-1,b=-1;String old="";
+  if(matcher.find()){a=matcher.start(1);b=matcher.end(1);old=matcher.group(1);require(!matcher.find(),"Trung phim YSM");}
+  if(a>=0&&!old.equals("key.keyboard.z")&&!old.equals("key.keyboard.z:NONE")&&!old.equals("key.keyboard.z:none"))return raw;
+  boolean used=raw.lines().anyMatch(line->line.startsWith("key_")&&!line.startsWith(YSM_WHEEL)&&(line.endsWith(":key.keyboard.f10")||line.endsWith(":key.keyboard.f10:NONE")||line.endsWith(":key.keyboard.f10:none")));
+  String key=used?"key.keyboard.unknown":"key.keyboard.f10";
+  return a>=0?raw.substring(0,a)+key+raw.substring(b):raw+(raw.isEmpty()||raw.endsWith("\n")?"":lineEnd)+YSM_WHEEL+key+lineEnd;
+ }
+ static void ysmDefaults(Path root,boolean server)throws IOException{
+  Path real=root.toRealPath(),game=server?real.resolve("Server"):real;
+  if(!Files.isRegularFile(game.resolve("mods").resolve(YSM_MOD),LinkOption.NOFOLLOW_LINKS))return;
+  require(game.toRealPath().equals(game),"Thu muc game khong an toan");
+  Map<Path,byte[]> wanted=new LinkedHashMap<>(),before=new LinkedHashMap<>();
+  Path defaults=game.resolve("defaultconfigs");safeConfigParents(game,defaults);
+  List<Path> configs=new ArrayList<>();configs.add(defaults.resolve(YSM_CONFIG));
+  if(server){
+   Properties props=new Properties();Path properties=game.resolve("server.properties");
+   if(Files.isRegularFile(properties,LinkOption.NOFOLLOW_LINKS))try(var reader=Files.newBufferedReader(properties)){props.load(reader);}
+   String world=props.getProperty("level-name","world");Path local=Path.of(world);
+   require(!local.isAbsolute()&&local.getNameCount()==1&&!world.equals(".")&&!world.equals("..")&&!world.contains(":")&&!world.contains("\\"),"Ten world khong an toan");
+   Path actual=game.resolve(local);
+   if(Files.isDirectory(actual,LinkOption.NOFOLLOW_LINKS)&&actual.toRealPath().equals(actual)){
+    Path cfg=actual.resolve("serverconfig").resolve(YSM_CONFIG);
+    if(Files.exists(cfg,LinkOption.NOFOLLOW_LINKS))configs.add(cfg);
+   }
+  }else{
+   Path saves=game.resolve("saves");
+   if(Files.isDirectory(saves,LinkOption.NOFOLLOW_LINKS)&&saves.toRealPath().equals(saves))try(var stream=Files.list(saves)){
+    var worlds=stream.filter(w->Files.isDirectory(w,LinkOption.NOFOLLOW_LINKS)&&Files.isRegularFile(w.resolve("level.dat"),LinkOption.NOFOLLOW_LINKS)).limit(257).toList();
+    require(worlds.size()<=256,"Qua nhieu world de dong bo an toan");
+    for(Path w:worlds){
+     Path cfg=w.resolve("serverconfig").resolve(YSM_CONFIG);
+     if(Files.exists(cfg,LinkOption.NOFOLLOW_LINKS))configs.add(cfg);
+    }
+   }
+  }
+  for(Path cfg:configs){
+   require(cfg.getParent().toRealPath().equals(cfg.getParent())&&!Files.isSymbolicLink(cfg),"Cau hinh YSM lien ket");
+   if(Files.notExists(cfg,LinkOption.NOFOLLOW_LINKS)){wanted.put(cfg,YSM_DEFAULT.getBytes(java.nio.charset.StandardCharsets.UTF_8));continue;}
+   require(Files.isRegularFile(cfg,LinkOption.NOFOLLOW_LINKS)&&Files.size(cfg)<=131072,"Cau hinh YSM khong hop le");
+   byte[] old=Files.readAllBytes(cfg),fresh=ysmFixed(new String(old,java.nio.charset.StandardCharsets.UTF_8)).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+   if(!Arrays.equals(old,fresh)){before.put(cfg,old);wanted.put(cfg,fresh);}
+  }
+  if(!server){
+   Path options=game.resolve("options.txt");
+   if(Files.exists(options,LinkOption.NOFOLLOW_LINKS)){
+    require(Files.isRegularFile(options,LinkOption.NOFOLLOW_LINKS)&&!Files.isSymbolicLink(options)&&Files.size(options)<=4194304,"options.txt khong an toan");
+    byte[] old=Files.readAllBytes(options),fresh=ysmOptions(new String(old,java.nio.charset.StandardCharsets.UTF_8)).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    if(!Arrays.equals(old,fresh)){before.put(options,old);wanted.put(options,fresh);}
+   }else wanted.put(options,ysmOptions("").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+  }
+  if(wanted.isEmpty())return;
+  for(var e:before.entrySet()){
+   Path relative=game.relativize(e.getKey()),dir=game.resolve("ISEKAI-config-original/ysm");
+   if(relative.getParent()!=null)dir=dir.resolve(relative.getParent());
+   safeConfigParents(game,dir);
+   String suffix;
+   try{suffix=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(e.getValue()));}catch(java.security.NoSuchAlgorithmException ex){throw new IOException(ex);}
+   Path copy=dir.resolve(relative.getFileName()+"."+suffix+".bak");
+   if(Files.notExists(copy,LinkOption.NOFOLLOW_LINKS))configWrite(copy,e.getValue(),false);
+   require(Files.isRegularFile(copy,LinkOption.NOFOLLOW_LINKS)&&Arrays.equals(Files.readAllBytes(copy),e.getValue()),"Sai ban sao cau hinh YSM");
+  }
+  List<Path> written=new ArrayList<>();
+  try{for(var e:wanted.entrySet()){configWrite(e.getKey(),e.getValue(),before.containsKey(e.getKey()));written.add(e.getKey());}}
+  catch(IOException failure){
+   for(Path file:written)try{if(before.containsKey(file))configWrite(file,before.get(file),true);else Files.delete(file);}catch(IOException err){failure.addSuppressed(err);}
+   throw failure;
+  }
+  System.out.println("Da dong bo "+written.size()+" cau hinh YSM. Giu nguyen world va quyen so huu.");
+ }
  static void clientDefaults(Path real)throws IOException{
   Path config=real.resolve("config"),backup=real.resolve("ISEKAI-config-original");
   configDirectory(config);
@@ -673,6 +765,7 @@ public final class Update {
    Path real=root.toRealPath();
    if(index==null)return;
    if(!server)clientDefaults(real);
+   ysmDefaults(real,server);
   try{
    var catalogs=new LinkedHashMap<Path,Map<String,String>>();
    catalogs.put(index,entries(index,server));
@@ -756,7 +849,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="7.4";
+ static final String UI_VERSION="7.5";
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -837,7 +930,7 @@ public final class Update {
   var emblem=crest();frame.setIconImage(emblem.getImage());top.add(new javax.swing.JLabel(emblem),java.awt.BorderLayout.WEST);
   var heading=panel(new java.awt.GridLayout(3,1,0,1),UI_BG);
   heading.add(label("C E L E S T I A L    F O R G E",12,UI_GOLD,true));
-  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 7.4    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
+  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 7.5    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
   var badge=panel(new java.awt.GridLayout(2,1,0,5),UI_CARD);badge.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(UI_EDGE),javax.swing.BorderFactory.createEmptyBorder(9,15,9,15)));
   modeLabel=label(uiMode,13,UI_ICE,true);versionLabel=label("BẢN ĐÍCH   "+uiTag,12,UI_MUTED,false);badge.add(modeLabel);badge.add(versionLabel);top.add(badge,java.awt.BorderLayout.EAST);root.add(top,java.awt.BorderLayout.NORTH);
   var body=panel(new java.awt.BorderLayout(14,0),UI_BG);

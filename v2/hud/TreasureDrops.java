@@ -23,6 +23,7 @@ public final class TreasureDrops {
   boolean event=mob.m_19880_().contains(PactWildEvents.BOSS)&&PactWild.managed(mob);
   if(!event&&!d.m_128471_(NATURAL))return;
   d.m_128379_(ROLLED,true);
+  if(event&&d.m_128403_(PactWorldDirector.EVENT))return; // new roaming leader is awarded once by the contribution path
   if(event)PactTreasure.earnedDrop(p,mob,"event:boss:"+mob.m_20148_(),"boss");
   else if(TreasureSourceRules.monster(true,ThreadLocalRandom.current().nextInt(TreasureSourceRules.MONSTER_ROLL_BOUND)))
    PactTreasure.earnedDrop(p,mob,"monster:"+mob.m_20148_(),"monster");
