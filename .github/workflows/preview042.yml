@@ -32,3 +32,9 @@ jobs:
 
           sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
           python -u qaGallery/test.py delay
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISEKAI-042-Preview-QA
+          path: work/kit/
+          retention-days: 7

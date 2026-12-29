@@ -81,10 +81,11 @@ final class PactCosmeticScreen extends Screen {
   if(w<1||h<1)return;
   var art=PactCosmeticGallery.art(r.image(),w,h);
   var synced=GalleryClient.find(r.image());
-  var tex=synced!=null?synced:new ResourceLocation("isekai","textures/gui/cosmetics/"+r.image()+".png");
-  if(synced==null&&Minecraft.m_91087_().m_91098_().m_213713_(tex).isEmpty()){
+  if(synced!=null){int side=Math.min(w,h);var stack=g.m_280168_();stack.m_85836_();try{stack.m_85837_(x+(w-side)/2,y+(h-side)/2,0);stack.m_85841_(side/256f,side/256f,1f);g.m_280218_(synced,0,0,0,0,256,256);}finally{stack.m_85849_();}return;}
+  var tex=new ResourceLocation("isekai","textures/gui/cosmetics/"+r.image()+".png");
+  if(Minecraft.m_91087_().m_91098_().m_213713_(tex).isEmpty()){
    var p=new PactOverlay(g,Minecraft.m_91087_().f_91062_);int ac=accent(r.tier());
-   centered(p,"✦",x,y+h/3,w,ac);centered(p,GalleryClient.remaining!=0?"Đang tải…":"Chưa có ảnh",x,y+h/2,w,MUTED);return;
+   centered(p,"✦",x,y+h/3,w,ac);centered(p,GalleryClient.loading(r.image())?"Đang tải…":"Chưa có ảnh",x,y+h/2,w,MUTED);return;
   }
   var pose=g.m_280168_();pose.m_85836_();try{pose.m_85837_(x+art.x(),y+art.y(),0);pose.m_85841_((float)art.scale(),(float)art.scale(),1f);g.m_280218_(tex,0,0,0,0,256,256);}finally{pose.m_85849_();}
  }

@@ -81,5 +81,12 @@ public final class GalleryClient {
   textures.put(id,Minecraft.m_91087_().m_91097_().m_118490_("isekai_gallery",new DynamicTexture(im)));
   if(textures.size()==total)System.out.println("ISEKAI portraits loaded="+total);
  }
+ static boolean loading(int id){
+  if(manifest==null)return false;
+  var models=PactCosmeticCatalog.models();
+  for(int i=0;i<models.size();i++)if(models.get(i).image()==id)
+   return !Arrays.equals(manifest,i*32,i*32+32,new byte[32],0,32);
+  return false;
+ }
  static ResourceLocation find(int id){return textures.get(id);}
 }

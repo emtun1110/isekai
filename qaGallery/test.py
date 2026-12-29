@@ -19,6 +19,15 @@ with zipfile.ZipFile(jar) as z,zipfile.ZipFile('work/candidate.jar','w',zipfile.
   if n not in overlay:outjar.writestr(n,z.read(n))
  for n,b in overlay.items():outjar.writestr(n,b)
 for d in [server,game]:shutil.copyfile('work/candidate.jar',d/'mods'/jar.name)
+sp.run(['java','-jar','work/ecj.jar','-17','-proc:none','-cp',cp,'-d','work/studio','qaGallery/PortraitStudio.java'],check=True)
+kit=P('work/kit');kit.mkdir()
+shutil.copyfile('work/candidate.jar',kit/jar.name)
+shutil.copyfile('work/candidate.jar',kit/'Studio.jar')
+for target in [kit/'Studio.jar',jar]:
+ with zipfile.ZipFile(target,'a') as z:
+  for f in P('work/studio').rglob('*.class'):z.write(f,f.relative_to('work/studio').as_posix())
+for f in P('qaGallery').glob('*.txt'):shutil.copy(f,kit)
+(kit/'SHA256').write_text(''.join(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n' for f in kit.glob('*.jar')))
 import struct,zlib
 def block(k,b):return struct.pack('>I',len(b))+k+b+struct.pack('>I',zlib.crc32(k+b))
 folder=server/'config/isekai-previews';folder.mkdir(parents=True)
@@ -98,6 +107,9 @@ try:
  for i in range(count):
   players.append(connect(i,users[i]))
   assert 'left the game' not in log('server')
+ (game/'capture-test').touch()
+ waitfor(lambda:'Portrait QA baseline captured' in log(users[0]),35,'frame test',(players[0],))
+ print('FRAME CAPTURE PASS')
  cmd('list')
  assert all(x+' joined the game' in log('server') for x in users[:count])
  cmd('give OtherQA minecraft:diamond 7')
@@ -127,11 +139,12 @@ try:
    if cl.poll()==None:cl.terminate();cl.wait(timeout=30)
   proxy=start(['python','netqa/latency.py'],'.','second-link')
   waitfor(lambda:'READY' in log('second-link'),10,'second link',(proxy,))
+  (root/'secondary1'/'isekai-preview-cache'/'0.rgb').write_bytes(b'corrupt')
   re=connect(1,'returned')
   cmd('execute as OtherQA if entity @s[nbt={Inventory:[{id:"minecraft:diamond",Count:7b}]}] run say QA_PRESERVED')
   waitfor(lambda:'QA_PRESERVED' in log('server'),30,'inventory after interrupted connection',(re,sv))
   waitfor(lambda:'ISEKAI portraits loaded=58' in log('returned'),45,'cache',(re,sv))
-  assert 'cached=58 request=0' in log('returned')
+  assert 'cached=57 request=1' in log('returned')
   print('DELAY AND CACHED RECONNECT PASS')
  stop()
 finally:
@@ -142,7 +155,7 @@ finally:
   except sp.TimeoutExpired:p.kill()
  for f in files:
   lines=log(f).splitlines()
-  print(f,[s[-135:] for s in lines if any(y in s for y in ['ISEKAI portraits','Exception:','Caused by:','GallerySync','GalleryClient','FATAL'])][-7:])
+  print(f,[s[-135:] for s in lines if any(y in s for y in ['Portrait QA','ISEKAI portraits','Exception:','Caused by:','GallerySync','GalleryClient','FATAL'])][-7:])
   data=[s.split('OBS ')[-1] for s in lines if 'OBS ' in s]
   (out/(f+'.txt')).write_text('\n'.join(data))
   print(f,'screens',[s for s in data if s.startswith(('SCREEN ','LABEL ','BUTTON '))][-16:])
