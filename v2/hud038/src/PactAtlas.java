@@ -1405,9 +1405,9 @@ final class PactAtlas extends Screen {
   if(screenW!=f_96543_||screenH!=f_96544_)geometry(f_96543_,f_96544_);
   if(button==0&&TradePanel32.buttons(this,null,(int)ax,(int)ay))return true;
   int x=(int)ax,y=(int)ay;cursor=-1;
-  if(button==0&&rail>0&&!moving&&x>=left-rail&&x<left&&y>=top+24){
-   int step=Math.max(1,(height-28)/shortcuts.length),index=(y-top-24)/step;
-   if(index<shortcuts.length)switchTab(shortcuts[index]);return true;
+  if(button==0&&rail>0&&!moving&&x>=left-rail&&x<left&&y>=top&&y<top+height){
+   int index=railRowAt(height,y-top);
+   if(index>=0)switchTab(shortcuts[index]);return true;
   }
   if(Desk.home(this)){
    if(button==0&&x>=left&&x<left+width&&y>=top&&y<top+20&&x>=left+width-46){
@@ -1590,17 +1590,45 @@ final class PactAtlas extends Screen {
   }
   return true;
  }
+ // Fifteen bands share the available height, including the two-pixel visual gap.
+ // Clicks use the entire band so spacing never removes a route or shrinks its target.
+ static int railRowStart(int h,int index){return 23+(h-28)*index/shortcuts.length;}
+ static int railRowHeight(int h,int index){return Math.max(1,railRowStart(h,index+1)-railRowStart(h,index)-2);}
+ static int railRowAt(int h,int relativeY){
+  for(int i=0;i<shortcuts.length;i++)if(relativeY>=railRowStart(h,i)&&relativeY<railRowStart(h,i+1))return i;
+  return -1;
+ }
+ record RailLabel(String text,float scale){}
+ static RailLabel railLabel(net.minecraft.client.gui.Font font,String title,int available){
+  float size=Math.max(.80f,Math.min(1f,(float)available/Math.max(1,font.m_92895_(title))));
+  String shown=title;
+  if(font.m_92895_(title)*size>available+.001f){
+   int end=title.length();
+   while(end>0&&font.m_92895_(title.substring(0,end).stripTrailing()+"…")*size>available)end=title.offsetByCodePoints(end,-1);
+   shown=title.substring(0,end).stripTrailing()+"…";
+  }
+  return new RailLabel(shown,size);
+ }
  void shortcutRail(PactOverlay p){
-  int x=left-rail,t=top,step=(height-28)/shortcuts.length;
+  int x=left-rail,t=top;
   frame(p,x,t,rail-3,height,ink);
   p.label(versionTitle(),x+10,t+8,rail-14,gold);
+  int hovered=p.mouseX>=x&&p.mouseX<left?railRowAt(height,p.mouseY-t):-1;
   for(int i=0;i<shortcuts.length;i++){
-   int a=shortcuts[i],y=t+24+i*step;
-   boolean active=a==tab;
-   p.rect(x+4,y,rail-11,step-1,active?glow:0xff162437);
-   p.rect(x+4,y,2,step-1,active?ice:edge);if(!Trim33.keep(this)&&active)p.rect(x+6,y,rail-13,1,gold);
-   PactGlyph.drawThin(p,a,x+8,y+(step-9)/2,active?gold:ice);
-   fitted(p,tabs[a],x+20,y+(step-9)/2,rail-24,active?gold:paper);
+   int a=shortcuts[i],y=t+railRowStart(height,i),rowH=railRowHeight(height,i);
+   boolean active=a==tab,hot=hovered==i;
+   p.rect(x+3,y,rail-8,rowH,active?glow:hot?0xff29445d:0xff18283d);
+   p.rect(x+3,y,2,rowH,active?ice:edge);
+   PactGlyph.drawThin(p,a,x+6,y+(rowH-9)/2,active?gold:ice);
+   String full=tabs[a];
+   var label=railLabel(p.font,full,rail-21);
+   var pose=p.g.m_280168_();pose.m_85836_();
+   try{
+    pose.m_85837_(x+16,y+Math.max(0,(rowH-9*label.scale())/2),0);
+    pose.m_85841_(label.scale(),label.scale(),1);
+    p.g.m_280056_(p.font,label.text(),0,0,active?gold:0xfff7f9ff,true);
+   }finally{pose.m_85849_();}
+   if(hot&&(!label.text().equals(full)||label.scale()<.90f))p.hint=full;
   }
  }
  void rightSidebar(PactOverlay p,int mx,int my,Entry selected){

@@ -3,17 +3,18 @@ import static com.rpgleveling.client.ClientLevelData.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 class Desk extends Royal{
- int x,y,hit=-1;float z;PactAtlas a;
+ int x,y,mouseX,mouseY,hit=-1;float z;PactAtlas a;
  static boolean home(PactAtlas a){return mc().f_91074_!=null&&MenuFrame.bounds(a.f_96543_,a.f_96544_).rail()>0&&(a.tab==0||a.tab==8)&&!a.directory&&a.query.isEmpty()&&a.choice==null&&!a.moving&&a.featureGroup<0&&a.gearSlot<0&&a.readingDetail==null&&!a.showingResult();}
- Desk(PactAtlas menu,GuiGraphics g,int mx,int my){super(g);a=menu;w=a.f_96543_;h=a.f_96544_;var f=MenuFrame.bounds(w,h);z=Math.min(f.w()/540f,f.h()/300f);x=(int)((mx-w*.5f)/z+270);y=(int)((my-h*.5f)/z+150);}
+ Desk(PactAtlas menu,GuiGraphics g,int mx,int my){super(g);a=menu;mouseX=mx;mouseY=my;w=a.f_96543_;h=a.f_96544_;var f=MenuFrame.bounds(w,h);z=Math.min(f.w()/540f,f.h()/300f);x=(int)((mx-w*.5f)/z+270);y=(int)((my-h*.5f)/z+150);}
  boolean button(int id,String s,int left,int top,int width,int height,int color){
  boolean hover=x>=left&&x<left+width&&y>=top&&y<top+height;if(hover)hit=id;
  if(g!=null){box(left,top,width,height,hover?0xff39546c:0x991c314c);box(left,top,hover?2:1,height,hover?A:0xff2f5064);if(hover)box(left+2,top,width-2,1,M);boolean quick=left>=307&&top>=214;
  if(quick)Trim33.icon(this,switch(id){case 92->30;case 93->3;case 95->1;case 96->18;default->id;},left+5,top+(height-8)/2,hover?A:M);
  t(s,left+(quick?18:6),top+(height-8)/2,hover?W:color,width-(quick?21:10));}return hover;}
  void layout(){
+ PactOverlay overlay=null;
  if(g!=null){
- var overlay=new PactOverlay(g,font);box(0,0,w,h,0x95050b14);
+ overlay=new PactOverlay(g,font);overlay.mouseX=mouseX;overlay.mouseY=mouseY;box(0,0,w,h,0x95050b14);
  a.paintChrome(overlay);
  push((w-540*z)/2,(h-300*z)/2,z);
  }
@@ -82,7 +83,7 @@ class Desk extends Royal{
  button(94,"◆ Chỉnh HUD",121,259,92,26,A);button(97,"Khám Phá",216,259,83,26,M);if(a.tab!=8){button(95,Trail32.active()?"Bỏ ghim vị trí":"Ghim điểm ngắm",307,266,109,19,M);button(96,daily?"Điểm danh +":"Phúc lợi",421,266,110,19,A);
  if(g!=null&&hit==95)t(Trail32.active()?Trail32.direction():"Ghim khối đang ngắm hoặc vị trí đứng",310,287,D,218);
  if(g!=null&&hit==96)t("Chuỗi "+a.days()[0]+" ngày  •  "+a.days()[3]+" vé bù",310,287,D,218);}
- if(g!=null)pop();}
+ if(g!=null){pop();overlay.tooltip();}}
  boolean click(int b){if(b==0&&y>=101&&y<183&&(y-101)%30<22&&(x>=126&&x<146||x>=274&&x<294)){a.navigate(16);return true;}if(b==1){a.back();return true;}if(b!=0)return true;layout();switch(hit){
  case -1->{}case 97->PactWorldExploreScreen.open(a);case 90,98->{a.directory=true;a.page=0;a.filter();}case 91->a.escape();case 92->a.pick(PactIndex.entry(0,PactGiftScreen.ENTRY,"Giftcode"));case 93->mc().m_91152_(new Guide32(a));case 95->Trail32.toggle();case 96->a.navigate(38);case 94->mc().m_91152_(new Studio32(a));default->a.navigate(hit);}return true;}
 }
