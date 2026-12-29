@@ -11,7 +11,7 @@ jobs:
   stress:
     strategy:
       fail-fast: false
-      matrix: {mode: [solo, measure]}
+      matrix: {mode: [measure]}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:

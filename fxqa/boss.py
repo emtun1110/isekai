@@ -1,6 +1,7 @@
 """Measure target choice and path decisions, separate from real tick telemetry."""
 from pathlib import Path
 common=Path('v2/visual0331/forge_qa.py').read_text().split('def files(names):')[0]
+__file__=str(Path("v2/visual0331/forge_qa.py").resolve())
 exec(compile(common,'forge_qa.py','exec'),globals())
 fixture=(root/'v2/tests/tower/BossRecovery0331ForgeCheck.java').read_text()
 src=Path('work/Measure.java')
