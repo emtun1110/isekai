@@ -18,6 +18,7 @@ public final class PactCosmeticServer {
  static final Path PRIVATE=Path.of("config","isekai-cosmetics-private.tsv");
  static long lastSave; static boolean saved;
  @SubscribeEvent public static void start(ServerStartingEvent e){
+  restoreTicks.clear();
   allowed=Map.of();personal=Map.of();
   try{
    if(!Files.isRegularFile(FILE)){
@@ -30,6 +31,50 @@ public final class PactCosmeticServer {
    if(Files.isRegularFile(PRIVATE,LinkOption.NOFOLLOW_LINKS)&&Files.size(PRIVATE)<=64*1024)
     personal=PactCosmeticPrivateProfile.parse(Files.readAllLines(PRIVATE));
   }catch(Exception ex){personal=Map.of();System.err.println("[ISEKAI cosmetics] Invalid private profile; private models disabled.");}
+  loadHostCatalog();
+ }
+ static final String EQUIPPED_KEY="isekai_equipped58";
+ static final Map<ServerPlayer,Integer> restoreTicks=new WeakHashMap<>();
+ static void loadHostCatalog(){
+  Path consent=Path.of("config","isekai58-consent.txt");
+  try{
+   if(!Files.isRegularFile(consent,LinkOption.NOFOLLOW_LINKS)||Files.size(consent)>512)return;
+   if(!Files.readString(consent).strip().equals("I have permission to share all 58 models with all players on this server and offer them for earned in-game coins only."))return;
+   var ids=PactCosmeticPrivateProfile.catalog();
+   var entries=new HashMap<>(allowed);
+   for(var m:PactCosmeticCatalog.models()){
+    String id=Objects.requireNonNull(ids.get(m.code()));
+    entries.putIfAbsent(m.code(),new PactCosmeticAuthority.Entry(m.code(),id,m.price(),"SERVER_OWNER_58"));
+   }
+   allowed=Map.copyOf(entries);
+   System.out.println("[ISEKAI58] catalog "+allowed.size());
+  }catch(Exception ex){System.err.println("[ISEKAI58] Cannot load host catalog: "+ex);}
+ }
+ static CompoundTag state(ServerPlayer p){
+  return ((net.minecraftforge.common.extensions.IForgeEntity)p).getPersistentData();
+ }
+ static String remember(ServerPlayer p,String code){
+  state(p).m_128359_(EQUIPPED_KEY,code);
+  restoreTicks.put(p,-1);
+  return code.isEmpty()?"RESET":"EQUIPPED";
+ }
+ @SubscribeEvent public static void restore(net.minecraftforge.event.TickEvent.PlayerTickEvent event){
+  if(event.phase!=net.minecraftforge.event.TickEvent.Phase.END||!(event.player instanceof ServerPlayer p))return;
+  int t=restoreTicks.getOrDefault(p,0);
+  if(t<0)return;
+  t++;
+  restoreTicks.put(p,t>=400?-1:t);
+  if(t!=60&&t!=180&&t!=400)return;
+  try{
+   String id=state(p).m_128461_(EQUIPPED_KEY);
+   if(id.isEmpty()){restoreTicks.put(p,-1);return;}
+   var models=PactCosmeticCatalog.models();
+   for(int i=0;i<models.size();i++)if(id.equals(models.get(i).code())){
+    String result=equip(p,i);
+    System.out.println("[ISEKAI58] restore "+id+" "+result);
+    return;
+   }
+  }catch(RuntimeException ex){System.err.println("[ISEKAI58] Restore failed: "+ex);}
  }
  static PactCosmeticAuthority.Entry entry(ServerPlayer p,String code){
   var normal=allowed.get(code);if(normal!=null)return normal;
@@ -115,9 +160,10 @@ public final class PactCosmeticServer {
   if(!safe(p)||index<0||index>=PactCosmeticCatalog.models().size())return "UNAVAILABLE";
   var m=PactCosmeticCatalog.models().get(index);var entry=entry(p,m.code());
   if(entry==null||!owned(PactGift3.wallet(p),m.code())||!loadedModels(p).contains(entry.modelId()))return "UNAVAILABLE";
-  // Reconcile a missing YSM grant on explicit equip rather than charging again.
-  if(wear(p,entry))return "EQUIPPED";
-  return authorize(p,entry)&&wear(p,entry)?"EQUIPPED":"UNAVAILABLE";
+  // Reassert YSM access only for an owned, loaded model. Existing grants may return zero.
+  authorize(p,entry);
+  if(wear(p,entry)||authorize(p,entry)&&wear(p,entry))return remember(p,m.code());
+  return "UNAVAILABLE";
  }
- static String reset(ServerPlayer p){return safe(p)&&command(p,"ysm model disable "+selector(p)+" true")?"RESET":"UNAVAILABLE";}
+ static String reset(ServerPlayer p){return safe(p)&&command(p,"ysm model disable "+selector(p)+" true")?remember(p,""):"UNAVAILABLE";}
 }
