@@ -5,7 +5,7 @@ public final class PactTowerXpCheck {
   int normal=PactTowerXpModel.pool(6,2.5,100,7,1,false,false,false,false);
   int boss=PactTowerXpModel.pool(6,2.5,100,7,1,true,false,false,false);
   int elite=PactTowerXpModel.pool(6,2.5,100,7,1,false,true,false,false);
-  need(normal>0&&boss>elite&&elite>normal,"difficulty ordering");
+  need(normal==378*5&&elite==983*7&&boss==2817*10,"final Tower multiplier "+normal+"/"+elite+"/"+boss);
   need(PactTowerXpModel.pool(6,2.5,500,30,1,false,false,false,false)>normal,"deep floor XP rewards scale");
   need(PactTowerXpModel.pool(6,2.5,100,7,1,false,false,true,true)>normal,"risk premium");
   need(PactTowerXpModel.pool(6,2.5,100,40,1,false,false,false,false)==normal,"same level XP independent of wave count");

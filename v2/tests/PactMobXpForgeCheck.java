@@ -60,7 +60,7 @@ public final class PactMobXpForgeCheck {
    need(m.getPersistentData().m_128451_("rpgleveling_level")==lv,"retain monster level "+name);
    var d=data(actor);double before=d.getXp();BigInteger prev=asc(actor);int pl=d.getLevel();
    int expected=PactMobXp.award(PactWild.xpBoostPool(m,stars,PactWild.reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),
-         com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),lv,stars,PactWild.xpSpecies(m,stars),1)),lv,pl,1);
+         com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),lv,stars,PactWild.xpSpecies(m,stars),1)),lv,PactTowerXp.playerLevel(actor),1);
    need(m.m_6469_(actor.m_269291_().m_269075_(actor),m.m_21233_()*20)&&!m.m_6084_(),"actual native death "+name);
    need(m.getPersistentData().m_128471_(PactWild.PAID),"kill receipt "+name);
    int got=pl==500?asc(actor).subtract(prev).intValueExact():earned(d,pl,before);
@@ -90,6 +90,40 @@ public final class PactMobXpForgeCheck {
    need(sum==PactMobXp.boostPool(expected),"one conserved same-level party pool");
   }finally{level.m_6907_().removeAll(members);m.m_146870_();}
  }
+ static void randomLevels(){
+  var veteran=player(500,20);
+  Isekai.book(veteran).save("ascN",BigInteger.valueOf(12000));
+  level.m_6907_().add(veteran);
+  try{
+   for(String type:List.of("zombie","creeper")){
+    var m=(Mob)ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("minecraft",type)).m_20615_(level);
+    m.m_7678_(x+.5,309,z+.5,0,0);
+    PactWild.prepare(level,m);
+    var d=m.getPersistentData();
+    need(PactWild.reference(m,List.of(veteran))==12500,"effective progression reference");
+    int lv=d.m_128451_("rpgleveling_level");
+    need(lv>=12000&&d.m_128471_(PactWild.LEVEL_FINAL),"spawn level above old ceiling "+type+" "+lv);
+    need(type.equals("zombie")?PactWild.managed(m):d.m_128471_(PactWild.LEVEL_ONLY),"eligible species "+type);
+    float base=m.m_21233_();
+    ChampionCapability.getCapability(m).ifPresent(c->c.getServer().setRank(RankManager.getEmptyRank()));
+    need(level.m_7967_(m),"random actual native spawn "+type);
+    need(m.m_21233_()>base&&m.m_7755_().getString().startsWith("[Lv."+lv+"] "),"stats and label agree "+type);
+    float hp=m.m_21233_();var nbt=m.m_20240_(new net.minecraft.nbt.CompoundTag());
+    m.m_146870_();
+    var restored=(Mob)ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("minecraft",type)).m_20615_(level);
+    restored.m_20258_(nbt);
+    need(!PactWild.resolvePending(restored,9999,1),"saved level never rerolled");
+    PactWild.scale(level,restored);
+    need(restored.getPersistentData().m_128451_("rpgleveling_level")==lv&&restored.m_21233_()==hp,"native NBT level and modifiers stable");
+    restored.m_146870_();
+   }
+   var scripted=(Mob)ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("minecraft","zombie")).m_20615_(level);
+   scripted.m_19880_().add("ik_npc");PactWild.prepare(level,scripted);
+   need(!scripted.getPersistentData().m_128441_("rpgleveling_level"),"scripted excluded");
+   scripted.m_146870_();
+  }finally{level.m_6907_().remove(veteran);}
+  System.out.println("WILD RANDOM NATIVE PASS effective level and saved spawn identity");
+ }
  @SubscribeEvent public static void start(ServerStartedEvent e){
   server=e.getServer();level=server.m_129783_();var pos=level.m_220360_();
   x=((pos.m_123341_()>>4)<<4)+5;z=((pos.m_123343_()>>4)<<4)+5;
@@ -106,15 +140,16 @@ public final class PactMobXpForgeCheck {
    int elite=kill("zombie",90,3,true,player(90,5));
    int capped=kill("zombie",500,0,true,player(500,6));
    var starter=player(1,7);int starterReward=kill("zombie",100,0,true,starter);
-   need(data(starter).getLevel()==11&&starterReward>=4200&&starterReward<=4220,"actual Lv1->Lv11 got "+data(starter).getLevel()+" XP="+starterReward);
+   need(data(starter).getLevel()>11&&starterReward>=21000&&starterReward<=21100,"actual boosted starter XP="+starterReward+" Lv="+data(starter).getLevel());
    int muchHigher=kill("zombie",500,0,true,player(100,8));
-   need(muchHigher==4239,"Lv100 vs Lv500 "+muchHigher);
-   need(zombie==521&&warden==3881&&elite==805,"exact tier uplift "+zombie+"/"+warden+"/"+elite);
+   need(muchHigher>=21190&&muchHigher<=21200,"Lv100 vs Lv500 "+muchHigher);
+   need(zombie==2605&&warden==38810&&elite==5635,"exact tier uplift "+zombie+"/"+warden+"/"+elite);
    need(warden>=zombie*6&&weak<zombie&&strong>zombie&&elite>zombie&&capped>75,"difficulty and cap award ordering");party();
    var protectedMob=mob("warden",90,0,false);protectedMob.m_19880_().add("ik_foe");
    need(!PactWild.balancedXp(protectedMob),"scripted Tower actor unchanged");protectedMob.m_146870_();
    var unscaled=mob("warden",90,0,false);unscaled.getPersistentData().m_128379_("rpgleveling_no_scale",true);
    need(!PactWild.balancedXp(unscaled),"no-scale actor unchanged");unscaled.m_146870_();
+   randomLevels();
    PactTowerXpForgeCheck.verify(server);
    PactBossPartyHpForgeCheck.verify();
    System.out.println("MOB XP NATIVE PASS zombie="+zombie+" warden="+warden+" weak="+weak+" strong="+strong+" elite="+elite+" capped="+capped+" starter="+starterReward+" starterLv="+data(starter).getLevel()+" muchHigher="+muchHigher);

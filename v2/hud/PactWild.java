@@ -27,7 +27,7 @@ import com.rpgleveling.network.NetworkHandler;
 @Mod.EventBusSubscriber(modid="isekai")
 public final class PactWild {
  static final String STAR="ikWildStars", PAID="ikWildPaid", EXTRA="ikWildUntil";
- static final String LEVEL_FINAL="ikWildLevelV2", STATS_LEVEL="ikWildStatsV2";
+ static final String LEVEL_FINAL="ikWildLevelV2", STATS_LEVEL="ikWildStatsV2", LEVEL_ONLY="ikWildLevelOnlyV3", WARNED="ikWildWarnedV3";
  static final String CREDIT="ikWildContributionV1";
  static final int CREDIT_LIMIT=256;
  static final Set<String> TYPES=Set.of("zombie","skeleton","spider","husk","stray","drowned","witch","pillager","vindicator");
@@ -120,12 +120,12 @@ public final class PactWild {
   double nearest=160d*160;int result=0;
   for(var p:players){
    if(p.m_5833_()||p.m_7500_()||!p.m_6084_())continue;
-   double d=p.m_20280_(m);int lv=playerLevel(p);
+   double d=p.m_20280_(m);int lv=playerLevel(p)>0?PactTowerXp.playerLevel(p):0;
    if(lv>0&&d<=nearest){nearest=d;result=lv;}
   }
   return result;
  }
- static int encounterRoll(Mob m){return Math.floorMod(m.m_20148_().hashCode(),100);}
+ static int encounterRoll(Mob m){return Math.floorMod(m.m_20148_().hashCode(),100000);}
  static boolean resolvePending(Mob m,double dist,int reference){
   var data=m.getPersistentData();
   if(data.m_128471_(LEVEL_FINAL)||reference<=0)return false;
@@ -184,7 +184,11 @@ public final class PactWild {
       .map(c->c.getServer().getRank().map(r->r.getTier()).orElse(0)).orElse(0);
  }
  static double xpSpecies(Mob m,int stars){return xpBaseSpecies(m)*PactMobXp.champion(xpChampionTier(m,stars));}
- static int xpBoostPool(Mob m,int stars,int base){return PactMobXp.boostPool(base,xpBaseSpecies(m),stars>0||xpChampionTier(m,stars)>0);}
+ static int xpBoostPool(Mob m,int stars,int base){
+  double species=xpBaseSpecies(m);
+  boolean elite=stars>0||xpChampionTier(m,stars)>0;
+  return PactMobXp.boostPool(base,species,elite,species>=6||m.m_19880_().contains(PactWildEvents.BOSS));
+ }
  static void grantKillXp(ServerPlayer p,int amount){
   if(amount<=0)return;
   p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).ifPresent(data->{
@@ -205,23 +209,25 @@ public final class PactWild {
  }
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void natural(MobSpawnEvent.FinalizeSpawn e){
-  if(e.getSpawnType()!=MobSpawnType.NATURAL||!enabled()||!(e.getEntity().m_9236_() instanceof ServerLevel l)
+  if((e.getSpawnType()!=MobSpawnType.NATURAL&&e.getSpawnType()!=MobSpawnType.TRIGGERED)||!enabled()||!(e.getEntity().m_9236_() instanceof ServerLevel l)
      ||l!=l.m_7654_().m_129783_())return;
   prepare(l,e.getEntity());
  }
  static void prepare(ServerLevel l,Mob m){
   var id=ForgeRegistries.ENTITY_TYPES.getKey(m.m_6095_());
   var d=m.getPersistentData();
-  if(id==null||!(id.m_135827_().equals("minecraft")&&TYPES.contains(id.m_135815_())||PactMutants.hostile(m))||protectedMob(m)
-     ||d.m_128441_("rpgleveling_level")||d.m_128441_("ChampionsData")||m.m_8077_())return;
+  boolean original=id!=null&&(id.m_135827_().equals("minecraft")&&TYPES.contains(id.m_135815_())||PactMutants.hostile(m));
+  if(id==null||!(original||m instanceof Enemy)||protectedMob(m)||d.m_128471_("rpgleveling_no_scale")
+     ||d.m_128441_("rpgleveling_level")||d.m_128441_("ChampionsData")||m.m_8077_()
+     ||!MobConfig.ENABLED.get()||ScalingRules.get().isBlacklisted(id)||MobRulesManager.isBlacklisted(m.m_6095_(),id))return;
   var rng=ThreadLocalRandom.current();
   double dist=distance(l,m.m_20185_(),m.m_20189_());
   int ref=reference(l,m);
   int level=PactWildBalance.level(ref,dist,encounterRoll(m));
-  int stars=dist<256?0:rank(rng.nextInt(100000));
+  int stars=!original||dist<256?0:rank(rng.nextInt(100000));
   if(stars>0&&nearby(m,64).stream().filter(x->x.getPersistentData().m_128451_(STAR)>0).count()>=2)stars=0;
   d.m_128405_("rpgleveling_level",level);
-  d.m_128405_(STAR,stars);
+  if(original)d.m_128405_(STAR,stars);else d.m_128379_(LEVEL_ONLY,true);
   d.m_128379_(LEVEL_FINAL,ref>0);
   // Star ratings are owned by ISEKAI and never passed to Champions.
  }
@@ -393,18 +399,27 @@ public final class PactWild {
  public static void repairLevel(EntityJoinLevelEvent event){
   if(!(event.getLevel() instanceof ServerLevel l)||!(event.getEntity() instanceof Mob mob))return;
   var data=mob.getPersistentData();
-  if((managed(mob)||PactTowerXp.actor(mob))&&data.m_128441_(CREDIT)&&!data.m_128471_(PAID))hits.computeIfAbsent(mob,Contributions::load);
-  if(!managed(mob))return;
+  if((balancedXp(mob)||PactTowerXp.actor(mob))&&data.m_128441_(CREDIT)&&!data.m_128471_(PAID))hits.computeIfAbsent(mob,Contributions::load);
+  if(protectedMob(mob)||!managed(mob)&&!data.m_128471_(LEVEL_ONLY))return;
   if(l!=l.m_7654_().m_129783_()||!data.m_128441_("rpgleveling_level")||data.m_128471_("rpgleveling_no_scale"))return;
   resolvePending(mob,distance(l,mob.m_20185_(),mob.m_20189_()),reference(l,mob));
   scale(l,mob);
  }
  @SubscribeEvent public static void pending(LivingEvent.LivingTickEvent event){
   if(!(event.getEntity() instanceof Mob mob)||mob.f_19797_%20!=0||
-     !(mob.m_9236_() instanceof ServerLevel l)||l!=l.m_7654_().m_129783_()||!managed(mob))return;
+     !(mob.m_9236_() instanceof ServerLevel l)||l!=l.m_7654_().m_129783_()||protectedMob(mob))return;
   var data=mob.getPersistentData();
-  if(!data.m_128441_("rpgleveling_level")||data.m_128471_("rpgleveling_no_scale")||data.m_128471_(LEVEL_FINAL))return;
-  if(resolvePending(mob,distance(l,mob.m_20185_(),mob.m_20189_()),reference(l,mob)))scale(l,mob);
+  if(!managed(mob)&&!data.m_128471_(LEVEL_ONLY))return;
+  if(!data.m_128441_("rpgleveling_level")||data.m_128471_("rpgleveling_no_scale"))return;
+  if(!data.m_128471_(LEVEL_FINAL)&&resolvePending(mob,distance(l,mob.m_20185_(),mob.m_20189_()),reference(l,mob)))scale(l,mob);
+  int lv=data.m_128451_("rpgleveling_level");
+  if(lv>=1000&&!data.m_128471_(WARNED)){
+   for(var p:l.m_6907_())if(p.m_6084_()&&!p.m_5833_()&&!p.m_7500_()&&p.m_20280_(mob)<=32*32
+       &&(long)lv-PactTowerXp.playerLevel(p)>500){
+    p.m_5661_(Component.m_237113_("§cCảnh báo: quái Lv."+lv+" cực mạnh ở gần!"),true);
+    data.m_128379_(WARNED,true);
+   }
+  }
  }
  // Reapply only when the schema/level changes. Stable UUIDs replace V1
  // modifiers; other mods, health ratio and the saved reward state are untouched.
@@ -434,7 +449,7 @@ public final class PactWild {
   var m=e.getEntity();
   if(e.getSource().m_7639_() instanceof ServerPlayer p&&(balancedXp(m)||PactTowerXp.validHit(m,p))&&e.getAmount()>0){
    var weights=hits.computeIfAbsent(m,Contributions::load);
-   if(managed(m)&&!weights.containsKey(p.m_20148_())){
+   if((managed(m)||m.getPersistentData().m_128471_(LEVEL_ONLY))&&!weights.containsKey(p.m_20148_())){
     var data=m.getPersistentData();
     int stars=Math.min(5,Math.max(0,data.m_128451_(STAR)));
     String name=m.m_7755_().getString();
@@ -528,9 +543,8 @@ public final class PactWild {
   var contribution=map;
   PactMobXp.shares(boosted,contribution,finisher).forEach((id,amount)->{
    var p=players.get(id);
-   // Compare against the existing RPG combat level (cap 500), not a
-   // post-cap displayed progression rank that does not scale these mobs.
-   grantKillXp(p,PactMobXp.award(amount,mobLevel,playerLevel(p),PactMobXp.participation(contribution,id)));
+   // Compare against the same effective progression used to spawn encounters.
+   grantKillXp(p,PactMobXp.award(amount,mobLevel,PactTowerXp.playerLevel(p),PactMobXp.participation(contribution,id)));
   });
   if(roaming){
    var event=PactWorldEventData.get(l).event(d.m_128342_(PactWorldDirector.EVENT));

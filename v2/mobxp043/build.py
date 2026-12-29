@@ -15,7 +15,7 @@ def compile(dest,files,classpath):
  dest.mkdir()
  subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',classpath,'-d',str(dest),*map(str,files)],check=True)
 classes=out/'classes'
-names=('PactWild','PactMobXp','PactTowerXp','PactTowerXpModel','PactBossScale')
+names=('PactWild','PactMobXp','PactTowerXp','PactTowerXpModel','PactBossScale','PactWildBalance')
 compile(classes,[v/'hud'/(n+'.java') for n in names],cp)
 def is_allowed(n):
  return n=='vn/isekai/Titan.class' or (n.startswith('vn/isekai/') and n.endswith('.class') and n.split('/')[-1].split('$')[0].removesuffix('.class') in names)
@@ -38,10 +38,10 @@ with ZipFile(base) as src,ZipFile(candidate) as dest:
  assert dest.testzip() is None and len(dest.namelist())==len(set(dest.namelist()))
  changed=[n for n in src.namelist() if src.getinfo(n).CRC!=dest.getinfo(n).CRC]+list(set(dest.namelist())-set(src.namelist()))
  assert changed and all(is_allowed(n) for n in changed),changed
- print('MOB XP OVERLAY PASS',len(changed),'only XP classes and boss HP scale/dispatch; existing progression unchanged',flush=True)
+ print('MOB XP OVERLAY PASS',len(changed),'only XP classes, spawn balance and boss HP scale/dispatch; existing progression unchanged',flush=True)
 testcp=os.pathsep.join([str(candidate),cp])
-test=out/'test';compile(test,[v/'tests'/n for n in ('PactMobXpCheck.java','PactMobXpForgeCheck.java','PactTowerXpCheck.java','PactTowerXpForgeCheck.java','PactBossPartyHpCheck.java','PactBossPartyHpForgeCheck.java')],testcp)
-for n in ('PactMobXpCheck','PactTowerXpCheck','PactBossPartyHpCheck'):
+test=out/'test';compile(test,[v/'tests'/n for n in ('PactMobXpCheck.java','PactMobXpForgeCheck.java','PactTowerXpCheck.java','PactTowerXpForgeCheck.java','PactBossPartyHpCheck.java','PactBossPartyHpForgeCheck.java','PactWildBalanceCheck.java')],testcp)
+for n in ('PactMobXpCheck','PactTowerXpCheck','PactBossPartyHpCheck','PactWildBalanceCheck')
  subprocess.run(['java','-ea','-cp',os.pathsep.join([str(test),testcp]),'vn.isekai.'+n],check=True)
 # Native QA class in a disposable copy ONLY.
 qa=out/'qa.jar'
