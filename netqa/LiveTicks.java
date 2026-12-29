@@ -56,7 +56,7 @@ public final class LiveTicks{
   }
   if(age>1200&&age%100==0&&life.phase<life.phases)life.take(life.max/20);
   if(age%200==0)System.out.println("OBS ARENA ticks="+age+" phase="+life.phase+"/"+life.phases+" turn="+life.turn+" playersPaid="+paid.size()+" casts="+casts+" party="+r.party.size());
-  if(age==3710&&paid.size()==team.size()&&casts>=team.size()*3&&life.phase>1&&life.turn>0&&team.size()==r.party.size())System.out.println("OBS COMBAT PASS");
+  if(age==9710&&paid.size()==team.size()&&casts>=team.size()*3&&life.phase==life.phases&&life.turn>0&&team.size()==r.party.size())System.out.println("OBS COMBAT PASS");
   age++;
  }
  static long[] rolling,window=new long[1200];

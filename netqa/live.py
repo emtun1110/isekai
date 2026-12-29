@@ -27,7 +27,7 @@ def start(argv,d,name,env=None):
 def log(n):return P('work/'+n).read_text(errors='replace')
 def cmd(c):sv.stdin.write(c+'\n');sv.stdin.flush()
 def boot(name):
- p=start(['java','-Dcheck.players='+str(count),'-Xmx3G','-XX:+UseG1GC','-XX:MaxGCPauseMillis=30','-XX:ActiveProcessorCount=3',f'@libraries/net/minecraftforge/forge/{FORGE}/unix_args.txt','nogui'],server,name)
+ p=start(['java','-Dcheck.players='+str(count),'-Xms1536M','-Xmx3G','-XX:+UseG1GC','-XX:MaxGCPauseMillis=30','-XX:ActiveProcessorCount=3',f'@libraries/net/minecraftforge/forge/{FORGE}/unix_args.txt','nogui'],server,name)
  waitfor(lambda:'Done (' in log(name),450,'world boot',(p,));return p
 def stop():
  cmd('stop');assert sv.wait(timeout=150)==0
@@ -85,6 +85,18 @@ try:
  for i in range(count):
   players.append(connect(i,users[i]))
   assert 'left the game' not in log('server')
+ # Clients already exclude this logical CPU. Keep the simulation thread on it
+ # to avoid competing with software rendering during cross-dimension loads.
+ cpus=sorted(os.sched_getaffinity(0))
+ if count==5 and len(cpus)>=4:
+  threads=[]
+  for d in P('/proc/'+str(sv.pid)+'/task').iterdir():
+   try:
+    if (d/'comm').read_text().strip()=='Server thread':threads.append(int(d.name))
+   except FileNotFoundError:pass
+  thread,=threads
+  os.sched_setaffinity(thread,{cpus[0]})
+  print('Simulation CPU',os.sched_getaffinity(thread))
  cmd('list')
  assert all(x+' joined the game' in log('server') for x in users[:count])
  cmd('give OtherQA minecraft:diamond 7')
