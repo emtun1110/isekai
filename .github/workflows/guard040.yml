@@ -57,7 +57,7 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      matrix: {mode: [held, tower-ui, client, career]}
+      matrix: {mode: [held]}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:

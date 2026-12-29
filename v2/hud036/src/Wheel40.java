@@ -7,7 +7,7 @@ import net.minecraftforge.client.settings.KeyConflictContext;
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid="isekai",value=net.minecraftforge.api.distmarker.Dist.CLIENT)
 public class Wheel40 extends net.minecraft.client.gui.screens.Screen {
  static long start;
- static boolean focused(){return mc().m_91606_()&&org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(mc().m_91268_().m_85439_(),org.lwjgl.glfw.GLFW.GLFW_FOCUSED)!=0;}
+ static boolean focused(){return org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(mc().m_91268_().m_85439_(),org.lwjgl.glfw.GLFW.GLFW_FOCUSED)!=0;}
  static void press(){if(start==0&&mc().f_91080_==null)start=System.nanoTime();}
  static void update(){
  if(start==0)return;
