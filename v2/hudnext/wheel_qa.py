@@ -31,6 +31,7 @@ def run(server, game, out, env, cmd, waitfor, processes):
    lib.XDefaultRootWindow.argtypes=[ctypes.c_void_p];lib.XDefaultRootWindow.restype=ctypes.c_ulong
    lib.XCloseDisplay.argtypes=[ctypes.c_void_p]
    display=lib.XOpenDisplay(env['DISPLAY'].encode());assert display
+   print("TRANSFER",label,int(time.time()*1000),flush=True)
    try:root=lib.XDefaultRootWindow(display);x('windowfocus','--sync',str(root));client('WHEEL CLOSED '+label);x('keyup','h')
    finally:lib.XCloseDisplay(display);x('windowfocus','--sync',window)
    server_count(label,0)

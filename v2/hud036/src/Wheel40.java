@@ -7,7 +7,7 @@ import net.minecraftforge.client.settings.KeyConflictContext;
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid="isekai",value=net.minecraftforge.api.distmarker.Dist.CLIENT)
 public class Wheel40 extends net.minecraft.client.gui.screens.Screen {
  static long start;
- static boolean focused(){return org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(mc().m_91268_().m_85439_(),org.lwjgl.glfw.GLFW.GLFW_FOCUSED)!=0;}
+ static boolean focused(){return mc().m_91606_()&&org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(mc().m_91268_().m_85439_(),org.lwjgl.glfw.GLFW.GLFW_FOCUSED)!=0;}
  static void press(){if(start==0&&mc().f_91080_==null)start=System.nanoTime();}
  static void update(){
  if(start==0)return;
@@ -61,7 +61,8 @@ public class Wheel40 extends net.minecraft.client.gui.screens.Screen {
  mc().m_91152_(null);}
  public boolean m_7920_(int k,int scan,int mods){if(PactKeys.keys[11].m_90832_(k,scan)){release();return true;}return false;}
  public boolean m_6348_(double x,double y,int b){if(PactKeys.keys[11].m_90830_(b)){release();return true;}return false;}
- public void m_86600_(){if(!focused()||mc().f_91074_==null)mc().m_91152_(null);else if(releasePending)finish();else if(!down(PactKeys.keys[11]))releasePending=true;}
+ public void m_86600_(){if(!focused()||mc().f_91074_==null)mc().m_91152_(null);else if(down(PactKeys.keys[11]))releasePending=false;
+ else if(releasePending)finish();else releasePending=true;}
  static final String[][] icons={{},{"......##......",".....####.....",".....####.....","....######....","....##..##....","...###..###...","...###..###...","..####..####..","..####..####..",".############.",".#####..#####.","######..######","##############"},
  {"......##......",".....####.....","....######....",".....####.....","......##......",".##........##.","###...##...###","###..####..###",".##..####..##.","......##......","....######....","...########...","...########..."},
  {".....####.....",".....####.....",".....####.....",".....####.....",".############.","##############","##############",".############.",".....####.....",".....####.....",".....####.....",".....####....."},
