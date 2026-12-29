@@ -1,0 +1,81 @@
+name: ISEKAI 0.3.43 - Publish exact verified candidate
+on:
+  push:
+    branches: [release/combined-043]
+permissions:
+  contents: read
+concurrency:
+  group: publish-combined-043
+  cancel-in-progress: false
+env:
+  BASE: 3c341c469441e48d2030d5f1b66a423f84c5e16a
+  VERIFIED: 87d589c172993ba2e2d0e6a36c607eb39f2a32b4
+  QA_RUN: "52597630025"
+  ARTIFACT: "18176652692"
+  BASE_MANIFEST: 2f4cae125cd6fcc3418e4f635dd21ffbcaf1bb79a2cc5638b8b3b8ad68d37ac1
+  GAME_JAR: 63ec70244a2d4638a07c1fe251d5afdacc12a6a936088665b5095cfec43507c7
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/release/combined-043'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 87d589c172993ba2e2d0e6a36c607eb39f2a32b4
+          persist-credentials: false
+      - name: Verify and release exactly the approved artifact
+        env:
+          GH_TOKEN: "${{ github.token }}"
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          main_sha() { gh api "$api/git/ref/heads/main" --jq .object.sha; }
+          latest() { gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName; }
+          test "$(git rev-parse HEAD)" = "$VERIFIED"
+          test "$(main_sha)" = "$BASE"
+          test "$(latest)" = v0.3.42
+          test "$(gh api "$api/git/ref/tags/v0.3.42" --jq .object.sha)" = "$BASE"
+          test "$(gh api "$api/git/ref/heads/qa/combined-043" --jq .object.sha)" = "$VERIFIED"
+          test "$(gh api "$api/compare/$BASE...$VERIFIED" --jq .status)" = ahead
+          gh api "$api/actions/runs/$QA_RUN" > qa-run.json
+          jq -e --arg sha "$VERIFIED" '.head_sha==$sha and .conclusion=="success" and .status=="completed"' qa-run.json
+          gh api "$api/actions/runs/$QA_RUN/jobs" > qa-jobs.json
+          jq -e '.total_count==8 and ([.jobs[]|select(.conclusion=="success")]|length)==8' qa-jobs.json
+          gh api "$api/actions/artifacts/$ARTIFACT" > qa-artifact.json
+          jq -e --arg sha "$VERIFIED" '.name=="combined-043-candidate" and .expired==false and .workflow_run.head_sha==$sha and .workflow_run.id==52597630025' qa-artifact.json
+          gh release download v0.3.42 -p SHA256.txt -D guard
+          echo "$BASE_MANIFEST  guard/SHA256.txt" | sha256sum -c -
+          gh run download "$QA_RUN" -n combined-043-candidate -D staging
+          python -c "from pathlib import Path;from v2.release_assets import verify;assert len(verify(Path('staging'),'0.3.43'))==10"
+          (cd staging; sha256sum -c SHA256.txt)
+          unzip -p staging/Isekai-0.3.43-Server.zip Server/mods/Isekai-0.3.43.jar > exact-server.jar
+          unzip -p staging/ISEKAI-0.3.43-Client.mrpack overrides/mods/Isekai-0.3.43.jar > exact-client.jar
+          echo "$GAME_JAR  exact-server.jar" | sha256sum -c -
+          echo "$GAME_JAR  exact-client.jar" | sha256sum -c -
+          cmp exact-server.jar exact-client.jar
+          test "$(find staging -maxdepth 1 -type f | wc -l)" -eq 10
+          test "$(main_sha)" = "$BASE"
+          test "$(latest)" = v0.3.42
+          if gh release view v0.3.43 --json tagName >/dev/null 2>&1; then
+            echo 'Release already exists; do not overwrite.'; exit 1
+          fi
+          gh release create v0.3.43 staging/* --target "$VERIFIED" --draft --title "ISEKAI 0.3.43 • XP, cấp quái, Tháp và giao diện" --notes-file v2/combined043/RELEASE.md
+          gh release download v0.3.43 -D checked
+          diff -rq staging checked
+          (cd checked; sha256sum -c SHA256.txt)
+          test "$(main_sha)" = "$BASE"
+          test "$(latest)" = v0.3.42
+          test "$(gh api "$api/git/ref/heads/qa/combined-043" --jq .object.sha)" = "$VERIFIED"
+          test "$(gh release view v0.3.43 --json isDraft,targetCommitish --jq '.isDraft and .targetCommitish=="'$VERIFIED'"')" = true
+          gh api "$api/git/refs/heads/main" -X PATCH -f sha="$VERIFIED" -F force=false --jq .object.sha
+          test "$(main_sha)" = "$VERIFIED"
+          gh release edit v0.3.43 --draft=false --latest
+          test "$(latest)" = v0.3.43
+          test "$(gh api "$api/git/ref/tags/v0.3.43" --jq .object.sha)" = "$VERIFIED"
+          test "$(gh release view v0.3.43 --json isDraft,assets --jq '(.isDraft==false) and ((.assets|length)==10)')" = true
+          gh release view v0.3.43 --json url,tagName,assets --jq '{url,tagName,assets:[.assets[].name]}'
+          echo 'PUBLISH VERIFIED 0.3.43: exact QA commit, 10 byte-identical assets, main and tag matched.'
