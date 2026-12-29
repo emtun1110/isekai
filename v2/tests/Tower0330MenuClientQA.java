@@ -36,8 +36,27 @@ public final class Tower0330MenuClientQA {
  }
  static void railClick(PactAtlas a,int index){
   need(a.rail>0,"shared navigation rail");
-  need(a.m_6375_(a.left-a.rail/2,a.top+24+(a.height-28)/PactAtlas.shortcuts.length*index+3,0),"native rail click");
+  int rowY=PactAtlas.railRowStart(a.height,index),rowH=PactAtlas.railRowHeight(a.height,index);
+  need(PactAtlas.railRowAt(a.height,rowY+rowH/2)==index,"render and hit use same row");
+  need(a.m_6375_(a.left-a.rail/2,a.top+rowY+rowH/2,0),"native rail click");
   need(a.tab==PactAtlas.shortcuts[index],"correct navigation destination");
+ }
+ static void railLayoutCheck(PactAtlas a){
+  var font=Minecraft.m_91087_().f_91062_;int samples=0;
+  for(int h=220;h<=250;h++)for(int index=0;index<PactAtlas.shortcuts.length;index++){
+   int y=PactAtlas.railRowStart(h,index),end=PactAtlas.railRowStart(h,index+1),rowH=PactAtlas.railRowHeight(h,index);
+   need(y>=23&&end<=h-5&&rowH>=9&&end-y-rowH>=2,"legible row and separated backgrounds");
+   for(int pixel=y;pixel<end;pixel++)need(PactAtlas.railRowAt(h,pixel)==index,"no overlap or dead hit target");
+   need(PactAtlas.railRowAt(h,22)<0&&PactAtlas.railRowAt(h,h-5)<0,"header/footer not routes");
+   for(int width=81;width<=88;width++){
+    String full=PactIndex.tabs[PactAtlas.shortcuts[index]];
+    var label=PactAtlas.railLabel(font,full,width-21);
+    need(label.scale()>=.80f&&label.scale()<=1f&&font.m_92895_(label.text())*label.scale()<=width-21+.01f,"sidebar label fits at readable scale");
+    need(label.text().equals(full)||label.text().endsWith("…"),"full or clearly shortened label");
+   }
+   samples++;
+  }
+  System.out.println("SIDEBAR LAYOUT NATIVE PASS rows="+samples+" routes="+PactAtlas.shortcuts.length);
  }
  @SubscribeEvent public static void chat(net.minecraftforge.client.event.ClientChatReceivedEvent e){
   if(!Boolean.getBoolean("isekai.tower0330.client")||stage!=40)return;
@@ -74,13 +93,19 @@ public final class Tower0330MenuClientQA {
    if(++ticks>1500)throw new AssertionError("timeout "+step+" "+stage);
    if(step.equals("wide")){
     if(stage==0&&rendered){
-     fx=atlas.left-atlas.rail;fy=atlas.top;fw=atlas.width+atlas.rail+atlas.detail;fh=atlas.height;
+     fx=atlas.left-atlas.rail;fy=atlas.top;fw=atlas.width+atlas.rail+atlas.detail;fh=atlas.height;railLayoutCheck(atlas);
      need(atlas.shownRows.stream().noneMatch(v->v.cmd().equals(PactMenuHub.ENTRY)),"no old Alt+V route");
      for(String action:new String[]{"nhanh","hai","ba","bon","nam","vao"})need(atlas.shownRows.stream().anyMatch(v->v.cmd().equals("@tower: "+action)),"dedicated tower action "+action);
      clickRow(atlas,"@tower: nhanh");need(atlas.choice!=null&&atlas.pending.equals("hoi nhanh"),"real solo command");clickFooter(atlas,false);
      clickRow(atlas,"@tower: hai");need(atlas.choice!=null&&atlas.pending.equals("hoi hai"),"real party command");clickFooter(atlas,true);
      need(mc.f_91080_==atlas&&atlas.choice==null,"queue stays unified Tower");stage=20;rendered=false;
-    }else if(stage==20&&rendered){need(HudLink.current.group().waiting()>0,"server accepted queue");clickRow(atlas,"@tower: huy");clickFooter(atlas,true);stage=21;rendered=false;}
+    // The first queue packet can arrive before the real 350ms confirm debounce expires.
+    }else if(stage==20&&rendered&&System.nanoTime()-atlas.lastSubmit>=350_000_000L){
+     need(HudLink.current.group().waiting()>0,"server accepted queue");
+     clickRow(atlas,"@tower: huy");clickFooter(atlas,true);
+     need(atlas.choice==null&&atlas.pending.isEmpty(),"queue cancel confirmation sent");
+     stage=21;rendered=false;
+    }
     else if(stage==21&&rendered){need(HudLink.current.group().waiting()==0,"server cancelled queue");atlas.navigate(0);stage=10;rendered=false;}
     else if(stage==10&&rendered){sameFrame(atlas);railClick(atlas,1);need(atlas.tab==8&&mc.f_91080_==atlas,"character opens same atlas");stage=11;rendered=false;}
     else if(stage==11&&rendered){sameFrame(atlas);atlas.back();need(atlas.tab==0,"character back returns home");

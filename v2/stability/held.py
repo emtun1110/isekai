@@ -2,7 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess
 s=Path('v2/hud038/src/PactAtlas.java').read_text()
-body=s[s.index(' public boolean m_5534_'):s.index(' void shortcutRail(')]
+body=s[s.index(' public boolean m_5534_'):s.index(' // Fifteen bands share')]
 source="""class Test {
  int gearSlot=-1,tab,oddsView=-1,cursor,page,openingKey=78;
  boolean moving;Object choice;
