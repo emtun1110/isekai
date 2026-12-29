@@ -35,11 +35,14 @@ final class PactMobXp {
   return boostPool(base,species,elite,species>=6);
  }
  static int boostPool(int base,double species,boolean elite,boolean boss){
+  return boostPool(base,species,elite,boss,elite);
+ }
+ static int boostPool(int base,double species,boolean elite,boolean boss,boolean finalElite){
   if(base<=0)return 0;
   long prior=Math.min(Integer.MAX_VALUE,Math.round(base*1.5));
   int percent=species>=6?140:elite?145:150;
   long qa=(prior*percent+50)/100;
-  return (int)Math.min(Integer.MAX_VALUE,qa*(boss?10:elite?7:5));
+  return (int)Math.min(Integer.MAX_VALUE,qa*(boss?10:finalElite?7:5));
  }
  static int amount(int base,int mobLevel,int playerLevel){return award(boostPool(base),mobLevel,playerLevel,1);}
  /** Over-level bonus follows meaningful effort; equal contributors in a five-player
