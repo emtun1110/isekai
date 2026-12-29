@@ -41,7 +41,7 @@ with ZipFile(base) as src,ZipFile(candidate) as dest:
  print('MOB XP OVERLAY PASS',len(changed),'only XP classes, spawn balance and boss HP scale/dispatch; existing progression unchanged',flush=True)
 testcp=os.pathsep.join([str(candidate),cp])
 test=out/'test';compile(test,[v/'tests'/n for n in ('PactMobXpCheck.java','PactMobXpForgeCheck.java','PactTowerXpCheck.java','PactTowerXpForgeCheck.java','PactBossPartyHpCheck.java','PactBossPartyHpForgeCheck.java','PactWildBalanceCheck.java')],testcp)
-for n in ('PactMobXpCheck','PactTowerXpCheck','PactBossPartyHpCheck','PactWildBalanceCheck')
+for n in ('PactMobXpCheck','PactTowerXpCheck','PactBossPartyHpCheck','PactWildBalanceCheck'):
  subprocess.run(['java','-ea','-cp',os.pathsep.join([str(test),testcp]),'vn.isekai.'+n],check=True)
 # Native QA class in a disposable copy ONLY.
 qa=out/'qa.jar'

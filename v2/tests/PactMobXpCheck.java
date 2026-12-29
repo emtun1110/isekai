@@ -18,6 +18,10 @@ public final class PactMobXpCheck {
   need(PactMobXp.amount(31,10,20)==89,"low-level reward discounted");
   need(PactMobXp.amount(0,90,90)==0,"no XP without contribution");
   need(PactMobXp.amount(Integer.MAX_VALUE,10000,1)==Integer.MAX_VALUE,"saturate safely");
+  need(PactMobXp.overflowAtCap(499,10,100,l->50)==60,"carry all overflow beyond cap");
+  need(PactMobXp.overflowAtCap(498,10,79,l->50)==0,"pre-cap only");
+  need(PactMobXp.overflowAtCap(497,10,Integer.MAX_VALUE,l->50)==Integer.MAX_VALUE-140,"extreme reward exact split");
+  need(PactMobXp.overflowAtCap(499,0,100,l->50.5)==49,"fractional curve rounds once as native migration");
   for(int level=1;level<=10000;level++)need(PactMobXp.levelFactor(level,90)>=PactMobXp.levelFactor(level-1,90),"monotonic");
   UUID a=new UUID(0,1),b=new UUID(0,2),idle=new UUID(0,3);
   var shares=PactMobXp.shares(2800,Map.of(a,70d,b,30d,idle,0d),b);

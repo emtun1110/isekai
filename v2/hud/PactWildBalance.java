@@ -12,10 +12,10 @@ public final class PactWildBalance {
   // Spawn sanctuary protects new players even on the rare roll.
   if(distance<256&&reference<=8)return Math.max(1,Math.min(10,(int)Math.round(reference*(.9+.5*roll/99999d))));
   long low=Math.max(floor,reference-Math.min(500,Math.max(1,Math.round(reference*.1))));
-  long high=Math.min(Integer.MAX_VALUE,(long)reference+Math.min(500,Math.max(1,Math.round(reference*.15))));
+  long high=Math.max(low,Math.min(Integer.MAX_VALUE,(long)reference+Math.min(500,Math.max(1,Math.round(reference*.15)))));
   if(roll<85000)return (int)Math.round(low+(high-low)*roll/84999d);
   if(roll<98000){
-   long top=Math.min(Integer.MAX_VALUE,(long)reference+Math.min(500,Math.max(1,Math.round(reference*.7))));
+   long top=Math.max(high,Math.min(Integer.MAX_VALUE,(long)reference+Math.min(500,Math.max(1,Math.round(reference*.7)))));
    return (int)Math.round(Math.min(high,top)+Math.max(0,top-high)*(roll-85000)/12999d);
   }
   if(distance<256)return (int)high; // rare encounters remain outside the sanctuary

@@ -90,6 +90,17 @@ public final class PactMobXpForgeCheck {
    need(sum==PactMobXp.boostPool(expected),"one conserved same-level party pool");
   }finally{level.m_6907_().removeAll(members);m.m_146870_();}
  }
+ static void capOverflow(){
+  var actor=player(499,21);var d=data(actor);
+  int amount=Integer.MAX_VALUE;
+  long expected=(long)(d.getXp()+amount-PlayerLevelData.xpForNextLevel(499));
+  PactWild.grantKillXp(actor,amount);
+  need(d.getLevel()==500&&asc(actor).equals(BigInteger.valueOf(expected)),"Lv499->500 extreme XP carry "+asc(actor)+" expected="+expected);
+  var before=asc(actor);
+  PactWild.grantKillXp(actor,amount);
+  need(asc(actor).subtract(before).equals(BigInteger.valueOf(amount)),"post-cap extreme reward conserved");
+  System.out.println("XP CAP OVERFLOW NATIVE PASS "+expected);
+ }
  static void randomLevels(){
   var veteran=player(500,20);
   Isekai.book(veteran).save("ascN",BigInteger.valueOf(12000));
@@ -149,6 +160,7 @@ public final class PactMobXpForgeCheck {
    need(!PactWild.balancedXp(protectedMob),"scripted Tower actor unchanged");protectedMob.m_146870_();
    var unscaled=mob("warden",90,0,false);unscaled.getPersistentData().m_128379_("rpgleveling_no_scale",true);
    need(!PactWild.balancedXp(unscaled),"no-scale actor unchanged");unscaled.m_146870_();
+   capOverflow();
    randomLevels();
    PactTowerXpForgeCheck.verify(server);
    PactBossPartyHpForgeCheck.verify();

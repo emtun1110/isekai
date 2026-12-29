@@ -249,9 +249,11 @@ final class WildRangedForgeCheck{
    // leave them in the level beyond this test.
    var players=List.of(lead,ally,healer,late,indirect);
    var xp=new HashMap<UUID,Double>();
+   var playerLevels=new HashMap<UUID,Integer>();
    for(var p:players){
     var data=p.getCapability(com.rpgleveling.player.PlayerLevelProvider.PLAYER_LEVEL).resolve().orElseThrow();
     xp.put(p.m_20148_(),data.getXp());
+    playerLevels.put(p.m_20148_(),data.getLevel());
    }
    var itemArea=reloaded.m_20191_().m_82400_(3);
    var existingItems=new HashSet<UUID>();
@@ -262,7 +264,9 @@ final class WildRangedForgeCheck{
     PactWild.death(death);PactWild.death(death);
     for(var p:players){
      var data=p.getCapability(com.rpgleveling.player.PlayerLevelProvider.PLAYER_LEVEL).resolve().orElseThrow();
-     require(data.getLevel()==100&&Math.abs(data.getXp()-xp.get(p.m_20148_())-shares.getOrDefault(p.m_20148_(),0))<.001,
+     double earned=data.getXp()-xp.get(p.m_20148_());
+     for(int lv=playerLevels.get(p.m_20148_());lv<data.getLevel();lv++)earned+=com.rpgleveling.player.PlayerLevelData.xpForNextLevel(lv);
+     require(Math.abs(earned-shares.getOrDefault(p.m_20148_(),0))<.001,
        "actual saved contribution XP payout once for "+p.m_7755_().getString());
     }
     require(reloaded.getPersistentData().m_128471_(PactWild.PAID)&&

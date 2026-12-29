@@ -60,11 +60,16 @@ public final class CombatBalance0326ForgeCheck {
    level.m_6907_().addAll(players);
    try{
     var killer=players.get(0);
+    var weights=new HashMap<UUID,Double>(PactWild.Contributions.load(mob));
+    weights.merge(killer.m_20148_(),(double)mob.m_21223_(),Double::sum);
+    var nominal=PactMobXp.shares(PactWild.xpBoostPool(mob,0,PactWild.reward(
+      com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),
+      500,0,PactWild.xpSpecies(mob,0),1)),weights,killer.m_20148_());
+    var expected=players.stream().map(p->PactMobXp.award(nominal.getOrDefault(p.m_20148_(),0),500,PactTowerXp.playerLevel(p),PactMobXp.participation(weights,p.m_20148_()))).toList();
     check(mob.m_6469_(killer.m_269291_().m_269075_(killer),mob.m_21233_()*12)&&!mob.m_6084_()&&mob.getPersistentData().m_128471_(PactWild.PAID),"actual native kill, managed payout");
     var shares=new ArrayList<Integer>();var ascShares=new ArrayList<Integer>();
     for(int i=0;i<4;i++){shares.add((int)(data(players.get(i)).getXp()-xp[i]));ascShares.add(asc(players.get(i)).subtract(asc[i]).intValueExact());}
-    int pool=PactWild.reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),500,0,1,1);
-    check(shares.stream().mapToInt(Integer::intValue).sum()==0&&ascShares.stream().mapToInt(Integer::intValue).sum()==PactMobXp.boostPool(pool),"one difficulty-scaled post-cap XP pool XP="+shares+" Asc="+ascShares);
+    check(shares.stream().mapToInt(Integer::intValue).sum()==0&&ascShares.equals(expected),"one difficulty-scaled post-cap XP pool XP="+shares+" Asc="+ascShares+" expected="+expected);
     check(ascShares.get(1)>0&&ascShares.get(2)>0,"meaningful attack/healer proportional contribution");
     check(shares.get(3)==0&&ascShares.get(3)==0,"no nearby idle payout");
     PactWild.ascensionKill(killer,75,new net.minecraftforge.event.entity.living.LivingDeathEvent(mob,killer.m_269291_().m_269075_(killer)));

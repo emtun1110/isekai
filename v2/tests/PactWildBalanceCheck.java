@@ -8,7 +8,7 @@ public final class PactWildBalanceCheck {
    int rare=0;
    for(int roll=0;roll<100000;roll++){
     int l=PactWildBalance.level(ref,300,roll);
-    check(l>=1,"positive");
+    check(l>=5,"regional minimum");
     if(roll<98000)check(Math.abs((long)l-ref)<=500,"ordinary ±500");
     if(ref<500&&l>=1000)rare++;
     if(ref<=8)check(PactWildBalance.level(ref,0,roll)<=10,"beginner safe");

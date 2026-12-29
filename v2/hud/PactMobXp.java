@@ -50,6 +50,18 @@ final class PactMobXp {
   if(factor>1)factor=1+(factor-1)*Math.min(1,Math.max(0,participation)*5);
   return (int)Math.min(Integer.MAX_VALUE,Math.max(1L,Math.round(base*factor)));
  }
+ // Native RPG addXp clamps residual XP at MAX_LEVEL; split whole overflow
+ // before calling it. Retain its exact curve and the existing Ascension migration.
+ static int overflowAtCap(int playerLevel,double xp,int award,java.util.function.IntToDoubleFunction need){
+  if(award<=0||playerLevel>=500||playerLevel<1||!Double.isFinite(xp)||xp<0)return 0;
+  double available=xp+award;
+  for(int lv=playerLevel;lv<500;lv++){
+   double required=need.applyAsDouble(lv);
+   if(!Double.isFinite(required)||required<=0||available<required)return 0;
+   available-=required;
+  }
+  return (int)Math.min(award-1L,Math.max(0L,(long)available));
+ }
  static double participation(Map<UUID,Double> weight,UUID id){
   double peak=weight.values().stream().filter(v->v>0&&Double.isFinite(v)).mapToDouble(Double::doubleValue).max().orElse(0);
   if(peak<=0)return 0;

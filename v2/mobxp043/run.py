@@ -23,8 +23,8 @@ try:
     if p.poll() is None:p.stdin.write('stop\n');p.stdin.flush()
  code=p.wait()
  content=log.read_text(errors='replace')
- assert passed and code==0 and 'TOWER XP NATIVE PASS' in content and 'BOSS PARTY NATIVE PASS' in content and 'WILD RANDOM NATIVE PASS' in content and 'All dimensions are saved' in content,(passed,code)
- for marker in ('TOWER XP NATIVE PASS','BOSS PARTY NATIVE PASS','WILD RANDOM NATIVE PASS'):
+ assert passed and code==0 and 'TOWER XP NATIVE PASS' in content and 'BOSS PARTY NATIVE PASS' in content and 'WILD RANDOM NATIVE PASS' in content and 'XP CAP OVERFLOW NATIVE PASS' in content and 'All dimensions are saved' in content,(passed,code)
+ for marker in ('TOWER XP NATIVE PASS','BOSS PARTY NATIVE PASS','WILD RANDOM NATIVE PASS','XP CAP OVERFLOW NATIVE PASS'):
   print(next(x for x in content.splitlines() if marker in x),flush=True)
 finally:
  timer.cancel()

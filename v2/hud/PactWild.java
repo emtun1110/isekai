@@ -194,8 +194,17 @@ public final class PactWild {
   p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).ifPresent(data->{
    if(data.getLevel()>=500)Isekai.xp(p,amount);
    else{
-    if(data.addXp(amount))StatModifiers.applyAll(p,data);
-    if(data.getLevel()>=500)Isekai.xp(p,0);
+    int carry=PactMobXp.overflowAtCap(data.getLevel(),data.getXp(),amount,PlayerLevelData::xpForNextLevel);
+    boolean changed=data.addXp(amount-carry);
+    // At a fractional floating-point boundary the smaller first chunk can
+    // leave the character a tiny fraction short. Spend the remaining XP in
+    // bounded curve-sized chunks before handing the rest to Ascension.
+    while(carry>0&&data.getLevel()<500){
+     int step=(int)Math.min(carry,Math.max(1,Math.ceil(PlayerLevelData.xpForNextLevel(data.getLevel())-data.getXp())));
+     changed|=data.addXp(step);carry-=step;
+    }
+    if(changed)StatModifiers.applyAll(p,data);
+    if(data.getLevel()>=500)Isekai.xp(p,carry);
     else NetworkHandler.sync(p);
    }
    NetworkHandler.sendXpPopup(p,amount);
