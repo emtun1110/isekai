@@ -15,7 +15,7 @@ public final class Tower0330MenuClientQA {
  static final Path STEP=Path.of("tower0330-menu-client.txt"),OUT=Path.of("tower0330-menu-shots");
  static String step="";
  static PactAtlas atlas;
- static int stage,ticks;
+ static int stage,ticks,auditStart,auditIndex,auditRefresh,chatSpam;
  static boolean rendered,ready;static int fx,fy,fw,fh;
  static void need(boolean b,String s){if(!b)throw new AssertionError(s);}
  static void fail(Throwable ex){ex.printStackTrace();try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("FAILED.txt"),ex.toString());}catch(Exception ignored){}stage=99;}
@@ -33,6 +33,16 @@ public final class Tower0330MenuClientQA {
  static void deskClick(PactAtlas a,int x,int y){
   var d=new Desk(a,null,0,0);
   need(a.m_6375_((a.screenW-540*d.z)/2+x*d.z,(a.screenH-300*d.z)/2+y*d.z,0),"actual desk click");
+ }
+ static void railClick(PactAtlas a,int index){
+  need(a.rail>0,"shared navigation rail");
+  need(a.m_6375_(a.left-a.rail/2,a.top+24+(a.height-28)/PactAtlas.shortcuts.length*index+3,0),"native rail click");
+  need(a.tab==PactAtlas.shortcuts[index],"correct navigation destination");
+ }
+ @SubscribeEvent public static void chat(net.minecraftforge.client.event.ClientChatReceivedEvent e){
+  if(!Boolean.getBoolean("isekai.tower0330.client")||stage!=40)return;
+  var msg=e.getMessage().getString();
+  if(msg.contains("/khue")||msg.startsWith("✦"))chatSpam++;
  }
  static void guideClick(Guide32 g,int x,int y,int expected){
   float z=g.scale();double px=(g.f_96543_-Guide32.CW*z)/2+x*z,py=(g.f_96544_-Guide32.CH*z)/2+y*z;
@@ -72,8 +82,15 @@ public final class Tower0330MenuClientQA {
      need(mc.f_91080_==atlas&&atlas.choice==null,"queue stays unified Tower");stage=20;rendered=false;
     }else if(stage==20&&rendered){need(HudLink.current.group().waiting()>0,"server accepted queue");clickRow(atlas,"@tower: huy");clickFooter(atlas,true);stage=21;rendered=false;}
     else if(stage==21&&rendered){need(HudLink.current.group().waiting()==0,"server cancelled queue");atlas.navigate(0);stage=10;rendered=false;}
-    else if(stage==10&&rendered){sameFrame(atlas);deskClick(atlas,40,48);need(atlas.tab==8&&mc.f_91080_==atlas,"character opens same atlas");stage=11;rendered=false;}
-    else if(stage==11&&rendered){sameFrame(atlas);atlas.back();need(atlas.tab==0,"character back returns home");deskClick(atlas,460,251);need(mc.f_91080_ instanceof Guide32,"real encyclopedia open");stage=12;rendered=false;}
+    else if(stage==10&&rendered){sameFrame(atlas);railClick(atlas,1);need(atlas.tab==8&&mc.f_91080_==atlas,"character opens same atlas");stage=11;rendered=false;}
+    else if(stage==11&&rendered){sameFrame(atlas);atlas.back();need(atlas.tab==0,"character back returns home");
+     auditStart=ticks;auditIndex=0;auditRefresh=0;chatSpam=0;railClick(atlas,0);stage=40;rendered=false;
+    }else if(stage==40&&rendered&&ticks-auditStart>=12){
+     sameFrame(atlas);need(chatSpam==0,"menu view must not emit command/help chat");
+     if(auditRefresh++<2){atlas.refresh();auditStart=ticks;rendered=false;}
+     else if(++auditIndex<PactAtlas.shortcuts.length){railClick(atlas,auditIndex);auditRefresh=0;auditStart=ticks;rendered=false;}
+     else{railClick(atlas,0);stage=41;rendered=false;}
+    }else if(stage==41&&rendered){deskClick(atlas,460,251);need(mc.f_91080_ instanceof Guide32,"real encyclopedia open");stage=12;rendered=false;}
     else if(stage==12&&rendered&&mc.f_91080_ instanceof Guide32 guide){
      need(guide.mode==10&&guide.shown.size()==8,"eight visual category cards");
      guideRow(guide,"category:5");need(guide.mode==3&&guide.shown.size()==160,"160 actual profession skills");
@@ -129,6 +146,8 @@ public final class Tower0330MenuClientQA {
    if(step.equals("wide")){
     if(stage==20&&e.getScreen()==atlas&&HudLink.current.group().waiting()>0&&atlas.shownRows.stream().anyMatch(v->v.cmd().equals("@tower: huy"))){picture("tower-queue-live");rendered=true;return;}
     if(stage==21&&e.getScreen()==atlas&&HudLink.current.group().waiting()==0){picture("tower-queue-cancelled");rendered=true;return;}
+    if(stage==40&&e.getScreen()==atlas){sameFrame(atlas);if(auditRefresh==0)picture("shared-page-"+atlas.tab);rendered=true;return;}
+    if(stage==41&&e.getScreen()==atlas){need(Desk.home(atlas),"back to dashboard");rendered=true;return;}
     if((stage==10||stage==11)&&e.getScreen()==atlas){need(Desk.home(atlas),"new dashboard layout");picture(stage==10?"unified-home":"unified-character");rendered=true;return;}
     if((stage==12||stage==13||stage==30||stage==31||stage==32)&&e.getScreen() instanceof Guide32){
      picture(switch(stage){case 12->"encyclopedia-home";case 13->"encyclopedia-skill-detail";case 30->"encyclopedia-mob-detail";case 31->"encyclopedia-boss-detail";default->"encyclopedia-gear-detail";});rendered=true;return;
