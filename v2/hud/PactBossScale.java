@@ -2,7 +2,7 @@ package vn.isekai;
 
 // Phase 1 contract. Index = floor / 5 - 1. Data beyond 1000 does not unlock floors.
 final class PactBossScale {
-   private static final int[] HALF_UNITS = {2,3,6,9,11};
+   private static final int[] QUARTER_UNITS = {4,7,10,13,18};
    private static final int[] SOLO = {
       300, 600, 900, 1200, 1500, 2200, 2900, 3600, 4300, 5000,
       6400, 7800, 9200, 10600, 12000, 15600, 19200, 22800, 26400, 30000,
@@ -72,8 +72,14 @@ final class PactBossScale {
       return playable(1_000_000_000L+1_000_000_000L*delta/(10_000L+delta));
    }
    static long total(int floor,int count,int percent) {
+      return totalFromSolo(solo(floor),count,percent);
+   }
+   static long totalFromSolo(int solo,int count,int percent) {
       if(count<1 || count>5) throw new IllegalArgumentException("party "+count);
-      return ((long)solo(floor)*HALF_UNITS[count-1]*percent+100)/200;
+      return ((long)solo*QUARTER_UNITS[count-1]*percent+200)/400;
+   }
+   static long pool(int solo,int count,boolean red,boolean risk) {
+      return totalFromSolo(solo,Math.max(1,Math.min(5,count)),risk?114:red?108:100);
    }
    static long ceiling(long max,int phase,int phases) {
       return max*(phases-phase+1)/phases;

@@ -116,6 +116,7 @@ public final class PactMobXpForgeCheck {
    var unscaled=mob("warden",90,0,false);unscaled.getPersistentData().m_128379_("rpgleveling_no_scale",true);
    need(!PactWild.balancedXp(unscaled),"no-scale actor unchanged");unscaled.m_146870_();
    PactTowerXpForgeCheck.verify(server);
+   PactBossPartyHpForgeCheck.verify();
    System.out.println("MOB XP NATIVE PASS zombie="+zombie+" warden="+warden+" weak="+weak+" strong="+strong+" elite="+elite+" capped="+capped+" starter="+starterReward+" starterLv="+data(starter).getLevel()+" muchHigher="+muchHigher);
   }catch(Throwable t){t.printStackTrace();System.out.println("MOB XP NATIVE FAIL "+t);}
  }

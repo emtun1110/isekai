@@ -51,11 +51,7 @@ public final class Titan {
    }
 
    static long pool(Stage stage,int count) {
-      int difficulty = stage.risk ? 114 : stage.red ? 108 : 100;
-      count=Math.max(1,Math.min(5,count));
-      if(stage.n>2500 || stage.n>=5 && stage.n%5==0)
-         return PactBossScale.total(stage.n,count,difficulty);
-      return Math.round(solo(stage)*(1+.48*(count-1))*difficulty/100.0);
+      return PactBossScale.pool(solo(stage),count,stage.red,stage.risk);
    }
 
    // Legacy Stage and HUD bytecode use int descriptors, never authoritative health.
