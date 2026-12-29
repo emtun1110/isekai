@@ -100,6 +100,7 @@ function MirrorNew($a,$b){
  CheckDir $a
  & robocopy.exe $a $b /E /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
  if($LASTEXITCODE -ge 8){throw "Copy loi: $a"}
+ $global:LASTEXITCODE=0
 }
 if([IO.Directory]::Exists("$inst\patches")){MirrorNew "$inst\patches" "$clone\patches"}
 Get-ChildItem -LiteralPath "$from\mods" -Filter '*.jar' -File | Where-Object {$_.Name -ne $jar} | ForEach-Object {[IO.File]::Copy($_.FullName,"$game\mods\$($_.Name)")}

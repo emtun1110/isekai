@@ -44,3 +44,26 @@ jobs:
           [IO.File]::WriteAllText("$root\check.bat",$probe.Replace("`r","").Replace("`n","`r`n"))
           & "$root\check.bat"
           if($LASTEXITCODE){throw 'BAT failed'}
+          $sv="$root\Server"
+          $env:APPDATA="$root\app"
+          $pr="$env:APPDATA\PrismLauncher\instances"
+          $inst="$pr\Isekai"
+          $jar='Isekai-0.3.42.jar'
+          foreach($d in @("$sv\mods","$sv\config\yes_steve_model","$sv\world\serverconfig","$inst\minecraft\mods","$root\kit","$inst\minecraft\saves")){
+            [void][IO.Directory]::CreateDirectory($d)
+          }
+          foreach($file in @("$sv\server.properties","$sv\mods\$jar","$sv\config\isekai58-consent.txt","$sv\config\yes_steve_model\dummy","$inst\mmc-pack.json","$inst\minecraft\mods\$jar","$inst\minecraft\mods\ysm.jar","$root\kit\$jar","$root\kit\Studio.jar")){
+           Set-Content $file 'fixture'
+          }
+          Set-Content "$sv\world\serverconfig\yes_steve_model-server.toml" 'CanSwitchModel = false'
+          $zip="$sv\ISEKAI-042-Preview-QA.zip"
+          Compress-Archive "$root\kit\*" $zip
+          $env:QA_FILE="$sv\RENDER-58.bat"
+          $pre=($code -split '\[Windows.Forms.Clipboard\]')[0].Replace('cbdd29d9c9bdfcbfc2b299de64d13dd3bced0d5b3dc2b09fc07edb540b446f57',(Get-FileHash $zip).Hash)
+          . ([scriptblock]::Create($pre))
+          foreach($f in @("$game\mods\$jar","$game\mods\ysm.jar","$game\config\yes_steve_model\dummy","$game\ISEKAI-PORTRAIT-QA","$clone\instance.cfg")){
+           if(!(Test-Path -LiteralPath $f)){throw $f}
+          }
+          if(Test-Path "$game\saves"){throw 'copied save'}
+          Write-Host "PASS clone"
+          exit 0
