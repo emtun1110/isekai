@@ -1,0 +1,92 @@
+name: 040 controlled five-actor comparison
+on:
+  push:
+    branches: [qa/fx-load-040]
+permissions:
+  contents: read
+  actions: read
+env:
+  ISEKAI_QA_BASE: "0.3.40"
+jobs:
+  stress:
+    strategy:
+      fail-fast: false
+      matrix: {mode: [solo, measure]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: perf-040-candidate, path: staging, github-token: "${{ github.token }}", run-id: 52416967977}
+      - name: Restore exact released mod for upgrade and load tests
+        if: matrix.mode == 'solo' || matrix.mode == 'server' || matrix.mode == 'measure'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          gh release download v0.3.40 -p Isekai-0.3.40-Server.zip -p SHA256.txt -D baseline
+          echo '97d38bc1482608d1ae6ce9003682f1ba85448b59ac66ec4b7ee8f542f6333c7e  baseline/SHA256.txt' | sha256sum -c -
+          (cd baseline; grep 'Isekai-0.3.40-Server.zip' SHA256.txt | sha256sum -c -)
+      - name: Actual Forge regression of profession skills and combat
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          export ISEKAI_COSMETIC_QA=1
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/qa work/client
+          unzip -q staging/Isekai-0.3.40-Server.zip 'Server/*' -d work/qa
+          unzip -q staging/ISEKAI-0.3.40-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -p staging/Isekai-0.3.40-Server.zip Server/mods/Isekai-0.3.40.jar > work/exact.jar
+          if [ "${{ matrix.mode }}" != server ]; then
+            sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          fi
+          if [[ "${{ matrix.mode }}" == server || "${{ matrix.mode }}" == measure ]]; then
+            export ISEKAI_QA_BASE=0.3.40
+            unzip -p baseline/Isekai-0.3.40-Server.zip Server/mods/Isekai-0.3.40.jar > work/baseline.jar
+            rm work/qa/Server/mods/Isekai-0.3.40.jar
+            cp work/baseline.jar work/qa/Server/mods/Isekai-0.3.40.jar
+          fi
+          echo '0142334a4a0943566a97a0a013f2b0b654be27f5e280d92dfff536e9119f4d3e  work/exact.jar' | sha256sum -c -
+          case "${{ matrix.mode }}" in
+            solo)
+              lscpu | grep -E 'Model name|CPU.s.:'
+              free -m
+              cp -a work clean
+              unzip -p baseline/Isekai-0.3.40-Server.zip Server/mods/Isekai-0.3.40.jar > work/client/overrides/mods/Isekai-0.3.40.jar
+              cp work/client/overrides/mods/Isekai-0.3.40.jar work/qa/Server/mods/
+              echo BASELINE
+              python -u fxqa/live.py solo
+              mv work/evidence clean/before
+              mv work before-runtime
+              mv clean work
+              echo CANDIDATE
+              python -u fxqa/live.py solo
+              mv work/before work/evidence/before
+              exit 0;;
+            measure)
+              lscpu | grep -E 'Model name|CPU.s.:'
+              free -m
+              python fxqa/boss.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
+              exit 0;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "stress-${{ matrix.mode }}"
+          path: |
+            work/evidence/**/*.log
+            work/evidence/**/*.png
+            work/evidence/**/*.txt
+            work/evidence/**/*.json
+            work/evidence/**/*.ok
+            work/evidence/**/*.csv
+            !work/evidence/client/mods/**
+            !work/evidence/client/resourcepacks/**
+            !work/evidence/client/saves/**
+            !work/evidence/client/config/**
+            !work/evidence/client/defaultconfigs/**
