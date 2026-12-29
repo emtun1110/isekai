@@ -32,7 +32,8 @@ public final class GallerySync {
  }
  @Mod.EventBusSubscriber(modid="isekai",bus=Mod.EventBusSubscriber.Bus.MOD)
  public static class Setup{
-  @SubscribeEvent public static void init(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event){
+  @SubscribeEvent public static synchronized void init(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event){
+   if(channel!=null)return;
    channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai","gallery_v1"),()->"1",s->true,s->true);
    channel.registerMessage(0,Offer.class,(m,b)->b.writeBytes(m.hashes),b->new Offer(read(b,32*COUNT)),(m,c)->{
     var ctx=c.get();var conn=ctx.getNetworkManager();
@@ -48,6 +49,8 @@ public final class GallerySync {
     var ctx=c.get();var conn=ctx.getNetworkManager();
     ctx.enqueueWork(()->{if(conn.m_129536_())GalleryClient.accept(conn,m.slot,m.rgb);});ctx.setPacketHandled(true);
    },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+   GalleryMotion.init();
+   System.out.println("ISEKAI gallery channels registered: static + motion");
   }
  }
  static void clear(){active.clear();manifest=null;Arrays.fill(rows,null);}

@@ -34,9 +34,7 @@ public final class GalleryMotion {
   if(length<0||b.readableBytes()!=length)throw new IllegalArgumentException("motion length");
   byte[] bytes=new byte[length];b.readBytes(bytes);return bytes;
  }
- @Mod.EventBusSubscriber(modid="isekai",bus=Mod.EventBusSubscriber.Bus.MOD)
- public static class Setup{
-  @SubscribeEvent public static synchronized void init(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e){
+ static synchronized void init(){
    if(channel!=null)return;
    channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai","gallery_motion_v1"),()->"1",s->true,s->true);
    channel.registerMessage(0,Request.class,(m,b)->{b.writeInt(m.id);b.writeInt(m.seq);b.writeBytes(m.have);},b->new Request(b.readInt(),b.readInt(),read(b,32)),(m,c)->{
@@ -52,7 +50,6 @@ public final class GalleryMotion {
    },(m,c)->{
     var ctx=c.get();var conn=ctx.getNetworkManager();ctx.enqueueWork(()->{if(conn.m_129536_())GalleryMotionClient.piece(conn,m);});ctx.setPacketHandled(true);
    },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-  }
  }
  @SubscribeEvent public static void start(ServerStartingEvent e){
   clips.clear();active.clear();if(!Files.isDirectory(DIR,LinkOption.NOFOLLOW_LINKS))return;
