@@ -6,12 +6,23 @@ public final class PactWildBalance {
  private static final double[] ARMOR={0,1,2,3,4,5};
  private PactWildBalance(){}
  static int level(int reference,double distance,int roll){
-  if(roll<0||roll>=100)throw new IllegalArgumentException("roll");
+  if(roll<0||roll>=100000)throw new IllegalArgumentException("roll");
   int floor=distance<256?1:distance<1024?5:20;
-  if(reference<=0)return floor; // provisional until a real player approaches
-  double scale=roll<85?.90+.25*roll/84:1.20+.50*(roll-85)/14;
-  int result=(int)Math.min(10000,Math.max(floor,Math.round(reference*scale)));
-  return distance<256&&reference<=8?Math.min(10,result):result;
+  if(reference<=0)return floor;
+  // Spawn sanctuary protects new players even on the rare roll.
+  if(distance<256&&reference<=8)return Math.max(1,Math.min(10,(int)Math.round(reference*(.9+.5*roll/99999d))));
+  long low=Math.max(floor,reference-Math.min(500,Math.max(1,Math.round(reference*.1))));
+  long high=Math.max(low,Math.min(Integer.MAX_VALUE,(long)reference+Math.min(500,Math.max(1,Math.round(reference*.15)))));
+  if(roll<85000)return (int)Math.round(low+(high-low)*roll/84999d);
+  if(roll<98000){
+   long top=Math.max(high,Math.min(Integer.MAX_VALUE,(long)reference+Math.min(500,Math.max(1,Math.round(reference*.7)))));
+   return (int)Math.round(Math.min(high,top)+Math.max(0,top-high)*(roll-85000)/12999d);
+  }
+  if(distance<256)return (int)high; // rare encounters remain outside the sanctuary
+  long rareStart=Math.max(1000L,(long)reference+501);
+  double excess=-Math.log1p(-(roll-98000)/2000d)*500;
+  return (int)Math.min(Integer.MAX_VALUE,Math.round(rareStart+excess));
+
  }
  static int migrate(int saved,int candidate){return Math.max(Math.max(1,saved),candidate);}
  static double healthBonus(int level,double levels,double rate,int stars){

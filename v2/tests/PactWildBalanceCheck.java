@@ -4,19 +4,19 @@ public final class PactWildBalanceCheck {
  public static void main(String... args){
   check(PactWildBalance.level(0,0,55)==1,"unoccupied spawn placeholder");
   check(PactWildBalance.level(0,300,55)==5,"unoccupied mid region");
-  for(int ref:new int[]{1,5,10,50,100,500,1000,5000}){
-   int common=0,strong=0;
-   for(int roll=0;roll<100;roll++){
-    int l=PactWildBalance.level(ref,0,roll);
-    check(l>=1,"positive");
-    if(ref<=8)check(l<=10,"beginner safe");
-    if(ref>=10&&roll<85){check(l>=Math.round(ref*.90)&&l<=Math.round(ref*1.15),"common comparable");common++;}
-    if(ref>=10&&roll>=85){check(l>=Math.round(ref*1.20)&&l<=Math.round(ref*1.70),"strong encounter");strong++;}
+  for(int ref:new int[]{1,5,10,50,100,499,500,1000,5000,100000,Integer.MAX_VALUE}){
+   int rare=0;
+   for(int roll=0;roll<100000;roll++){
+    int l=PactWildBalance.level(ref,300,roll);
+    check(l>=5,"regional minimum");
+    if(roll<98000)check(Math.abs((long)l-ref)<=500,"ordinary ±500");
+    if(ref<500&&l>=1000)rare++;
+    if(ref<=8)check(PactWildBalance.level(ref,0,roll)<=10,"beginner safe");
    }
-   if(ref>=10)check(common==85&&strong==15,"distribution");
+   if(ref<500)check(rare==2000,"exact 2% Lv1000+ "+ref+" "+rare);
   }
-  check(PactWildBalance.level(500,0,99)>500,"advanced not protected by arbitrary cap");
-  check(PactWildBalance.level(500,300,99)>500,"advanced mid region not capped");
+  check(PactWildBalance.level(500,300,99999)>1000,"rare encounter");
+  check(PactWildBalance.level(100000,300,50000)>10000,"no old gameplay ceiling");
   check(PactWildBalance.healthBonus(1,0,.1,0)==0,"level 1 regular");
   for(int lev:new int[]{1,50,500,850}){
    double prevH=-1,prevD=-1,prevA=-1;

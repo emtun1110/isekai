@@ -250,12 +250,18 @@ public class Upgrade222 {
       throw new AssertionError("Wild spawn safety");
    var data=actor.getCapability(com.rpgleveling.player.PlayerLevelProvider.PLAYER_LEVEL).resolve().orElseThrow();
    double initial=data.getXp();
+   int initialLevel=data.getLevel(),mobLevel=victim.getPersistentData().m_128451_("rpgleveling_level");
+   int expected=PactMobXp.award(PactWild.xpBoostPool(victim,0,PactWild.reward(
+       com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),
+       mobLevel,0,PactWild.xpSpecies(victim,0),1)),mobLevel,PactTowerXp.playerLevel(actor),1);
    var kill=new net.minecraftforge.event.entity.living.LivingDeathEvent(victim,actor.m_269291_().m_269075_(actor));
    for(int pass=0;pass<2;pass++){
     com.rpgleveling.event.CommonEvents.onLivingDeath(kill);
     PactWild.death(kill);
    }
-   if(data.getXp()-initial!=PactWild.reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),1,0,1,1))
+   double earned=data.getXp()-initial;
+   for(int lv=initialLevel;lv<data.getLevel();lv++)earned+=com.rpgleveling.player.PlayerLevelData.xpForNextLevel(lv);
+   if(Math.round(earned)!=expected)
       throw new AssertionError("Wild XP credited incorrectly "+data.getXp());
    System.out.println("PHASE3 WILD XP ONCE 1155 SPLITS AND 100000 RANKS PASS");
    routes();

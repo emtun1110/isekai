@@ -6,6 +6,7 @@ def section(file,start,end):
  i=s.index(start)
  return s[i:s.index(end,i)]
 geo=section('PactAtlas',' void geometry(',' // Use the standard')
+gear=section('PactAtlas',' boolean gearGroups()',' static int gearSection(')
 desk=section('Desk','var f=MenuFrame.bounds','x=(int)')
 frame=(root/'MenuFrame.java').read_text().replace('package vn.isekai;','')
 src="""class Layout {
@@ -15,7 +16,9 @@ src="""class Layout {
  int screenW,screenH,rail,detail,width,height,left,top,cols,cw,capacity,page,cursor=-1,tab=1,towerGroup,ROW_STEP=30;
  java.util.List<Integer> shownRows=java.util.Collections.nCopies(43,0);
  boolean deckContext(){return false;} boolean towerLanding(){return false;}boolean towerGroups(){return false;}
- void groupTower(int g){} int gridTop(){return height>=242?77:45;}
+ String query="";int filters;void filter(){filters++;}
+ void groupTower(int g){} int gridTop(){return gearGroups()?65:height>=242?77:45;}
+ """+gear+"""
  int clamp(int n,int mx){return Math.max(0,Math.min(n,mx));}
  """+geo+"""
  String state(int w,int h){geometry(w,h);float z;"""+desk+"""
@@ -23,8 +26,8 @@ src="""class Layout {
  return top+"/"+height+"/"+capacity+"/"+z+"/"+h;}
  public static void main(String[] a){
  int failures=0,total=0;
- for(int w:new int[]{320,360,426,480,557,600,810,960})for(int h=200;h<=420;h++){
- Layout l=new Layout();toast=false;String x=l.state(w,h);toast=true;String y=l.state(w,h);
+ for(int tab:new int[]{1,16})for(int w:new int[]{320,360,426,480,557,600,810,960})for(int h=200;h<=420;h++){
+ Layout l=new Layout();l.tab=tab;toast=false;String x=l.state(w,h);toast=true;String y=l.state(w,h);
  if(!x.equals(y)){if(failures==0)System.out.println(w+"x"+h+" "+x+" -> "+y);failures++;}total++;}
  System.out.println("toast drift "+failures+"/"+total);if(failures!=0)throw new AssertionError();
  }}

@@ -27,7 +27,7 @@ import com.rpgleveling.network.NetworkHandler;
 @Mod.EventBusSubscriber(modid="isekai")
 public final class PactWild {
  static final String STAR="ikWildStars", PAID="ikWildPaid", EXTRA="ikWildUntil";
- static final String LEVEL_FINAL="ikWildLevelV2", STATS_LEVEL="ikWildStatsV2";
+ static final String LEVEL_FINAL="ikWildLevelV2", STATS_LEVEL="ikWildStatsV2", LEVEL_ONLY="ikWildLevelOnlyV3", WARNED="ikWildWarnedV3";
  static final String CREDIT="ikWildContributionV1";
  static final int CREDIT_LIMIT=256;
  static final Set<String> TYPES=Set.of("zombie","skeleton","spider","husk","stray","drowned","witch","pillager","vindicator");
@@ -120,12 +120,12 @@ public final class PactWild {
   double nearest=160d*160;int result=0;
   for(var p:players){
    if(p.m_5833_()||p.m_7500_()||!p.m_6084_())continue;
-   double d=p.m_20280_(m);int lv=playerLevel(p);
+   double d=p.m_20280_(m);int lv=playerLevel(p)>0?PactTowerXp.playerLevel(p):0;
    if(lv>0&&d<=nearest){nearest=d;result=lv;}
   }
   return result;
  }
- static int encounterRoll(Mob m){return Math.floorMod(m.m_20148_().hashCode(),100);}
+ static int encounterRoll(Mob m){return Math.floorMod(m.m_20148_().hashCode(),100000);}
  static boolean resolvePending(Mob m,double dist,int reference){
   var data=m.getPersistentData();
   if(data.m_128471_(LEVEL_FINAL)||reference<=0)return false;
@@ -154,7 +154,7 @@ public final class PactWild {
   return item;
  }
  public static boolean skipRpg(Entity m){
-  return managed(m)||(enabled()&&m.m_19880_().contains("ik_summon"));
+  return PactTowerXp.actor(m)||balancedXp(m)||(enabled()&&m.m_19880_().contains("ik_summon"));
  }
  static boolean protectedMob(Entity m){
   var t=m.m_19880_();
@@ -164,6 +164,52 @@ public final class PactWild {
  public static boolean managed(Entity m){
   return m.getPersistentData().m_128441_(STAR)&&!protectedMob(m);
  }
+ // XP eligibility is deliberately broader than the spawn/stat manager. Never
+ // alter unmanaged monsters' stats, appearance or drops just to balance XP.
+ static boolean balancedXp(Entity m){
+  if(!(m instanceof Mob)||m.m_9236_() instanceof ServerLevel l&&Isekai.dim(l).equals("isekai:tower"))return false;
+  if(managed(m))return true;
+  if(!(m instanceof Enemy||PactMutants.hostile(m))||protectedMob(m))return false;
+  var d=m.getPersistentData();
+  return d.m_128451_("rpgleveling_level")>0&&!d.m_128471_("rpgleveling_no_scale")&&
+      m.m_19880_().stream().noneMatch(t->t.startsWith("ik_room_"));
+ }
+ static double xpBaseSpecies(Mob m){
+  var id=ForgeRegistries.ENTITY_TYPES.getKey(m.m_6095_());
+  return PactMobXp.species(id==null?"":id.toString(),base(m,Attributes.f_22276_,20),base(m,Attributes.f_22281_,3));
+ }
+ static int xpChampionTier(Mob m,int stars){
+  if(stars!=0||!enabled())return 0;
+  return top.theillusivec4.champions.common.capability.ChampionCapability.getCapability(m)
+      .map(c->c.getServer().getRank().map(r->r.getTier()).orElse(0)).orElse(0);
+ }
+ static double xpSpecies(Mob m,int stars){return xpBaseSpecies(m)*PactMobXp.champion(xpChampionTier(m,stars));}
+ static int xpBoostPool(Mob m,int stars,int base){
+  double species=xpBaseSpecies(m);
+  boolean elite=stars>0||xpChampionTier(m,stars)>0;
+  return PactMobXp.boostPool(base,species,elite,species>=6||m.m_19880_().contains(PactWildEvents.BOSS));
+ }
+ static void grantKillXp(ServerPlayer p,int amount){
+  if(amount<=0)return;
+  p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).ifPresent(data->{
+   if(data.getLevel()>=500)Isekai.xp(p,amount);
+   else{
+    int carry=PactMobXp.overflowAtCap(data.getLevel(),data.getXp(),amount,PlayerLevelData::xpForNextLevel);
+    boolean changed=data.addXp(amount-carry);
+    // At a fractional floating-point boundary the smaller first chunk can
+    // leave the character a tiny fraction short. Spend the remaining XP in
+    // bounded curve-sized chunks before handing the rest to Ascension.
+    while(carry>0&&data.getLevel()<500){
+     int step=(int)Math.min(carry,Math.max(1,Math.ceil(PlayerLevelData.xpForNextLevel(data.getLevel())-data.getXp())));
+     changed|=data.addXp(step);carry-=step;
+    }
+    if(changed)StatModifiers.applyAll(p,data);
+    if(data.getLevel()>=500)Isekai.xp(p,carry);
+    else NetworkHandler.sync(p);
+   }
+   NetworkHandler.sendXpPopup(p,amount);
+  });
+ }
  static double distance(ServerLevel l,double x,double z){
   var s=l.m_220360_();return Math.hypot(x-s.m_123341_(),z-s.m_123343_());
  }
@@ -172,23 +218,25 @@ public final class PactWild {
  }
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void natural(MobSpawnEvent.FinalizeSpawn e){
-  if(e.getSpawnType()!=MobSpawnType.NATURAL||!enabled()||!(e.getEntity().m_9236_() instanceof ServerLevel l)
+  if((e.getSpawnType()!=MobSpawnType.NATURAL&&e.getSpawnType()!=MobSpawnType.TRIGGERED)||!enabled()||!(e.getEntity().m_9236_() instanceof ServerLevel l)
      ||l!=l.m_7654_().m_129783_())return;
   prepare(l,e.getEntity());
  }
  static void prepare(ServerLevel l,Mob m){
   var id=ForgeRegistries.ENTITY_TYPES.getKey(m.m_6095_());
   var d=m.getPersistentData();
-  if(id==null||!(id.m_135827_().equals("minecraft")&&TYPES.contains(id.m_135815_())||PactMutants.hostile(m))||protectedMob(m)
-     ||d.m_128441_("rpgleveling_level")||d.m_128441_("ChampionsData")||m.m_8077_())return;
+  boolean original=id!=null&&(id.m_135827_().equals("minecraft")&&TYPES.contains(id.m_135815_())||PactMutants.hostile(m));
+  if(id==null||!(original||m instanceof Enemy)||protectedMob(m)||d.m_128471_("rpgleveling_no_scale")
+     ||d.m_128441_("rpgleveling_level")||d.m_128441_("ChampionsData")||m.m_8077_()
+     ||!MobConfig.ENABLED.get()||ScalingRules.get().isBlacklisted(id)||MobRulesManager.isBlacklisted(m.m_6095_(),id))return;
   var rng=ThreadLocalRandom.current();
   double dist=distance(l,m.m_20185_(),m.m_20189_());
   int ref=reference(l,m);
   int level=PactWildBalance.level(ref,dist,encounterRoll(m));
-  int stars=dist<256?0:rank(rng.nextInt(100000));
+  int stars=!original||dist<256?0:rank(rng.nextInt(100000));
   if(stars>0&&nearby(m,64).stream().filter(x->x.getPersistentData().m_128451_(STAR)>0).count()>=2)stars=0;
   d.m_128405_("rpgleveling_level",level);
-  d.m_128405_(STAR,stars);
+  if(original)d.m_128405_(STAR,stars);else d.m_128379_(LEVEL_ONLY,true);
   d.m_128379_(LEVEL_FINAL,ref>0);
   // Star ratings are owned by ISEKAI and never passed to Champions.
  }
@@ -358,19 +406,29 @@ public final class PactWild {
  }
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void repairLevel(EntityJoinLevelEvent event){
-  if(!(event.getLevel() instanceof ServerLevel l)||!(event.getEntity() instanceof Mob mob)||!managed(mob))return;
+  if(!(event.getLevel() instanceof ServerLevel l)||!(event.getEntity() instanceof Mob mob))return;
   var data=mob.getPersistentData();
-  if(data.m_128441_(CREDIT)&&!data.m_128471_(PAID))hits.computeIfAbsent(mob,Contributions::load);
+  if((balancedXp(mob)||PactTowerXp.actor(mob))&&data.m_128441_(CREDIT)&&!data.m_128471_(PAID))hits.computeIfAbsent(mob,Contributions::load);
+  if(protectedMob(mob)||!managed(mob)&&!data.m_128471_(LEVEL_ONLY))return;
   if(l!=l.m_7654_().m_129783_()||!data.m_128441_("rpgleveling_level")||data.m_128471_("rpgleveling_no_scale"))return;
   resolvePending(mob,distance(l,mob.m_20185_(),mob.m_20189_()),reference(l,mob));
   scale(l,mob);
  }
  @SubscribeEvent public static void pending(LivingEvent.LivingTickEvent event){
   if(!(event.getEntity() instanceof Mob mob)||mob.f_19797_%20!=0||
-     !(mob.m_9236_() instanceof ServerLevel l)||l!=l.m_7654_().m_129783_()||!managed(mob))return;
+     !(mob.m_9236_() instanceof ServerLevel l)||l!=l.m_7654_().m_129783_()||protectedMob(mob))return;
   var data=mob.getPersistentData();
-  if(!data.m_128441_("rpgleveling_level")||data.m_128471_("rpgleveling_no_scale")||data.m_128471_(LEVEL_FINAL))return;
-  if(resolvePending(mob,distance(l,mob.m_20185_(),mob.m_20189_()),reference(l,mob)))scale(l,mob);
+  if(!managed(mob)&&!data.m_128471_(LEVEL_ONLY))return;
+  if(!data.m_128441_("rpgleveling_level")||data.m_128471_("rpgleveling_no_scale"))return;
+  if(!data.m_128471_(LEVEL_FINAL)&&resolvePending(mob,distance(l,mob.m_20185_(),mob.m_20189_()),reference(l,mob)))scale(l,mob);
+  int lv=data.m_128451_("rpgleveling_level");
+  if(lv>=1000&&!data.m_128471_(WARNED)){
+   for(var p:l.m_6907_())if(p.m_6084_()&&!p.m_5833_()&&!p.m_7500_()&&p.m_20280_(mob)<=32*32
+       &&(long)lv-PactTowerXp.playerLevel(p)>500){
+    p.m_5661_(Component.m_237113_("§cCảnh báo: quái Lv."+lv+" cực mạnh ở gần!"),true);
+    data.m_128379_(WARNED,true);
+   }
+  }
  }
  // Reapply only when the schema/level changes. Stable UUIDs replace V1
  // modifiers; other mods, health ratio and the saved reward state are untouched.
@@ -398,9 +456,9 @@ public final class PactWild {
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void damage(LivingDamageEvent e){
   var m=e.getEntity();
-  if(e.getSource().m_7639_() instanceof ServerPlayer p&&managed(m)&&e.getAmount()>0){
+  if(e.getSource().m_7639_() instanceof ServerPlayer p&&(balancedXp(m)||PactTowerXp.validHit(m,p))&&e.getAmount()>0){
    var weights=hits.computeIfAbsent(m,Contributions::load);
-   if(!weights.containsKey(p.m_20148_())){
+   if((managed(m)||m.getPersistentData().m_128471_(LEVEL_ONLY))&&!weights.containsKey(p.m_20148_())){
     var data=m.getPersistentData();
     int stars=Math.min(5,Math.max(0,data.m_128451_(STAR)));
     String name=m.m_7755_().getString();
@@ -413,7 +471,7 @@ public final class PactWild {
  }
  static void support(ServerPlayer healer,ServerPlayer target,float actual){
   if(actual<=0||!Float.isFinite(actual)||healer==target||hits.isEmpty())return;
-  for(var m:target.m_284548_().m_6443_(Mob.class,target.m_20191_().m_82400_(32),PactWild::managed)){
+  for(var m:target.m_284548_().m_6443_(Mob.class,target.m_20191_().m_82400_(32),mob->balancedXp(mob)||PactTowerXp.validSupport(mob,healer,target))){
    var map=hits.get(m);
    if(map==null&&m.getPersistentData().m_128441_(CREDIT))map=hits.computeIfAbsent(m,Contributions::load);
    if(map!=null&&map.attackers.contains(target.m_20148_())){
@@ -457,33 +515,15 @@ public final class PactWild {
   }
   return result;
  }
- /** Guild's existing 75-XP Ascension award is one fixed pool. Preserve
-  * its eligibility and all unmanaged/Tower behavior; only share a managed
-  * overworld kill among actual nearby contributors already in Ascension. */
+ /** Preserve legacy scripted/Tower awards; balanced mobs use one kill payout. */
  static void ascensionKill(ServerPlayer killer,int pool,LivingDeathEvent event){
-  var mob=event.getEntity();
-  if(!managed(mob)||!(mob.m_9236_() instanceof ServerLevel l)){
-   Isekai.xp(killer,pool);return;
-  }
-  var data=mob.getPersistentData();
-  if(data.m_128471_("ikWildAscPaid"))return;
-  var saved=hits.get(mob);
-  Map<UUID,Double> weights=new HashMap<>(saved==null?Contributions.load(mob):saved);
-  weights.putIfAbsent(killer.m_20148_(),1d);
-  Map<UUID,ServerPlayer> eligible=new HashMap<>();
-  for(var p:l.m_6907_())if(p.m_6084_()&&!p.m_5833_()&&p.m_20280_(mob)<=4096
-      &&Isekai.val(p,"asc")!=0&&Pact.lv(p)>=500)eligible.put(p.m_20148_(),p);
-  // Guild has already checked killer eligibility, so preserve the award
-  // even if a server-side actor is not in the regular online-player list.
-  eligible.put(killer.m_20148_(),killer);
-  weights.keySet().retainAll(eligible.keySet());
-  data.m_128379_("ikWildAscPaid",true);
-  split(pool,weights).forEach((id,amount)->{if(amount>0)Isekai.xp(eligible.get(id),amount);});
+  if(!PactTowerXp.actor(event.getEntity())&&!balancedXp(event.getEntity()))Isekai.xp(killer,pool);
  }
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void death(LivingDeathEvent e){
   var m=e.getEntity();var d=m.getPersistentData();
-  if(!(m.m_9236_() instanceof ServerLevel l)||!managed(m)||d.m_128471_(PAID))return;
+  if(PactTowerXp.actor(m)){PactTowerXp.death(e);return;}
+  if(!(m.m_9236_() instanceof ServerLevel l)||!balancedXp(m)||d.m_128471_(PAID))return;
   Map<UUID,Double> map=hits.remove(m);
   if(map==null)map=Contributions.load(m);
   if(e.getSource().m_7639_() instanceof ServerPlayer killer)map.putIfAbsent(killer.m_20148_(),1d);
@@ -502,16 +542,18 @@ public final class PactWild {
   int count=repeat(new Source(lead,m.m_6095_().toString(),pos.m_123341_()>>6,pos.m_123343_()>>6),now);
   int pool=reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),
       com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),d.m_128451_("rpgleveling_level"),stars,
-      m instanceof Witch||m instanceof Vindicator?2:1,penalty(count));
+      xpSpecies((Mob)m,stars),penalty(count));
   int difficulty=d.m_128451_(PactWorldDirector.DIFFICULTY);
   boolean roaming=d.m_128403_(PactWorldDirector.EVENT)&&difficulty>0&&l==l.m_7654_().m_129783_()&&m.m_19880_().contains(PactWildEvents.BOSS);
   if(roaming)pool=PactWorldRules.eventXp(pool,difficulty);
-  split(pool,map).forEach((id,amount)->{
+  int mobLevel=Math.max(1,d.m_128451_("rpgleveling_level"));
+  int boosted=xpBoostPool((Mob)m,stars,pool);
+  UUID finisher=e.getSource().m_7639_() instanceof ServerPlayer killer?killer.m_20148_():null;
+  var contribution=map;
+  PactMobXp.shares(boosted,contribution,finisher).forEach((id,amount)->{
    var p=players.get(id);
-   if(amount>0)p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).ifPresent(data->{
-    if(data.addXp(amount))StatModifiers.applyAll(p,data);
-    NetworkHandler.sendXpPopup(p,amount);NetworkHandler.sync(p);
-   });
+   // Compare against the same effective progression used to spawn encounters.
+   grantKillXp(p,PactMobXp.award(amount,mobLevel,PactTowerXp.playerLevel(p),PactMobXp.participation(contribution,id)));
   });
   if(roaming){
    var event=PactWorldEventData.get(l).event(d.m_128342_(PactWorldDirector.EVENT));
@@ -524,9 +566,9 @@ public final class PactWild {
     }
    }
   }
-  if(stars>0){
+  if(managed(m)&&stars>0){
    m.m_19983_(prize(stars));
-   players.get(lead).m_213846_(Component.m_237113_("Tinh anh "+"★".repeat(stars)+" • Quỹ tổ đội "+pool+" XP"));
+   players.get(lead).m_213846_(Component.m_237113_("Tinh anh "+"★".repeat(stars)+" • Quỹ XP cơ bản "+boosted+" XP"));
   }
  }
  @SubscribeEvent public static void stop(net.minecraftforge.event.server.ServerStoppedEvent e){hits.clear();farms.clear();}
