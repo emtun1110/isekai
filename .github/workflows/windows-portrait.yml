@@ -1,0 +1,46 @@
+name: Windows portrait install tests
+on:
+  push:
+    branches: [qa/windows-portrait-bat]
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - shell: powershell
+        run: |
+          $bat=Get-Content qaGallery/RENDER-58.bat -Raw
+          $code=($bat -split '#BEGIN_PS#')[-1]
+          [void][ScriptBlock]::Create($code)
+          $root=Join-Path $env:RUNNER_TEMP "Thu nghiem 58"
+          mkdir $root | Out-Null
+          $src="$root\out";$cfg="$root\config"
+          mkdir $src,$cfg,"$cfg\isekai-previews" | Out-Null
+          Set-Content "$cfg\isekai-previews\keep" OK
+          $harness=($code -split '#END_FUNCTIONS')[0]
+          . ([scriptblock]::Create($harness))
+          foreach($n in $ids){
+            $b=New-Object Drawing.Bitmap 256,256
+            $b.SetPixel(12,12,[Drawing.Color]::FromArgb(255,255,$n,0))
+            $b.Save("$src\$n.png",[Drawing.Imaging.ImageFormat]::Png)
+            $b.Dispose()
+          }
+          Move-Item "$src\1.png" "$root\original"
+          foreach($bad in @('missing','broken','duplicate')){
+            if($bad -eq 'broken'){Set-Content "$src\1.png" corrupt}
+            if($bad -eq 'duplicate'){Copy-Item "$src\2.png" "$src\1.png" -Force}
+            $failed=$false
+            try{PublishGallery $src $cfg}catch{$failed=$true}
+            if(!$failed -or !(Test-Path "$cfg\isekai-previews\keep")){throw $bad}
+            Write-Host "PASS $bad"
+          }
+          Copy-Item "$root\original" "$src\1.png" -Force
+          PublishGallery $src $cfg
+          if((Get-ChildItem "$cfg\isekai-previews\*.png").Count -ne 58 -or !(Test-Path "$cfg\isekai-previews.bak-*\keep")){throw 'backup'}
+          Write-Host "PASS 58 backup"
+          $probe=($bat -split '#END_FUNCTIONS')[0]+"Write-Host 'BAT PASS'"
+          [IO.File]::WriteAllText("$root\check.bat",$probe.Replace("`r","").Replace("`n","`r`n"))
+          & "$root\check.bat"
+          if($LASTEXITCODE){throw 'BAT failed'}
