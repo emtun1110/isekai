@@ -87,6 +87,19 @@ public final class Tower0330MenuClientQA {
      auditStart=ticks;auditIndex=0;auditRefresh=0;chatSpam=0;railClick(atlas,0);stage=40;rendered=false;
     }else if(stage==40&&rendered&&ticks-auditStart>=12){
      sameFrame(atlas);need(chatSpam==0,"menu view must not emit command/help chat");
+     if(atlas.tab==16){
+      need(atlas.gearGroups()&&atlas.gearGroup==0,"equipped group is available");
+      need(atlas.shownRows.stream().mapToInt(PactAtlas::equipmentSlot).filter(i->i>=0).distinct().count()==6,"all six equipment slots shown even before profile sync");
+      var equipped=atlas.shownRows.stream().filter(e->PactAtlas.equipmentSlot(e)==0).findFirst().orElseThrow();
+      clickRow(atlas,equipped.cmd());need(atlas.gearSlot==0,"native equipment detail click");atlas.closeGear();
+      for(int group=1;group<=2;group++){
+       int x=atlas.left+6+(atlas.width-12)*(2*group+1)/6;
+       need(atlas.m_6375_(x,atlas.top+48,0)&&atlas.gearGroup==group,"native equipment group click");
+       int expected=group;need(atlas.shownRows.stream().allMatch(e->PactAtlas.gearSection(e)==expected),"equipment group isolation");
+       if(group==1)need(!atlas.shownRows.isEmpty(),"equipment actions preserved");
+      }
+      need(atlas.m_6375_(atlas.left+8,atlas.top+48,0)&&atlas.gearGroup==0,"return to equipped group");
+     }
      if(auditRefresh++<2){atlas.refresh();auditStart=ticks;rendered=false;}
      else if(++auditIndex<PactAtlas.shortcuts.length){railClick(atlas,auditIndex);auditRefresh=0;auditStart=ticks;rendered=false;}
      else{railClick(atlas,0);stage=41;rendered=false;}

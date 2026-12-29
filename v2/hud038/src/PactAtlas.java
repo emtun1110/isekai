@@ -539,8 +539,14 @@ final class PactAtlas extends Screen {
   }
   TradePanel32.fill(this,k);
   if(tab==16&&k.isEmpty()){
-   // Equipped items first, then equipment actions, then auxiliary profile information.
-   shownRows.sort(java.util.Comparator.comparingInt(PactAtlas::gearSection));
+   // Keep every real equipment position accessible before the server profile arrives.
+   // The renderer reads the client equipment itself; detailed affixes remain server-authoritative.
+   for(int i=0;i<PactGearDetail.SLOTS.length;i++){
+    final int slotId=i;
+    if(shownRows.stream().noneMatch(e->equipmentSlot(e)==slotId))
+     shownRows.add(entry(16,"@info"+(1000+i),PactGearDetail.SLOTS[i]+" • "+"Đang trang bị"));
+   }
+   shownRows.sort(java.util.Comparator.comparingInt(PactAtlas::gearSection).thenComparingInt(e->gearSection(e)==0?equipmentSlot(e):0));
    if(gearGroups())shownRows.removeIf(e->gearSection(e)!=gearGroup);
   }
   if(towerLanding()){
@@ -1018,12 +1024,13 @@ final class PactAtlas extends Screen {
    boolean split=false;
    int slot=tab==16?equipmentSlot(e):-1;
    var player=Minecraft.m_91087_().f_91074_;
-   if(slot>=0&&slot<net.minecraft.world.entity.EquipmentSlot.values().length&&player!=null&&tw>=94){
+   if(slot>=0&&slot<net.minecraft.world.entity.EquipmentSlot.values().length&&player!=null){
     var stack=player.m_6844_(net.minecraft.world.entity.EquipmentSlot.values()[slot]);
-    if(stack.m_41763_()&&stack.m_41776_()>0){
+    title=PactGearDetail.SLOTS[slot]+" • "+(stack.m_41619_()?"Trống":stack.m_41786_().getString());
+    if(tw>=94&&stack.m_41763_()&&stack.m_41776_()>0){
      split=true;int max=stack.m_41776_(),cur=Math.max(0,max-stack.m_41773_()),pct=(int)(100L*cur/max);
      int tint=pct<=Royal.val("wear.red",10)?0xffff737d:pct<=Royal.val("wear.yellow",20)?gold:ice;
-     String item=stack.m_41786_().getString(),stat=cur+"/"+max+"  "+pct+"%";
+     String item=title,stat=cur+"/"+max+"  "+pct+"%";
      int space=Math.min(tw-21,(int)(p.font.m_92895_(stat)*.82)+5);
      fitted(p,item,a+labelInset,t+3,tw,focus?gold:paper);
      fitted(p,stat,a+labelInset,t+12,space,tint);
@@ -1725,7 +1732,13 @@ final class PactAtlas extends Screen {
   if(gearLayout==null||gearLayout.source()!=source||gearLayout.pixelWidth()!=w||gearLayout.slot()!=slot||gearLayout.font()!=p.font){
    var gear=PactGearDetail.detail(source,slot);
    var lines=new ArrayList<String>();var colors=new ArrayList<Integer>();int titleRows=0;
-   if(gear==null){lines.add("Chưa có dữ liệu cho vị trí này.");colors.add(0);}
+   if(gear==null){
+    var player=Minecraft.m_91087_().f_91074_;
+    var stack=player==null?null:player.m_6844_(net.minecraft.world.entity.EquipmentSlot.values()[slot]);
+    lines.addAll(PactGearDetail.wrap(stack==null||stack.m_41619_()?"Ô trống":stack.m_41786_().getString(),w-20,p.font::m_92895_));
+    titleRows=lines.size();for(int i=0;i<titleRows;i++)colors.add(0);
+    if(stack!=null&&!stack.m_41619_()){lines.add("Đang đồng bộ chỉ số từ máy chủ…");colors.add(0);}
+   }
    else{
     lines.addAll(PactGearDetail.wrap(gear.name(),w-20,p.font::m_92895_));
     titleRows=lines.size();for(int i=0;i<titleRows;i++)colors.add(0);
