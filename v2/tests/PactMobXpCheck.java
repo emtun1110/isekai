@@ -31,6 +31,14 @@ public final class PactMobXpCheck {
   need(PactMobXp.award(10,100,1,.01)<PactMobXp.award(10,100,1,1),"tiny contribution mitigates bonus");
   for(int n=1;n<=256;n++){var m=new TreeMap<UUID,Double>();for(int j=0;j<n;j++)m.put(new UUID(1,j),j+1d);
    for(int pool:new int[]{1,5,75,2800,Integer.MAX_VALUE})need(PactMobXp.shares(pool,m,new UUID(1,n-1)).values().stream().mapToLong(Integer::longValue).sum()==pool,"exact allocation "+n+"/"+pool);}
+  for(int player:new int[]{1,20,100,500,2500})for(double species:new double[]{1,2,8}){
+   int last=0;
+   for(int lv=1;lv<=10000;lv++){
+    int raw=(int)Math.round((6+2.5*lv)*species);
+    int value=PactMobXp.award(PactMobXp.boostPool(raw,species,false),lv,player,1);
+    need(value>=last,"world XP monotone: "+player+"/"+lv+"/"+species);last=value;
+   }
+  }
   System.out.println("MOB XP MODEL PASS starter="+starter+" finish="+shares);
  }
 }

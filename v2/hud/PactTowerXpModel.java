@@ -8,11 +8,12 @@ final class PactTowerXpModel {
   double threat=Double.isFinite(species)&&species>0?species:1;
   if(boss)threat=Math.max(8,threat);
   else if(elite)threat=Math.max(2,threat)*1.35;
-  // Waves grow from 3 up to 40. A damped per-kill rate prevents long
-  // floors from multiplying a world-level payout hundreds of times.
-  double scale=Math.max(.35,Math.min(1,Math.sqrt(3d/Math.max(3,waves))));
+  // Use a smooth floor-level budget instead of stepped wave-count bands.
+  // floor*scale = .35*floor + .65*83.8*floor/(floor+83.8), strictly increasing.
+  // The default floor-100 payout is preserved; extra waves never cut XP per kill.
+  double scale=.35+.65*83.8/(floor+83.8);
   double danger=risk?1.25:red?1.15:1;
-  double raw=(base+perLevel*floor)*threat*scale*danger;
+  double raw=(base+perLevel*floor*scale)*threat*danger;
   int seed=(int)Math.min(Integer.MAX_VALUE,Math.max(0L,Math.round(raw)));
   return PactMobXp.boostPool(seed,boss?Math.max(8,species):species,elite&&!boss);
  }
