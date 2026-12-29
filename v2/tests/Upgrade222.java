@@ -255,7 +255,7 @@ public class Upgrade222 {
     com.rpgleveling.event.CommonEvents.onLivingDeath(kill);
     PactWild.death(kill);
    }
-   if(data.getXp()-initial!=PactWild.reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),1,0,1,1))
+   if(data.getXp()-initial!=PactMobXp.amount(PactWild.reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),1,0,1,1),1,data.getLevel()))
       throw new AssertionError("Wild XP credited incorrectly "+data.getXp());
    System.out.println("PHASE3 WILD XP ONCE 1155 SPLITS AND 100000 RANKS PASS");
    routes();

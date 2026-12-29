@@ -64,8 +64,8 @@ public final class CombatBalance0326ForgeCheck {
     var shares=new ArrayList<Integer>();var ascShares=new ArrayList<Integer>();
     for(int i=0;i<4;i++){shares.add((int)(data(players.get(i)).getXp()-xp[i]));ascShares.add(asc(players.get(i)).subtract(asc[i]).intValueExact());}
     int pool=PactWild.reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),500,0,1,1);
-    check(shares.stream().mapToInt(Integer::intValue).sum()==pool&&ascShares.stream().mapToInt(Integer::intValue).sum()==75,"conserve two existing pools XP="+shares+" Asc="+ascShares);
-    check(shares.get(1)>=pool/15&&shares.get(2)>=pool/15&&ascShares.get(1)>=5&&ascShares.get(2)>=5,"meaningful attack/healer floors");
+    check(shares.stream().mapToInt(Integer::intValue).sum()==0&&ascShares.stream().mapToInt(Integer::intValue).sum()==PactMobXp.boostPool(pool),"one difficulty-scaled post-cap XP pool XP="+shares+" Asc="+ascShares);
+    check(ascShares.get(1)>0&&ascShares.get(2)>0,"meaningful attack/healer proportional contribution");
     check(shares.get(3)==0&&ascShares.get(3)==0,"no nearby idle payout");
     PactWild.ascensionKill(killer,75,new net.minecraftforge.event.entity.living.LivingDeathEvent(mob,killer.m_269291_().m_269075_(killer)));
     for(int i=0;i<4;i++)check(asc(players.get(i)).subtract(asc[i]).intValueExact()==ascShares.get(i),"same death Ascension retry idempotent");

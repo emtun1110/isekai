@@ -1,0 +1,10 @@
+# Mob XP balance
+Goal: fix Warden Lv90 vs Zombie and make level, species, elite, difficulty and relative level affect kill XP. Keep existing XP-to-level, SP, stored data, floor completion rewards, and UI untouched.
+- Pure model: explicit high-threat species coefficients, bounded generic fallback, level-relative multiplier, existing star/anti-farm rates.
+- Native: one reward owner for leveled hostile non-scripted mobs (including unmanaged Warden); preserve existing contribution ledger, radius, and reward-once marker. At RPG cap route awarded amount to existing progression; do not pay a second flat legacy kill bonus.
+- Exclude allies, pets, NPCs, scripted rooms, no-scale mobs and non-hostiles; leave preexisting other rewards and Tower completion intact. Preserve unmanaged loot and normal-managed elite drops.
+- Verify actual reward deltas on same-level Zombie/Warden, weaker and stronger mobs, elite, contribution/AFK, cap, no duplicate, protected actors; hash exact release and compare candidate JAR entries. Only QA branch.
+
+- Approved revised targets: +50% common pool, Lv100 vs Lv500 Zombie 2,826 XP, Lv1 defeating Lv100 Zombie roughly 2,800 XP and reaches Lv10. Smooth power bonus across level ratio; no hard reward cap except integer integrity.
+- 90% base pool proportional contribution (damage + existing valid healer credit); up to 10% final-hit bonus scaled to finisher's actual participation, no floor for token hits, no AFK. Apply individual relative-level bonus afterwards; bonus beyond standard reward scales with effort.
+- Base 0.3.42 tag/main 3c341c4; preserve earlier 0.3.41 QA separately.
