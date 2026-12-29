@@ -1,0 +1,34 @@
+name: Portrait synchronization QA only
+on:
+  push:
+    branches: [qa/preview-sync-042]
+permissions: {contents: read}
+jobs:
+  portraits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release download v0.3.42 -D staging
+          echo '2f4cae125cd6fcc3418e4f635dd21ffbcaf1bb79a2cc5638b8b3b8ad68d37ac1  staging/SHA256.txt' | sha256sum -c -
+      - name: Forge gallery over two connections and reconnect
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          export ISEKAI_COSMETIC_QA=1
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/qa work/client
+          unzip -q staging/Isekai-0.3.42-Server.zip 'Server/*' -d work/qa
+          unzip -q staging/ISEKAI-0.3.42-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -p staging/Isekai-0.3.42-Server.zip Server/mods/Isekai-0.3.42.jar > work/exact.jar
+
+          sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          python -u qaGallery/test.py delay
