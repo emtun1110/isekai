@@ -11,14 +11,14 @@ jobs:
   stress:
     strategy:
       fail-fast: false
-      matrix: {mode: [solo]}
+      matrix: {mode: [solo], order: [ABBA, BAAB]}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: perf-040-candidate, path: staging, github-token: "${{ github.token }}", run-id: 52416967977}
+        with: {name: perf-040-candidate, path: staging, github-token: "${{ github.token }}", run-id: 52418852952}
       - name: Restore exact released mod for upgrade and load tests
         if: matrix.mode == 'solo' || matrix.mode == 'server' || matrix.mode == 'measure'
         env: {GH_TOKEN: "${{ github.token }}"}
@@ -51,22 +51,27 @@ jobs:
             rm work/qa/Server/mods/Isekai-0.3.40.jar
             cp work/baseline.jar work/qa/Server/mods/Isekai-0.3.40.jar
           fi
-          echo '0142334a4a0943566a97a0a013f2b0b654be27f5e280d92dfff536e9119f4d3e  work/exact.jar' | sha256sum -c -
+          echo 'a5d9f092d91f571f31f362b797c1741f27ca64e19885376b736a38ae66281917  work/exact.jar' | sha256sum -c -
           case "${{ matrix.mode }}" in
             solo)
               lscpu | grep -E 'Model name|CPU.s.:'
               free -m
-              cp -a work clean
-              unzip -p baseline/Isekai-0.3.40-Server.zip Server/mods/Isekai-0.3.40.jar > work/client/overrides/mods/Isekai-0.3.40.jar
-              cp work/client/overrides/mods/Isekai-0.3.40.jar work/qa/Server/mods/
-              echo BASELINE
-              python -u fxqa/live.py solo
-              mv work/evidence clean/before
-              mv work before-runtime
-              mv clean work
-              echo CANDIDATE
-              python -u fxqa/live.py solo
-              mv work/before work/evidence/before
+              mv work pristine
+              order="${{ matrix.order }}"
+              for i in 0 1 2 3; do
+                cp -a pristine work
+                echo "Trial $i ${order:i:1}"
+                if [ "${order:i:1}" == A ]; then
+                  unzip -p baseline/Isekai-0.3.40-Server.zip Server/mods/Isekai-0.3.40.jar > work/client/overrides/mods/Isekai-0.3.40.jar
+                  cp work/client/overrides/mods/Isekai-0.3.40.jar work/qa/Server/mods/
+                fi
+                python -u fxqa/live.py solo
+                mv work/evidence "trial-$i"
+                mv work run-tmp
+                rm -rf run-tmp
+              done
+              mkdir -p work/evidence
+              mv trial-* work/evidence/
               exit 0;;
             measure)
               lscpu | grep -E 'Model name|CPU.s.:'
@@ -77,7 +82,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: "stress-${{ matrix.mode }}"
+          name: "stress-${{ matrix.order }}-${{ matrix.mode }}"
           path: |
             work/evidence/**/*.log
             work/evidence/**/*.png
