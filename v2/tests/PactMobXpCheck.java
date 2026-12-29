@@ -12,6 +12,7 @@ public final class PactMobXpCheck {
   need(PactMobXp.amount(256,100,100)==2880,"final x5 same-level common increase");
   need(PactMobXp.boostPool(100,1,false)==1125&&PactMobXp.boostPool(100,1,true)==1526&&PactMobXp.boostPool(100,8,false)==2100,"common +50%, elite +45%, boss +40% over prior QA");
   need(PactMobXp.boostPool(100,8,true)==2100,"boss classification not stacked with elite uplift");
+  need(PactMobXp.boostPool(100,1,false,false,true)==1575,"native elite receives x7 over its prior common QA pool");
   need(PactMobXp.amount(1256,500,100)>=21190&&PactMobXp.amount(1256,500,100)<=21200,"final x5 example");
   int starter=PactMobXp.amount(256,100,1);
   need(starter>=21000&&starter<=21100,"Lv1 kills Lv100 zombie -> boosted target "+starter);

@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency:
   group: combined-043-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 env:
   BASE: 3c341c469441e48d2030d5f1b66a423f84c5e16a
   MANIFEST: 2f4cae125cd6fcc3418e4f635dd21ffbcaf1bb79a2cc5638b8b3b8ad68d37ac1

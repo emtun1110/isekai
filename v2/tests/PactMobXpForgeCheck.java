@@ -106,18 +106,28 @@ public final class PactMobXpForgeCheck {
   Isekai.book(veteran).save("ascN",BigInteger.valueOf(12000));
   level.m_6907_().add(veteran);
   try{
-   for(String type:List.of("zombie","creeper")){
+   for(String type:List.of("zombie","creeper","slime")){
     var m=(Mob)ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("minecraft",type)).m_20615_(level);
     m.m_7678_(x+.5,309,z+.5,0,0);
     PactWild.prepare(level,m);
     var d=m.getPersistentData();
     need(PactWild.reference(m,List.of(veteran))==12500,"effective progression reference");
-    int lv=d.m_128451_("rpgleveling_level");
+    boolean original=type.equals("zombie");
+    int lv=d.m_128451_(original?"rpgleveling_level":PactWild.TARGET_LEVEL);
+    need(original||!d.m_128441_("rpgleveling_level"),"native rarity scaler gets its normal chance");
     need(lv>=12000&&d.m_128471_(PactWild.LEVEL_FINAL),"spawn level above old ceiling "+type+" "+lv);
     need(type.equals("zombie")?PactWild.managed(m):d.m_128471_(PactWild.LEVEL_ONLY),"eligible species "+type);
     float base=m.m_21233_();
     ChampionCapability.getCapability(m).ifPresent(c->c.getServer().setRank(RankManager.getEmptyRank()));
-    need(level.m_7967_(m),"random actual native spawn "+type);
+    double oldChance=com.rpgleveling.config.MobConfig.ELITE_CHANCE.get();
+    try{
+     if(!original)com.rpgleveling.config.MobConfig.ELITE_CHANCE.set(1d);
+     need(level.m_7967_(m),"random actual native spawn "+type);
+    }finally{if(!original)com.rpgleveling.config.MobConfig.ELITE_CHANCE.set(oldChance);}
+    need(original||d.m_128451_("rpgleveling_rarity")>0,"native rarity preserved");
+    need(d.m_128451_("rpgleveling_level")==lv&&!d.m_128441_(PactWild.TARGET_LEVEL),"target level committed once");
+    if(type.equals("slime"))need(PactWild.slimeSplitName((net.minecraft.world.entity.monster.Slime)m,m.m_7770_())==null,
+        "random level native slime label remains splittable");
     need(m.m_21233_()>base&&m.m_7755_().getString().startsWith("[Lv."+lv+"] "),"stats and label agree "+type);
     float hp=m.m_21233_();var nbt=m.m_20240_(new net.minecraft.nbt.CompoundTag());
     m.m_146870_();

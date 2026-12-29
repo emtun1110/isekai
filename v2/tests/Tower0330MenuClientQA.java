@@ -90,6 +90,20 @@ public final class Tower0330MenuClientQA {
      if(atlas.tab==16){
       need(atlas.gearGroups()&&atlas.gearGroup==0,"equipped group is available");
       var savedProfile=PactWire.profile;
+      int actualEquipped=0,actualEmpty=0;
+      for(int slot=0;slot<6;slot++){
+       var stack=mc.f_91074_.m_6844_(net.minecraft.world.entity.EquipmentSlot.values()[slot]);
+       // Even the oldest possible stale profile must not describe a now-empty slot as equipped.
+       var stale=new PactGearDetail.Detail(slot,"Old item",java.util.List.of("Old stat"));
+       var text=PactAtlas.equipmentText(slot,stack,stale);
+       if(stack.m_41619_()){
+        need(text.title().equals(PactGearDetail.SLOTS[slot]+" • Trống")&&text.state().equals(PactGearDetail.SLOTS[slot]+" • Chưa trang bị")&&!text.hint().contains("chỉ số"),"empty slot tooltip, no stale detail "+slot);actualEmpty++;
+       }else{
+        need(text.title().equals(PactGearDetail.SLOTS[slot]+" • "+stack.m_41786_().getString())&&text.state().equals(PactGearDetail.SLOTS[slot]+" • Đang trang bị")&&text.hint().contains("chỉ số"),"real equipped item tooltip and detail "+slot);actualEquipped++;
+       }
+      }
+      need(actualEquipped>0&&actualEmpty>0,"native fixture includes empty and equipped slots");
+      if(auditRefresh==0)System.out.println("EQUIPMENT TOOLTIP NATIVE PASS equipped="+actualEquipped+" empty="+actualEmpty);
       try{
        PactWire.profile=new String[0];atlas.filter();
        need(atlas.shownRows.stream().mapToInt(PactAtlas::equipmentSlot).filter(i->i>=0).distinct().count()==6,"all six equipment slots shown before profile sync");
