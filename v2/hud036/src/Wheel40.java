@@ -7,9 +7,18 @@ import net.minecraftforge.client.settings.KeyConflictContext;
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid="isekai",value=net.minecraftforge.api.distmarker.Dist.CLIENT)
 public class Wheel40 extends net.minecraft.client.gui.screens.Screen {
  static long start;
+ // A cancelled wheel must consume repeats until focus and key-up are both observed.
+ static boolean awaitingRelease;
  static boolean focused(){return org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(mc().m_91268_().m_85439_(),org.lwjgl.glfw.GLFW.GLFW_FOCUSED)!=0;}
- static void press(){if(start==0&&mc().f_91080_==null)start=System.nanoTime();}
+ static void press(){if(!awaitingRelease&&focused()&&start==0&&mc().f_91080_==null)start=System.nanoTime();}
  static void update(){
+ if(awaitingRelease){
+  start=0;
+  var key=PactKeys.keys[11];
+  while(key.m_90859_()){}
+  if(focused()&&!down(key)&&!key.m_90857_())awaitingRelease=false;
+  return;
+ }
  if(start==0)return;
  if(mc().f_91074_==null||mc().f_91080_!=null||!focused()){start=0;return;}
  if(!PactKeys.keys[11].m_90857_()){start=0;PactWire.requestMapPing();return;}
@@ -42,20 +51,29 @@ public class Wheel40 extends net.minecraft.client.gui.screens.Screen {
  }
  private IKeyConflictContext sprintContext;
  public void m_7861_(){
+  start=0;
+  awaitingRelease=!focused()||down(PactKeys.keys[11]);
   var sprint=mc().f_91066_.f_92091_;
   sprint.m_7249_(false);
   if(sprintContext!=null){sprint.setKeyConflictContext(sprintContext);sprintContext=null;}
   super.m_7861_();
  }
  int selected;
- boolean sent;
+ boolean sent,releasePending;
+ // GLFW can deliver synthetic releases during focus transitions.
+ // Let the input dispatch finish before committing the selected ping.
+ void release(){
+  if(!focused()){sent=true;mc().m_91152_(null);return;}
+  releasePending=true;
+ }
  void finish(){
  if(sent||mc().f_91080_!=this)return;sent=true;
  if(selected>0&&focused()&&mc().f_91074_!=null&&PactWire.channel!=null)PactWire.channel.sendToServer(new Signal40(selected));
  mc().m_91152_(null);}
- public boolean m_7920_(int k,int scan,int mods){if(PactKeys.keys[11].m_90832_(k,scan)){finish();return true;}return false;}
- public boolean m_6348_(double x,double y,int b){if(PactKeys.keys[11].m_90830_(b)){finish();return true;}return false;}
- public void m_86600_(){if(!focused()||mc().f_91074_==null)mc().m_91152_(null);else if(!down(PactKeys.keys[11]))finish();}
+ public boolean m_7920_(int k,int scan,int mods){if(PactKeys.keys[11].m_90832_(k,scan)){release();return true;}return false;}
+ public boolean m_6348_(double x,double y,int b){if(PactKeys.keys[11].m_90830_(b)){release();return true;}return false;}
+ public void m_86600_(){if(!focused()||mc().f_91074_==null)mc().m_91152_(null);else if(down(PactKeys.keys[11]))releasePending=false;
+ else if(releasePending)finish();else releasePending=true;}
  static final String[][] icons={{},{"......##......",".....####.....",".....####.....","....######....","....##..##....","...###..###...","...###..###...","..####..####..","..####..####..",".############.",".#####..#####.","######..######","##############"},
  {"......##......",".....####.....","....######....",".....####.....","......##......",".##........##.","###...##...###","###..####..###",".##..####..##.","......##......","....######....","...########...","...########..."},
  {".....####.....",".....####.....",".....####.....",".....####.....",".############.","##############","##############",".############.",".....####.....",".....####.....",".....####.....",".....####....."},

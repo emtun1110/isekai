@@ -175,7 +175,9 @@ final class PactBossFocus {
   boss.m_21563_().m_24960_(p,(float)profile.turn(),10F);
   double tx=p.m_20185_()-boss.m_20185_(),tz=p.m_20189_()-boss.m_20189_(),distance=Math.hypot(tx,tz);
   long clock=now+life.signature*7L+life.phase*11L;
-  Mode mode=mode(profile,false,true,distance,boss.m_142582_(p),stalled,clock);
+  // The actor and target do not move during this synchronous navigation decision.
+  boolean visible=boss.m_142582_(p);
+  Mode mode=mode(profile,false,true,distance,visible,stalled,clock);
   pathSpeed=ease(pathSpeed,pathSpeed(profile,mode),.035);
   var nav=boss.m_21573_();nav.m_26517_(pathSpeed);
   // Short tactical windows may change the route, but never replan more frequently than once per 8 ticks.
@@ -183,10 +185,10 @@ final class PactBossFocus {
   if(now-lastPath<8)return;
   if(tracked){
    double movement=Math.hypot(boss.m_20185_()-lastX,boss.m_20189_()-lastZ);
-   stalled=PactBossRecovery.blocked(distance,boss.m_142582_(p),movement)?Math.min(4,stalled+1):0;
+   stalled=PactBossRecovery.blocked(distance,visible,movement)?Math.min(4,stalled+1):0;
   }
   tracked=true;lastX=boss.m_20185_();lastZ=boss.m_20189_();
-  mode=mode(profile,false,true,distance,boss.m_142582_(p),stalled,clock);
+  mode=mode(profile,false,true,distance,visible,stalled,clock);
   nextPath=now+profile.refresh();lastPath=now;lastMode=mode;
   if(mode==Mode.STRAFE||mode==Mode.RETREAT||mode==Mode.RECOVER){
    int direction=(Math.floorDiv(clock,profile.cycle())+life.signature)%2==0?1:-1;
@@ -200,7 +202,7 @@ final class PactBossFocus {
    }
   }
   // Native pathfinding can climb normal steps and go around opaque cover. Retain the existing melee goal.
-  if(distance>2.1||!boss.m_142582_(p)||mode==Mode.RECOVER)nav.m_5624_(p,pathSpeed);
+  if(distance>2.1||!visible||mode==Mode.RECOVER)nav.m_5624_(p,pathSpeed);
  }
  static boolean valid(Room r,Mob boss,ServerPlayer p) {
   var life=Titan.alive.get(boss);
@@ -245,7 +247,7 @@ final class PactBossFocus {
   for(UUID id:r.party){
    var player=boss.m_20194_().m_6846_().m_11259_(id);
    if(player==null&&state.occupants.containsKey(id))player=state.occupants.get(id).get();
-   if(valid(r,boss,player))candidates.add(player);
+   if(player!=null)candidates.add(player);
   }
   state.choose(r,boss,life,candidates,now);
  }
@@ -254,13 +256,14 @@ final class PactBossFocus {
   var profile=profile(life.signature);
   ServerPlayer best=null;
   double high=-Double.MAX_VALUE;
-  int count=0;
-  for(ServerPlayer p:team)if(valid(r,boss,p))count++;
+  // Build one local eligibility snapshot. Never reuse across ticks, death or veil.
+  var eligible=new ArrayList<ServerPlayer>(team.size());
+  for(ServerPlayer p:team)if(valid(r,boss,p))eligible.add(p);
+  int count=eligible.size();
   boolean rotate=now-since>=profile.rotation()&&count>1;
-  for(ServerPlayer p:team){
-   if(!valid(r,boss,p))continue;
+  for(ServerPlayer p:eligible){
    UUID id=Isekai.id(p);
-   occupants.put(id,new java.lang.ref.WeakReference<>(p));
+   var ref=occupants.get(id);if(ref==null||ref.get()!=p)occupants.put(id,new java.lang.ref.WeakReference<>(p));
    var stats=PactEncounter.stats(r,p);
    double activity=(double)stats.damage+2.0*stats.given+50.0*stats.rescues;
    double delta=Math.max(0,activity-samples.getOrDefault(id,0.0));

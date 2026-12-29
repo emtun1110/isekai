@@ -50,24 +50,32 @@ final class PactCareerMeshPlan {
   }
   // Two layers plus thin pale center, all with translucent tapered edges.
   void strip(V a,V b,V offsetA,V offsetB,double intensity,int color,boolean hot){
+   if(q.size()>=cap)return;
    if(a.sub(b).norm()<.001)return;
    add(a.add(offsetA),a,b,b.add(offsetB),color,color,intensity,0);
    add(a.sub(offsetA),a,b,b.sub(offsetB),color,color,intensity,0);
    if(hot&&density==0)add(a.add(offsetA.mul(.18)),a.sub(offsetA.mul(.18)),b.sub(offsetB.mul(.18)),b.add(offsetB.mul(.18)),mix(accent,0xffffff,.55),accent,intensity*.94,intensity*.65);
   }
   void ring(V center,double radius,double width,double angle,double sweep,int n,int corners,double phase,double strength,int color){
+   if(q.size()>=cap)return;
    n=segments(density,n);
-   for(int i=0;i<n;i++){
-    double u=i/(double)n,w=(i+1.)/n,a=angle+sweep*u,b=angle+sweep*w;
-    // The inner and outer bands use separate size and alpha so a seal reads as a line.
-    double r1=radius*(1-(corners>0?.075*(1+Math.cos(corners*a+phase)):0));
-    double r2=radius*(1-(corners>0?.075*(1+Math.cos(corners*b+phase)):0));
-    V p=polar(center,r1,a,0),p2=polar(center,r2,b,0);
-    add(polar(center,r1+width,a,0),p,p2,polar(center,r2+width,b,0),color,color,strength,0);
-    add(polar(center,Math.max(.02,r1-width),a,0),p,p2,polar(center,Math.max(.02,r2-width),b,0),mix(color,accent,.28),color,strength*.84,0);
+   // Adjacent segments share immutable endpoints. Keep the original vertex order.
+   V prev=null,outer=null,inner=null;
+   int tint=mix(color,accent,.28);
+   for(int i=0;i<=n&&q.size()<cap;i++){
+    double a=angle+sweep*(i/(double)n);
+    double r=radius*(1-(corners>0?.075*(1+Math.cos(corners*a+phase)):0));
+    double x=Math.cos(a),z=Math.sin(a),lo=Math.max(.02,r-width);
+    V mid=center.add(v(r*x,0,r*z)),edge=center.add(v((r+width)*x,0,(r+width)*z)),base=center.add(v(lo*x,0,lo*z));
+    if(i>0){
+     add(outer,prev,mid,edge,color,color,strength,0);
+     add(inner,prev,mid,base,tint,color,strength*.84,0);
+    }
+    prev=mid;outer=edge;inner=base;
    }
   }
   void rune(V center,double radius,int lobes,int twist,double age,double strength,int slot){
+   if(q.size()>=cap)return;
    // Ring rim, counter-rotating inner polygon and discrete diamond/sigil marks.
    int n=segments(density,20);
    double rot=age*twist*.035+slot*.12;
@@ -75,6 +83,7 @@ final class PactCareerMeshPlan {
    ring(center.add(v(0,.018,0)),radius*.74,.022+radius*.012,-rot,TAU,Math.max(8,lobes*2),0,0,strength*.76,accent);
    int count=density==0?Math.min(8,lobes):Math.min(6,lobes);
    for(int i=0;i<count;i++){
+    if(q.size()>=cap)break;
     double a=rot+TAU*i/count;
     V tip=polar(center,radius*1.11,a,.026),in=polar(center,radius*.86,a,.026),
       left=polar(center,radius*.97,a-.08,.026),right=polar(center,radius*.97,a+.08,.026);
@@ -82,10 +91,12 @@ final class PactCareerMeshPlan {
    }
   }
   void slash(V center,double yaw,double r,double sweep,double tilt,double h,double t,double strength,int direction){
+   if(q.size()>=cap)return;
    // Flowing crescent: tapered tip, curved center line and asymmetric blade depth.
    int n=segments(density,14);
    double start=yaw-sweep*.5+direction*(t-.35)*.35, shown=clamp(.28+t*1.25,.28,1);
    for(int i=0;i<n;i++){
+    if(q.size()>=cap)break;
     double a=(double)i/n*shown,b=(i+1.)/n*shown;
     double theta=start+direction*sweep*a,th2=start+direction*sweep*b;
     double wa=.018+r*.12*Math.pow(Math.sin(Math.PI*a),1.3),wb=.018+r*.12*Math.pow(Math.sin(Math.PI*b),1.3);
@@ -94,6 +105,7 @@ final class PactCareerMeshPlan {
    }
   }
   void beam(V start,V end,double t,double width,double curl,int turns,double strength,boolean reverse){
+   if(q.size()>=cap)return;
    // True directed/target cue; directional bands never enlarge the damage ray.
    V delta=end.sub(start);double len=delta.norm();if(len<.05)return;
    double yaw=Math.atan2(delta.z,delta.x);
@@ -101,6 +113,7 @@ final class PactCareerMeshPlan {
    int n=segments(density,13);
    double head=clamp(.18+t*1.35,.18,1),lo=Math.max(0,head-.52);
    for(int i=0;i<n;i++){
+    if(q.size()>=cap)break;
     double u=lo+(head-lo)*i/n,w=lo+(head-lo)*(i+1)/n;
     double a=reverse?1-u:u,b=reverse?1-w:w;
     double lobe=Math.sin(Math.PI*a),lobe2=Math.sin(Math.PI*b);
@@ -114,18 +127,22 @@ final class PactCareerMeshPlan {
    }
   }
   void crystal(V position,double yaw,double height,double radius,double strength,int color){
+   if(q.size()>=cap)return;
    // Three narrow translucent faces with hard facets, bright tip and fading foot.
    V top=position.add(v(.15*height*Math.cos(yaw),height,.15*height*Math.sin(yaw))), bottom=position;
    int sides=3;
    V[] middle=new V[sides];for(int i=0;i<sides;i++)middle[i]=polar(position,radius,yaw+i*TAU/sides,height*.34);
    for(int i=0;i<sides;i++){
+    if(q.size()>=cap)break;
     V a=middle[i],b=middle[(i+1)%sides];
     add(bottom,a,top,b,mix(color,accent,i*.22),accent,strength*.86,strength*.14);
    }
   }
   void spark(V c,double yaw,double t,double radius,double strength){
+   if(q.size()>=cap)return;
    int n=density==0?6:4;
    for(int i=0;i<n;i++){
+    if(q.size()>=cap)break;
     double a=yaw+TAU*i/n, lift=.22+.27*(i%3);
     V start=polar(c,Math.max(.02,t*.19),a,lift*(1-t));
     V end=polar(c,radius*(.22+.78*t),a,lift+.08*t);
@@ -134,15 +151,19 @@ final class PactCareerMeshPlan {
    }
   }
   void uprights(V c,double radius,int count,double height,double spin,double strength,int slot){
+   if(q.size()>=cap)return;
    count=density==0?count:Math.max(3,count/2);
    for(int j=0;j<count;j++){
+    if(q.size()>=cap)break;
     double a=spin+TAU*j/count;
     V from=polar(c,radius,a,.10),end=polar(c,radius*(.72+.13*Math.cos(j)),a+.18,height*(.75+.25*Math.sin(j*1.7+spin)));
     crystal(from,a+slot*.27,end.y-from.y,.085+height*.045,strength,primary);
    }
   }
   void helix(V c,double radius,double h,double t,double twist,int n,int loops,double strength,boolean falling){
+   if(q.size()>=cap)return;
    n=segments(density,n);for(int j=0;j<n;j++){
+    if(q.size()>=cap)break;
     double a=j/(double)n,b=(j+1.)/n,y=falling?1-a:a,y2=falling?1-b:b;
     double ph=a*TAU*loops+twist+t*TAU,ph2=b*TAU*loops+twist+t*TAU;
     V p=polar(c,radius*(.44+.56*Math.sin(Math.PI*a)),ph,.05+h*y),q=polar(c,radius*(.44+.56*Math.sin(Math.PI*b)),ph2,.05+h*y2);
@@ -154,8 +175,9 @@ final class PactCareerMeshPlan {
  static List<Quad> frame(int kit,int slot,double age,int span,double dx,double dz,double range,List<V> target,int density,int motion,boolean cast,boolean impact){
   if(kit<0||kit>=32||kit==26||slot<0||slot>4||span<1||span>80||!Double.isFinite(age+dx+dz+range)||age<0||age>=span||density>=2||(!cast&&!impact)||target==null||target.size()>6)return List.of();
   var shape=PactCareerCatalog.target(kit,slot);var skill=PactCareerFxPlan.skill(kit,slot);var style=PactCareerFxPlan.style(kit);
-  if(target.stream().anyMatch(v->v==null||!v.valid()||v.norm()>32.01)||target.isEmpty()&&PactCareerCatalog.requiresTarget(kit,slot))return List.of();
-  var tars=target.stream().map(p->boundedTarget(p,32.01)).toList();
+  if(target.isEmpty()&&PactCareerCatalog.requiresTarget(kit,slot))return List.of();
+  for(var hit:target)if(hit==null||!hit.valid()||hit.norm()>32.01)return List.of();
+  var tars=target; // Validated within the same radius above.
   double yaw=Math.atan2(dz,dx),reach=clamp(range,1.25,32),phase=age/span;
   // Reduced movement still displays the geometry with slow transitions; full motion
   // uses a clear wind-up curve, strike and disappearing afterglow.

@@ -33,6 +33,7 @@ public final class WheelMovementQA {
    travel=Math.max(travel,Math.hypot(player.m_20185_()-x,player.m_20189_()-z));sprint|=player.m_20142_();return;
   }
   if(opened){done=true;
+   System.out.println("WHEEL EXIT "+stage+" focused="+Wheel40.focused()+" key="+Wheel40.down(PactKeys.keys[11])+" at="+System.currentTimeMillis());
    if(mc.f_91066_.f_92091_.getKeyConflictContext()!=originalSprintContext)throw new AssertionError("WHEEL sprint context leaked after "+stage);
    if(stage.equals("send")&&(!forward||!jump||!sprint||!sprintDemand||!nativeSprintKey||travel<.3||!shot))throw new AssertionError("WHEEL movement: "+travel+" forward="+forward+" jump="+jump+" sprint="+sprint+" rawSprint="+sprintDemand+" nativeSprint="+nativeSprintKey+" shot="+shot);
    System.out.println("WHEEL CLOSED "+stage+" travel="+travel+" forward="+forward+" jump="+jump+" sprint="+sprint);}

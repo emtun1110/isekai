@@ -16,7 +16,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class PactBossFxClient {
  private record Key(int boss,int type){}
- private record Active(PactBossFxPlan.Scene scene,long born){}
+ private record Active(PactBossFxPlan.Scene scene,long born,PactBossFxPlan.WarningGrid grid){}
  private static final Map<Key,Active> active=new LinkedHashMap<>();
  // Small visual-only index of bosses witnessed via the authenticated room
  // cue. Entity UUID protects against recycling an entity number.
@@ -41,7 +41,7 @@ public final class PactBossFxClient {
   Entity viewer=(Entity)(Object)mc.f_91074_;
   if(!PactBossFxPlan.inside(s,viewer.m_20185_()-s.roomX()-.5,viewer.m_20189_()-.5)||viewer.m_20186_()<74||viewer.m_20186_()>95)return;
   if(active.size()>=6&&!active.containsKey(k))active.remove(active.keySet().iterator().next());
-  active.put(k,new Active(s,time()));
+  active.put(k,new Active(s,time(),PactBossFxPlan.warningStage(s)?new PactBossFxPlan.WarningGrid(s):null));
   var actor=world.m_6815_(s.boss());var known=actors.get(s.boss());
   if(actor!=null&&actor.m_6084_()){
    if(actors.size()>=6&&!actors.containsKey(s.boss()))actors.remove(actors.keySet().iterator().next());
@@ -66,9 +66,11 @@ public final class PactBossFxClient {
  private static DustParticleOptions color(int value,float size){return new DustParticleOptions(new Vector3f((value>>16&255)/255f,(value>>8&255)/255f,(value&255)/255f),size);}
  // Find the visible walkable surface of the room, including elevated platforms.
  private static double ground(net.minecraft.world.level.Level level,double x,double z){
+  boolean aboveAir=level.m_8055_(BlockPos.m_274561_(x,90,z)).m_60795_();
   for(int y=89;y>=79;y--){
-   var above=BlockPos.m_274561_(x,y+1,z);
-   if(level.m_8055_(above).m_60795_()&&!level.m_8055_(BlockPos.m_274561_(x,y,z)).m_60795_())return y+1.0;
+   boolean air=level.m_8055_(BlockPos.m_274561_(x,y,z)).m_60795_();
+   if(aboveAir&&!air)return y+1.0;
+   aboveAir=air;
   }
   return Double.NaN;
  }
@@ -96,14 +98,17 @@ public final class PactBossFxClient {
   });
   actors.entrySet().removeIf(e->{var tr=e.getValue();var a=world.m_6815_(e.getKey());return a==null||!a.m_6084_()||!tr.uuid().equals(a.m_20148_())||now<tr.born()||now-tr.born()>480;});
   if(active.isEmpty())return;
-  var warnings=active.values().stream().filter(a->PactBossFxPlan.warningStage(a.scene())).toList();
+  if(now%2!=0)return;
+  var warnings=new java.util.ArrayList<Active>(active.size());
+  if(now%4==0)for(var a:active.values())if(a.grid()!=null)warnings.add(a);
   // Prioritise readable hazards over decorative effects, and never colour another active danger green.
   if(now%4==0&&!warnings.isEmpty()){
    for(var a:warnings){
     var s=a.scene();int quota=Math.min(32,40/warnings.size());
-    var points=PactBossFxPlan.warning(s,p.m_20185_()-s.roomX()-.5,p.m_20189_()-.5);
+    var points=a.grid().at(p.m_20185_()-s.roomX()-.5,p.m_20189_()-.5);
     for(var pt:points){if(quota--<=0)break;
-     boolean bad=warnings.stream().anyMatch(b->b.scene().roomX()==s.roomX()&&PactBossFxPlan.danger(b.scene(),pt.x(),pt.z()));
+     boolean bad=pt.danger();
+     if(!bad)for(var b:warnings)if(b!=a&&b.scene().roomX()==s.roomX()&&PactBossFxPlan.danger(b.scene(),pt.x(),pt.z())){bad=true;break;}
      if(!emit(level,now,s,pt,true,bad))return;
     }
    }
