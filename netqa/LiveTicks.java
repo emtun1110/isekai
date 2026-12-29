@@ -8,6 +8,7 @@ import java.util.*;
 public final class LiveTicks{
  static Isekai.Room r;
  static int age,casts;
+ static final Set<UUID> paid=new HashSet<>();
  static long cpuStart,wallStart;
  static long[] cpu=new long[1200],elapsed=new long[1200];
  static final java.lang.management.ThreadMXBean bean=java.lang.management.ManagementFactory.getThreadMXBean();
@@ -24,7 +25,12 @@ public final class LiveTicks{
     r.party.add(Isekai.id(p));Isekai.set(p,"inside",1);
     p.m_8999_(l,r.x-3.5+i++*2,80,6.5,180,0);
     p.m_143403_(net.minecraft.world.level.GameType.ADVENTURE);
-    r.spire.enter(r,p);Isekai.fx(p,"resistance",300,4);
+    r.spire.enter(r,p);Isekai.fx(p,"resistance",360,4);
+    Isekai.set(p,"job",0);Pact.set(p,"base",i);Pact.set(p,"job",0);
+    var kit=PactJobCombat.kit(p);
+    for(int j=0;j<4;j++)Pact.set(p,PactJobCombat.prefix(p,kit)+"r"+j,1);
+    p.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22276_).m_22100_(1024);
+    p.m_21153_(p.m_21233_());
    }
    PactAscent.runs.get(r).count=team.size();r.seconds=30;
    PactTerrain.start(l,r,team);r.phase=r.plan.waves-1;
@@ -36,14 +42,20 @@ public final class LiveTicks{
    int i=0;
    for(var p:team){
     if(p.m_284548_()!=l||!p.m_6084_())throw new AssertionError("member lost");
-    var dir=r.chief.m_20182_().m_82546_(p.m_20182_()).m_82541_();
-    PactCareerVisualServer.play(p,10+i,i,dir,9,List.of((net.minecraft.world.entity.Mob)r.chief),25,team);
-    i++;casts++;
+    int slot=(age/40)%4;
+    Pact.set(p,"mana",200);
+    PactJobCombat.cast(p,slot,false,slot+1);
+    int balance=Pact.n(p,"mana");
+    if(balance<200){
+     paid.add(Isekai.id(p));casts++;
+     PactJobCombat.cast(p,slot,false,slot+1);
+     if(Pact.n(p,"mana")!=balance)throw new AssertionError("duplicate skill debit");
+    }
    }
   }
   if(age>700&&age%20==0&&life.phase<life.phases)life.take(life.max/20);
-  if(age%200==0)System.out.println("OBS ARENA ticks="+age+" phase="+life.phase+"/"+life.phases+" turn="+life.turn+" fx="+casts+" party="+r.party.size());
-  if(age==3710&&life.phase>1&&life.turn>0&&team.size()==r.party.size())System.out.println("OBS COMBAT PASS");
+  if(age%200==0)System.out.println("OBS ARENA ticks="+age+" phase="+life.phase+"/"+life.phases+" turn="+life.turn+" playersPaid="+paid.size()+" casts="+casts+" party="+r.party.size());
+  if(age==3710&&paid.size()==team.size()&&casts>=team.size()*3&&life.phase>1&&life.turn>0&&team.size()==r.party.size())System.out.println("OBS COMBAT PASS");
   age++;
  }
  static long[] rolling,window=new long[1200];
