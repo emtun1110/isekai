@@ -22,6 +22,7 @@ with zipfile.ZipFile(jar,'a') as z:
 procs=[];screens={};files=[]
 def start(argv,d,name,env=None):
  files.append(name)
+ if count==5 and name!="server" and len(os.sched_getaffinity(0))>=4:argv=["taskset","-c",",".join(map(str,sorted(os.sched_getaffinity(0))[1:]))]+argv
  p=sp.Popen(argv,cwd=d,env=env,stdin=sp.PIPE,stdout=open('work/'+name,'w'),stderr=sp.STDOUT,text=True);procs.append(p);return p
 def log(n):return P('work/'+n).read_text(errors='replace')
 def cmd(c):sv.stdin.write(c+'\n');sv.stdin.flush()
@@ -90,7 +91,7 @@ try:
  cmd('save-all flush')
  cmd('execute as OtherQA if entity @s[nbt={Inventory:[{id:"minecraft:diamond",Count:7b}]}] run say QA_STORED')
  waitfor(lambda:'QA_STORED' in log('server'),40,'stored inventory',(*players,sv))
- for step in range(4):
+ for step in range(8 if count==5 else 4):
   for i in range(count):
    env=dict(os.environ,DISPLAY=':'+str(94+i))
    sp.run(['xdotool','key','n'],env=env,check=True)
