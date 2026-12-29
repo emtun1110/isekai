@@ -15,6 +15,8 @@ class UpdateSync58Check {
     Path profile=root.resolve(server?"Server/world/playerdata/sample.dat":"saves/Test/playerdata/sample.dat");
     Files.createDirectories(profile.getParent());
     Files.writeString(profile,"profile");
+    String[] samples={"H4sIAAAAAAAA/+NiYOBi4A/ISaxMLQpILSrOLC5JTeFiYMssTs1OzORg4EjKTI9Pzs/MY+A0NYACZgYWkIjs2VQGIAAAHOackUIAAAA=","H4sIAAAAAAAA/3XUzU6DQBSG4dPQGCQabVzoZZyZ4W/WJu4w3AHBdmIm/aGWduHOSxemLqTnK8uHw4FJ3pAQJfRQb9pvd6jdoff90a0SuvG9W7c+pvjDfzbLzu/oNuWcwxXT81n7rTv6ZaOyZr05dbuupZmKaTG5+cqcQTYGcl4EfpzwG2uoJVIFN2gF1SI1cDZloBWj2YrRN1RagyO/898KwSVkxZCv7NZ4icHT+RW2kC3imlUKWReQDZ6GX1Irg45Tq2LkiOZjqC9m8RPRE6qTaBbR/TRNYUOXwoYog91NihRUClLywSFEQVaQkVNDfxc0xidIvHHM7uJEoTlppTTF0tA+DZ41YC5HZqVZYSEsYbqQZsCcfG+ISVgRjGho7PwLbNzXye/3bpWVlPxr6RczjDYEOQUAAA==","H4sIAAAAAAAA/23U3UrDQBAF4CkVicGiRaT4FrM/adI7oeBdy75BiOlSFttam3rhs/oyJlsVkjm5/HYyu7M5JCVK6c7tqi9/cv7UhObsNyldh8a/VSGh5DVsy/o9HOjGGlNw9yQ0u2iz9+dQl5yV+2ob6mpHI5XQY29Rq7KpwuEcl6a9pSVzDtnOI9/3+IUVVFirMqgFUm2QGoaaI7VotxVrpAr1XekFuIg1s8WMq3/HG7KeY8ZNDPoka54byAu0pWNG1Y51BtngaosO6BQcx6m8azKmqy6rT9/L5zE9oIASjcY0lemMPulHU1iby2i3vVAKklVtHAUVgtogDqlNoaBckBXtu/ANSYleXewGQ8bMSQN1fwNM+lGTBt414nJjwoQtxB4xW8J0Js2AOivOEvMkLI/vErUxu/wIS//xGY5Hv8kKSv5D8wNsL2dGPQUAAA==","H4sIAAAAAAAA/3WWW07DMBREXYFQqUBQAWIbfuX1h4TEXyrvIAptVFl90rQf7I4dsQVSN4WmM/TzXHs89zoedSDEQNy5eflZbVy1qX29rSYDceXralb6vui/+2kxXvmluDYmS+X+1xfPB1ovqq0fFzIqFuXUj8u56KnzooqK2Xy3Wq7KUHzqFLUq6tIvt6E07JRepYw4Tig2hmIbUxwfRO47+E0qSjWlMaUpoyqilHpQVEFTZ9pQmjFqJKVU11BnlipY1ltOJ5nTSeaSnZYrdlquqULbcfeSR7I1AdhynHLMtVt7gLlIaxsw+zgb/I8Id2K4tmHPZCRjvjpmr6fB/MiMG8zYaicl03ZSsWtwUrNX32DWjuOvvsFc23KDdCZO0dtxyrDmnUqoE5XsV1+Iy32EPr58f12IB5abQvROKyehGSpDTMzAb7txiSxB1owMWJOSwOJ2700nHwFpRDGiFJCKEOGJCjdqNKENogxQk4CAUMugCYsbLbjPcTg5DieXIL9PunOkceOxob8rCgGHzBKWEkb0jk46jOw92usw+IRCkCEj5xqiZ+DTDeGFDD7nEFvAMuIlg3UhrYApmGnIKWTg2ZHnFuIJmCVesN+QSsAM9BbyCFlYJ0QTU4f/d0X1sfPrdTWJUtH/jZYfZgJgJhQKAAA="};
+    if(server)for(int i=0;i<4;i++)Files.write(profile.resolveSibling("test"+i+".dat"),java.util.Base64.getDecoder().decode(samples[i]));
     Path journal=profile.getParent().getParent().resolve("isekai-giftcode-v3.log");Files.writeString(journal,"stable receipt");
     Path config=root.resolve(server?"Server/giftcode.txt":"options.txt");
     Files.writeString(config,"custom");
@@ -63,6 +65,11 @@ class UpdateSync58Check {
     check(Update.hash(previous.resolve(server?"Server/mods/Isekai-0.3.39.jar":"mods/Isekai-0.3.39.jar")).equals(prior),"exact prior jar");
     check(Files.readString(profile).equals("profile")&&Files.readString(privateAsset).equals("user supplied model or preview"),"player model");
     if(server)check(Files.readString(auth).equals("preserve model")&&Files.readString(consent).equals("local setting"),"auth");
+    if(server)for(int i=0;i<4;i++){
+     var p=profile.resolveSibling("test"+i+".dat");
+     check(java.util.Arrays.equals(Files.readAllBytes(p),java.util.Base64.getDecoder().decode(samples[i])),"NBT changed");
+     Files.copy(p,Path.of("work","wallet-"+Boolean.getBoolean("smart")+"-"+i+".dat"));
+    }
     System.out.println("DIRECT PASS "+root.getFileName()+" smart="+Boolean.getBoolean("smart"));
     if(Boolean.getBoolean("smart"))continue;
     if(server){
