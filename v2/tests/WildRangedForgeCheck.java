@@ -241,8 +241,8 @@ final class WildRangedForgeCheck{
      "native conversion then NBT reload preserves exact attack/support roles");
    int pool=PactWild.reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),
       com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),100,3,1,1);
-   var shares=PactMobXp.shares(PactMobXp.boostPool(pool),actual,uuidLate);
-   require(shares.values().stream().mapToInt(Integer::intValue).sum()==PactMobXp.boostPool(pool)&&shares.size()==4&&shares.get(uuidHeal)>0,
+   var shares=PactMobXp.shares(PactWild.xpBoostPool(reloaded,3,pool),actual,uuidLate);
+   require(shares.values().stream().mapToInt(Integer::intValue).sum()==PactWild.xpBoostPool(reloaded,3,pool)&&shares.size()==4&&shares.get(uuidHeal)>0,
      "one conserved XP pool after saved mob reload");
    // Register only these isolated synthetic players in the level's audience
    // for the synchronous real death payout. Never add them to PlayerList or

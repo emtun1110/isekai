@@ -8,3 +8,5 @@ Goal: fix Warden Lv90 vs Zombie and make level, species, elite, difficulty and r
 - Approved revised targets: +50% common pool, Lv100 vs Lv500 Zombie 2,826 XP, Lv1 defeating Lv100 Zombie roughly 2,800 XP and reaches Lv10. Smooth power bonus across level ratio; no hard reward cap except integer integrity.
 - 90% base pool proportional contribution (damage + existing valid healer credit); up to 10% final-hit bonus scaled to finisher's actual participation, no floor for token hits, no AFK. Apply individual relative-level bonus afterwards; bonus beyond standard reward scales with effort.
 - Base 0.3.42 tag/main 3c341c4; preserve earlier 0.3.41 QA separately.
+
+- Revised 00:38: additional +50% common, +45% star/Champion elite, +40% mini-boss/boss over prior QA; native species before champion factor decides boss category, no duplicate bonus. Preserve contribution/finish/anti-leech, unchanged progression table.

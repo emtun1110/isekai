@@ -28,7 +28,15 @@ final class PactMobXp {
   double ratio=Math.max(0,mobLevel)/(double)playerLevel;
   return ratio<1?Math.max(.1,ratio*ratio):1+.5*Math.pow((ratio-1)/4,.79);
  }
- static int boostPool(int base){return base<=0?0:(int)Math.min(Integer.MAX_VALUE,Math.round(base*1.5));}
+ static int boostPool(int base){return boostPool(base,1,false);}
+ /** Raise previous QA pool by 50% common, 45% elite, 40% boss/miniboss.
+  * Boss identity comes from species difficulty before star/champion scaling. */
+ static int boostPool(int base,double species,boolean elite){
+  if(base<=0)return 0;
+  long prior=Math.min(Integer.MAX_VALUE,Math.round(base*1.5));
+  int percent=species>=6?140:elite?145:150;
+  return (int)Math.min(Integer.MAX_VALUE,(prior*percent+50)/100);
+ }
  static int amount(int base,int mobLevel,int playerLevel){return award(boostPool(base),mobLevel,playerLevel,1);}
  /** Over-level bonus follows meaningful effort; equal contributors in a five-player
   * party can earn full bonus; tiny hits earn only a fraction of that bonus. */

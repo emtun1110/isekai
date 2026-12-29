@@ -59,8 +59,8 @@ public final class PactMobXpForgeCheck {
    need(level.m_7967_(m),"real spawn "+name);
    need(m.getPersistentData().m_128451_("rpgleveling_level")==lv,"retain monster level "+name);
    var d=data(actor);double before=d.getXp();BigInteger prev=asc(actor);int pl=d.getLevel();
-   int expected=PactMobXp.amount(PactWild.reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),
-         com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),lv,stars,PactWild.xpSpecies(m,stars),1),lv,pl);
+   int expected=PactMobXp.award(PactWild.xpBoostPool(m,stars,PactWild.reward(com.rpgleveling.config.PlayerConfig.XP_KILL_BASE.get(),
+         com.rpgleveling.config.PlayerConfig.XP_PER_MOB_LEVEL.get(),lv,stars,PactWild.xpSpecies(m,stars),1)),lv,pl,1);
    need(m.m_6469_(actor.m_269291_().m_269075_(actor),m.m_21233_()*20)&&!m.m_6084_(),"actual native death "+name);
    need(m.getPersistentData().m_128471_(PactWild.PAID),"kill receipt "+name);
    int got=pl==500?asc(actor).subtract(prev).intValueExact():earned(d,pl,before);
@@ -106,9 +106,10 @@ public final class PactMobXpForgeCheck {
    int elite=kill("zombie",90,3,true,player(90,5));
    int capped=kill("zombie",500,0,true,player(500,6));
    var starter=player(1,7);int starterReward=kill("zombie",100,0,true,starter);
-   need(data(starter).getLevel()==10&&starterReward>=2716&&starterReward<=2900,"actual Lv1->Lv10 got "+data(starter).getLevel()+" XP="+starterReward);
+   need(data(starter).getLevel()==11&&starterReward>=4200&&starterReward<=4220,"actual Lv1->Lv11 got "+data(starter).getLevel()+" XP="+starterReward);
    int muchHigher=kill("zombie",500,0,true,player(100,8));
-   need(muchHigher==2826,"Lv100 vs Lv500 "+muchHigher);
+   need(muchHigher==4239,"Lv100 vs Lv500 "+muchHigher);
+   need(zombie==521&&warden==3881&&elite==805,"exact tier uplift "+zombie+"/"+warden+"/"+elite);
    need(warden>=zombie*6&&weak<zombie&&strong>zombie&&elite>zombie&&capped>75,"difficulty and cap award ordering");party();
    var protectedMob=mob("warden",90,0,false);protectedMob.m_19880_().add("ik_foe");
    need(!PactWild.balancedXp(protectedMob),"scripted Tower actor unchanged");protectedMob.m_146870_();

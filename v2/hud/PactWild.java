@@ -174,16 +174,17 @@ public final class PactWild {
   return d.m_128451_("rpgleveling_level")>0&&!d.m_128471_("rpgleveling_no_scale")&&
       m.m_19880_().stream().noneMatch(t->t.startsWith("ik_room_"));
  }
- static double xpSpecies(Mob m,int stars){
+ static double xpBaseSpecies(Mob m){
   var id=ForgeRegistries.ENTITY_TYPES.getKey(m.m_6095_());
-  double species=PactMobXp.species(id==null?"":id.toString(),base(m,Attributes.f_22276_,20),base(m,Attributes.f_22281_,3));
-  if(stars==0&&enabled()){
-   int tier=top.theillusivec4.champions.common.capability.ChampionCapability.getCapability(m)
-       .map(c->c.getServer().getRank().map(r->r.getTier()).orElse(0)).orElse(0);
-   species*=PactMobXp.champion(tier);
-  }
-  return species;
+  return PactMobXp.species(id==null?"":id.toString(),base(m,Attributes.f_22276_,20),base(m,Attributes.f_22281_,3));
  }
+ static int xpChampionTier(Mob m,int stars){
+  if(stars!=0||!enabled())return 0;
+  return top.theillusivec4.champions.common.capability.ChampionCapability.getCapability(m)
+      .map(c->c.getServer().getRank().map(r->r.getTier()).orElse(0)).orElse(0);
+ }
+ static double xpSpecies(Mob m,int stars){return xpBaseSpecies(m)*PactMobXp.champion(xpChampionTier(m,stars));}
+ static int xpBoostPool(Mob m,int stars,int base){return PactMobXp.boostPool(base,xpBaseSpecies(m),stars>0||xpChampionTier(m,stars)>0);}
  static void grantKillXp(ServerPlayer p,int amount){
   if(amount<=0)return;
   p.getCapability(PlayerLevelProvider.PLAYER_LEVEL).ifPresent(data->{
@@ -520,7 +521,7 @@ public final class PactWild {
   boolean roaming=d.m_128403_(PactWorldDirector.EVENT)&&difficulty>0&&l==l.m_7654_().m_129783_()&&m.m_19880_().contains(PactWildEvents.BOSS);
   if(roaming)pool=PactWorldRules.eventXp(pool,difficulty);
   int mobLevel=Math.max(1,d.m_128451_("rpgleveling_level"));
-  int boosted=PactMobXp.boostPool(pool);
+  int boosted=xpBoostPool((Mob)m,stars,pool);
   UUID finisher=e.getSource().m_7639_() instanceof ServerPlayer killer?killer.m_20148_():null;
   var contribution=map;
   PactMobXp.shares(boosted,contribution,finisher).forEach((id,amount)->{
