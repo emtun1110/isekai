@@ -48,14 +48,20 @@ public class Wheel40 extends net.minecraft.client.gui.screens.Screen {
   super.m_7861_();
  }
  int selected;
- boolean sent;
+ boolean sent,releasePending;
+ // GLFW can deliver synthetic releases during focus transitions.
+ // Let the input dispatch finish before committing the selected ping.
+ void release(){
+  if(!focused()){sent=true;mc().m_91152_(null);return;}
+  releasePending=true;
+ }
  void finish(){
  if(sent||mc().f_91080_!=this)return;sent=true;
  if(selected>0&&focused()&&mc().f_91074_!=null&&PactWire.channel!=null)PactWire.channel.sendToServer(new Signal40(selected));
  mc().m_91152_(null);}
- public boolean m_7920_(int k,int scan,int mods){if(PactKeys.keys[11].m_90832_(k,scan)){finish();return true;}return false;}
- public boolean m_6348_(double x,double y,int b){if(PactKeys.keys[11].m_90830_(b)){finish();return true;}return false;}
- public void m_86600_(){if(!focused()||mc().f_91074_==null)mc().m_91152_(null);else if(!down(PactKeys.keys[11]))finish();}
+ public boolean m_7920_(int k,int scan,int mods){if(PactKeys.keys[11].m_90832_(k,scan)){release();return true;}return false;}
+ public boolean m_6348_(double x,double y,int b){if(PactKeys.keys[11].m_90830_(b)){release();return true;}return false;}
+ public void m_86600_(){if(!focused()||mc().f_91074_==null)mc().m_91152_(null);else if(releasePending)finish();else if(!down(PactKeys.keys[11]))releasePending=true;}
  static final String[][] icons={{},{"......##......",".....####.....",".....####.....","....######....","....##..##....","...###..###...","...###..###...","..####..####..","..####..####..",".############.",".#####..#####.","######..######","##############"},
  {"......##......",".....####.....","....######....",".....####.....","......##......",".##........##.","###...##...###","###..####..###",".##..####..##.","......##......","....######....","...########...","...########..."},
  {".....####.....",".....####.....",".....####.....",".....####.....",".############.","##############","##############",".############.",".....####.....",".....####.....",".....####.....",".....####....."},

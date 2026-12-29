@@ -23,15 +23,17 @@ def run(server, game, out, env, cmd, waitfor, processes):
  server_count('initial',0)
  try:
   begin('escape');danger();time.sleep(.5);x('key','Escape');x('keyup','h');client('WHEEL CLOSED escape');server_count('escape',0)
-  begin('focus');danger();time.sleep(.5)
-  # Xvfb has no window manager. Focus the X root to produce an actual GLFW focus-loss event.
-  lib=ctypes.CDLL('libX11.so.6');lib.XOpenDisplay.argtypes=[ctypes.c_char_p];lib.XOpenDisplay.restype=ctypes.c_void_p
-  lib.XDefaultRootWindow.argtypes=[ctypes.c_void_p];lib.XDefaultRootWindow.restype=ctypes.c_ulong
-  lib.XCloseDisplay.argtypes=[ctypes.c_void_p]
-  display=lib.XOpenDisplay(env['DISPLAY'].encode());assert display
-  try:root=lib.XDefaultRootWindow(display);x('windowfocus','--sync',str(root));client('WHEEL CLOSED focus');x('keyup','h')
-  finally:lib.XCloseDisplay(display);x('windowfocus','--sync',window)
-  server_count('focus',0)
+  for attempt in range(5):
+   label='focus'+str(attempt)
+   begin(label);danger();time.sleep(.5)
+   # Xvfb has no window manager. Focus the X root to produce an actual GLFW focus-loss event.
+   lib=ctypes.CDLL('libX11.so.6');lib.XOpenDisplay.argtypes=[ctypes.c_char_p];lib.XOpenDisplay.restype=ctypes.c_void_p
+   lib.XDefaultRootWindow.argtypes=[ctypes.c_void_p];lib.XDefaultRootWindow.restype=ctypes.c_ulong
+   lib.XCloseDisplay.argtypes=[ctypes.c_void_p]
+   display=lib.XOpenDisplay(env['DISPLAY'].encode());assert display
+   try:root=lib.XDefaultRootWindow(display);x('windowfocus','--sync',str(root));client('WHEEL CLOSED '+label);x('keyup','h')
+   finally:lib.XCloseDisplay(display);x('windowfocus','--sync',window)
+   server_count(label,0)
   begin('send');danger();x('keydown','w');x('keydown','Control_L');time.sleep(1.1);x('keydown','space');time.sleep(.45);x('keyup','space');x('keyup','Control_L');x('keyup','w');client('WHEEL SELECTED DANGER');x('keyup','h');client('WHEEL CLOSED send');server_count('send',1)
   image=game/'wheel-movement.png';assert image.exists() and image.stat().st_size>1024;shutil.copy2(image,out/image.name)
   print('WHEEL NATIVE MOVEMENT, SPRINT, JUMP, ESCAPE, FOCUS LOSS AND ONE SERVER PING PASS',flush=True)
