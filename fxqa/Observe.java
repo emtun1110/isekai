@@ -45,11 +45,11 @@ public class Observe {
   if(mc.f_91073_==null||mc.f_91074_==null)return;
   if(pass==3&&mc.f_91080_==null){
    if(effects++%20==0){
-    var e=(net.minecraft.world.entity.Entity)(Object)mc.f_91074_;
-    double dx=e.m_20154_().f_82479_,dz=e.m_20154_().f_82481_;
+    var avatar=(net.minecraft.world.entity.Entity)(Object)mc.f_91074_;
+    double dx=avatar.m_20154_().f_82479_,dz=avatar.m_20154_().f_82481_;
     for(int i=-2;i<=2;i++){
-     double x=e.m_20185_()+dx*5+dz*i,z=e.m_20189_()+dz*5-dx*i;
-     PactCareerVisualClient.accept((i+10)+"|"+(i+2)+"|"+x+"|"+e.m_20186_()+"|"+z+"|"+dx+"|"+dz+"|9|25|0,0,1;1,0,1;-1,0,1;0,0,2;1,0,2;-1,0,2");
+     double x=avatar.m_20185_()+dx*5+dz*i,z=avatar.m_20189_()+dz*5-dx*i;
+     PactCareerVisualClient.accept((i+10)+"|"+(i+2)+"|"+x+"|"+avatar.m_20186_()+"|"+z+"|"+dx+"|"+dz+"|9|25|0,0,1;1,0,1;-1,0,1;0,0,2;1,0,2;-1,0,2");
     }
    }
   }
