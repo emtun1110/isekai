@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 class Desk extends Royal{
  int x,y,hit=-1;float z;PactAtlas a;
- static boolean home(PactAtlas a){return mc().f_91074_!=null&&(a.tab==0||a.tab==8)&&!a.directory&&a.query.isEmpty()&&a.choice==null&&!a.moving&&a.featureGroup<0&&a.gearSlot<0&&a.readingDetail==null&&!a.showingResult();}
+ static boolean home(PactAtlas a){return mc().f_91074_!=null&&MenuFrame.bounds(a.f_96543_,a.f_96544_).rail()>0&&(a.tab==0||a.tab==8)&&!a.directory&&a.query.isEmpty()&&a.choice==null&&!a.moving&&a.featureGroup<0&&a.gearSlot<0&&a.readingDetail==null&&!a.showingResult();}
  Desk(PactAtlas menu,GuiGraphics g,int mx,int my){super(g);a=menu;w=a.f_96543_;h=a.f_96544_;var f=MenuFrame.bounds(w,h);z=Math.min(f.w()/540f,f.h()/300f);x=(int)((mx-w*.5f)/z+270);y=(int)((my-h*.5f)/z+150);}
  boolean button(int id,String s,int left,int top,int width,int height,int color){
  boolean hover=x>=left&&x<left+width&&y>=top&&y<top+height;if(hover)hit=id;
@@ -13,14 +13,14 @@ class Desk extends Royal{
  t(s,left+(quick?18:6),top+(height-8)/2,hover?W:color,width-(quick?21:10));}return hover;}
  void layout(){
  if(g!=null){
- box(0,0,w,h,0x9e020917);push((w-540*z)/2,(h-300*z)/2,z);
- card(0,0,540,300,0xff0b192e);Trim33.rim(g,0,0,540,300,Trim33.edge);box(0,299,540,1,A);box(8,32,524,1,0x665b7893);
- push(12,10,1.4f);t("ISEKAI",0,0,A,70);pop();t("SỔ DỊ GIỚI",81,13,D,98);
+ var overlay=new PactOverlay(g,font);box(0,0,w,h,0x95050b14);
+ a.paintChrome(overlay);
+ push((w-540*z)/2,(h-300*z)/2,z);
  }
- button(43,"Vân Mây",172,7,59,20,M);button(90,a.tab==8?"Hồ sơ • Thao tác":"Tất cả  /  Gõ để tìm",235,7,126,20,D);button(23,"★  Yêu thích",366,7,78,20,A);button(24,"Gần đây",449,7,54,20,D);button(91,"×",508,7,22,20,R);
- int[] ids={8,1,16,3,2,4,19,20,5,30,22,44,11,18};String[] labels={"Nhân vật","Nghề & kỹ năng","Trang bị","Nhiệm vụ","Tổ đội","Bang hội","Hầm Sao","Tháp Vọng Tinh","Boss raid","Cửa hàng","Đấu giá","Nhà của tôi","Linh thú","Cài đặt"};
- for(int i=0;i<ids.length;i++){button(ids[i],"   "+labels[i],9,39+i*18,105,17,a.tab==ids[i]?A:W);
- if(g!=null)PactGlyph.drawThin(new PactOverlay(g,font),ids[i]==44?0:ids[i],13,44+i*18,a.tab==ids[i]?A:M);}
+ button(43,"Vân Mây",121,25,75,13,M);
+ button(90,a.tab==8?"Hồ sơ • Thao tác":"Tất cả / Tìm",200,25,125,13,D);
+ button(23,"★ Yêu thích",329,25,100,13,A);
+ button(24,"Gần đây",433,25,98,13,D);
  var p=mc().f_91074_;String[] wealth=at(PactWire.profile,1).split(" • ");int sp=num(field(5)),mail=num(at(wealth,3));
  boolean daily=a.days()[9]==1;
  int next=free()||sp>0?1:mail>0?21:daily?38:3;

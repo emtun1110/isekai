@@ -640,7 +640,17 @@ public class Pact extends SavedData {
   panel(p,page,false);
  }
  static void panel(ServerPlayer p,int page,boolean atlas){panel(p,page,atlas,0);}
+ private static final ThreadLocal<ServerPlayer> atlasReader=new ThreadLocal<>();
  static void panel(ServerPlayer p,int page,boolean atlas,int request){
+  // An Atlas refresh is a read, never a chat notification. Restore the
+  // previous scope even when an old panel throws, without affecting invitations
+  // sent to other players or manual /khue commands.
+  var prior=atlasReader.get();
+  if(atlas)atlasReader.set(p);
+  try{buildPanel(p,page,atlas,request);}
+  finally{if(prior==null)atlasReader.remove();else atlasReader.set(prior);}
+ }
+ private static void buildPanel(ServerPlayer p,int page,boolean atlas,int request){
   if(Star.srv==null)Star.srv=p.m_20194_();
   Map<Integer,Link> l=new HashMap<>();int j=0;
   for(String s:pages)l.put(j,new Link(s,"menu "+(++j),list("book|player_head|map|bell|diamond_sword|bow|chest|name_tag")[j-1]));
@@ -679,7 +689,7 @@ public class Pact extends SavedData {
     for(int i=0;i<8;i++){l.put(9+i,new Link("Xây "+buildings[i]+" "+perk(p,i)+"/3","bang xay "+(i+1),"bricks"));l.put(18+i,new Link("Dùng "+buildings[i],"bang su "+(i+1),"emerald"));}
     l.put(31,new Link("Đóng góp","bang bangdiem","paper"));l.put(32,new Link("Kho bang","kho","chest"));l.put(33,new Link("Điểm hẹn","bang ve","compass"));
     l.put(28,new Link("Nhiệm vụ tuần","bang tuan","clock"));l.put(29,new Link("Đóng 5 sao","bang gop 5","gold_ingot"));l.put(30,new Link("Thủ lĩnh","raid 11 1","skeleton_skull"));}
-   else menuSay(p,"/khue bang tao TenBang • /khue bang nhan");break;
+   else if(!atlas)menuSay(p,"/khue bang tao TenBang • /khue bang nhan");break;
   case 5:
    for(int i=0;i<8;i++)for(int a=0;a<4;a++)l.put(9+i+9*a,new Link(raidNames[i]+" Lv"+levels[i]+" • "+list("Thường|Khó|Ác mộng|Thần thoại")[a],"raid "+(i+1)+" "+(a+1),"diamond_sword"));
    l.put(45,new Link("Thủ Mây Đào","raid 9 1","shield"));l.put(46,new Link("Phân thân","raid 10 1","armor_stand"));l.put(47,new Link("Thủ lĩnh bang","raid 11 1","golden_axe"));break;
@@ -704,6 +714,9 @@ public class Pact extends SavedData {
     var v=entry.getValue();
     out.append("\n").append(v.action).append("\t").append(v.text.replace('\n',' ').replace('\t',' '));
     if(v.action.startsWith("nv "))out.append(" • ").append(PactField.desc(num(v.action.substring(3))-1));
+   }
+   if(page==4){
+    out.append("\nguildinfo\t").append(team(p,true).isEmpty()?"Chưa tham gia bang • Tạo bang hoặc nhận lời mời":title.replace('\n',' ').replace('\t',' '));
    }
    if(page==1){
     var kit=PactJobCombat.kit(p);
@@ -745,7 +758,7 @@ public class Pact extends SavedData {
    scope.replies().add(text.length()>500?text.substring(0,499)+"…":text);
   return true;
  }
- static void menuSay(ServerPlayer p,String text){menuCapture(p,text);Star.say(p,text);}
+ static void menuSay(ServerPlayer p,String text){if(!menuCapture(p,text)&&atlasReader.get()!=p)Star.say(p,text);}
  record MenuResult(int serial,int code,String text){}
  private record MenuLast(String command,MenuResult result){}
  private static final Map<ServerPlayer,MenuLast> menuLast=new WeakHashMap<>();
