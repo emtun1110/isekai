@@ -106,7 +106,7 @@ public final class PactMobXpForgeCheck {
   Isekai.book(veteran).save("ascN",BigInteger.valueOf(12000));
   level.m_6907_().add(veteran);
   try{
-   for(String type:List.of("zombie","creeper")){
+   for(String type:List.of("zombie","creeper","slime")){
     var m=(Mob)ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("minecraft",type)).m_20615_(level);
     m.m_7678_(x+.5,309,z+.5,0,0);
     PactWild.prepare(level,m);
@@ -126,6 +126,8 @@ public final class PactMobXpForgeCheck {
     }finally{if(!original)com.rpgleveling.config.MobConfig.ELITE_CHANCE.set(oldChance);}
     need(original||d.m_128451_("rpgleveling_rarity")>0,"native rarity preserved");
     need(d.m_128451_("rpgleveling_level")==lv&&!d.m_128441_(PactWild.TARGET_LEVEL),"target level committed once");
+    if(type.equals("slime"))need(PactWild.slimeSplitName((net.minecraft.world.entity.monster.Slime)m,m.m_7770_())==null,
+        "random level native slime label remains splittable");
     need(m.m_21233_()>base&&m.m_7755_().getString().startsWith("[Lv."+lv+"] "),"stats and label agree "+type);
     float hp=m.m_21233_();var nbt=m.m_20240_(new net.minecraft.nbt.CompoundTag());
     m.m_146870_();

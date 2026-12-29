@@ -131,7 +131,7 @@ public final class PactWild {
   if(data.m_128471_(LEVEL_FINAL)||reference<=0)return false;
   int before=data.m_128451_("rpgleveling_level");
   int level=PactWildBalance.migrate(before,PactWildBalance.level(reference,dist,encounterRoll(m)));
-  data.m_128405_("rpgleveling_level",level);
+  setRandomLevel(m,level);
   data.m_128379_(LEVEL_FINAL,true);
   return level!=before;
  }
@@ -282,23 +282,38 @@ public final class PactWild {
      parent.getPersistentData().m_128471_("rpgleveling_no_scale")||
      parent.m_19880_().stream().anyMatch(t->t.startsWith("ik_room_"))||
      !MobConfig.ENABLED.get())return name;
-  var d=parent.getPersistentData();
-  int level=d.m_128451_("rpgleveling_level"),rarity=d.m_128451_("rpgleveling_rarity");
-  if(level<1||rarity<0||rarity>2)return name;
+  int level=parent.getPersistentData().m_128451_("rpgleveling_level");
+  Component expected=nativeGeneratedName(parent,level);
+  return expected!=null&&expected.equals(name)?null:name;
+ }
+ static Component nativeGeneratedName(Mob mob,int level){
+  var d=mob.getPersistentData();int rarity=d.m_128451_("rpgleveling_rarity");
+  if(level<1||rarity<0||rarity>2)return null;
   var expected=Component.m_237113_("[Lv."+level+"] ").m_130940_(ScalingRules.get().colorForLevel(level));
   if(rarity>0)expected.m_7220_(Component.m_237113_(rarity==1?"★ ":"★★ ").m_130940_(rarity==1?ChatFormatting.GOLD:ChatFormatting.LIGHT_PURPLE));
   String affixes=d.m_128461_("rpgleveling_affixes");
   if(!affixes.isEmpty()){
-   if(rarity==0)return name;
+   if(rarity==0)return null;
    for(String affix:affixes.split(",",-1)){
-    if(!com.rpgleveling.mob.AffixManager.ALL_AFFIXES.contains(affix))return name;
+    if(!com.rpgleveling.mob.AffixManager.ALL_AFFIXES.contains(affix))return null;
     expected.m_7220_(Component.m_237115_("affix.rpgleveling."+affix).m_130940_(rarity==2?ChatFormatting.LIGHT_PURPLE:ChatFormatting.GOLD));
     expected.m_130946_(" ");
    }
   }
-  expected.m_7220_(parent.m_6095_().m_20676_());
-  return expected.equals(name)?null:name;
+  expected.m_7220_(mob.m_6095_().m_20676_());
+  return expected;
  }
+ static void setRandomLevel(Mob m,int level){
+  var data=m.getPersistentData();
+  if(data.m_128471_(LEVEL_ONLY)){
+   // Preserve translatable rarity/affix and species components. In particular
+   // the existing exact slime-name cleanup must still recognize native names.
+   Component old=nativeGeneratedName(m,data.m_128451_("rpgleveling_level"));
+   if(old!=null&&old.equals(m.m_7770_()))m.m_6593_(nativeGeneratedName(m,level));
+  }
+  data.m_128405_("rpgleveling_level",level);
+ }
+
  static boolean nativePair(Mob old,Mob next){
   var before=ForgeRegistries.ENTITY_TYPES.getKey(old.m_6095_());
   var after=ForgeRegistries.ENTITY_TYPES.getKey(next.m_6095_());
@@ -420,7 +435,7 @@ public final class PactWild {
   if(protectedMob(mob)||!managed(mob)&&!data.m_128471_(LEVEL_ONLY))return;
   if(l!=l.m_7654_().m_129783_()||data.m_128471_("rpgleveling_no_scale"))return;
   if(data.m_128471_(LEVEL_ONLY)&&data.m_128441_(TARGET_LEVEL)){
-   data.m_128405_("rpgleveling_level",Math.max(1,data.m_128451_(TARGET_LEVEL)));
+   setRandomLevel(mob,Math.max(1,data.m_128451_(TARGET_LEVEL)));
    data.m_128473_(TARGET_LEVEL);
   }
   if(!data.m_128441_("rpgleveling_level"))return;
