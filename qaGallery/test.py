@@ -12,7 +12,7 @@ assert jar.read_bytes()==(server/'mods'/jar.name).read_bytes()
 print('ACTUAL JAR',hashlib.sha256(jar.read_bytes()).hexdigest())
 lib=root/'libraries';forge=lib/'net/minecraftforge/forge'/FORGE/('forge-'+FORGE+'-client.jar')
 cp=os.pathsep.join(map(str,[jar,forge,*[x for x in lib.rglob('*.jar') if not any(t in x.name for t in ('-slim','-extra','installertools'))]]))
-sp.run(['java','-jar','work/ecj.jar','-17','-proc:none','-cp',cp,'-d','work/overlay','v2/hud/GallerySync.java','v2/hud/GalleryClient.java','v2/hud/PactCosmeticScreen.java'],check=True)
+sp.run(['java','-jar','work/ecj.jar','-17','-proc:none','-cp',cp,'-d','work/overlay','v2/hud/GallerySync.java','v2/hud/GalleryClient.java','v2/hud/MotionClip.java','v2/hud/GalleryMotion.java','v2/hud/GalleryMotionClient.java','v2/hud/PactCosmeticScreen.java'],check=True)
 overlay={x.relative_to('work/overlay').as_posix():x.read_bytes() for x in P('work/overlay').rglob('*.class')}
 with zipfile.ZipFile(jar) as z,zipfile.ZipFile('work/candidate.jar','w',zipfile.ZIP_DEFLATED) as outjar:
  for n in z.namelist():
@@ -20,9 +20,13 @@ with zipfile.ZipFile(jar) as z,zipfile.ZipFile('work/candidate.jar','w',zipfile.
  for n,b in overlay.items():outjar.writestr(n,b)
 for d in [server,game]:shutil.copyfile('work/candidate.jar',d/'mods'/jar.name)
 sp.run(['java','-jar','work/ecj.jar','-17','-proc:none','-cp',cp,'-d','work/studio','qaGallery/PortraitStudio.java'],check=True)
+sp.run(['java','-jar','work/ecj.jar','-17','-proc:none','-cp',cp,'-d','work/motionstudio','qaGallery/MotionStudio.java'],check=True)
 kit=P('work/kit');kit.mkdir()
 shutil.copyfile('work/candidate.jar',kit/jar.name)
 shutil.copyfile('work/candidate.jar',kit/'Studio.jar')
+shutil.copyfile('work/candidate.jar',kit/'MotionStudio.jar')
+with zipfile.ZipFile(kit/'MotionStudio.jar','a') as z:
+ for f in P('work/motionstudio').rglob('*.class'):z.write(f,f.relative_to('work/motionstudio').as_posix())
 for target in [kit/'Studio.jar',jar]:
  with zipfile.ZipFile(target,'a') as z:
   for f in P('work/studio').rglob('*.class'):z.write(f,f.relative_to('work/studio').as_posix())
@@ -34,10 +38,15 @@ folder=server/'config/isekai-previews';folder.mkdir(parents=True)
 for i in range(1,73):
  raw=(b'\x00'+bytes([i,0,127])*256)*256
  (folder/f'{i}.png').write_bytes(bytes.fromhex("89504e470d0a1a0a")+block(b'IHDR',struct.pack('>IIBBBBB',256,256,8,2,0,0,0))+block(b'IDAT',zlib.compress(raw))+block(b'IEND',b''))
-sp.run(['javac','-proc:none','-cp',cp,'-d','work/classes','netqa/Observe.java','netqa/delay/LiveTicks.java'],check=True)
+sp.run(['javac','-proc:none','-d','work/motioncheck','v2/hud/MotionClip.java','qaGallery/MotionClipCheck.java'],check=True)
+sp.run(['java','-ea','-cp','work/motioncheck','vn.isekai.MotionClipCheck','work/fixture.igm'],check=True)
+motion=server/'config/isekai-motion';motion.mkdir()
+for i in (36,58):shutil.copyfile('work/fixture.igm',motion/f'{i}.igm')
+sp.run(['javac','-proc:none','-cp',cp,'-d','work/classes','netqa/Observe.java','netqa/delay/LiveTicks.java','qaGallery/MotionProbe.java'],check=True)
 with zipfile.ZipFile(server/'mods'/jar.name,'a') as z:z.write('work/classes/vn/isekai/LiveTicks.class','vn/isekai/LiveTicks.class')
 with zipfile.ZipFile(jar,'a') as z:
  for f in P('work/classes').rglob('Observe*.class'):z.write(f,f.relative_to('work/classes').as_posix())
+ for f in P('work/classes').rglob('MotionProbe*.class'):z.write(f,f.relative_to('work/classes').as_posix())
 (game/'options.txt').write_text('version:3465\nfullscreen:false\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\nmaxFps:40\nenableVsync:false\nguiScale:2\nsoundCategory_master:0.0\nsoundCategory_music:0.0\nonboardAccessibility:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\ntutorialStep:none\n')
 (server/'eula.txt').write_text('eula=true\n')
 (server/'server.properties').write_text('server-ip=127.0.0.1\nserver-port=29649\nonline-mode=false\nenforce-secure-profile=false\nlevel-name=Sample\nlevel-seed=19305\nlevel-type=minecraft:flat\ngenerate-structures=false\ngamemode=survival\nview-distance=5\nsimulation-distance=5\ndifficulty=normal\nspawn-protection=0\n')
@@ -132,6 +141,15 @@ try:
   assert 'ISEKAI portraits loaded=58' in log(name),name
   assert 'cached=0 request=58' in log(name)
   print('ALL 58 READY',name)
+  waitfor(lambda:'MOTION PROBE PLAY 58' in log(name) and 'MOTION PROBE RELEASE' in log(name),90,'motion selected '+name,(*players,sv))
+  assert 'ISEKAI motion downloaded id=58' in log(name)
+  assert 'ISEKAI motion playing id=58 frames=16' in log(name)
+  print('MOTION 16 FRAMES ON DEMAND PASS',name)
+ assert 'ISEKAI motion ready=2' in log('server')
+ for d in (game,root/'secondary1'):
+  assert (d/'isekai-motion-cache/58.igm').read_bytes()==P('work/fixture.igm').read_bytes()
+  assert not (d/'isekai-motion-cache/36.igm').exists()
+ print('MOTION UNSELECTED NOT DOWNLOADED PASS')
  print('LIVE GROUP PASS',count)
  if mode=='delay':
   proxy.terminate();proxy.wait(timeout=15)
@@ -146,6 +164,9 @@ try:
   waitfor(lambda:'QA_PRESERVED' in log('server'),30,'inventory after interrupted connection',(re,sv))
   waitfor(lambda:'ISEKAI portraits loaded=58' in log('returned'),45,'cache',(re,sv))
   assert 'cached=57 request=1' in log('returned')
+  waitfor(lambda:'MOTION PROBE PLAY 58' in log('returned') and 'MOTION PROBE RELEASE' in log('returned'),90,'motion reconnect',(re,sv))
+  assert 'ISEKAI motion cached id=58' in log('returned') and 'ISEKAI motion playing id=58 frames=16' in log('returned')
+  print('MOTION CACHE RECONNECT PASS')
   print('DELAY AND CACHED RECONNECT PASS')
  stop()
 finally:
@@ -163,3 +184,4 @@ finally:
   if f=='server':print('SESSION',data)
   stats=[s for s in data if s.startswith("SAMPLE ")];print(f,"network",stats[:1],stats[-1:])
   print(f,len(data),[s[:106] for s in data if 'FPS' in s][:2],data[-1:] if data else [s[:120] for s in lines if any(y in s for y in ['ERROR','Exception','lost connection','joined the game'])][-4:])
+
