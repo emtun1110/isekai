@@ -1036,7 +1036,7 @@ final class PactAtlas extends Screen {
      fitted(p,stat,a+labelInset,t+12,space,tint);
      int length=tw-space-3,start=a+labelInset+space+3;
      p.rect(start,t+14,length,3,0xff3c4e64);p.rect(start,t+14,Math.max(cur>0?1:0,(int)(length*(double)cur/max)),3,tint);
-     if(focus)p.hint=e.label();
+     if(focus)p.hint=title;
     }
    }
    if(!split&&node&&skillId(e)>=1&&skillId(e)<=5&&tw>54){
@@ -1073,9 +1073,12 @@ final class PactAtlas extends Screen {
   if(detail==0&&hover>=0&&hover<shownRows.size()){
    Entry e=shownRows.get(hover);
    if(equipmentSlot(e)>=0){
-    var gear=PactGearDetail.detail(info,equipmentSlot(e));
-    p.label(gear==null?e.label():gear.name(),x+8,b-42,width-16,gold);
-    p.label("Bấm để xem độ bền, chỉ số và hiệu ứng",x+8,b-31,width-16,ice);
+    int slot=equipmentSlot(e);
+    var player=Minecraft.m_91087_().f_91074_;
+    var stack=player==null?null:player.m_6844_(net.minecraft.world.entity.EquipmentSlot.values()[slot]);
+    var summary=equipmentText(slot,stack,PactGearDetail.detail(info,slot));
+    p.label(summary.title(),x+8,b-42,width-16,gold);
+    p.label(summary.hint(),x+8,b-31,width-16,ice);
    }else if(skillId(e)>0&&skillInfo.get(skillId(e))!=null){
     var d=skillInfo.get(skillId(e));
     p.label(d.lines().size()>1?d.lines().get(1):d.name(),x+8,b-42,width-16,gold);
@@ -1719,6 +1722,13 @@ final class PactAtlas extends Screen {
  static int equipmentSlot(Entry e){
   return (e.tab()==8||e.tab()==16)&&e.cmd().matches("@info[0-9]+")?PactGearDetail.slot(e.label()):-1;
  }
+ record EquipmentText(String title,String state,String hint){}
+ static EquipmentText equipmentText(int slot,net.minecraft.world.item.ItemStack stack,PactGearDetail.Detail gear){
+  String prefix=PactGearDetail.SLOTS[slot]+" • ";
+  if(stack!=null&&stack.m_41619_())return new EquipmentText(prefix+"Trống",prefix+"Chưa trang bị","Ô chưa trang bị");
+  if(stack==null&&gear==null)return new EquipmentText(prefix+"Chưa đồng bộ",prefix+"Chưa đồng bộ","Đang đồng bộ dữ liệu trang bị");
+  return new EquipmentText(prefix+(stack==null?gear.name():stack.m_41786_().getString()),prefix+"Đang trang bị","Bấm để xem độ bền, chỉ số và hiệu ứng");
+ }
  void closeGear(){gearSlot=-1;gearScroll=0;gearMaxScroll=0;}
  void scrollGear(int delta){gearScroll=Math.max(0,Math.min(gearMaxScroll,gearScroll+delta));}
  void paintGear(PactOverlay p,int x,int y,int w,int h,boolean expanded,int slot){
@@ -1726,7 +1736,7 @@ final class PactAtlas extends Screen {
   var player=Minecraft.m_91087_().f_91074_;
   var stack=player==null?null:player.m_6844_(net.minecraft.world.entity.EquipmentSlot.values()[slot]);
   var gear=stack!=null&&stack.m_41619_()?null:PactGearDetail.detail(source,slot);
-  String localName=stack==null||stack.m_41619_()?"Ô trống":stack.m_41786_().getString();
+  String localName=stack==null?"Đang đồng bộ dữ liệu":stack.m_41619_()?"Ô trống":stack.m_41786_().getString();
   String localWear=stack!=null&&!stack.m_41619_()?PactGearDetail.durability(stack.m_41776_(),stack.m_41773_(),false):"";
   String localKey=gear==null?localName+"\t"+localWear:"";
   int rarity=PactGearDetail.rarity(gear);
@@ -1734,7 +1744,7 @@ final class PactAtlas extends Screen {
   frame(p,x,y,w,h,style==null?ink:style.background());
   if(style!=null)p.rect(x+1,y+1,w-2,2,style.border());
   p.label("CHI TIẾT TRANG BỊ",x+9,y+8,w-18,gold);
-  p.label(PactGearDetail.SLOTS[slot]+" • Đang trang bị",x+9,y+23,w-18,ice);
+  p.label(equipmentText(slot,stack,gear).state(),x+9,y+23,w-18,ice);
   if(gearLayout==null||gearLayout.source()!=source||gearLayout.pixelWidth()!=w||gearLayout.slot()!=slot||gearLayout.font()!=p.font||!gearLayout.localKey().equals(localKey)){
    var lines=new ArrayList<String>();var colors=new ArrayList<Integer>();int titleRows=0;
    if(gear==null){
