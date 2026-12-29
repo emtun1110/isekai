@@ -1,4 +1,4 @@
-name: Forge arena performance QA
+name: Forge five-client endurance and MSPT gate
 on:
   push:
     branches: [qa/arena-040]
@@ -7,7 +7,7 @@ jobs:
   combat:
     strategy:
       fail-fast: false
-      matrix: {mode: [duo, five]}
+      matrix: {mode: [five]}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:

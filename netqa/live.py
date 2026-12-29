@@ -91,11 +91,27 @@ try:
  cmd('save-all flush')
  cmd('execute as OtherQA if entity @s[nbt={Inventory:[{id:"minecraft:diamond",Count:7b}]}] run say QA_STORED')
  waitfor(lambda:'QA_STORED' in log('server'),40,'stored inventory',(*players,sv))
+ for step in range(8):
+  for i in range(count):
+   env=dict(os.environ,DISPLAY=':'+str(94+i))
+   sp.run(['xdotool','key','n'],env=env,check=True)
+  time.sleep(3)
+  for i in range(count):
+   env=dict(os.environ,DISPLAY=':'+str(94+i))
+   sp.run(['xdotool','key','Escape'],env=env,check=True)
+  time.sleep(19)
+  assert 'left the game' not in log('server')
+ waitfor(lambda:'OBS TPS=' in log('server'),45,'real tick samples',(*players,sv))
  (server/'start-qa').touch()
- waitfor(lambda:'OBS COMBAT PASS' in log('server') or 'left the game' in log('server'),280,'three arena windows',(*players,sv))
+ waitfor(lambda:'OBS COMBAT PASS' in log('server') or 'left the game' in log('server'),650,'eight arena windows',(*players,sv))
  assert 'OBS COMBAT PASS' in log('server') and 'left the game' not in log('server')
- assert log('server').count('OBS TPS=')>=3
  stop()
+ import re
+ menu,arena=log('server').split('OBS BOSS START',1)
+ for label,part, minimum in [('menu',menu,2),('boss',arena,8)]:
+  rows=[tuple(map(float,m)) for m in re.findall(r'OBS TPS=([0-9.]+) p95=([0-9.]+) p99=([0-9.]+)',part)]
+  print('PERFORMANCE',label,rows)
+  assert len(rows)>=minimum and all(t>=19.9 and p<40 for t,p,_ in rows),label+' outside budget'
 finally:
  for p in reversed(procs):
   if p.poll()==None:p.terminate()
