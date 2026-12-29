@@ -36,7 +36,8 @@ public final class GalleryMotion {
  }
  @Mod.EventBusSubscriber(modid="isekai",bus=Mod.EventBusSubscriber.Bus.MOD)
  public static class Setup{
-  @SubscribeEvent public static void init(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e){
+  @SubscribeEvent public static synchronized void init(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e){
+   if(channel!=null)return;
    channel=NetworkRegistry.newSimpleChannel(new ResourceLocation("isekai","gallery_motion_v1"),()->"1",s->true,s->true);
    channel.registerMessage(0,Request.class,(m,b)->{b.writeInt(m.id);b.writeInt(m.seq);b.writeBytes(m.have);},b->new Request(b.readInt(),b.readInt(),read(b,32)),(m,c)->{
     var ctx=c.get();var p=ctx.getSender();ctx.enqueueWork(()->{if(p!=null&&ctx.getNetworkManager().m_129536_())request(p,m);});ctx.setPacketHandled(true);
