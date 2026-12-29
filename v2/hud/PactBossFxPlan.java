@@ -45,14 +45,31 @@ final class PactBossFxPlan {
  }
  /** Local boundary and underfoot indicators. Classify each individual marker, never interpolate colors. */
  static List<Point> warning(Scene s,double px,double pz){
+  return new WarningGrid(s).at(px,pz);
+ }
+ // A single immutable telegraph owns this cache. Only the integer edge grid
+ // survives movement within a cell. Relative marks always follow the player.
+ static final class WarningGrid {
+  final Scene s;
+  final ArrayList<Point> edges=new ArrayList<>();
+  int cx=Integer.MIN_VALUE,cz;
+  double lastX=Double.NaN,lastZ;
+  List<Point> last;
+  WarningGrid(Scene s){this.s=s;}
+  List<Point> at(double px,double pz){
   if(!warningStage(s)||!inside(s,px,pz))return List.of();
-  var near=new ArrayList<Point>();
+  if(lastX==px&&lastZ==pz)return last;
   int ix=(int)Math.round(px),iz=(int)Math.round(pz);
+  if(ix!=cx||iz!=cz){
+   edges.clear();cx=ix;cz=iz;
   for(int x=Math.max(s.lo,ix-12);x<=Math.min(s.hi,ix+12);x++)for(int z=Math.max(s.lo,iz-12);z<=Math.min(s.hi,iz+12);z++){
    boolean bad=danger(s,x,z);
    if(danger(s,x-.62,z)!=bad||danger(s,x+.62,z)!=bad||danger(s,x,z-.62)!=bad||danger(s,x,z+.62)!=bad)
-    near.add(marker(s,x,z,.10));
+    edges.add(new Point(x,.10,z,bad?DANGER:SAFE,bad));
   }
+  }
+  // Preserve stable scan order for equidistant markers.
+  var near=new ArrayList<>(edges);
   near.sort(Comparator.comparingDouble(p->Math.hypot(p.x-px,p.z-pz)));
   var points=new ArrayList<Point>(32);
   // Four small local marks stay useful when a large safe/danger region contains no edge.
@@ -61,7 +78,8 @@ final class PactBossFxPlan {
    if(inside(s,x,z))points.add(marker(s,x,z,.12));
   }
   for(int i=0;i<near.size()&&points.size()<32;i++)points.add(near.get(i));
-  return points;
+  lastX=px;lastZ=pz;return last=List.copyOf(points);
+  }
  }
  private static int mixColor(int c,int d){return (((c>>16&255)+(d>>16&255))/2<<16)|(((c>>8&255)+(d>>8&255))/2<<8)|((c&255)+(d&255))/2;}
  private static void put(List<Point> out,Scene s,double x,double y,double z,int c){

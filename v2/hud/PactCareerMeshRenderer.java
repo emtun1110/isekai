@@ -32,9 +32,13 @@ public final class PactCareerMeshRenderer {
   lastFaces=0;
   var mc=Minecraft.m_91087_();if(mc.f_91073_==null||mc.f_91074_==null||density()>=2||!castEnabled()&&!impactEnabled())return;
   var cam=e.getCamera().m_90583_();int mode=density(),motion=motion();
-  var frames=new ArrayList<Frame>(6);
-  frames.addAll(PactShadowFxClient.meshFrames(cam,e.getPartialTick(),mode,motion,castEnabled(),impactEnabled(),2));
-  frames.addAll(PactCareerVisualClient.meshFrames(cam,e.getPartialTick(),mode,motion,castEnabled(),impactEnabled(),4));
+  boolean cast=castEnabled(),impact=impactEnabled();
+  var shadow=PactShadowFxClient.meshFrames(cam,e.getPartialTick(),mode,motion,cast,impact,2);
+  var career=PactCareerVisualClient.meshFrames(cam,e.getPartialTick(),mode,motion,cast,impact,4);
+  List<Frame> frames;
+  if(shadow.isEmpty())frames=career;
+  else if(career.isEmpty())frames=shadow;
+  else{frames=new ArrayList<>(6);frames.addAll(shadow);frames.addAll(career);}
   if(frames.isEmpty())return;
   // Reserve room for every selected scene so a large older cast never prevents
   // the newer one from rendering. Sample uniformly when crowds share the cap.

@@ -14,7 +14,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class PactCareerVisualClient {
- private record Scene(int kit,int slot,Vec3 origin,double dx,double dz,int range,int duration,long born,List<Vec3> target,DustParticleOptions[] palette){}
+ private record Scene(int kit,int slot,Vec3 origin,double dx,double dz,int range,int duration,long born,List<Vec3> target,List<PactCareerMeshPlan.V> meshTargets,DustParticleOptions[] palette){}
  private static ClientLevel world;
  private static long lastTick=-1;
  private static final ArrayDeque<Scene> scenes=new ArrayDeque<>();
@@ -41,7 +41,7 @@ public final class PactCareerVisualClient {
    }
    if(scenes.size()>=32)scenes.removeFirst();
    if(PactCareerCatalog.requiresTarget(kit,slot)&&targets.isEmpty())return;
-   if(PactCareerMeshRenderer.castEnabled()||PactCareerMeshRenderer.impactEnabled())scenes.addLast(new Scene(kit,slot,origin,dx,dz,range,duration,time(),List.copyOf(targets),palette(kit)));
+   if(PactCareerMeshRenderer.castEnabled()||PactCareerMeshRenderer.impactEnabled())scenes.addLast(new Scene(kit,slot,origin,dx,dz,range,duration,time(),List.copyOf(targets),targets.stream().map(q->new PactCareerMeshPlan.V(q.f_82479_,q.f_82480_,q.f_82481_)).toList(),palette(kit)));
   }catch(NumberFormatException ignored){}
  }
  private static long time(){return ((net.minecraft.world.level.Level)(Object)world).m_46467_();}
@@ -71,7 +71,8 @@ public final class PactCareerVisualClient {
   var position=((net.minecraft.world.entity.Entity)(Object)viewer).m_20182_();
   scenes.removeIf(s->now<s.born||now-s.born>=s.duration||position.m_82554_(s.origin)>4096);
   // Round robin instead of letting an early cast always starve newer effects.
-  var active=scenes.stream().filter(s->(now-s.born)%2==0).toList();
+  if(scenes.isEmpty())return;
+  var active=new ArrayList<Scene>(scenes.size());for(var s:scenes)if((now-s.born)%2==0)active.add(s);
   if(active.isEmpty())return;
   int start=Math.floorMod((int)(now/2),active.size());
   for(int sceneIndex=0;sceneIndex<active.size()&&globalBudget>0;sceneIndex++){
@@ -112,12 +113,12 @@ public final class PactCareerVisualClient {
  static List<PactCareerMeshRenderer.Frame> meshFrames(Vec3 camera,float partial,int density,int motion,boolean cast,boolean impact,int limit){
   var mc=Minecraft.m_91087_();sync(mc.f_91073_);
   if(world==null||scenes.isEmpty())return List.of();
-  long now=time();var nearby=scenes.stream().filter(s->now>=s.born&&now-s.born<s.duration&&camera.m_82554_(s.origin)<=48*48).toList();
+  long now=time();var nearby=new ArrayList<Scene>(scenes.size());for(var s:scenes)if(now>=s.born&&now-s.born<s.duration&&camera.m_82554_(s.origin)<=48*48)nearby.add(s);
   if(nearby.isEmpty())return List.of();
   int start=Math.floorMod((int)(now/3),nearby.size());var out=new ArrayList<PactCareerMeshRenderer.Frame>();
   for(int i=0;i<nearby.size()&&out.size()<limit;i++){
    var s=nearby.get((start+i)%nearby.size());
-   var target=s.target.stream().map(q->new PactCareerMeshPlan.V(q.f_82479_,q.f_82480_,q.f_82481_)).toList();
+   var target=s.meshTargets;
    var q=PactCareerMeshPlan.frame(s.kit,s.slot,now-s.born+Math.max(0,Math.min(1,partial)),s.duration,s.dx,s.dz,s.range,target,density,motion,cast,impact);
    if(!q.isEmpty())out.add(new PactCareerMeshRenderer.Frame(s.origin,q));
   }
