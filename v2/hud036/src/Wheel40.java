@@ -7,9 +7,18 @@ import net.minecraftforge.client.settings.KeyConflictContext;
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid="isekai",value=net.minecraftforge.api.distmarker.Dist.CLIENT)
 public class Wheel40 extends net.minecraft.client.gui.screens.Screen {
  static long start;
+ // A cancelled wheel must consume repeats until focus and key-up are both observed.
+ static boolean awaitingRelease;
  static boolean focused(){return org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(mc().m_91268_().m_85439_(),org.lwjgl.glfw.GLFW.GLFW_FOCUSED)!=0;}
- static void press(){if(start==0&&mc().f_91080_==null)start=System.nanoTime();}
+ static void press(){if(!awaitingRelease&&focused()&&start==0&&mc().f_91080_==null)start=System.nanoTime();}
  static void update(){
+ if(awaitingRelease){
+  start=0;
+  var key=PactKeys.keys[11];
+  while(key.m_90859_()){}
+  if(focused()&&!down(key)&&!key.m_90857_())awaitingRelease=false;
+  return;
+ }
  if(start==0)return;
  if(mc().f_91074_==null||mc().f_91080_!=null||!focused()){start=0;return;}
  if(!PactKeys.keys[11].m_90857_()){start=0;PactWire.requestMapPing();return;}
@@ -42,6 +51,8 @@ public class Wheel40 extends net.minecraft.client.gui.screens.Screen {
  }
  private IKeyConflictContext sprintContext;
  public void m_7861_(){
+  start=0;
+  awaitingRelease=!focused()||down(PactKeys.keys[11]);
   var sprint=mc().f_91066_.f_92091_;
   sprint.m_7249_(false);
   if(sprintContext!=null){sprint.setKeyConflictContext(sprintContext);sprintContext=null;}
