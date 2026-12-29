@@ -18,6 +18,7 @@ public final class PortraitStudio extends Screen {
  static final boolean enabled=Files.isRegularFile(Path.of("ISEKAI-PORTRAIT-QA"));
  static volatile int slot=-2,ack=-2;
  static int ticks;
+ static Object session;
  static final java.util.List<BufferedImage> taken=new java.util.ArrayList<>();
  final int index;
  int frames;
@@ -34,6 +35,7 @@ public final class PortraitStudio extends Screen {
   if(!(server instanceof net.minecraft.client.server.IntegratedServer)||server.m_6846_().m_11314_().size()!=1||!server.m_6846_().m_11314_().contains(p))return;
   var root=server.m_129843_(net.minecraft.world.level.storage.LevelResource.f_78182_).toAbsolutePath().normalize();
   if(!root.equals(Path.of("saves","ISEKAI-Portrait-QA").toAbsolutePath().normalize()))return;
+  if(session!=null&&session!=server)return;session=server;
   if(++ticks%40!=0)return;
   if(slot==-2){
    if(ticks<400)return;
@@ -54,8 +56,8 @@ public final class PortraitStudio extends Screen {
   if(e.phase!=TickEvent.Phase.END)return;
   var mc=Minecraft.m_91087_();
   if(mc.f_91074_==null||mc.f_91080_!=null)return;
-  if(enabled&&slot!=ack&&slot<58&&mc.m_91092_())mc.m_91152_(new PortraitStudio(slot));
-  if(!enabled&&Files.exists(Path.of("capture-test"))&&!Files.exists(out.resolve("progress.txt")))mc.m_91152_(new PortraitStudio(-1));
+  if(enabled&&slot!=ack&&slot<58&&mc.m_91092_()!=null)mc.m_91152_(new PortraitStudio(slot));
+  if(!enabled&&Boolean.getBoolean("isekai.captureTest")&&Files.exists(Path.of("capture-test"))&&!Files.exists(out.resolve("progress.txt")))mc.m_91152_(new PortraitStudio(-1));
  }
  public void m_88315_(GuiGraphics g,int mx,int my,float partial){
   try{

@@ -58,6 +58,7 @@ def connect(i,name):
  env=dict(os.environ,DISPLAY=':'+str(94+i),LIBGL_ALWAYS_SOFTWARE='1',LP_NUM_THREADS='1',ALSOFT_DRIVERS='null',MESA_GL_VERSION_OVERRIDE='4.5')
  if i not in screens:screens[i]=start(['Xvfb',env['DISPLAY'],'-screen','0','1280x720x24','-ac','-nolisten','tcp'],d,'display'+str(i))
  args=[x for x in launcher(root,d) if not x.startswith('-Disekai.')]
+ args.insert(1,'-Disekai.captureTest=true')
  user=users[i];args[args.index('--username')+1]=user;args[args.index('--uuid')+1]=uuid.uuid3(uuid.NAMESPACE_DNS,user).hex
  if solo:
   j=args.index('--quickPlayMultiplayer');args[j:j+2]=['--quickPlaySingleplayer','Sample']
