@@ -10,3 +10,5 @@ Goal: fix Warden Lv90 vs Zombie and make level, species, elite, difficulty and r
 - Base 0.3.42 tag/main 3c341c4; preserve earlier 0.3.41 QA separately.
 
 - Revised 00:38: additional +50% common, +45% star/Champion elite, +40% mini-boss/boss over prior QA; native species before champion factor decides boss category, no duplicate bonus. Preserve contribution/finish/anti-leech, unchanged progression table.
+
+- Tower expansion approved 01:13: retain existing world QA and floor-clear XP bytecode. Use actual Tower actor + active room and eligible party, floor as mob Lv, effective progression Lv including existing post-500 rank, species/role difficulty, 90/10 allocation, risk premium. Dampen floors with many waves. Persist bounded per-frontier/wave retry and global old-floor replay counters; first attempt full, retries half and quarter with floor, old floors quarter then reduce, training no XP. No new money, items, floor progress, boss mechanics, or UI changes. Verify actual Tower native death and model; compare candidate JAR only monster XP classes.

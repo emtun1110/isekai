@@ -154,7 +154,7 @@ public final class PactWild {
   return item;
  }
  public static boolean skipRpg(Entity m){
-  return balancedXp(m)||(enabled()&&m.m_19880_().contains("ik_summon"));
+  return PactTowerXp.actor(m)||balancedXp(m)||(enabled()&&m.m_19880_().contains("ik_summon"));
  }
  static boolean protectedMob(Entity m){
   var t=m.m_19880_();
@@ -167,7 +167,7 @@ public final class PactWild {
  // XP eligibility is deliberately broader than the spawn/stat manager. Never
  // alter unmanaged monsters' stats, appearance or drops just to balance XP.
  static boolean balancedXp(Entity m){
-  if(!(m instanceof Mob))return false;
+  if(!(m instanceof Mob)||m.m_9236_() instanceof ServerLevel l&&Isekai.dim(l).equals("isekai:tower"))return false;
   if(managed(m))return true;
   if(!(m instanceof Enemy||PactMutants.hostile(m))||protectedMob(m))return false;
   var d=m.getPersistentData();
@@ -391,9 +391,10 @@ public final class PactWild {
  }
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void repairLevel(EntityJoinLevelEvent event){
-  if(!(event.getLevel() instanceof ServerLevel l)||!(event.getEntity() instanceof Mob mob)||!managed(mob))return;
+  if(!(event.getLevel() instanceof ServerLevel l)||!(event.getEntity() instanceof Mob mob))return;
   var data=mob.getPersistentData();
-  if(data.m_128441_(CREDIT)&&!data.m_128471_(PAID))hits.computeIfAbsent(mob,Contributions::load);
+  if((managed(mob)||PactTowerXp.actor(mob))&&data.m_128441_(CREDIT)&&!data.m_128471_(PAID))hits.computeIfAbsent(mob,Contributions::load);
+  if(!managed(mob))return;
   if(l!=l.m_7654_().m_129783_()||!data.m_128441_("rpgleveling_level")||data.m_128471_("rpgleveling_no_scale"))return;
   resolvePending(mob,distance(l,mob.m_20185_(),mob.m_20189_()),reference(l,mob));
   scale(l,mob);
@@ -431,7 +432,7 @@ public final class PactWild {
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void damage(LivingDamageEvent e){
   var m=e.getEntity();
-  if(e.getSource().m_7639_() instanceof ServerPlayer p&&balancedXp(m)&&e.getAmount()>0){
+  if(e.getSource().m_7639_() instanceof ServerPlayer p&&(balancedXp(m)||PactTowerXp.validHit(m,p))&&e.getAmount()>0){
    var weights=hits.computeIfAbsent(m,Contributions::load);
    if(managed(m)&&!weights.containsKey(p.m_20148_())){
     var data=m.getPersistentData();
@@ -446,7 +447,7 @@ public final class PactWild {
  }
  static void support(ServerPlayer healer,ServerPlayer target,float actual){
   if(actual<=0||!Float.isFinite(actual)||healer==target||hits.isEmpty())return;
-  for(var m:target.m_284548_().m_6443_(Mob.class,target.m_20191_().m_82400_(32),PactWild::balancedXp)){
+  for(var m:target.m_284548_().m_6443_(Mob.class,target.m_20191_().m_82400_(32),mob->balancedXp(mob)||PactTowerXp.validSupport(mob,healer,target))){
    var map=hits.get(m);
    if(map==null&&m.getPersistentData().m_128441_(CREDIT))map=hits.computeIfAbsent(m,Contributions::load);
    if(map!=null&&map.attackers.contains(target.m_20148_())){
@@ -492,11 +493,12 @@ public final class PactWild {
  }
  /** Preserve legacy scripted/Tower awards; balanced mobs use one kill payout. */
  static void ascensionKill(ServerPlayer killer,int pool,LivingDeathEvent event){
-  if(!balancedXp(event.getEntity()))Isekai.xp(killer,pool);
+  if(!PactTowerXp.actor(event.getEntity())&&!balancedXp(event.getEntity()))Isekai.xp(killer,pool);
  }
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void death(LivingDeathEvent e){
   var m=e.getEntity();var d=m.getPersistentData();
+  if(PactTowerXp.actor(m)){PactTowerXp.death(e);return;}
   if(!(m.m_9236_() instanceof ServerLevel l)||!balancedXp(m)||d.m_128471_(PAID))return;
   Map<UUID,Double> map=hits.remove(m);
   if(map==null)map=Contributions.load(m);

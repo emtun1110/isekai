@@ -22,7 +22,9 @@ try:
     print(line.rstrip(),flush=True);passed='MOB XP NATIVE PASS' in line
     if p.poll() is None:p.stdin.write('stop\n');p.stdin.flush()
  code=p.wait()
- assert passed and code==0 and 'All dimensions are saved' in log.read_text(errors='replace'),(passed,code)
+ content=log.read_text(errors='replace')
+ assert passed and code==0 and 'TOWER XP NATIVE PASS' in content and 'All dimensions are saved' in content,(passed,code)
+ print(next(x for x in content.splitlines() if 'TOWER XP NATIVE PASS' in x),flush=True)
 finally:
  timer.cancel()
  if p.poll() is None:p.kill()
