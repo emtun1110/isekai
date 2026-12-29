@@ -1,0 +1,29 @@
+name: Compare official server bytecode fingerprints
+on:
+  push:
+    branches: [qa/official-fingerprints-039-040]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.3.39 -R "$GITHUB_REPOSITORY" -p Smart-Server.zip -D v0
+          gh release download v0.3.40 -R "$GITHUB_REPOSITORY" -p Smart-Server.zip -D v1
+          echo '01e34336d397bb217c4f6ca4786c4e1177e0985bddd086bdccab7b209143256b  v0/Smart-Server.zip' | sha256sum -c -
+          echo '5704c023a368611a1d087e0cacf0e7d71ce7539f5803ad8f2d8c5d90e8d739b0  v1/Smart-Server.zip' | sha256sum -c -
+          python - <<'PY'
+          import hashlib,zipfile,io,base64,zlib,json
+          for i in range(2):
+           a=zipfile.ZipFile(f'v{i}/Smart-Server.zip')
+           data=a.read(next(n for n in a.namelist() if n.endswith(f'Isekai-0.3.{39+i}.jar')))
+           print('JAR',i,hashlib.sha256(data).hexdigest())
+           z=zipfile.ZipFile(io.BytesIO(data))
+           entries={n:hashlib.sha256(z.read(n)).hexdigest() for n in sorted(z.namelist()) if not n.endswith('/')}
+           print('ASSETS',i,hashlib.sha256(json.dumps({n:h for n,h in entries.items() if not n.endswith('.class')}).encode()).hexdigest())
+           encoded=base64.b64encode(zlib.compress(json.dumps({n:h for n,h in entries.items() if n.endswith('.class')}).encode())).decode()
+           for j in range(0,len(encoded),3000):print('CLASSES',i,encoded[j:j+3000])
+          PY
