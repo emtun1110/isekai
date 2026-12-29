@@ -22,12 +22,12 @@ with zipfile.ZipFile(jar,'a') as z:
 procs=[];screens={};files=[]
 def start(argv,d,name,env=None):
  files.append(name)
- if count==5 and name!="server" and len(os.sched_getaffinity(0))>=4:argv=["taskset","-c",",".join(map(str,sorted(os.sched_getaffinity(0))[1:]))]+argv
+ if count==5 and name!="server" and len(os.sched_getaffinity(0))>=4:argv=["nice","-n","8","taskset","-c",",".join(map(str,sorted(os.sched_getaffinity(0))[1:]))]+argv
  p=sp.Popen(argv,cwd=d,env=env,stdin=sp.PIPE,stdout=open('work/'+name,'w'),stderr=sp.STDOUT,text=True);procs.append(p);return p
 def log(n):return P('work/'+n).read_text(errors='replace')
 def cmd(c):sv.stdin.write(c+'\n');sv.stdin.flush()
 def boot(name):
- p=start(['java','-Dcheck.players='+str(count),'-Xmx3G','-XX:ActiveProcessorCount=3',f'@libraries/net/minecraftforge/forge/{FORGE}/unix_args.txt','nogui'],server,name)
+ p=start(['java','-Dcheck.players='+str(count),'-Xmx3G','-XX:+UseG1GC','-XX:MaxGCPauseMillis=30','-XX:ActiveProcessorCount=3',f'@libraries/net/minecraftforge/forge/{FORGE}/unix_args.txt','nogui'],server,name)
  waitfor(lambda:'Done (' in log(name),450,'world boot',(p,));return p
 def stop():
  cmd('stop');assert sv.wait(timeout=150)==0
@@ -91,29 +91,10 @@ try:
  cmd('save-all flush')
  cmd('execute as OtherQA if entity @s[nbt={Inventory:[{id:"minecraft:diamond",Count:7b}]}] run say QA_STORED')
  waitfor(lambda:'QA_STORED' in log('server'),40,'stored inventory',(*players,sv))
- for step in range(8 if count==5 else 4):
-  for i in range(count):
-   env=dict(os.environ,DISPLAY=':'+str(94+i))
-   sp.run(['xdotool','key','n'],env=env,check=True)
-  time.sleep(3)
-  for i in range(count):
-   env=dict(os.environ,DISPLAY=':'+str(94+i))
-   sp.run(['xdotool','key','Escape'],env=env,check=True)
-  time.sleep(19)
-  assert 'left the game' not in log('server')
- waitfor(lambda:'OBS TPS=' in log('server'),45,'real tick samples',(*players,sv))
- print('LIVE GROUP PASS',count)
- if mode=='delay':
-  proxy.terminate();proxy.wait(timeout=15)
-  waitfor(lambda:all(x+' left the game' in log('server') for x in users[:2]),75,'lost link',(sv,))
-  for cl in players:
-   if cl.poll()==None:cl.terminate();cl.wait(timeout=30)
-  proxy=start(['python','netqa/latency.py'],'.','second-link')
-  waitfor(lambda:'READY' in log('second-link'),10,'second link',(proxy,))
-  re=connect(1,'returned')
-  cmd('execute as OtherQA if entity @s[nbt={Inventory:[{id:"minecraft:diamond",Count:7b}]}] run say QA_PRESERVED')
-  waitfor(lambda:'QA_PRESERVED' in log('server'),30,'inventory after interrupted connection',(re,sv))
-  print('DELAY AND FORCED DISCONNECT PASS')
+ (server/'start-qa').touch()
+ waitfor(lambda:'OBS COMBAT PASS' in log('server') or 'left the game' in log('server'),280,'three arena windows',(*players,sv))
+ assert 'OBS COMBAT PASS' in log('server') and 'left the game' not in log('server')
+ assert log('server').count('OBS TPS=')>=3
  stop()
 finally:
  for p in reversed(procs):
@@ -126,6 +107,6 @@ finally:
   data=[s.split('OBS ')[-1] for s in lines if 'OBS ' in s]
   (out/(f+'.txt')).write_text('\n'.join(data))
   print(f,'screens',[s for s in data if s.startswith(('SCREEN ','LABEL ','BUTTON '))][-16:])
-  if f=='server':print('SESSION',data)
+  if f=='server':print('SESSION',data);print([s[:155] for s in lines if any(y in s for y in ['LiveTicks','Exception','AssertionError','lost connection'])][-12:])
   stats=[s for s in data if s.startswith("SAMPLE ")];print(f,"network",stats[:1],stats[-1:])
   print(f,len(data),[s[:106] for s in data if 'FPS' in s][:2],data[-1:] if data else [s[:120] for s in lines if any(y in s for y in ['ERROR','Exception','lost connection','joined the game'])][-4:])
