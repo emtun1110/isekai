@@ -80,7 +80,13 @@ public final class Tower0330MenuClientQA {
      clickRow(atlas,"@tower: nhanh");need(atlas.choice!=null&&atlas.pending.equals("hoi nhanh"),"real solo command");clickFooter(atlas,false);
      clickRow(atlas,"@tower: hai");need(atlas.choice!=null&&atlas.pending.equals("hoi hai"),"real party command");clickFooter(atlas,true);
      need(mc.f_91080_==atlas&&atlas.choice==null,"queue stays unified Tower");stage=20;rendered=false;
-    }else if(stage==20&&rendered){need(HudLink.current.group().waiting()>0,"server accepted queue");clickRow(atlas,"@tower: huy");clickFooter(atlas,true);stage=21;rendered=false;}
+    // The first queue packet can arrive before the real 350ms confirm debounce expires.
+    }else if(stage==20&&rendered&&System.nanoTime()-atlas.lastSubmit>=350_000_000L){
+     need(HudLink.current.group().waiting()>0,"server accepted queue");
+     clickRow(atlas,"@tower: huy");clickFooter(atlas,true);
+     need(atlas.choice==null&&atlas.pending.isEmpty(),"queue cancel confirmation sent");
+     stage=21;rendered=false;
+    }
     else if(stage==21&&rendered){need(HudLink.current.group().waiting()==0,"server cancelled queue");atlas.navigate(0);stage=10;rendered=false;}
     else if(stage==10&&rendered){sameFrame(atlas);railClick(atlas,1);need(atlas.tab==8&&mc.f_91080_==atlas,"character opens same atlas");stage=11;rendered=false;}
     else if(stage==11&&rendered){sameFrame(atlas);atlas.back();need(atlas.tab==0,"character back returns home");
