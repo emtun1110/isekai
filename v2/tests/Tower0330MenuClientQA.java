@@ -16,7 +16,7 @@ public final class Tower0330MenuClientQA {
  static String step="";
  static PactAtlas atlas;
  static int stage,ticks,auditStart,auditIndex,auditRefresh,chatSpam;
- static boolean rendered,ready;static int fx,fy,fw,fh;
+ static boolean rendered,ready;static int fx,fy,fw,fh,initialWidth,initialHeight;
  static void need(boolean b,String s){if(!b)throw new AssertionError(s);}
  static void fail(Throwable ex){ex.printStackTrace();try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("FAILED.txt"),ex.toString());}catch(Exception ignored){}stage=99;}
  static void picture(String name)throws Exception{
@@ -93,7 +93,7 @@ public final class Tower0330MenuClientQA {
    if(++ticks>1500)throw new AssertionError("timeout "+step+" "+stage);
    if(step.equals("wide")){
     if(stage==0&&rendered){
-     fx=atlas.left-atlas.rail;fy=atlas.top;fw=atlas.width+atlas.rail+atlas.detail;fh=atlas.height;railLayoutCheck(atlas);
+     initialWidth=atlas.screenW;initialHeight=atlas.screenH;fx=atlas.left-atlas.rail;fy=atlas.top;fw=atlas.width+atlas.rail+atlas.detail;fh=atlas.height;railLayoutCheck(atlas);
      need(atlas.shownRows.stream().noneMatch(v->v.cmd().equals(PactMenuHub.ENTRY)),"no old Alt+V route");
      for(String action:new String[]{"nhanh","hai","ba","bon","nam","vao"})need(atlas.shownRows.stream().anyMatch(v->v.cmd().equals("@tower: "+action)),"dedicated tower action "+action);
      clickRow(atlas,"@tower: nhanh");need(atlas.choice!=null&&atlas.pending.equals("hoi nhanh"),"real solo command");clickFooter(atlas,false);
@@ -163,9 +163,23 @@ public final class Tower0330MenuClientQA {
      System.out.println("STUDIO REVIEW scrollSafe="+safe+" zoom="+z);
      System.out.println("STUDIO REVIEW viewport "+atlas.screenW+" x "+atlas.screenH);
      need(safe && z<=1f && (atlas.screenW<548||atlas.screenH<308||z==1f),"Unexpected resize from plain wheel or shrunken home");
+     if(MenuFrame.compact(editor.ui().w,editor.ui().h)){
+      var ui=editor.ui();
+      for(int i=0;i<9;i++){
+       var r=ui.bounds(i);
+       need(r[1]+r[3]<=ui.h-24,"compact toolbar overlaps "+i);
+       for(int j=0;j<i;j++){
+        var q=ui.bounds(j);
+        need(q[0]+q[2]<=r[0]||q[1]+q[3]<=r[1]||r[0]+r[2]<=q[0]||r[1]+r[3]<=q[1],"overlap "+i+" and "+j);
+       }
+      }
+      var more=MenuFrame.quickCell(ui.w,ui.h,false,5);
+      editor.m_6375_(more.x()+1,more.y()+1,0);need(editor.expanded,"more controls");
+      editor.action(20);need(!editor.expanded,"collapse");
+     }
      var bar=MenuFrame.toolbar(editor.ui().w,editor.ui().h,false);
      for(int k:new int[]{17,8,18,17,18,11,17,11}){
-      var c=bar.cell(k);if(k==11&&editor.preview)editor.m_6375_(9,editor.ui().h-14,0);else editor.m_6375_(c.x()+2,c.y()+2,0);
+      var c=bar.cell(k);if(MenuFrame.compact(editor.ui().w,editor.ui().h))for(int j=0;j<8;j++)if(MenuFrame.quick[j]==k)c=MenuFrame.quickCell(editor.ui().w,editor.ui().h,false,j);if(k==11&&editor.preview)editor.m_6375_(9,editor.ui().h-14,0);else editor.m_6375_(c.x()+2,c.y()+2,0);
       if(k==17&&!editor.preview&&Royal.val("lock0",0)==0)need(Royal.val("s0",100)==105,"explicit resize");
       else need(Royal.val("s0",100)==100,"undo, lock and preview protect scale");
      }
@@ -264,7 +278,7 @@ public final class Tower0330MenuClientQA {
     int max=step.equals("small")?500:340;if(w>max||h>max)return;
     System.out.println("TOWER0330 VIEWPORT "+step+" "+w+"x"+h);picture(step+(stage==0?"-preview":"-schedule"));rendered=true;
    }else if(step.equals("cancel")&&stage<=2){
-    if(a!=atlas||a.screenW<480)return;
+    if(a!=atlas||a.screenW!=initialWidth||a.screenH!=initialHeight)return;
     if(stage==1)picture("risk-confirmation");else if(stage==2)picture("risk-cancelled");
     rendered=true;
    }else if(step.equals("enter")&&stage<=1){rendered=true;}

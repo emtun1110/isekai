@@ -98,7 +98,7 @@ class Royal{
  int x=Math.round((w-a)*val("x"+i,xs[i])/1000f),y=Math.round((h-b)*val("y"+i,ys[i])/1000f);
  if(i==2&&val("y2",-1)<0){
  y=h-b-30;
- if(mc().f_91080_ instanceof Studio32 st&&!st.top&&!st.preview)y=Math.min(y,MenuFrame.toolbar(w,h,false).y()-b-3);
+ if(mc().f_91080_ instanceof Studio32 st&&!st.top&&!st.preview&&!MenuFrame.compact(w,h))y=Math.min(y,MenuFrame.toolbar(w,h,false).y()-b-3);
  }
  if(right(i)&&val("y"+i,-1)<0){
  y=4;
@@ -108,6 +108,11 @@ class Royal{
  if(!editing&&val("off"+row,0)>0&&(row!=1||Rows35.hidden()))continue;
  y+=Math.round(heights[row]*ratio(row))+3;
  }}
+ if((w<520||MenuFrame.compact(w,h))&&i==7&&val("y7",-1)<0)y=4;
+ // In short viewports use a single left lane outside the fixed status column.
+ if((w<520||MenuFrame.compact(w,h))&&i==4&&val("y4",-1)<0)y=Math.round(heights[7]*ratio(7))+Math.round(heights[3]*ratio(3))+12;
+ if((w<520||MenuFrame.compact(w,h))&&i==3&&val("y3",-1)<0)y=Math.round(heights[7]*ratio(7))+9;
+ if((w<520||MenuFrame.compact(w,h))&&i==2&&val("x2",-1)<0)x=Math.min(x,w-9-Math.round(widths[0]*ratio(0))-a);
  if(i==6&&val("y6",-1)<0&&val("off2",0)==0){int[] skills=bounds(2);if(x<skills[0]+skills[2]&&x+a>skills[0]&&y+b+3>skills[1]&&y<skills[1]+skills[3])y=skills[1]-b-3;}
  if((i==7||i==3)&&val("x"+i,-1)<0)x=Math.min(x,w-9-Math.round(widths[0]*ratio(0))-a);
  if(val("avoid",1)>0&&x<w/2+14&&x+a>w/2-14&&y<h/2+12&&y+b>h/2-12)y=h/2-b-13;
@@ -138,7 +143,7 @@ class Royal{
    else if(i==0){box(7,30,53,3,R);box(63,30,53,3,0xff77befe);box(119,30,56,3,M);}
    else box(7,30,a-14,1,0xff34465a);
   }
-  if(l>=50)t("X "+b[0]+"   Y "+b[1]+"   ·   "+b[2]+" × "+b[3],7,39,D,a-13);
+  if(l>=50)t(b[0]+", "+b[1]+"  ·  "+b[2]+"×"+b[3],7,39,D,a-13);
   continue;}
  switch(i){
  case 0->Profile34.draw(this);

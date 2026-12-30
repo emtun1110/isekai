@@ -36,6 +36,14 @@ final class MenuFrame {
    return -2;
   }
  }
+ static boolean compact(int w,int h){return h<310||w<488&&h<360;}
+ static final int[] quick={16,17,18,8,11,20,12,13};
+ static Cell quickCell(int sw,int sh,boolean top,int j){
+  int width=Math.min(sw-8,480),caption=width>=375?110:width>=300?70:0;
+  int x=(sw-width)/2+caption,y=top?4:sh-22;
+  int span=width-caption;
+  return new Cell(x+j*span/8,y,(j+1)*span/8-j*span/8-2,18);
+ }
  static Toolbar toolbar(int sw,int sh,boolean top){
   int w=Math.min(540,Math.max(8,sw-8));boolean narrow=w<480;
   int h=narrow?94:64;

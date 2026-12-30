@@ -5,7 +5,8 @@ import static vn.isekai.Royal.*;
 class Studio32 extends net.minecraft.client.gui.screens.Screen{
  Detail35 detail; PactAtlas parent;Properties original=copy();Deque<Properties> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();
  Properties clipboard;boolean help;String note="";long until;
- int sel,dx,dy;boolean drag,top,error,preview;
+ int sel,dx,dy;boolean drag,top,error,preview,expanded;
+ static final String[] compactLabels={"−","+","Khóa","Lùi","Xem","Thêm","Hủy","Lưu"};
  Studio32(PactAtlas a){super(net.minecraft.network.chat.Component.m_237113_("HUD"));parent=a;}
  static Properties copy(){return (Properties)cfg.clone();}
  void mark(){undo.push(copy());if(undo.size()>60)undo.removeLast();redo.clear();}
@@ -47,7 +48,32 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
    if(u.g!=null){u.box(l,t,98,18,0xf20e2939);u.t("‹ Chỉnh HUD · Esc",l+5,t+5,M,89);}
    return x>=l&&x<l+98&&y>=t&&y<t+18?11:-2;
   }
+  boolean compact=MenuFrame.compact(f_96543_,f_96544_);
+  if(compact&&!expanded){
+   int result=-1;
+   boolean locked=val("lock"+sel,0)>0;
+   int row=top?2:f_96544_-24;
+   if(y>=row&&y<row+22)result=-2;
+   if(u.g!=null){
+    u.box(0,row,f_96543_,22,0xff091a2c);
+    int room=MenuFrame.quickCell(f_96543_,f_96544_,top,0).x()-10;
+    if(room>0)u.t((room>90?parts[sel]+" ":"")+val("s"+sel,sel==2?90:100)+"%",6,row+7,u.A,room);
+   }
+   for(int j=0;j<MenuFrame.quick.length;j++){
+    var b=MenuFrame.quickCell(f_96543_,f_96544_,top,j);
+    int key=MenuFrame.quick[j];boolean over=b.contains(x,y);
+    if(over)result=key;
+    if(u.g!=null){
+     String label=j==2&&locked?"Mở":compactLabels[j];
+     int tint=over?u.A:j<2&&locked?D:j==6?R:j==7||j==5?M:W;
+     u.box(b.x(),b.y(),b.w(),b.h(),over?0xff36546f:j==7?0xff164744:0xff1c344e);
+     u.t(label,b.x()+Math.max(1,(b.w()-u.font.m_92895_(label))/2),b.y()+5,tint,b.w()-1);
+    }
+   }
+   return result;
+  }
   int hover=bar.hit(x,y);
+  if(compact&&expanded&&(hover==-1||y>=bar.y()&&y<bar.y()+18&&bar.narrow()))hover=20;
   if(u.g==null)return hover;
   boolean locked=val("lock"+sel,0)>0;
   String[] labels={"Bộ "+(get("slot",0)+1),themes[val("theme",0)],"Nền "+val("alpha",88)+"%","Lưới "+yn("grid",1),"Né tâm "+yn("avoid",1),"Tự ẩn "+yn("auto",1),"Màu "+yn("cb",0),"Đổi cạnh","Hoàn tác","Làm lại","Đặt lại",preview?"Chỉnh":"Xem thử","Hủy","Lưu","Độ bền ›","Hành trình ›","−","+",
@@ -56,7 +82,7 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
   u.box(bar.x(),bar.y(),bar.w(),bar.h(),0xfc0b182b);
   u.box(bar.x(),bar.y(),bar.w(),1,0xff548784);
   int pct=val("s"+sel,sel==2?90:100);
-  String caption=error?"Không lưu được cấu hình":(preview?"Xem thử":parts[sel])+"  ·  "+pct+"%"+(locked?"  ·  Khóa":"");
+  String caption=compact?"‹ Thu gọn  ·  "+parts[sel]:error?"Không lưu được cấu hình":(preview?"Xem thử":parts[sel])+"  ·  "+pct+"%"+(locked?"  ·  Khóa":"");
   u.t(caption,bar.x()+8,bar.y()+7,error?R:u.A,bar.titleWidth()-6);
   for(int k=0;k<labels.length;k++){
    var b=bar.cell(k);
@@ -74,7 +100,7 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
     case 16,17->"Đổi cỡ ô đã chọn  ·  Ctrl + lăn chuột";
     case 10->"Đặt lại bố cục hiện tại  ·  Ctrl + Z để hoàn tác";
     case 7->"Chuyển thanh công cụ lên trên hoặc xuống dưới";
-    case 19->"Mở hướng dẫn phím tắt";
+    case 20->"Thu gọn · Esc";case 19->"Mở hướng dẫn phím tắt";
     default->labels[hover];
    }:"";
   if(!hint.isEmpty()&&!drag){
@@ -89,7 +115,8 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
   if(old!=next){mark();put("s"+sel,next);}
  }
  String yn(String k,int d){return val(k,d)>0?"+":"-";}
- void action(int k){drag=false;if(k==16||k==17){resizeSelected(k==16?-5:5);return;}if(k==18){mark();put("lock"+sel,1-val("lock"+sel,0));return;}if(k==19){help=true;return;}if(k==14||k==15){sel=k==14?8:1;detail=new Detail35(this,sel);return;}
+ void action(int k){drag=false;if(k==20){expanded=!expanded;return;}
+ if(k==11||k==14||k==15)expanded=false;if(k==16||k==17){resizeSelected(k==16?-5:5);return;}if(k==18){mark();put("lock"+sel,1-val("lock"+sel,0));return;}if(k==19){help=true;return;}if(k==14||k==15){sel=k==14?8:1;detail=new Detail35(this,sel);return;}
  if(k==13){save();return;}if(k==12){m_7379_();return;}if(k==11){preview=!preview;return;}if(k==7){top=!top;return;}if(k==8){history(undo,redo);return;}if(k==9){history(redo,undo);return;}
  mark();switch(k){
  case 0->cfg.setProperty("slot",""+((get("slot",0)+1)%3));
@@ -104,7 +131,7 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
  u.hud(!preview);if(!preview){int[] b=u.bounds(sel);Trim33.rim(g,b[0],b[1],b[2],b[3],M);
  if(!drag&&System.nanoTime()<until){int tw=Math.min(200,u.w-6);var bar=MenuFrame.toolbar(u.w,u.h,top);int ty=top?bar.y()+bar.h()+3:bar.y()-18;
  Trim33.glass(u,(u.w-tw)/2,ty,tw,14,0xfc0b192e);u.t(note,(u.w-tw)/2+5,ty+3,M,tw-10);}}
- panel(u,mx,my);
+ g.m_280168_().m_85836_();try{g.m_280168_().m_85837_(0,0,260);if(expanded&&MenuFrame.compact(u.w,u.h))u.box(0,0,u.w,u.h,0x9c040c15);panel(u,mx,my);}finally{g.m_280168_().m_85849_();}
  if(help){g.m_280168_().m_85836_();try{g.m_280168_().m_85837_(0,0,390);int x=(u.w-242)/2,y=(u.h-100)/2;
  u.box(0,0,u.w,u.h,0x99051320);Trim33.glass(u,x,y,242,100,0xff0b192e);
  String[] lines={"CHỈNH HUD   •   F4 / Esc để đóng","Tab chọn ô   •   L khóa   •   P ẩn/hiện","Kéo để di chuyển   •   Ctrl + lăn đổi cỡ","M giảm hiệu ứng   •   A đổi nền","Ctrl+C/V sao chép và dán bố cục","Ctrl+E/I xuất và nhập bố cục","Ctrl+R đặt lại ô   •   Ctrl+Z/Y hoàn tác"};
@@ -125,6 +152,7 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
  public boolean m_7933_(int k,int scan,int mods){
  if((k<262||k>265)&&!heldKeys.add(k))return true;
  if(help){if(k==293||k==256)help=false;return true;}if(k==293&&detail==null&&!preview){help=true;drag=false;return true;}if(detail!=null){if(k==256||k==257)detail=null;return true;}
+ if(expanded&&k==256){expanded=false;return true;}
  if(preview){if(k==256)preview=false;return true;}
  if((mods&2)!=0&&(k==69||k==73)){preset(k==69);return true;}
 
@@ -152,7 +180,7 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
   return super.m_6348_(x,y,button);
  }
  public boolean m_6050_(double x,double y,double d){
-  if(help||detail!=null||preview||drag||d==0||!net.minecraft.client.gui.screens.Screen.m_96637_())return true;
+  if(help||detail!=null||preview||expanded||drag||d==0||!net.minecraft.client.gui.screens.Screen.m_96637_())return true;
   var u=ui();
   if(panel(u,(int)x,(int)y)==-1&&find(u,x,y)==sel)resizeSelected(d>0?5:-5);
   return true;
