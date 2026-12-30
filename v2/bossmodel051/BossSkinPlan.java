@@ -22,6 +22,15 @@ final class BossSkinPlan {
   void quad(int part,int mat,V a,V b,V c,V d){float x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,X=c.x-a.x,Y=c.y-a.y,Z=c.z-a.z;float nx=y*Z-z*Y,ny=z*X-x*Z,nz=x*Y-y*X;float ln=(float)Math.sqrt(nx*nx+ny*ny+nz*nz);if(ln<1e-7)return;faces.add(new Quad(part,mat,a,b,c,d,nx/ln,ny/ln,nz/ln));}
   // Upright tapered elliptical section along Y. Chamfered, not cube chains.
   void rings(int part,int mat,int sides,float ox,float oz,float[][] r) {
+   // close both ends using triangle quads, including scalp and feet.
+   for(int end=0;end<=1;end++){
+    float[] q=r[end==0?0:r.length-1];
+    for(int j=0;j<sides;j++){
+     double a=2*Math.PI*j/sides,b=2*Math.PI*(j+1)/sides;
+     V center=v(ox,q[0],oz,.5f,.5f),l=v(ox+q[1]*Math.sin(a),q[0],oz+q[2]*Math.cos(a),(float)(.5+.5*Math.sin(a)),(float)(.5+.5*Math.cos(a))),h=v(ox+q[1]*Math.sin(b),q[0],oz+q[2]*Math.cos(b),(float)(.5+.5*Math.sin(b)),(float)(.5+.5*Math.cos(b)));
+     if(end==0)quad(part,mat,center,h,l,l);else quad(part,mat,center,l,h,h);
+    }
+   }
    for(int row=0;row<r.length-1;row++)for(int j=0;j<sides;j++){
     float[] lo=r[row],hi=r[row+1];double a=2*Math.PI*j/sides,b=2*Math.PI*(j+1)/sides;
     float u=j/(float)sides,U=(j+1)/(float)sides,v=(float)row/(r.length-1),V=(float)(row+1)/(r.length-1);
@@ -43,13 +52,19 @@ final class BossSkinPlan {
  }
  static Model make(int f){
   B b=new B(f);float broad=new float[]{1.16f,.89f,.91f,.98f,1.10f,1.08f,.86f,1.02f,.94f,1.22f}[f];
-  float shoulder=.19f*broad;
+  float shoulder=.18f*broad;boolean robe=f==2||f==3||f==8;boolean hunter=f==1||f==6;boolean armor=f==0||f==5||f==7||f==9;
   b.pivot(0,.50f,0); b.pivot(0,.075f,0); b.pivot(0,.30f,0);
   for(int s=-1;s<=1;s+=2){b.pivot(s*shoulder,.24f,0);b.pivot(0,-.16f,0);b.pivot(0,-.145f,0);}
   for(int s=-1;s<=1;s+=2){b.pivot(s*.084f,0,0);b.pivot(0,-.24f,0);b.pivot(0,-.21f,0);}
   b.pivot(0,0,0);b.pivot(0,.25f,-.085f);b.pivot(0,0,0);b.pivot(-.14f,.20f,-.07f);b.pivot(.14f,.20f,-.07f);
   b.rings(PELVIS,1,10,0,0,new float[][]{{-.06f,.08f,.06f},{0,.15f,.085f},{.09f,.13f,.081f}});
-  b.rings(CHEST,1,12,0,0,new float[][]{{0,.11f*broad,.072f},{.08f,.13f*broad,.084f},{.19f,.19f*broad,.103f},{.26f,.16f*broad,.083f},{.30f,.073f,.056f}});
+  b.rings(CHEST,armor?2:1,16,0,0,new float[][]{{0,.099f*broad,.066f},{.05f,.113f*broad,.074f},{.11f,.132f*broad,.084f},{.19f,.172f*broad,.103f},{.23f,.173f*broad,.089f},{.28f,.127f*broad,.075f},{.30f,.063f,.050f}});
+  if(armor){
+   b.rings(CHEST,3,12,0,.014f,new float[][]{{.065f,.103f*broad,.072f},{.082f,.114f*broad,.08f},{.10f,.125f*broad,.083f}});
+   b.rings(CHEST,2,12,0,.024f,new float[][]{{.10f,.102f*broad,.077f},{.155f,.156f*broad,.085f},{.22f,.166f*broad,.086f},{.255f,.127f*broad,.071f}});
+  }else{
+   for(int side=-1;side<=1;side+=2)b.shard(CHEST,3,side*.052,.285,.045,side*.09,.02,.069,.018,.009);
+  }
   b.rings(CHEST,0,10,0,0,new float[][]{{.29f,.042f,.044f},{.34f,.041f,.045f}});
   b.rings(HEAD,0,16,0,0,new float[][]{{0,.040f,.039f},{.026f,.068f,.057f},{.073f,.084f,.068f},{.122f,.081f,.064f},{.158f,.066f,.047f},{.174f,.025f,.023f}});
   // Anime-inspired angular eyes, eyebrows and facial contour in separate textured planes.
@@ -61,11 +76,14 @@ final class BossSkinPlan {
   b.panel(HEAD,7,new double[][]{{-.017,.037,.052},{.017,.037,.052},{.014,.041,.054},{-.014,.041,.054}});
   // Crown of separate organic hair strands. Different fringe and long back
   // silhouettes for mages/reapers vs plated knights.
-  int strands=f==2||f==6||f==8?21:14;
+  // cap forms the coherent scalp; individually shaped locks drape over it.
+  b.rings(HAIR,4,20,0,-.009f,new float[][]{{.102f,.082f,.071f},{.145f,.089f,.072f},{.172f,.070f,.057f},{.185f,.035f,.033f},{.190f,.006f,.008f}});
+  int strands=f==2||f==6||f==8?29:20;
   for(int j=0;j<strands;j++){
    double a=j*2*Math.PI/strands, x=.066*Math.sin(a),z=.050*Math.cos(a), front=z>.02?1:0;
-   double end=front==1?.071+.025*Math.sin(j*3):f==2||f==6||f==8?-.19: -.018;
-   b.shard(HAIR,4,x,.158,z,x*1.17,end,z*1.26, .024,.019);
+   double end=front==1?.12+.019*Math.sin(j*3):f==2||f==6||f==8?-.19:f==3?-.10: -.015;
+   if(front==1&&Math.abs(x)>.045)end-=.035;
+   b.shard(HAIR,4,x,.169,z,x*1.19,end,z*1.31, .019,.017);
    if(j%2==0)b.shard(HAIR,5,x*.72,.166,z*.8,x*1.09,end+.025,z*1.25,.012,.010);
   }
   for(int s=-1;s<=1;s+=2){
@@ -78,25 +96,27 @@ final class BossSkinPlan {
    b.rings(k,2,10,0,0,new float[][]{{-.21f,.040f,.048f},{-.14f,.054f,.059f},{-.04f,.064f,.065f},{0,.046f,.05f}});
    b.rings(g,2,10,0,.03f,new float[][]{{-.05f,.055f,.093f},{-.025f,.061f,.10f},{.03f,.044f,.065f}});
    // Individual nested pauldrons and shin leaves, stronger silhouette on guard/dragon.
-   for(int j=0;j<3;j++){
-    b.shard(u,2,s*.018,.025-j*.022,-.045,s*(.10+.016*j)*broad,-.03-j*.02,.028,.045,.038);
-    b.shard(u,3,s*.01,.031-j*.022,.047,s*(.11+.014*j)*broad,-.03-j*.02,.046,.012,.012);
+   for(int j=0;j<(armor?3:robe?1:2);j++){
+    b.shard(u,2,s*.018,.025-j*.022,-.045,s*((armor?.11:.076)+.012*j)*broad,-.048-j*.02,.028,.040,.032);
+    b.shard(u,3,s*.01,.031-j*.022,.047,s*((armor?.12:.085)+.010*j)*broad,-.048-j*.02,.046,.012,.012);
    }
    b.shard(v,3,0,-.01,.052,s*.026,-.12,.053,.019,.008);
    b.shard(k,3,0,-.013,.065,0,-.185,.043,.02,.009);
-   for(int j=0;j<3;j++)b.shard(CHEST,j==1?3:2,s*(.09+j*.018),.21-j*.044,.094,s*(.022+j*.013),.13-j*.05,.095,.025,.011);
+   if(armor)for(int j=0;j<2;j++)b.shard(CHEST,3,s*(.11+j*.02),.222-j*.038,.11,s*(.021+j*.038),.158-j*.048,.11,.012,.006);
+   else if(robe)b.shard(CHEST,5,s*.08,.25,.095,s*.02,.09,.093,.021,.008);
    // Family-specific head ornament: horns vs slender tiara vs feather crests.
    if(f==0||f==5||f==9)b.shard(HEAD,3,s*.058,.135,-.022,s*.126,.245,-.045,.033,.024);
    else if(f==2||f==6||f==8){for(int j=0;j<4;j++)b.shard(HEAD,j%2==0?3:5,s*(.025+j*.013),.136,-.01,s*(.04+j*.025),.177+j*.012,.0,.012,.010);}
    else b.shard(HEAD,3,s*.065,.14,-.022,s*.09,.18,-.01,.017,.018);
   }
   // Layered skirt/coat with split panels and cape geometry; cloth can flap independently.
-  int n=f==2||f==3||f==6||f==8?12:8;
-  for(int i=0;i<n;i++){double a=(i+.25)*2*Math.PI/n, d=.25, w=.29;
-   b.panel(SKIRT,1,new double[][]{{.135*Math.sin(a-d),.03,.093*Math.cos(a-d)},{.135*Math.sin(a+d),.03,.093*Math.cos(a+d)},{w*Math.sin(a+d),-.24,.15*Math.cos(a+d)},{w*Math.sin(a-d),-.24,.15*Math.cos(a-d)}});
-   b.shard(SKIRT,3,.139*Math.sin(a),.025,.10*Math.cos(a),w*.95*Math.sin(a),-.22,.16*Math.cos(a),.011,.010);
+  int n=robe?12:armor?8:hunter?4:6;
+  for(int i=0;i<n;i++){double a=(i+.25)*2*Math.PI/n, d=robe?.28:armor?.26:.20, w=robe?.24:armor?.18:.165;
+   double length=robe?(f==8?.39:.35):armor?.16:hunter?(i%2==0?.11:.18):.24;
+   b.panel(SKIRT,1,new double[][]{{.135*Math.sin(a-d),.03,.093*Math.cos(a-d)},{.135*Math.sin(a+d),.03,.093*Math.cos(a+d)},{w*Math.sin(a+d),-length,.15*Math.cos(a+d)},{w*Math.sin(a-d),-length,.15*Math.cos(a-d)}});
+   b.shard(SKIRT,3,.139*Math.sin(a),.025,.10*Math.cos(a),w*.95*Math.sin(a),-length+.02,.16*Math.cos(a),.009,.007);
   }
-  if(f!=1&&f!=4){for(int j=0;j<7;j++){double x=(j-3)*.045; double length=f==3||f==8?.54:.36;
+  if(f!=1&&f!=4&&f!=6){for(int j=0;j<7;j++){double x=(j-3)*.045; double length=robe?.57:f==9?.55:.36;
    b.panel(CAPE,1,new double[][]{{x-.025,0,-.01},{x+.025,0,-.01},{x*1.6+.045,-length,-.13},{x*1.6-.045,-length,-.13}});
    b.shard(CAPE,3,x,-.01,-.012,x*1.6,-length+.03,-.132,.008,.005);
   }}

@@ -7,7 +7,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import com.mojang.blaze3d.vertex.*;
@@ -72,19 +73,20 @@ public final class PactBossSkinClient {
   for(int j=id+1;j<m.pivots().size();j++)if(BossSkinPlan.PARENTS[j][0]==id)drawPart(s,sink,m,j,t,speed,cast,light);
   s.m_85849_();
  }
- @SubscribeEvent public static void render(RenderLivingEvent.Pre<?,?> event){
-  var actor=event.getEntity();var track=track(actor);if(track==null)return;
-  var model=BossSkinPlan.get(track.floor());var pose=event.getPoseStack();var tex=TEXTURES[BossSkinPlan.skin(track.floor())];
-  var sink=event.getMultiBufferSource().m_6299_(RenderType.m_110473_(tex));
-  float partial=event.getPartialTick(),t=actor.f_19797_+partial;
+ public static boolean render(Entity entity,double x,double y,double z,float partial,PoseStack pose,MultiBufferSource buffers,int light){
+  if(!(entity instanceof LivingEntity actor))return false;
+  var track=track(actor);if(track==null)return false;
+  var model=BossSkinPlan.get(track.floor());var tex=TEXTURES[BossSkinPlan.skin(track.floor())];
+  var sink=buffers.m_6299_(RenderType.m_110473_(tex));
+  float t=actor.f_19797_+partial;
   var motion=actor.m_20184_();float velocity=(float)Math.hypot(motion.f_82479_,motion.f_82481_);
   var cast=PactBossFxClient.actorPose(actor,partial);
   float height=Math.max(.5f,Math.min(7f,actor.m_20206_()))/1.04f;
-  pose.m_85836_();float yaw=actor.f_20884_+(float)Math.IEEEremainder(actor.f_20883_-actor.f_20884_,360)*partial;
+  pose.m_85836_();pose.m_252880_(x,y,z);float yaw=actor.f_20884_+(float)Math.IEEEremainder(actor.f_20883_-actor.f_20884_,360)*partial;
   pose.m_252781_(new Quaternionf().rotationY((float)Math.toRadians(-yaw)));
   pose.m_252880_(0,cast.lift()*height,0);pose.m_85841_(height*cast.width(),height*cast.height(),height*cast.width());
-  drawPart(pose,sink,model,0,t,velocity,cast,event.getPackedLight());pose.m_85849_();
-  event.setCanceled(true);lastFaces=model.faces().size();lastFloor=track.floor();
+  drawPart(pose,sink,model,0,t,velocity,cast,light);pose.m_85849_();
+  lastFaces=model.faces().size();lastFloor=track.floor();return true;
  }
  private PactBossSkinClient(){}
 }
