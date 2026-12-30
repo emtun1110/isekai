@@ -124,6 +124,9 @@ final class PactTowerView {
    progress=run!=null&&run.rest>0?"Nghỉ "+run.rest+"s":progress(r,false);
    if(progress==null||progress.isBlank())progress=Math.max(0,r.expected-r.dead)+" quái còn lại";
   }
+  if(r==null)progress+=" • "+PactSideTrial.personal(p);
+  else if(PactFrontier.map(r).side!=null&&PactSideTrial.geometry(p.m_284548_(),r,PactFrontier.map(r)))
+   progress+=" • "+PactSideTrial.hint(PactFrontier.map(r).side);
   boolean first=j.next().equals(stage.depth);
   boolean earned=r!=null&&PactVictory.treasure(r,Isekai.id(p));
   boolean possible=treasureScheduled(stage,training,phase==0?1:phase);

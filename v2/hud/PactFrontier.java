@@ -91,6 +91,7 @@ final class PactFrontier {
   final Set<String> credited=new HashSet<>();
   final Set<UUID> visited=new HashSet<>();
   final long seed;
+  final PactSidePlan side;
   MapRoll(Room r){
    // A fresh Room for the same depth must not reroll its reward.
    seed=r.plan.depth.hashCode()*0x9E3779B97F4A7C15L+0x510ADE;
@@ -99,6 +100,7 @@ final class PactFrontier {
    biome=r.plan.n>500&&r.plan.n<=1000?PactSummit.theme(r.plan):r.plan.n>=15?TowerDirector.zone(r.plan.depth).style()%6:roll;
    kind=r.training?0:event(rng.nextInt(100));
    x=rng.nextBoolean()?11:-11;z=rng.nextBoolean()?11:-11;
+   side=kind==1?new PactSidePlan(seed,Integer.signum(z)):null;
   }
  }
  static final Map<Room,MapRoll> maps=new WeakHashMap<>();
@@ -109,6 +111,7 @@ final class PactFrontier {
   String[] ks={"due","last","mode","turn","bossPhase","visual","resolvedPhase","x","z","size","biome","kind"};
   for(int i=0;i<ks.length;i++)t.m_128405_(ks[i],ns[i]);t.m_128379_("built",m.built);
   PactSky.writeSet(t,"visited",m.visited);
+  if(m.side!=null)t.m_128365_("side51",PactSideTrial.snapshot(m.side));
   var guild=new CompoundTag();for(String g:m.credited)guild.m_128379_(g,true);t.m_128365_("credited",guild);
   return t;
  }
@@ -121,6 +124,8 @@ final class PactFrontier {
   m.x=t.m_128451_("x");m.z=t.m_128451_("z");m.size=t.m_128451_("size");m.built=t.m_128471_("built");
   if(Math.abs(m.x)>50||Math.abs(m.z)>50||m.size<0||m.size>5)throw new IllegalArgumentException("frontier bounds");
   PactSky.readSet(t,"visited",m.visited);
+  if(m.side!=null&&t.m_128441_("side51"))try{PactSideTrial.restore(m.side,t.m_128469_("side51"));}
+  catch(IllegalArgumentException bad){com.mojang.logging.LogUtils.getLogger().warn("Ignored invalid optional side room state; main checkpoint retained",bad);}
   var guild=t.m_128469_("credited");if(guild.m_128431_().size()>5)throw new IllegalArgumentException("guild credit roster");
   for(String g:guild.m_128431_())if(guild.m_128471_(g))m.credited.add(g);
   maps.put(r,m);
