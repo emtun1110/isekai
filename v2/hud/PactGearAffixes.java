@@ -348,7 +348,7 @@ public final class PactGearAffixes{
   if(!career&&PactGearCatalog.suited(f,ranged,magic))PactGearVisualFx.ordinary(p,f,g,m.m_20182_(),magic,ranged);
   if(!career&&PactGearCatalog.suited(f,ranged,magic))PactGearCombat.trace(p,f,g,m.m_20182_(),proc.triggered()||PactGearCatalog.signaturePower(f,g,PactAwake.tier(item),hits)>0||PactGearCatalog.charged(f,g,hits));
   if(leech>0&&Pact.n(p,"gearMend37")<=Star.now()){
-   Pact.set(p,"gearMend37",Star.now()+3);p.m_5634_(Math.min(p.m_21233_()*.03f,e.getAmount()*Math.min(12,leech)/100f));
+   Pact.set(p,"gearMend37",Star.now()+3);p.m_5634_(Math.min(p.m_21233_()*.03f,e.getAmount()*PactGearCatalog.leechPercent(leech)/100f));
   }
  }
  @SubscribeEvent public static void healing(LivingHealEvent e){

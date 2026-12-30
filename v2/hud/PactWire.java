@@ -180,6 +180,7 @@ public class PactWire {
    channel.send(PacketDistributor.PLAYER.with(()->q),packet);
  }
  static void receive(String value){
+  if(value.startsWith("~H")){PactBossHudClient.accept(value.substring(2));return;}
   if(value.startsWith("~S")){PactStaffClient.pose(value.substring(2));return;}
   if(value.startsWith("~J")){PactGiftScreen.receive(value.substring(2));return;}
   if(value.startsWith("~Q")){PactAppraisalScreen.receive(value.substring(2));return;}
@@ -360,7 +361,7 @@ public class PactWire {
     s.add(PactTowerView.hud(tower)+(tower.phase==0?" • P"+PactEncounter.saved(p,tower):""));
     s.add(""+Math.min(100,100*tower.phase/tower.plan.waves));
    }else{
-   s.add(PactEncounter.hud(tower));s.add(""+Math.round(100.0*Titan.hp(tower.chief)/Math.max(1,Titan.max(tower.chief))));
+   s.add(PactEncounter.hud(tower));s.add(""+PactBossHudServer.percent(tower.chief));
    }
    for(var uid:tower.party)if(!uid.equals(id(p))){
     var peer=p.m_20194_().m_6846_().m_11259_(uid);var fallen=PactRescue.down.get(uid);
@@ -391,6 +392,7 @@ public class PactWire {
  }
  static final Map<Object,Integer> lastFrameSecond=new WeakHashMap<>();
  static void send(ServerPlayer p){
+  PactBossHudServer.sync(p);
   if(n(p,"hud")==1||PactStatus.watching(p))PactStatus.send(p,false);
   if(n(p,"hud")!=1&&!cache.containsKey(id(p)))return;
   if(channel==null||p.f_8906_==null)return;

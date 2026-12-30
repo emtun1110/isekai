@@ -149,9 +149,15 @@ public final class Tower3BossForgeCheck {
      if(role==TowerCombatRoles.Role.RANGED)req(actor instanceof net.minecraft.world.entity.monster.AbstractSkeleton,"real bow AI");
      if(role==TowerCombatRoles.Role.CASTER)req(actor instanceof net.minecraft.world.entity.monster.Witch,"real witch AI");
      if(role==TowerCombatRoles.Role.SUMMONER)req(actor instanceof net.minecraft.world.entity.monster.Evoker,"native fang caster");
-     if(role==TowerCombatRoles.Role.FRONTLINE)req(actor.m_21233_()>180,"frontline actual hp bonus");
-     if(role==TowerCombatRoles.Role.PROTECTOR)req(actor.m_21133_(Attributes.f_22284_)>=8,"protector actual armor bonus");
-     if(role==TowerCombatRoles.Role.SCOUT)req(actor.m_21133_(Attributes.f_22279_)>0.23,"scout actual speed bonus");
+     var stats=PactTowerProgressionData.get(level).at(battle.plan.depth);
+     var tags=actor.getPersistentData();
+     double full=PactTowerProgression.targetHp(stats,PactTowerStats.member(battle),false);
+     double logical=PactTowerStats.logical(actor)?tags.m_128459_(PactTowerStats.MAX):actor.m_21233_();
+     req(Math.abs(logical-full)<.001,"fixed floor actual/logical HP "+role+": "+logical+" expected "+full);
+     req(Math.abs(tags.m_128459_(PactTowerStats.ATTACK)-stats.attack())<.001,"fixed floor attack "+role);
+     req(Math.abs(actor.m_21051_(Attributes.f_22284_).m_22115_()-stats.armor())<.001,"fixed floor armor "+role);
+     double nativeSpeed=tags.m_128459_("ikTowerNativeSpeed051");
+     req(nativeSpeed>0&&Math.abs(actor.m_21051_(Attributes.f_22279_).m_22115_()-nativeSpeed*(1+stats.speedBonus()))<.001,"species speed plus shared progression "+role);
    }
    req(mobs.size()==6&&actualRoles.size()==6,"all six ordinary roles, no added counted actors "+actualRoles+" size="+mobs.size());
    Isekai.clean(level,battle);Isekai.at(level,battle,"forceload remove ~-12 ~-12 ~12 ~12");game.rooms.remove(7);PactAscent.runs.remove(battle);

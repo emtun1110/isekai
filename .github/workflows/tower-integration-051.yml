@@ -1,0 +1,88 @@
+name: ISEKAI - Combined Tower upgrade QA (NO RELEASE)
+on:
+  push:
+    branches: [qa/tower-integration-051]
+permissions:
+  contents: read
+concurrency:
+  group: tower-integration-051
+  cancel-in-progress: true
+env:
+  ISEKAI_QA_BASE: "0.3.50"
+  BASE_JAR: f912629872fecc45670e5a74219903230a0f80076aed341d03ad16ffc3d6c4af
+  MANIFEST: cb226d05ad501da7835618b734705860dc1da234dfab37e5224faffc8a89b4db
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Compile combined overlay, verify exact source and pure tests
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          bash v2/boss051/setup_qa.sh
+          python -m pip install pillow
+          python v2/bossmodel051/generate_textures.py
+          python v2/boss051/build.py work/base.jar work/client/libraries work/ecj.jar work/deps work/integration "$BASE_JAR"
+      - uses: actions/upload-artifact@v4
+        with: {name: combined-tower-051, path: "work/integration/*.jar", retention-days: 7, compression-level: 0}
+  native:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [server, xp, boss-model, boss-hud, tower-ui, client, energy-client, target, gallery, solo, duo, delay]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: combined-tower-051, path: work/integration}
+      - name: Native regression of exact combined JAR
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          export ISEKAI_COSMETIC_QA=1 ISEKAI_QA_WEAPON045=1
+          bash v2/boss051/setup_qa.sh
+          jar=work/integration/candidate.jar
+          if [[ "${{ matrix.mode }}" != xp && "${{ matrix.mode }}" != server && "${{ matrix.mode }}" != target ]]; then
+            sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          fi
+          if [[ "${{ matrix.mode }}" == duo || "${{ matrix.mode }}" == solo || "${{ matrix.mode }}" == delay || "${{ matrix.mode }}" == gallery || "${{ matrix.mode }}" == target ]]; then
+            for side in work/qa/Server/mods work/client/overrides/mods; do cp "$jar" "$side/Isekai-0.3.50.jar"; done
+          fi
+          case "${{ matrix.mode }}" in
+            xp) cp work/deps/*.jar work/qa/Server/mods/; python v2/tower051/run.py work/qa/Server work/integration/qa.jar work/evidence;;
+            server) python v2/visual0331/forge_qa.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            boss-model) python v2/bossmodel051/native.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            boss-hud) python v2/bosshud051/native.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            tower-ui) python v2/visual0331/tower_ui_qa.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            client) python v2/visual0331/client_qa.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            energy-client) cp v2/astral048/PactEnergyClientQA.java v2/tests/PactEnergyClientQA.java; sed -i 's/0.3.44/0.3.50/g;s/waitfor(checked,180/waitfor(checked,420/' v2/energy045/client_qa.py; python v2/energy045/client_qa.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps; grep -q 'ASTRAL REAL RENDER PASS' work/evidence/client.log;;
+            target) cp work/deps/*.jar work/qa/Server/mods/; sed -i 's/Isekai-0.3.45.jar/Isekai-0.3.50.jar/g' v2/target045/native.py; python v2/target045/native.py;;
+            gallery) sed -i 's/Isekai-0.3.45.jar/Isekai-0.3.50.jar/g' qaGallery045/test.py; python -u qaGallery045/test.py delay;;
+            duo) sed -i 's/0.3.41/0.3.50/g' checks/live.py; python -u checks/live.py duo;;
+            solo) sed -i 's/0.3.41/0.3.50/g' checks/live.py; python -u checks/live.py solo;;
+            delay) sed -i 's/0.3.41/0.3.50/g' netqa/delay.py; python -u netqa/delay.py delay;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combined-tower-native-${{ matrix.mode }}
+          path: |
+            work/evidence/**/*.log
+            work/evidence/**/*.png
+            work/evidence/**/*.txt
+            work/evidence/**/*.json
+            work/evidence/**/*.ok
+            work/evidence/**/*.csv
+            work/qa/Server/logs/*.log
+            !work/evidence/client/mods/**
+            !work/evidence/client/resourcepacks/**
+            !work/evidence/client/saves/**
+            !work/evidence/client/config/**

@@ -64,7 +64,7 @@ final class PactTowerXpForgeCheck {
    need(PactTowerXp.actor(m)&&PactWild.skipRpg(m),"one owner Tower");
    need(training?PactTowerXp.room(m)==null:PactTowerXp.validHit(m,p),"Tower active/training eligibility");
    var d=data(p);int lv=d.getLevel();double before=d.getXp();var depth=Isekai.book(p).depth();
-   int expected=expectedRate==0?0:PactMobXp.award(PactTowerXpModel.discount(PactTowerXp.pool(r,m),expectedRate),floor,PactTowerXp.playerLevel(p),1);
+   int expected=expectedRate==0?0:PactTowerXpModel.discount(PactTowerXp.pool(r,m),expectedRate);
    need(m.m_6469_(p.m_269291_().m_269075_(p),m.m_21233_()*20)&&!m.m_6084_(),"real Tower death "+floor);
    int got=earned(d,lv,before);
    need(got==expected,"native Tower XP "+got+" != "+expected+" rate="+expectedRate+" floor="+floor);
@@ -107,7 +107,11 @@ final class PactTowerXpForgeCheck {
   int oldAgain=kill(game,l,replayPlayer,100,false,false,false,.125);
   int training=kill(game,l,player(s,l,100,99,6),100,false,false,true,0);
   need(normal>retry&&retry>secondRetry&&boss>elite&&elite>normal&&old>oldAgain&&training==0,"Tower reward orders");
+  int weak=kill(game,l,player(s,l,1,99,15),100,false,false,false,1);
+  int strong=kill(game,l,player(s,l,499,99,16),100,false,false,false,1);
+  need(normal==1500&&elite==4500&&boss==15000&&weak==normal&&strong==normal,"exact floor payout independent of player level");
   party(s,game,l);
+  TowerProgressionForgeCheck.verify(s,game,l);
   System.out.println("TOWER XP NATIVE PASS normal="+normal+" elite="+elite+" boss="+boss+" retry="+retry+" secondRetry="+secondRetry+" replay="+old+" replayAgain="+oldAgain+" practice="+training);
  }
 }

@@ -122,6 +122,7 @@ final class PactTerrain {
   queue.put(r.id,job);
  }
  static void start(ServerLevel l,Room r,List<ServerPlayer> team){
+  if(!team.isEmpty())PactTowerStats.reach(l,r); // first entry, even if the round is peaceful/replayed
   if(team.isEmpty()||r.training||plans.containsKey(r)||!"isekai:tower".equals(Isekai.dim(l)))return;
   cleanup.remove(r.id);
   var m=PactFrontier.map(r);
