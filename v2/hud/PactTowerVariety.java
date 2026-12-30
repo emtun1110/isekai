@@ -43,7 +43,10 @@ final class PactTowerVariety {
  }
  static void labelFoes(ServerLevel level,Isekai.Room room){
    if(!tower(level))return;
-   for(var foe:foes(level,room))PactWild.label(foe,room.plan.depth.toString(),0,net.minecraft.ChatFormatting.AQUA);
+   for(var foe:foes(level,room)){
+     PactTowerStats.reconcile(foe);
+     PactWild.label(foe,room.plan.depth.toString(),0,net.minecraft.ChatFormatting.AQUA);
+   }
  }
  static int summon(ServerLevel level,Isekai.Room room,String command,boolean boss,int slot){
    int result=summonProfile(level,room,command,boss,slot);

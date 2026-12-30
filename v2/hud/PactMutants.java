@@ -4,6 +4,7 @@ import java.util.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -116,6 +117,9 @@ public final class PactMutants {
   if(!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)){event.setCanceled(true);return;}
   var room=PactEncounter.room(p);
   if(room==null||!source.m_19880_().contains("ik_room_"+room.id)||!PactTowerVariety.participant(p.m_284548_(),room,p)){event.setCanceled(true);return;}
+  // New tower ordinary/elite actors use floor attack; keep room isolation
+  // above and the original boss/legacy actor caps below.
+  if(source instanceof LivingEntity actor&&PactTowerStats.managed(actor))return;
   float cap=source.m_19880_().contains("ik_chief")?14f:10f;
   event.setAmount(Math.min(cap,Math.max(0,event.getAmount())));
  }

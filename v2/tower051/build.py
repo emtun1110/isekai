@@ -15,7 +15,7 @@ def compile(dest,files,classpath):
  dest.mkdir()
  subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',classpath,'-d',str(dest),*map(str,files)],check=True)
 classes=out/'classes'
-names=('PactWild','PactTowerXp','PactTowerXpModel','PactTowerVariety','PactSky','PactTowerProgression','PactTowerProgressionData','PactTowerStats')
+names=('PactWild','PactTowerXp','PactTowerXpModel','PactTowerVariety','PactSky','PactMutants','PactTowerProgression','PactTowerProgressionData','PactTowerStats')
 compile(classes,[v/'hud'/(n+'.java') for n in names],cp)
 def is_allowed(n):
  return (n.startswith('vn/isekai/') and n.endswith('.class') and n.split('/')[-1].split('$')[0].removesuffix('.class') in names)
@@ -31,12 +31,12 @@ with ZipFile(base) as src,ZipFile(candidate) as dest:
  assert changed and all(is_allowed(n) for n in changed),changed
  print('TOWER PROGRESSION OVERLAY PASS',len(changed),'only tower progression, XP, and scoped spawn/credit hooks; Titan unchanged',flush=True)
 testcp=os.pathsep.join([str(candidate),cp])
-test=out/'test';compile(test,[v/'tests'/n for n in ('PactMobXpCheck.java','PactMobXpForgeCheck.java','PactTowerXpForgeCheck.java','PactBossPartyHpCheck.java','PactBossPartyHpForgeCheck.java','PactWildBalanceCheck.java')]+list((v/'tower051').glob('*.java')),testcp)
-for n in ('PactMobXpCheck','TowerProgressionCheck','PactBossPartyHpCheck','PactWildBalanceCheck'):
+test=out/'test';compile(test,[v/'tests'/n for n in ('PactMobXpCheck.java','PactTowerXpCheck.java','PactMobXpForgeCheck.java','PactTowerXpForgeCheck.java','PactBossPartyHpCheck.java','PactBossPartyHpForgeCheck.java','PactWildBalanceCheck.java')]+list((v/'tower051').glob('*.java'))+[v/'tests/tower/Tower3BossForgeCheck.java'],testcp)
+for n in ('PactMobXpCheck','PactTowerXpCheck','TowerProgressionCheck','PactBossPartyHpCheck','PactWildBalanceCheck'):
  subprocess.run(['java','-ea','-cp',os.pathsep.join([str(test),testcp]),'vn.isekai.'+n],check=True)
 # Native QA class in a disposable copy ONLY.
 qa=out/'qa.jar'
 with ZipFile(candidate) as src,ZipFile(qa,'w',ZIP_DEFLATED,compresslevel=3) as dest:
  for n in src.infolist():dest.writestr(n,src.read(n.filename))
- for prefix in ('PactMobXpForgeCheck','PactTowerXpForgeCheck','PactBossPartyHpForgeCheck','TowerProgressionForgeCheck'):
+ for prefix in ('PactMobXpForgeCheck','PactTowerXpForgeCheck','PactBossPartyHpForgeCheck','TowerProgressionForgeCheck','Tower3BossForgeCheck'):
   for n in test.rglob(prefix+'*.class'):dest.write(n,n.relative_to(test).as_posix())

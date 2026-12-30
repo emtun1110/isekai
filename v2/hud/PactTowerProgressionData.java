@@ -10,10 +10,11 @@ final class PactTowerProgressionData extends SavedData {
  static final String ID="isekai_tower_progression_051";
  final NavigableMap<BigInteger,PactTowerProgression.Stats> rows=new TreeMap<>();
  final long seed;
+ private boolean pendingPersist;
  PactTowerProgressionData(CompoundTag t){
   seed=t.m_128441_("seed")?t.m_128454_("seed"):new Random().nextLong();
   rows.put(BigInteger.ONE,PactTowerProgression.FIRST);
-  if(!t.m_128441_("seed"))m_77762_();
+  if(!t.m_128441_("seed")){pendingPersist=true;m_77762_();}
   for(var tag:t.m_128437_("floors",10))if(tag instanceof CompoundTag n){
    try{
     var depth=new BigInteger(n.m_128461_("floor"));
@@ -25,6 +26,12 @@ final class PactTowerProgressionData extends SavedData {
  static PactTowerProgressionData get(ServerLevel l){
   return l.m_7654_().m_129783_().m_8895_().m_164861_(PactTowerProgressionData::new,()->new PactTowerProgressionData(new CompoundTag()),ID);
  }
+ static PactTowerProgression.Stats floor(ServerLevel l,BigInteger depth){
+  var data=get(l);var result=data.at(depth);
+  // Commit the first roll before spawning a foe; later access never re-rolls.
+  if(data.pendingPersist){l.m_7654_().m_129783_().m_8895_().m_78151_();data.pendingPersist=false;}
+  return result;
+ }
  static long mix(long value){value=(value^(value>>>30))*0xbf58476d1ce4e5b9L;value=(value^(value>>>27))*0x94d049bb133111ebL;return value^(value>>>31);}
  PactTowerProgression.Stats at(BigInteger depth){
   if(depth.signum()<=0)throw new IllegalArgumentException("floor "+depth);
@@ -34,7 +41,7 @@ final class PactTowerProgressionData extends SavedData {
    s=PactTowerProgression.next(s,f,new Random(mix(seed^mix(f.longValue())^mix(f.shiftRight(64).longValue()))));
    rows.put(f,s);
   }
-  m_77762_();return s;
+  pendingPersist=true;m_77762_();return s;
  }
  @Override public CompoundTag m_7176_(CompoundTag root){
   root.m_128356_("seed",seed);var list=new ListTag();
