@@ -46,10 +46,14 @@ function Test-JavaFailure([bool]$Invalid) {
     [IO.File]::WriteAllText((Join-Path $fixture 'bin\javaw.exe'),'not an executable')
   }
   $env:JAVA_HOME=$fixture
-  $env:Path="$env:SystemRoot\System32;$env:SystemRoot"
+  $env:Path="$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
   $before=@(Get-Process -Name powershell -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
   $dialog=$null; $wrapper=$null
   try {
+    # Prove the deliberately pruned PATH still contains the launcher dependency.
+    $ps=(Get-Command powershell.exe -ErrorAction Stop).Source
+    Write-Host "Isolated Java discovery invalid=$Invalid; PowerShell=$ps; interactive=$([Environment]::UserInteractive); session=$((Get-Process -Id $PID).SessionId)"
+    if(Get-Command java.exe -ErrorAction SilentlyContinue){throw 'Unexpected Java on isolated PATH'}
     $bat=(Resolve-Path '.\out\CAP-NHAT-BOTH.bat').Path
     $wrapper=Start-Process -FilePath $env:ComSpec -ArgumentList ('/d /c ""'+$bat+'""') -PassThru
     $until=[DateTime]::UtcNow.AddSeconds(45)
@@ -58,7 +62,12 @@ function Test-JavaFailure([bool]$Invalid) {
       if($dialog){break}
       Start-Sleep -Milliseconds 250
     }
-    if(-not $dialog){throw "No graphical Java error (invalid=$Invalid)"}
+    if(-not $dialog){
+      Write-Host "Wrapper exited: $($wrapper.HasExited)"
+      if($wrapper.HasExited){Write-Host "Wrapper exit: $($wrapper.ExitCode)"}
+      Get-Process -Name powershell,javaw -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $before } | Select-Object Id,SessionId,MainWindowTitle | Format-Table | Out-String | Write-Host
+      throw "No graphical Java error (invalid=$Invalid)"
+    }
     if(Test-Path (Join-Path $isolated '.isekai')){throw 'Failed Java startup changed updater state'}
     Write-Host "JAVA GRAPHICAL ERROR PASS invalid=$Invalid title=$($dialog.MainWindowTitle)"
   } finally {

@@ -83,6 +83,7 @@ jobs:
           & .\v2\launcher100\WindowsEntrypoints.ps1
           if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
       - name: Real graphical click path
+        if: ${{ always() && hashFiles('work/packed/GuiLauncher100Check.class') != '' }}
         shell: pwsh
         run: |
           $env:ISEKAI_PREVIEW='1'
