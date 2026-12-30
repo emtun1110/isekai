@@ -60,10 +60,15 @@ final class PactCareerVisualServer {
   // Existing caster-only cue; retain vanilla MUSIC timbre at its original
   // level. Short original gear cues have stronger attack, so lower gain.
   boolean custom=sound.startsWith("isekai:");
+  // Always send the caster's own confirmed scene once, independently of
+  // viewer filters and the optional audio cue. Other viewers retain the
+  // original same-dimension, distance, room, privacy and FPS predicates.
+  var packet=new PactWire.Book(body.toString());var room=PactEncounter.room(p);
+  PactWire.channel.send(PacketDistributor.PLAYER.with(()->p),packet);
+  if(Boolean.getBoolean("isekai.career0329.server"))System.out.println("CAREER0329 FX SENT "+body);
+  if(!selfOnly)for(var q:p.m_284548_().m_6907_())if(q!=p&&q.f_8906_!=null&&p.m_20280_(q)<=2304&&PactEncounter.room(q)==room&&Pact.n(q,"fps")==0)
+   PactWire.channel.send(PacketDistributor.PLAYER.with(()->q),packet);
   Isekai.cmd(p,String.format(Locale.ROOT,"playsound %s master @s ~ ~ ~ %.2f %.2f",sound,
    custom?(slot==4?.64:.40):(slot==4?.9:.55),slot==4?.72:1+.08*slot));
-  var packet=new PactWire.Book(body.toString());var room=PactEncounter.room(p);
-  for(var q:p.m_284548_().m_6907_())if(q.f_8906_!=null&&p.m_20280_(q)<=2304&&PactEncounter.room(q)==room&&(q==p||!selfOnly&&Pact.n(q,"fps")==0))
-   PactWire.channel.send(PacketDistributor.PLAYER.with(()->q),packet);
  }
 }

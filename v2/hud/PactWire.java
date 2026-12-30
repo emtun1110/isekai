@@ -197,7 +197,7 @@ public class PactWire {
   if(value.startsWith("~Q")){PactAppraisalScreen.receive(value.substring(2));return;}
   if(value.startsWith("~h")){PactShadowFxClient.accept(value.substring(2));return;}
   if(value.startsWith("~B")){PactBossFxClient.accept(value.substring(2));return;}
-  if(value.startsWith("~j")){PactCareerVisualClient.accept(value.substring(2));return;}
+  if(value.startsWith("~j")){if(Boolean.getBoolean("isekai.career0329.client"))System.out.println("CAREER0329 FX RECEIVED "+value);PactCareerVisualClient.accept(value.substring(2));return;}
   if(value.startsWith("~d")){activeSkillSeconds=PactSkillActiveHud.decode(value.substring(2));return;}
   if(value.startsWith("~w")){PactShadowAvatar.accept(value.substring(2));return;}
   if(value.startsWith("~y")){PactShadowSceneClient.receive(value.substring(2));return;}

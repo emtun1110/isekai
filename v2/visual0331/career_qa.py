@@ -92,8 +92,8 @@ def run(candidate,server,root,ecj,out,deps):
      captured=(folder/(marker+'.ok')).exists()
      print(f'CAREER0329 DIAGNOSTIC {request} raw={raw} server={cast} capture={captured}',flush=True)
      for name in ('server.log','client.log'):
-      print(name+' QA markers:\n'+'\n'.join(row for row in log(name).splitlines() if 'CAREER0329' in row)[-6000:],flush=True)
-     (out/'career-failure.txt').write_text('\n'.join(row for name in ('server.log','client.log') for row in log(name).splitlines() if 'CAREER0329' in row))
+      print(name+' QA markers:\n'+'\n'.join(row for row in log(name).splitlines() if 'CAREER0329' in row or (any(x in row for x in ('Exception', 'LinkageError', 'NoSuchMethodError', 'Failed to handle', 'PactCareerVisualServer', 'PactWire:')) and 'HttpConnectTimeout' not in row))[-6000:],flush=True)
+     (out/'career-failure.txt').write_text('\n'.join(row for name in ('server.log','client.log') for row in log(name).splitlines() if 'CAREER0329' in row or (any(x in row for x in ('Exception', 'LinkageError', 'NoSuchMethodError', 'Failed to handle', 'PactCareerVisualServer', 'PactWire:')) and 'HttpConnectTimeout' not in row)))
      raise
     if not label.endswith('-off'):
      png=folder/('career-'+marker+'.png');to=out/(label+'.png');shutil.copy2(png,to);shots.append(to)

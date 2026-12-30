@@ -552,6 +552,7 @@ final class PactJobCombat {
   PactEvolution.paid(p,i);
   if(s.ultimate())PactTreeCharge.landed(p,accelerated,landed);
   String combo=PactCareerRuntime.complete(p,i,success,flags,first,armed);
+  if(Boolean.getBoolean("isekai.career0329.server"))System.out.println("CAREER0329 FX DISPATCH kit="+k.id()+" slot="+i+" contacts="+visualTargets.size()+" range="+s.range());
   PactCareerVisualServer.play(p,k.id(),i,p.m_20154_(),s.range(),visualTargets,multiBurst?PactCareerBurstPlan.forKit(k.id()).duration():14,friends);
   if(p.f_8906_!=null){Guild.hit(p,24);if(Pact.inSkillTower(p))Guild.hit(p,67);}
   Isekai.bar(p,s.name()+" • "+combo);

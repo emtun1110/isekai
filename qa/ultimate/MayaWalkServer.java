@@ -104,9 +104,9 @@ public final class MayaWalkServer {
       throw new AssertionError("owner must disconnect and helper must finish");
      System.out.println("MAYA WALK OWNER OFFLINE actual second client completed owner's authorized work");
     }
-    var actors=PactEstate.actors.entrySet().stream().filter(x->x.getKey().matches("n[0-9]+")).toList();
-    if(actors.isEmpty()||actors.stream().map(x->x.getValue().m_20148_()).distinct().count()!=actors.size()||
-       actors.stream().anyMatch(x->Math.hypot(x.getValue().m_20185_()-p.m_20185_(),x.getValue().m_20189_()-p.m_20189_())>PactNpcActors.VIEW_RADIUS+5))
+    var actors=PactEstate.actors.entrySet().stream().filter(entry->entry.getKey().matches("n[0-9]+")).toList();
+    if(actors.isEmpty()||actors.stream().map(entry->entry.getValue().m_20148_()).distinct().count()!=actors.size()||
+       actors.stream().anyMatch(entry->Math.hypot(entry.getValue().m_20185_()-p.m_20185_(),entry.getValue().m_20189_()-p.m_20189_())>PactNpcActors.VIEW_RADIUS+5))
      throw new AssertionError("nearby unique residents not retained");
     System.out.println("MAYA WALK RESIDENTS "+actors.size()+" local, actual positions; "+PactNpcActors.board(p,2));
     finished=true;System.out.println("MAYA WALK PASS four sites; no further position changes; distance="+distance);
