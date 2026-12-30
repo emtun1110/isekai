@@ -91,6 +91,31 @@ public final class ProfessionIconNativeQA {
    u.pop();
   }
  }
+ static void weaponSheet(Royal u){
+  int w=u.g.m_280182_(),h=u.g.m_280206_();
+  u.box(0,0,w,h,0xff0b192e);u.t("G • BIỂU TƯỢNG VŨ KHÍ ĐANG HỖ TRỢ",10,9,Royal.W,w-20);
+  int count=0,col=(w-16)/3,row=39;
+  for(int f=1;f<64;f++){
+   var family=PactGearCatalog.family(f);
+   if(family==null||family.active()==null)continue;
+   int x=8+(count%3)*col,y=28+(count/3)*row;
+   u.box(x,y,col-3,row-3,0xff172c44);
+   u.push(x+6,y+6,2f);SkillGlyph.weapon(u,f,0,0,Royal.M);u.pop();
+   u.t(family.name(),x+36,y+7,Royal.W,col-43);
+   u.t(family.active().name(),x+36,y+19,Royal.M,col-43);count++;
+  }
+  need(count==17||count==30,"actual active weapon icon coverage "+count);
+ }
+ static void cleanLayer(ScreenEvent.Render.Post e,int mode)throws Exception{
+  // Native text in the menu is depth tested. Flush it, then render the
+  // diagnostic sheet in a foreground layer, so no residual labels bleed through.
+  var g=e.getGuiGraphics();g.m_280262_();var pose=g.m_280168_();pose.m_85836_();
+  try{
+   pose.m_252880_(0,0,300);var u=new Royal(g);
+   if(mode<=4)sheet(u,mode==3?0:16);else if(mode==5)badgeSheet(u);else weaponSheet(u);
+   g.m_280262_();shot(mode==3?"atlas-00-15":mode==4?"atlas-16-31":mode==5?"hud-badges":"weapon-g-icons");
+  }finally{pose.m_85849_();}
+ }
  @SubscribeEvent public static void render(ScreenEvent.Render.Post e){
   if(!active()||stage==99||!(e.getScreen() instanceof PactAtlas a))return;
   try{
@@ -102,13 +127,11 @@ public final class ProfessionIconNativeQA {
     }}
     need(mask==31,"all five real skill cards "+kit+" mask="+mask);
     shot(String.format(Locale.ROOT,"menu-%02d",kit));menuCount++;stage=2;
-   }else if(stage==3||stage==4){
-    var u=new Royal(e.getGuiGraphics());sheet(u,stage==3?0:16);shot(stage==3?"atlas-00-15":"atlas-16-31");stage++;
-   }else if(stage==5){
-    badgeSheet(new Royal(e.getGuiGraphics()));shot("hud-badges");stage=6;
-   }else if(stage==6){
+   }else if(stage>=3&&stage<=6){
+    cleanLayer(e,stage);stage++;
+   }else if(stage==7){
     need(menuCount==32,"all 32 actual skill pages");
-    Files.writeString(OUT.resolve("PASS.txt"),"PROFESSION ICON NATIVE PASS menus="+menuCount+" icons="+(menuCount*5)+" atlas=2 HUD=6");
+    Files.writeString(OUT.resolve("PASS.txt"),"PROFESSION ICON NATIVE PASS menus="+menuCount+" icons="+(menuCount*5)+" atlas=2 HUD=6 G=active");
     stage=99;
    }
   }catch(Throwable t){fail(t);}

@@ -38,7 +38,7 @@ with (output/'game.log').open('w') as log:
    if (evidence/'FAILED.txt').exists():raise RuntimeError((evidence/'FAILED.txt').read_text())
    if (evidence/'PASS.txt').exists():
     assert len(list(evidence.glob('menu-*.png')))==32
-    assert all((evidence/name).is_file() for name in ('atlas-00-15.png','atlas-16-31.png','hud-badges.png'))
+    assert all((evidence/name).is_file() for name in ('atlas-00-15.png','atlas-16-31.png','hud-badges.png','weapon-g-icons.png'))
     print((evidence/'PASS.txt').read_text(),flush=True);break
    if p.poll() is not None:raise RuntimeError('Profession icon client exited')
    time.sleep(2)
