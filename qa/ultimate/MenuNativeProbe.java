@@ -27,6 +27,16 @@ final class MenuNativeProbe {
   var selected=a.shownRows.get(a.cursor);
   a.m_7933_(257,0,0);
   need(selected.equals(a.readingDetail),"Enter on deliberately selected informational row");
+  // Simulate a remembered safe view with a row that only appears after the
+  // delayed book. Never restore the confirmation/quote or send a command.
+  a.readingDetail=null;a.m_7920_(257,0,0);
+  a.cursor=2;a.selectionInvalidated=false;a.railOffset=3;
+  var view=a.location();
+  need(view.tab()==4&&view.query().equals("ultimate qa focus")&&view.focus().equals(changed)&&view.railOffset()==3,"view identity");
+  a.live.remove(changed);a.filter();a.pendingRestore=view;a.restoreBookReady=false;a.restoreViewRows();
+  need(a.selectionInvalidated&&a.cursor<0&&a.pendingRestore!=null,"wait for delayed rows");
+  a.live.add(changed);a.refreshRows();a.restoreBookReady=true;a.restoreViewRows();
+  need(a.cursor>=0&&a.shownRows.get(a.cursor).equals(changed)&&a.pendingRestore==null&&!a.selectionInvalidated&&a.choice==null&&a.pending.isEmpty(),"delayed view safely restored");
   System.out.println("OBS MENU_REFRESH_NATIVE PASS");
  }
 }

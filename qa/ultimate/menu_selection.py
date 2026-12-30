@@ -17,13 +17,14 @@ class MenuSelectionProbe {
  final List<Entry> shownRows=new ArrayList<>();
  List<Entry> replacement=List.of();
  int cursor=-1,page,capacity=2,firstCount=2;
- boolean selectionInvalidated;
+ boolean selectionInvalidated,restoreBookReady;
+ Object pendingRestore;
  Entry choice;
  String pending="",quote="",value="",error="",result="";
  long noticeUntil;
  int startIndex(){return page==0?0:firstCount+(page-1)*capacity;}
  static int pageFor(int index,int first,int rest){return index<first?0:1+(index-first)/rest;}
- void filter(){selectionInvalidated=false;shownRows.clear();shownRows.addAll(replacement);}
+ void filter(){pendingRestore=null;restoreBookReady=false;selectionInvalidated=false;shownRows.clear();shownRows.addAll(replacement);}
  static Entry row(String cmd,String label){return new Entry(1,cmd,label,label);}
  static void need(boolean ok,String message){if(!ok)throw new AssertionError(message);}
  void rows(List<Entry> old,List<Entry> next,int focus,int p){

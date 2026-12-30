@@ -12,13 +12,15 @@ libs=[a,*list((client/'libraries/net/minecraftforge/forge').rglob('*-client.jar'
 for d in [server/'libraries',client/'libraries',client/'overrides/mods',P('work/deps')]:
  libs.extend(p for p in sorted(d.rglob('*.jar')) if 'isekai-' not in p.name.lower() and not any(s in p.name for s in ('-slim','-extra','server-','installertools')))
 out=P('work/ultimate');out.mkdir()
-files=['v2/hud/'+n+'.java' for n in ['GalleryPacer','GallerySync','GalleryMotion','PactBossFocus','PactCosmeticQueue','PactCosmeticNet','PactCosmeticScreen','PactCosmeticServer']]+['v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java']
+files=['v2/hud/'+n+'.java' for n in ['GalleryPacer','GallerySync','GalleryMotion','PactBossFocus','PactCosmeticQueue','PactCosmeticNet','PactCosmeticScreen','PactCosmeticServer','PactKeys','PactCosmeticReceipt','PactCosmeticReceiptStore']]+['v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud038/src/AtlasSessionMemory.java']
 sp.run(['java','-jar','work/ecj.jar','-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,libs)),'-d',str(out),*files],check=True)
 delta={p.relative_to(out).as_posix():p.read_bytes() for p in out.rglob('*.class')}
 for f in files:assert 'vn/isekai/'+P(f).stem+'.class' in delta
 target=P('work/exact.jar')
 with zipfile.ZipFile(a) as z,zipfile.ZipFile(target,'x',zipfile.ZIP_DEFLATED,compresslevel=3) as dst:
- assert set(delta)-set(z.namelist())=={'vn/isekai/GalleryPacer.class','vn/isekai/PactCosmeticQueue.class','vn/isekai/PactCosmeticQueue$Key.class','vn/isekai/PactCosmeticQueue$Receipt.class','vn/isekai/PactCosmeticQueue$Ticket.class','vn/isekai/PactCosmeticNet$Pending.class'},set(delta)-set(z.namelist())
+ new=set(delta)-set(z.namelist())
+ required={'vn/isekai/GalleryPacer.class','vn/isekai/PactCosmeticQueue.class','vn/isekai/PactCosmeticQueue$Key.class','vn/isekai/PactCosmeticQueue$Receipt.class','vn/isekai/PactCosmeticQueue$Ticket.class','vn/isekai/PactCosmeticNet$Pending.class','vn/isekai/AtlasSessionMemory.class','vn/isekai/PactAtlas$SavedView.class','vn/isekai/PactCosmeticReceipt.class','vn/isekai/PactCosmeticReceipt$Stage.class','vn/isekai/PactCosmeticReceiptStore.class'}
+ assert required<=new and all(n in required or n.startswith('vn/isekai/PactCosmeticReceipt$') for n in new),new
  for n in sorted(set(z.namelist())|set(delta)):
   info=zipfile.ZipInfo(n)
   info.compress_type=zipfile.ZIP_DEFLATED

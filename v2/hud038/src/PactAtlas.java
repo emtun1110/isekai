@@ -136,14 +136,40 @@ final class PactAtlas extends Screen {
  long refreshAt;
  String[] profileSeen;
  String quote="";
- record Location(int tab,int page,String query,boolean directory,int featureGroup){}
+ record Location(int tab,int page,String query,boolean directory,int featureGroup,int gearGroup,int towerGroup,int sort,boolean reverse,int railOffset,Entry focus,boolean invalid){}
+ record SavedView(Location location,List<Location> trail){}
+ static final AtlasSessionMemory<SavedView> sessionView=new AtlasSessionMemory<>();
  final Deque<Location> trail=new ArrayDeque<>();
+ Location pendingRestore;
+ boolean restoreBookReady;
+ Location location(){
+  if(pendingRestore!=null)return pendingRestore;
+  int selected=cursor>=0?cursor:tab!=0&&capacity>0&&firstCount>0?startIndex():-1;
+  Entry focus=selected>=0&&selected<shownRows.size()?shownRows.get(selected):null;
+  return new Location(tab,page,query,directory,featureGroup,gearGroup,towerGroup,sort32,reverse32,railOffset,focus,selectionInvalidated);
+ }
+ static void forgetView(){sessionView.clear();}
+ void restoreLocation(Location loc){
+  select(loc.tab());query=loc.query();directory=loc.directory();featureGroup=loc.featureGroup();
+  gearGroup=loc.gearGroup();towerGroup=loc.towerGroup();sort32=loc.sort();reverse32=loc.reverse();railOffset=loc.railOffset();
+  filter();pendingRestore=loc;restoreBookReady=false;selectionInvalidated=true;
+  restoreViewRows();
+ }
+ void restoreViewRows(){
+  var loc=pendingRestore;
+  if(loc==null||capacity<=0||firstCount<=0)return;
+  page=clamp(loc.page(),last());
+  cursor=uniqueEntry(shownRows,loc.focus());
+  if(cursor>=0)page=pageFor(cursor,firstCount,capacity);
+  selectionInvalidated=loc.invalid()||!restoreBookReady||(loc.focus()!=null&&cursor<0)||page!=loc.page()&&cursor<0;
+  if(restoreBookReady)pendingRestore=null;
+ }
  static int lastTab,lastPage;final int[] bookmarks33=new int[45];
  static final int[] shortcuts={0,8,1,16,3,2,4,19,20,5,30,22,44,11,18};
  void switchTab(int dest){trail.clear();select(dest);}
  void navigate(int dest){
   if(trail.size()>=24)trail.removeLast();
-  trail.push(new Location(tab,page,query,directory,featureGroup));select(dest);
+  trail.push(location());select(dest);
  }
  void refresh(){
   int seq=PactWire.next();
@@ -161,7 +187,10 @@ final class PactAtlas extends Screen {
  static String stored(Entry e){return all.contains(e)?e.cmd():e.cmd()+"~"+e.tab()+"~"+e.label().replace(";","").replace("~","");}
  static String keyOf(String row){return row.startsWith("khue ")&&row.matches("khue [a-z]+ [0-9 ]+~.*")?row.split("~",2)[0]:row;}
  static Set<String> pins(){var ids=new HashSet<String>();for(var row:saved("favorites"))ids.add(keyOf(row));return ids;}
- void rememberPage(){lastTab=tab;lastPage=page;}
+ void rememberPage(){
+  lastTab=tab;lastPage=page;
+  sessionView.put(Minecraft.m_91087_().m_91403_(),new SavedView(location(),List.copyOf(trail)));
+ }
 
  int tab,page,cols,capacity,left,top,width,height,cw,drag=-1,ox,oy;
  final Set<String> pinned=pins();
@@ -180,7 +209,11 @@ final class PactAtlas extends Screen {
  static void openFromKey(Minecraft mc,int tab,net.minecraft.client.KeyMapping key){
   // Screen installation releases vanilla key mappings. Sample first.
   int code=key.m_90857_()?key.getKey().m_84873_():-1;
-  open(mc,tab);
+  var prior=tab==0&&mc.f_91080_==null?sessionView.get(mc.m_91403_()):null;
+  if(prior!=null){
+   PactAtlas a=new PactAtlas(Component.m_237113_("Tinh bàn Khế Ước"));mc.m_91152_(a);
+   a.restoreLocation(prior.location());a.trail.addAll(prior.trail());
+  }else open(mc,tab);
   if(mc.f_91080_ instanceof PactAtlas a&&code>=32&&code<=348)a.openingKey=code;
  }
  static void open(Minecraft mc,int tab){
@@ -193,7 +226,7 @@ final class PactAtlas extends Screen {
  public boolean m_7043_(){return false;}
  void select(int n){
   if(tab>=0&&tab<45&&query.isBlank()&&!directory&&featureGroup<0&&!bindingSkills&&sort32==0)bookmarks33[tab]=page;
-  sort32=0;reverse32=false;
+  pendingRestore=null;restoreBookReady=false;sort32=0;reverse32=false;
   carry=-1;bindingSkills=false;bindingChoice=0;skillInfo.clear();jobMeta.clear();skillScroll=skillScrollMax=0;readingDetail=null;
   closeGear();closeTowerResult();gearGroup=0;towerGroup=0;featureGroup=-1;if(awaiting==0)result="";
   directory=false;wheel=-1;oddsView=-1;secretSelected=-1;secretOffset=0;cursor=-1;quote="";status="";tab=n;page=0;query="";live.clear();choice=null;pending="";value="";error="";
@@ -255,7 +288,7 @@ final class PactAtlas extends Screen {
    if(a.length==2&&a[0].matches("[a-z]+(?: [a-zA-Z0-9_]+){0,2}"))live.add(entry(tab,"khue "+a[0],a[1]));
   }
   if(tab==1)live.sort(Comparator.comparingInt(e->e.cmd().startsWith("khue jobskill ")?0:1));
-  refreshRows();
+  refreshRows();if(pendingRestore!=null){restoreBookReady=true;restoreViewRows();}
  }
  static boolean quick(String cmd){
   return switch(cmd){
@@ -428,7 +461,8 @@ final class PactAtlas extends Screen {
   Entry focus=cursor>=0&&cursor<shownRows.size()?shownRows.get(cursor):null;
   boolean wasInvalid=selectionInvalidated;
   boolean confirmVisible=choice!=null&&shownRows.contains(choice);
-  filter();
+  var restoring=pendingRestore;boolean bookReady=restoreBookReady;
+  filter();pendingRestore=restoring;restoreBookReady=bookReady;
   selectionInvalidated=wasInvalid;
   if(focus!=null){
    cursor=uniqueEntry(shownRows,focus);
@@ -446,7 +480,7 @@ final class PactAtlas extends Screen {
   }
  }
  void filter(){
-  selectionInvalidated=false;
+  pendingRestore=null;restoreBookReady=false;selectionInvalidated=false;
   shownRows.clear();
   String k=fold(query.trim());
   if(tab==PactMenuHub.TAB){
@@ -599,7 +633,7 @@ final class PactAtlas extends Screen {
   if(oldCapacity>0&&(oldCapacity!=capacity||oldFirst!=firstCount)&&cursor>=0&&cursor<shownRows.size()&&page==pageFor(cursor,oldFirst,oldCapacity))page=pageFor(cursor,firstCount,capacity);
   if(tab==16&&oldGearGroups!=gearGroups())refreshRows();
   if(towerLanding()&&!towerGroups()&&towerGroup!=0){groupTower(0);selectionInvalidated=true;}
-  page=clamp(page,last());if(cursor>=shownRows.size())cursor=-1;
+  restoreViewRows();page=clamp(page,last());if(cursor>=shownRows.size())cursor=-1;
  }
  int firstCount;
  static int pageFor(int index,int first,int rest){return index<first?0:1+(index-first)/rest;}
@@ -1010,7 +1044,7 @@ final class PactAtlas extends Screen {
   if(gearGroups())paintGearGroups(p,x,y,width);
   else if(!deck())Strip33.draw(this,p,x+6,y+42,width-12);
   if(towerGroups())paintTowerGroups(p,x,y,width);
-  if(mx!=lastMouseX||my!=lastMouseY){cursor=-1;lastMouseX=mx;lastMouseY=my;}
+  if(mx!=lastMouseX||my!=lastMouseY){if(lastMouseX!=Integer.MIN_VALUE)cursor=-1;lastMouseX=mx;lastMouseY=my;}
   int hover=cursor>=0?cursor:hit(mx,my);
   rightSidebar(p,mx,my,hover>=0&&hover<shownRows.size()?shownRows.get(hover):null);
   if(deck())deckDraw(p,hover);else for(int k=0;k<capacity;k++){
@@ -1454,9 +1488,9 @@ final class PactAtlas extends Screen {
   else if(directory){directory=false;page=0;filter();}
   else if(tab==29&&wheel>=0){wheel=-1;page=0;filter();}
   else if(!trail.isEmpty()){
-   var loc=trail.pop();select(loc.tab());query=loc.query();directory=loc.directory();featureGroup=loc.featureGroup();filter();page=loc.page();
+   restoreLocation(trail.pop());
   }else if(tab!=0){rememberPage();select(0);}
-  else Minecraft.m_91087_().m_91152_(null);
+  else {rememberPage();Minecraft.m_91087_().m_91152_(null);}
  }
  boolean leaveCurrentFeature(){
   if(readingDetail!=null){readingDetail=null;return true;}
@@ -1496,7 +1530,7 @@ final class PactAtlas extends Screen {
  public boolean m_6375_(double ax,double ay,int button){
   if(screenW!=f_96543_||screenH!=f_96544_)geometry(f_96543_,f_96544_);
   if(button==0&&TradePanel32.buttons(this,null,(int)ax,(int)ay))return true;
-  int x=(int)ax,y=(int)ay;cursor=-1;selectionInvalidated=false;
+  int x=(int)ax,y=(int)ay;pendingRestore=null;cursor=-1;selectionInvalidated=false;
   if(button==0&&rail>0&&!moving&&x>=left-rail&&x<left&&y>=top&&y<top+height){
    int row=railRowAt(height,y-top);
    if(row>=0&&x>=left-rail+4&&x<left-7)switchTab(shortcuts[railOffset+row]);
@@ -1635,7 +1669,7 @@ final class PactAtlas extends Screen {
   if(gearSlot>=0){if(d!=0)scrollGear(d>0?-2:2);return true;}
   if(showingResult()){if(d!=0)scrollTower(d>0?-1:1);return true;}
   if(secrets()){if(secretSelected<0)scrollSecret(d>0?-1:1);return true;}
-  cursor=-1;selectionInvalidated=false;if(!moving&&choice==null)page=clamp(page+(d>0?-1:1),last());
+  pendingRestore=null;cursor=-1;selectionInvalidated=false;if(!moving&&choice==null)page=clamp(page+(d>0?-1:1),last());
   return true;
  }
  private final java.util.Set<Integer> heldActions=new java.util.HashSet<>();
@@ -1662,7 +1696,7 @@ final class PactAtlas extends Screen {
   if(choice==null&&towerGroups()&&(mods&2)!=0&&key>=49&&key<=52){groupTower(key-49);return true;}
   if(choice==null&&key>=262&&key<=265&&!shownRows.isEmpty()&&capacity>0){
    int delta=key==262?1:key==263?-1:key==264?cols:-cols;
-   selectionInvalidated=false;cursor=clamp(cursor<0?startIndex():cursor+delta,shownRows.size()-1);
+   pendingRestore=null;selectionInvalidated=false;cursor=clamp(cursor<0?startIndex():cursor+delta,shownRows.size()-1);
    page=pageFor(cursor,firstCount,capacity);return true;
   }
   if(key==259){cursor=-1;

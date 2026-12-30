@@ -68,6 +68,7 @@ final class PactCosmeticScreen extends Screen {
       case "PURCHASED","OWNED"->"Đã sở hữu";
       case "INSUFFICIENT"->"Không đủ xu";
       case "CANCELLED","EXPIRED"->"Chưa mua";
+      case "GRANT_WAIT"->"Đang đối chiếu quyền";case "SAVE_WAIT"->"Chưa xác minh lưu";case "REFUNDED"->"Đã hoàn xu";
       default->"Kiểm tra lại";
      };
      return;
@@ -77,6 +78,7 @@ final class PactCosmeticScreen extends Screen {
   s.notice=switch(state.result()){
    case "STATUS"->"";case "PURCHASED"->"Đã mở khóa ngoại trang";case "OWNED"->"Bạn đã sở hữu";
    case "INSUFFICIENT"->"Không đủ xu";case "EQUIPPED"->"Đã mặc ngoại trang";case "RESET"->"Đã về skin Minecraft";
+   case "GRANT_WAIT"->"Đang đối chiếu quyền YSM • mở lại để xem";case "SAVE_WAIT"->"Chưa xác minh lưu • không mua lại";case "REFUNDED"->"Đã hoàn lại xu";
    case "BUSY"->"Đang có lượt mua • thử lại sau";case "CANCELLED"->"Lượt mua đã hủy • chưa trừ xu";case "QUOTE"->"Xác nhận giá";case "EXPIRED"->"Báo giá hết hạn · chọn lại";default->"Chưa thể giao dịch";
   };
   if("QUOTE".equals(state.result())&&state.nonce()>0&&state.index()==s.index()&&s.canBuy()&&!s.hasOwned()){s.quoteNonce=state.nonce();s.confirmPurchase=true;}

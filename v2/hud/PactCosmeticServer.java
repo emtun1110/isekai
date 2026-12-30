@@ -1,5 +1,6 @@
 package vn.isekai;
 import java.math.BigInteger;
+import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,8 +18,9 @@ public final class PactCosmeticServer {
  static volatile Map<String,PactCosmeticAuthority.Entry> personal=Map.of();
  static final Path PRIVATE=Path.of("config","isekai-cosmetics-private.tsv");
  static long lastSave; static boolean saved;
+ static final Set<UUID> dirtyReceipts=new HashSet<>();
  @SubscribeEvent public static void start(ServerStartingEvent e){
-  restoreTicks.clear();saved=false;lastSave=0;PactCosmeticNet.resetPurchases();
+  restoreTicks.clear();dirtyReceipts.clear();saved=false;lastSave=0;PactCosmeticNet.resetPurchases();
   allowed=Map.of();personal=Map.of();
   try{
    if(!Files.isRegularFile(FILE)){
@@ -60,6 +62,7 @@ public final class PactCosmeticServer {
  }
  @SubscribeEvent public static void restore(net.minecraftforge.event.TickEvent.PlayerTickEvent event){
   if(event.phase!=net.minecraftforge.event.TickEvent.Phase.END||!(event.player instanceof ServerPlayer p))return;
+  if(Math.floorMod(p.f_19797_+p.m_20148_().hashCode(),100)==0&&purchaseReady()&&!PactCosmeticNet.purchases.pending(p.m_20148_()))reconcile(p);
   int t=restoreTicks.getOrDefault(p,0);
   if(t<0)return;
   t++;
@@ -142,31 +145,106 @@ public final class PactCosmeticServer {
   if(e.phase==net.minecraftforge.event.TickEvent.Phase.END)PactCosmeticNet.drain(e.getServer());
  }
  @SubscribeEvent public static void purchaseLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e){
-  if(e.getEntity() instanceof ServerPlayer p)PactCosmeticNet.disconnected(p);
+  if(e.getEntity() instanceof ServerPlayer p){PactCosmeticNet.disconnected(p);dirtyReceipts.remove(p.m_20148_());}
+ }
+ static boolean persistReceipt(ServerPlayer p){
+  try{PactCosmeticReceiptStore.flush(p);dirtyReceipts.remove(p.m_20148_());return true;}
+  catch(IOException ex){dirtyReceipts.add(p.m_20148_());System.err.println("[ISEKAI cosmetics] Wallet save not verified; transaction pending.");return false;}
+  finally{lastSave=System.nanoTime();saved=true;}
+ }
+ static String purchaseBlock(ServerPlayer p){
+  if(dirtyReceipts.contains(p.m_20148_()))return "SAVE_WAIT";
+  try{return PactCosmeticReceiptStore.pending(PactGift3.wallet(p))==null?null:"GRANT_WAIT";}
+  catch(RuntimeException malformed){return "SAVE_WAIT";}
+ }
+ static String receiptResult(ServerPlayer p,int index,long nonce){
+  try{
+   var w=PactGift3.wallet(p);var r=PactCosmeticReceiptStore.get(w,index);
+   if(r==null||r.nonce()!=nonce)return null;
+   if(owned(w,PactCosmeticCatalog.models().get(index).code())!=(r.stage()!=PactCosmeticReceipt.Stage.REFUNDED))return "SAVE_WAIT";
+   return dirtyReceipts.contains(p.m_20148_())?"SAVE_WAIT":r.result();
+  }catch(RuntimeException malformed){return "SAVE_WAIT";}
+ }
+ static PactCosmeticReceipt latestReceipt(ServerPlayer p){
+  try{
+   var w=PactGift3.wallet(p);var pending=PactCosmeticReceiptStore.pending(w);
+   return pending==null?PactCosmeticReceiptStore.latest(w):pending;
+  }catch(RuntimeException malformed){return null;}
+ }
+ static String finishReceipt(ServerPlayer p,PactCosmeticReceipt receipt,PactCosmeticAuthority.Entry entry,boolean refund){
+  var copy=PactGift3.wallet(p).m_6426_();
+  var current=PactCosmeticReceiptStore.pending(copy);
+  if(!receipt.equals(current))return "SAVE_WAIT";
+  PactCosmeticReceipt terminal=refund?receipt.refund(new DetachedWallet(copy),entry,true):receipt.granted();
+  PactCosmeticReceiptStore.put(copy,terminal);
+  PactGift3.save(p,copy);
+  return persistReceipt(p)?terminal.result():"SAVE_WAIT";
+ }
+ // Never grant on an unverified debit. On ambiguous recovery, do not revoke
+ // or refund a model that may already have been granted; retry the same receipt.
+ static String settleReceipt(ServerPlayer p,PactCosmeticReceipt receipt,boolean verified,boolean initial,boolean explicitWear){
+  if(!safe(p))return "GRANT_WAIT";
+  var model=PactCosmeticCatalog.models().get(receipt.index());var entry=entry(p,model.code());
+  if(!receipt.matches(receipt.index(),entry)||!owned(PactGift3.wallet(p),model.code())||!loadedModels(p).contains(entry.modelId()))return "GRANT_WAIT";
+  if(!verified&&!persistReceipt(p))return "SAVE_WAIT";
+  try{
+   boolean granted=authorize(p,entry);
+   // An already-issued grant may return zero; an explicit wear is a second
+   // authoritative check, not an automatic appearance change.
+   if(!granted&&explicitWear)granted=wear(p,entry);
+   if(granted&&loadedModels(p).contains(entry.modelId()))return finishReceipt(p,receipt,entry,false);
+   if(initial&&!granted&&command(p,"ysm auth "+selector(p)+" remove "+modelArgument(entry)))return finishReceipt(p,receipt,entry,true);
+  }catch(RuntimeException uncertain){dirtyReceipts.add(p.m_20148_());return "SAVE_WAIT";}
+  return "GRANT_WAIT";
+ }
+ static void reconcile(ServerPlayer p){
+  if(!safe(p))return;
+  try{
+   var w=PactGift3.wallet(p);
+   if(!w.m_128441_(PactCosmeticReceiptStore.KEY)&&!dirtyReceipts.contains(p.m_20148_()))return;
+   var r=PactCosmeticReceiptStore.pending(w);
+   if(r==null){if(dirtyReceipts.contains(p.m_20148_()))persistReceipt(p);return;}
+   boolean verified=false;
+   if(dirtyReceipts.contains(p.m_20148_())){if(!persistReceipt(p))return;verified=true;}
+   settleReceipt(p,r,verified,false,false);
+  }catch(RuntimeException malformed){dirtyReceipts.add(p.m_20148_());}
  }
  static String buy(ServerPlayer p,int index){
-  if(!safe(p)||index<0||index>=PactCosmeticCatalog.models().size())return "UNAVAILABLE";
-  var m=PactCosmeticCatalog.models().get(index);var entry=entry(p,m.code());
-  if(entry==null||!loadedModels(p).contains(entry.modelId()))return "UNAVAILABLE";
-  var before=PactGift3.wallet(p);if(owned(before,m.code()))return "OWNED";
-  if(saved&&System.nanoTime()-lastSave<2_000_000_000L)return "BUSY"; // avoid repeated global saves
-  var copy=before.m_6426_();var result=PactCosmeticAuthority.purchase(new DetachedWallet(copy),entry,true);
-  if(result!=PactCosmeticAuthority.Result.PURCHASED)return result.name();
-  // One root swap includes both coin and ownership. Persist before issuing
-  // external entitlement; if authorization fails restore the prior root.
+  return buy(p,index,java.util.concurrent.ThreadLocalRandom.current().nextLong(1,Long.MAX_VALUE));
+ }
+ static String buy(ServerPlayer p,int index,long nonce){
+  if(!safe(p)||index<0||index>=PactCosmeticCatalog.models().size()||nonce<=0)return "UNAVAILABLE";
   try{
-   PactGift3.save(p,copy);p.m_20194_().m_6846_().m_11302_();lastSave=System.nanoTime();saved=true;
-   if(!authorize(p,entry)||!loadedModels(p).contains(entry.modelId())){command(p,"ysm auth "+selector(p)+" remove "+modelArgument(entry));PactGift3.save(p,before);p.m_20194_().m_6846_().m_11302_();return "UNAVAILABLE";}
-   return "PURCHASED";
-  }catch(RuntimeException ex){
-   PactGift3.save(p,before);try{p.m_20194_().m_6846_().m_11302_();}catch(RuntimeException ignored){}
-   return "ERROR";
-  }
+   String replay=receiptResult(p,index,nonce);if(replay!=null)return replay;
+   String blocked=purchaseBlock(p);if(blocked!=null)return blocked;
+   var m=PactCosmeticCatalog.models().get(index);var entry=entry(p,m.code());
+   if(entry==null||!loadedModels(p).contains(entry.modelId()))return "UNAVAILABLE";
+   var before=PactGift3.wallet(p);if(owned(before,m.code()))return "OWNED";
+   if(saved&&System.nanoTime()-lastSave<2_000_000_000L)return "BUSY"; // pace durable writes
+   var copy=before.m_6426_();var result=PactCosmeticAuthority.purchase(new DetachedWallet(copy),entry,true);
+   if(result!=PactCosmeticAuthority.Result.PURCHASED)return result.name();
+   var r=PactCosmeticReceipt.pending(nonce,index,entry);
+   PactCosmeticReceiptStore.put(copy,r);
+   // Coin, ownership and receipt are one root swap. The verified player.dat
+   // precedes YSM entitlement, so interruption can only leave a pending grant.
+   PactGift3.save(p,copy);
+   if(!persistReceipt(p))return "SAVE_WAIT";
+   return settleReceipt(p,r,true,true,false);
+  }catch(RuntimeException malformed){dirtyReceipts.add(p.m_20148_());return "SAVE_WAIT";}
  }
  static String equip(ServerPlayer p,int index){
   if(!safe(p)||index<0||index>=PactCosmeticCatalog.models().size())return "UNAVAILABLE";
   var m=PactCosmeticCatalog.models().get(index);var entry=entry(p,m.code());
   if(entry==null||!owned(PactGift3.wallet(p),m.code())||!loadedModels(p).contains(entry.modelId()))return "UNAVAILABLE";
+  try{
+   var receipt=PactCosmeticReceiptStore.get(PactGift3.wallet(p),index);
+   if(receipt!=null&&(receipt.stage()==PactCosmeticReceipt.Stage.REFUNDED||!receipt.matches(index,entry)))return "GRANT_WAIT";
+   if(receipt!=null&&receipt.stage()==PactCosmeticReceipt.Stage.PENDING){
+    if(!purchaseReady())return "GRANT_WAIT";
+    String result=settleReceipt(p,receipt,false,false,true);
+    if(!result.equals("PURCHASED"))return result;
+   }else if(receipt!=null&&dirtyReceipts.contains(p.m_20148_()))return "SAVE_WAIT";
+  }catch(RuntimeException malformed){return "SAVE_WAIT";}
   // Reassert YSM access only for an owned, loaded model. Existing grants may return zero.
   authorize(p,entry);
   if(wear(p,entry)||authorize(p,entry)&&wear(p,entry))return remember(p,m.code());

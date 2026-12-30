@@ -2,7 +2,7 @@ name: Ultimate QA (no release)
 on:
   push:
     branches: [qa/ultimate-major-0.3.49]
-    paths: ['v2/Update.java','v2/Pair.java','qa/ultimate/*.java','qa/ultimate/*.sh','v2/hud/Gallery*.java','v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud/PactBossFocus.java','v2/hud/PactCosmetic*.java','qa/ultimate/*.py','qa/ultimate/purchase/**','qa/ultimate/Probe.java','.github/workflows/ultimate-major-qa.yml']
+    paths: ['v2/Update.java','v2/Pair.java','qa/ultimate/*.java','qa/ultimate/*.sh','v2/hud/Gallery*.java','v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud038/src/AtlasSessionMemory.java','v2/hud/PactKeys.java','v2/hud/PactBossFocus.java','v2/hud/PactCosmetic*.java','qa/ultimate/*.py','qa/ultimate/purchase/**','qa/ultimate/Probe.java','.github/workflows/ultimate-major-qa.yml']
 permissions:
   contents: read
 concurrency:
@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
-      - run: python qa/ultimate/check.py && python qa/ultimate/menu_selection.py && python qa/ultimate/boss_pause.py && bash qa/ultimate/purchase/test.sh
+      - run: python qa/ultimate/check.py && python qa/ultimate/menu_selection.py && python qa/ultimate/menu_memory.py && python qa/ultimate/boss_pause.py && bash qa/ultimate/purchase/test.sh && python qa/ultimate/purchase/receipt_recovery.py
       - name: Verify official input and test QA delta
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |

@@ -31,6 +31,8 @@ public final class PactCosmeticNet {
  }
  static String submitPurchase(ServerPlayer p,Object conn,Request r,long now){
   UUID id=p.m_20148_();
+  String durable=PactCosmeticServer.receiptResult(p,r.index(),r.nonce());
+  if(durable!=null)return durable;
   String replay=purchases.lookup(id,r.index(),r.nonce());
   if(replay!=null){
    if(replay.equals("PENDING")){
@@ -65,7 +67,7 @@ public final class PactCosmeticNet {
   try{
    if(ticket.expired(System.nanoTime()))result="EXPIRED";
    else if(job!=null&&job.request().nonce()==ticket.nonce()&&job.request().index()==ticket.index()&&job.player().m_20194_()==server&&PactWire.uiCurrent(job.player(),job.connection()))
-    result=PactCosmeticServer.buy(job.player(),ticket.index());
+    result=PactCosmeticServer.buy(job.player(),ticket.index(),ticket.nonce());
   }catch(RuntimeException ex){result="ERROR";}
   purchases.finish(ticket,result,System.nanoTime());
   if(job!=null)respond(job.player(),job.connection(),job.request(),result,ticket.nonce());
@@ -84,7 +86,9 @@ public final class PactCosmeticNet {
     String result="STATUS";long nonce=0;
     if(r.op()==1){
      quotes.remove(conn);long bit=1L<<r.index();
+     String blocked=PactCosmeticServer.purchaseBlock(p);
      if(purchases.pending(p.m_20148_()))result="BUSY";
+     else if(blocked!=null)result=blocked;
      else if((PactCosmeticServer.availableMask(p)&bit)==0)result="UNAVAILABLE";
      else if((PactCosmeticServer.ownedMask(p)&bit)!=0)result="OWNED";
      else{nonce=java.util.concurrent.ThreadLocalRandom.current().nextLong(1,Long.MAX_VALUE);quotes.put(conn,new Quote(r.index(),nonce,System.nanoTime()+15_000_000_000L));result="QUOTE";}
@@ -96,8 +100,13 @@ public final class PactCosmeticNet {
      quotes.remove(conn);
      var waiting=purchases.pendingTicket(p.m_20148_());
      var last=purchases.latest(p.m_20148_());
+     var durable=PactCosmeticServer.latestReceipt(p);
      if(waiting!=null){result="WAIT:"+waiting.index();nonce=waiting.nonce();}
-     else if(last!=null){result="LAST:"+last.result()+":"+last.index();nonce=last.nonce();}
+     else if(durable!=null&&(durable.stage()==PactCosmeticReceipt.Stage.PENDING||last==null||last.nonce()==durable.nonce())){
+      String state=PactCosmeticServer.receiptResult(p,durable.index(),durable.nonce());
+      if(state!=null){result="LAST:"+state+":"+durable.index();nonce=durable.nonce();}
+     }else if(last!=null){result="LAST:"+last.result()+":"+last.index();nonce=last.nonce();}
+     else {String blocked=PactCosmeticServer.purchaseBlock(p);if(blocked!=null)result=blocked;}
     }
     respond(p,conn,r,result,nonce);
    }});ctx.setPacketHandled(true);

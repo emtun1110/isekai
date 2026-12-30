@@ -13,6 +13,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.*;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.PlayerDataStorage;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -26,25 +27,35 @@ public final class NativeQueueProbe {
  static int ticks,completed;
  static boolean done;
  static void need(boolean b,String s){if(!b)throw new AssertionError(s);}
- @SuppressWarnings("unchecked") static void setup(MinecraftServer s)throws Exception{
+ @SuppressWarnings("unchecked") static void bind(MinecraftServer s)throws Exception{
   var f=PlayerList.class.getDeclaredField("f_11196_");f.setAccessible(true);
   var g=PlayerList.class.getDeclaredField("f_11197_");g.setAccessible(true);
   players=(List<ServerPlayer>)f.get(s.m_6846_());lookup=(Map<UUID,ServerPlayer>)g.get(s.m_6846_());
-  for(int i=0;i<5;i++){
-   var p=new ServerPlayer(s,s.m_129783_(),new GameProfile(new UUID(42,100+i),"QueueQA"+i)){
-    @Override public void m_213846_(Component x){}
-    @Override public void m_5661_(Component x,boolean overlay){}
-   };
-   p.f_8906_=new ServerGamePacketListenerImpl(s,new Connection(PacketFlow.SERVERBOUND){
-    @Override public void m_129512_(Packet<?> p){}
-    @Override public void m_243124_(Packet<?> p,PacketSendListener c){}
-   },p);
-   p.m_143403_(net.minecraft.world.level.GameType.SURVIVAL);
-   players.add(p);lookup.put(p.m_20148_(),p);actors.add(p);
-   var wallet=PactGift3.wallet(p);new Journey(wallet).save("coin",BigInteger.valueOf(100000));PactGift3.save(p,wallet);
-   need(PactCosmeticServer.ysm(p)&&(PactCosmeticServer.availableMask(p)&1L)==1L,"authorized fixture available");
-   need("UNAVAILABLE".equals(PactCosmeticServer.equip(p,0)),"unowned cannot equip");
-  }
+ }
+ static ServerPlayer actor(MinecraftServer s,int i){
+  var p=new ServerPlayer(s,s.m_129783_(),new GameProfile(new UUID(42,100+i),"QueueQA"+i)){
+   @Override public void m_213846_(Component x){}
+   @Override public void m_5661_(Component x,boolean overlay){}
+  };
+  p.f_8906_=new ServerGamePacketListenerImpl(s,new Connection(PacketFlow.SERVERBOUND){
+   @Override public void m_129512_(Packet<?> p){}
+   @Override public void m_243124_(Packet<?> p,PacketSendListener c){}
+  },p);
+  p.m_143403_(net.minecraft.world.level.GameType.SURVIVAL);
+  players.add(p);lookup.put(p.m_20148_(),p);actors.add(p);
+  return p;
+ }
+ static void init(ServerPlayer p){
+  var wallet=PactGift3.wallet(p);new Journey(wallet).save("coin",BigInteger.valueOf(100000));PactGift3.save(p,wallet);
+  need(PactCosmeticServer.ysm(p)&&(PactCosmeticServer.availableMask(p)&1L)==1L,"authorized fixture available");
+  need("UNAVAILABLE".equals(PactCosmeticServer.equip(p,0)),"unowned cannot equip");
+ }
+ static PlayerDataStorage storage(MinecraftServer s)throws Exception{
+  var f=PlayerList.class.getDeclaredField("f_11204_");f.setAccessible(true);return (PlayerDataStorage)f.get(s.m_6846_());
+ }
+ static void setup(MinecraftServer s)throws Exception{
+  bind(s);
+  for(int i=0;i<5;i++)init(actor(s,i));
   long now=System.nanoTime();
   for(int i=0;i<actors.size();i++){
    var p=actors.get(i);long nonce=1000+i;
@@ -69,9 +80,14 @@ public final class NativeQueueProbe {
    var p=actors.get(i);var result=PactCosmeticNet.purchases.lookup(p.m_20148_(),0,1000+i);
    if("PENDING".equals(result)){gap=true;continue;}
    need(!gap&&"PURCHASED".equals(result),"FIFO result "+i+" "+result);
-   need(new Journey(PactGift3.wallet(p)).coin().equals(BigInteger.valueOf(50000))&&PactCosmeticServer.ownedMask(p)==1L,"charged once");
+   var liveCoin=new Journey(PactGift3.wallet(p)).coin();long liveOwned=PactCosmeticServer.ownedMask(p);
+   if(!liveCoin.equals(BigInteger.valueOf(50000))||liveOwned!=1L)
+    System.out.println("NATIVE PURCHASE DEBUG synthetic="+i+" coin="+liveCoin+" mask="+liveOwned+" bookCoin="+Isekai.book(p).coin());
+   need(liveCoin.equals(BigInteger.valueOf(50000))&&liveOwned==1L,"charged once synthetic="+i+" coin="+liveCoin+" mask="+liveOwned);
    var disk=saved(s,p.m_20148_());
    need(new Journey(disk).coin().equals(BigInteger.valueOf(50000))&&PactCosmeticServer.owned(disk,PactCosmeticCatalog.models().get(0).code()),"actual player.dat saved");
+   var receipt=PactCosmeticReceiptStore.get(disk,0);
+   need(receipt!=null&&receipt.nonce()==1000+i&&receipt.stage()==PactCosmeticReceipt.Stage.GRANTED,"durable exact receipt");
    bought++;
   }
   if(bought!=completed){System.out.println("NATIVE PURCHASE QUEUE completed="+bought);completed=bought;}
@@ -86,15 +102,46 @@ public final class NativeQueueProbe {
   var cancelled=actors.get(4);
   need("CANCELLED".equals(PactCosmeticNet.purchases.lookup(cancelled.m_20148_(),0,1004))&&new Journey(PactGift3.wallet(cancelled)).coin().equals(BigInteger.valueOf(100000))&&PactCosmeticServer.ownedMask(cancelled)==0,"logout cancelled without charge");
   need("UNAVAILABLE".equals(PactCosmeticServer.equip(cancelled,0)),"cancelled and unowned denied");
+  PactCosmeticReceiptStore.flush(cancelled);
+  // Simulate a crash after a verified debit and before issuing any YSM grant.
+  // The next JVM must recover this receipt without another debit.
+  var pendingPlayer=actor(s,5);init(pendingPlayer);
+  var w=PactGift3.wallet(pendingPlayer).m_6426_();var entry=PactCosmeticServer.entry(pendingPlayer,PactCosmeticCatalog.models().get(0).code());
+  need(PactCosmeticAuthority.purchase(new PactCosmeticServer.DetachedWallet(w),entry,true)==PactCosmeticAuthority.Result.PURCHASED,"fixture debit");
+  PactCosmeticReceiptStore.put(w,PactCosmeticReceipt.pending(2000,0,entry));PactGift3.save(pendingPlayer,w);
+  PactCosmeticReceiptStore.flush(pendingPlayer);
+  need(PactCosmeticReceiptStore.pending(saved(s,pendingPlayer.m_20148_()))!=null,"persisted unfinished grant");
   done=true;System.out.println("NATIVE PURCHASE QUEUE PASS (four synthetic users, real YSM bundled fixture)");
   cleanup();
  }
+ static void restart(MinecraftServer s)throws Exception{
+  bind(s);
+  for(int i=0;i<6;i++){
+   var p=actor(s,i);
+   need(storage(s).m_78435_(p)!=null,"real saved player loaded");
+   var w=PactGift3.wallet(p);
+   if(i<4){
+    need("PURCHASED".equals(PactCosmeticServer.receiptResult(p,0,1000+i))&&new Journey(w).coin().equals(BigInteger.valueOf(50000)),"durable replay after restart");
+    need("EQUIPPED".equals(PactCosmeticServer.equip(p,0)),"owned still wears");
+   }else if(i==4){
+    need(new Journey(w).coin().equals(BigInteger.valueOf(100000))&&PactCosmeticServer.ownedMask(p)==0,"cancel preserved");
+   }else{
+    need(PactCosmeticReceiptStore.pending(w)!=null&&new Journey(w).coin().equals(BigInteger.valueOf(50000)),"pending loaded");
+    PactCosmeticServer.reconcile(p);
+    need("PURCHASED".equals(PactCosmeticServer.receiptResult(p,0,2000))&&new Journey(PactGift3.wallet(p)).coin().equals(BigInteger.valueOf(50000)),"pending reconciled without second charge");
+    need(PactCosmeticReceiptStore.get(saved(s,p.m_20148_()),0).stage()==PactCosmeticReceipt.Stage.GRANTED,"reconciled save readback");
+   }
+  }
+  done=true;cleanup();System.out.println("NATIVE PURCHASE RESTART PASS");
+ }
  static void cleanup(){if(players!=null)players.removeAll(actors);if(lookup!=null)for(var p:actors)lookup.remove(p.m_20148_());}
  @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e){
-  if(e.phase!=TickEvent.Phase.END||done||!Boolean.getBoolean("isekai.ultimatePurchaseQA"))return;
+  String phase=System.getProperty("isekai.ultimatePurchaseQA","");
+  if(e.phase!=TickEvent.Phase.END||done||!Set.of("write","read").contains(phase))return;
   ++ticks;
   try{
-   if(ticks==100)setup(e.getServer());
+   if(ticks==100&&phase.equals("read"))restart(e.getServer());
+   else if(ticks==100)setup(e.getServer());
    else if(ticks>100&&!actors.isEmpty())inspect(e.getServer());
    if(ticks>1000&&!done)throw new AssertionError("queue not drained");
   }catch(Throwable ex){done=true;System.out.println("NATIVE PURCHASE QUEUE FAIL");ex.printStackTrace();cleanup();}

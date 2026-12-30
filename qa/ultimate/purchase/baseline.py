@@ -7,8 +7,14 @@ root=P(__file__).resolve().parents[3]
 p=root/'v2/hud/PactCosmeticServer.java'
 original=p.read_text()
 gate='saved&&System.nanoTime()-lastSave<2_000_000_000L'
+# Immutable recipe verified against official v0.3.50 ffa9ad6, not a
+# performance claim for the new FIFO/per-player save path. The older
+# four-client 52778782993 actually measured 26.878–30.306ms saves.
 assert 'if('+gate+')return "BUSY";' in original
-assert 'p.m_20194_().m_6846_().m_11302_();lastSave=System.nanoTime();saved=true;' in original
+if 'PactCosmeticReceiptStore' not in original:
+ assert 'p.m_20194_().m_6846_().m_11302_();lastSave=System.nanoTime();saved=true;' in original
+else:
+ assert 'PactCosmeticReceiptStore.flush(p)' in original
 # One simulated eligible request each, real player-list save in Forge mode.
 measure="""
  static int qaRound;
@@ -60,8 +66,25 @@ elif sys.argv[1:]==['--prepare-forge']:
  verify="  assert 'ISEKAI motion ready=57' in log('server')"
  assert s.count(anchor)==t.count(verify)==1 and 'qaMeasure' not in s
  s=s.replace(anchor,'  if(n>=25&&qaRound<3)qaMeasure(s,Integer.getInteger("check.players",2));\n'+anchor)
- s=s.rstrip().removesuffix('}')+measure+'}\n'
- t=t.replace(verify,verify+'''\n  assert log('server').count('OBS SAVE_BASELINE round=')==3''')
+ native=measure
+ verify_extra=""
+ if 'PactCosmeticReceiptStore' in original:
+  # Same logged-in group, actual verified per-player flush twice; no debit,
+  # model grant or FPS claim. Runs immediately after the baseline save (warm).
+  native=native.replace('void qaMeasure(MinecraftServer server,int count){','void qaMeasure(MinecraftServer server,int count)throws Exception{')
+  needle='  System.out.println("OBS SAVE_BASELINE round="+qaRound+" requests="+count+" busy="+busy+" elapsed_us="+saveNs/1000);'
+  assert native.count(needle)==1
+  native=native.replace(needle,needle+'''
+  var player=server.m_6846_().m_11314_().get(0);
+  long before=System.nanoTime();
+  PactCosmeticReceiptStore.flush(player);
+  long single=System.nanoTime()-before;
+  PactCosmeticReceiptStore.flush(player);
+  System.out.println("OBS SAVE_PLAYER_PAIR round="+qaRound+" players="+count+" single_us="+single/1000+" pair_us="+(System.nanoTime()-before)/1000);
+''')
+  verify_extra="\n  assert log('server').count('OBS SAVE_PLAYER_PAIR round=')==3"
+ s=s.rstrip().removesuffix('}')+native+'}\n'
+ t=t.replace(verify,verify+'''\n  assert log('server').count('OBS SAVE_BASELINE round=')==3'''+verify_extra)
  # Connection exercise only. 1728 MiB fails resource loading even for one client.
  # Keep the previously working 2304 MiB heap for the owner-approved four clients;
  # never apply these options to an FPS run.
