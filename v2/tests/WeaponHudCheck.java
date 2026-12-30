@@ -42,7 +42,7 @@ final class WeaponHudCheck extends GuiGraphics {
  Line line(String text){return lines.stream().filter(l->l.text.equals(text)).findFirst().orElseThrow(()->new AssertionError("Missing "+text+": "+lines));}
  Box box(Line line){return boxes.stream().filter(b->b.wraps(line.x,line.y,line.width)).findFirst().orElseThrow(()->new AssertionError("No box for "+line));}
  void expectWeapon(String status){
-  Box mana=box(line("✦ 102/102")),g=box(line(status));
+  Box mana=box(line("MP 102/102")),g=box(line(status));
   check(g.y>=mana.y+mana.height,"G must sit below upper skill strip: "+g+" / "+mana);
   check(g.y+g.height<=h-72,"G must stay above XP/hotbar: "+g);
   check(g.width<mana.width,"G must be smaller than upper skill strip");
@@ -106,18 +106,18 @@ final class WeaponHudCheck extends GuiGraphics {
     PactLayout.size=size;PactOverlay.lastW=0;
     for(int w:new int[]{240,320,480,854})for(int h:new int[]{170,220,410}){
      var view=new WeaponHudCheck(w,h);
-     view.drawFull("192/200");view.line("✦ 192/200");
+     view.drawFull("192/200");view.line("MP 192/200");
      for(String skill:new String[]{"Z 16s","X 20s","C 24s","V 28s","I 45s"})view.line(skill);
-     Box fullMana=view.box(view.line("✦ 192/200")),fullWeapon=view.box(view.line("G 12s"));
+     Box fullMana=view.box(view.line("MP 192/200")),fullWeapon=view.box(view.line("G 12s"));
      check(fullWeapon.y>=fullMana.y+fullMana.height&&fullWeapon.y+fullWeapon.height<=h-72,"full Mana/skills and compact G separated");
-     view.drawFull("19200/20000");view.line("✦ 19200/20000");
+     view.drawFull("19200/20000");view.line("MP 19200/20000");
      view.draw("G ✓");view.expectWeapon("G ✓");view.line("Boss mẫu");
      view.draw("G 29s • Nhiệm vụ 2/3");
      view.expectWeapon("G 29s");
      view.line("Nhiệm vụ 2/3");
      check(view.lines.stream().noneMatch(l->l.text.startsWith("G 29s •")),"Mission and G must not share wide notice");
      view.draw("Nhiệm vụ 2/3");view.line("Nhiệm vụ 2/3");
-     Box withoutG=view.box(view.line("✦ 102/102"));
+     Box withoutG=view.box(view.line("MP 102/102"));
      check(withoutG.y+withoutG.height<=h-72,"Mana must reserve native item/actionbar even without G");
      check(view.lines.stream().noneMatch(l->l.text.startsWith("G ")),"No weapon, no G");
      PactWire.reward="Thưởng";PactWire.rewardUntil=System.nanoTime()+1000000000L;

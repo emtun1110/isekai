@@ -50,19 +50,19 @@ public final class PactEnergyForgeCheck {
   return p;
  }
  static void genericHeal(MinecraftServer s,ServerPlayer p){
-  var ally=player(s,new Wire());var players=s.m_6846_().m_11314_();
+  var ally=player(s,new Wire());var players=List.of(p,ally);
   p.m_19880_().add("i2den");ally.m_19880_().add("i2den");
-  players.add(p);players.add(ally);
+  var state=PactNova.state(p);long time=PactNova.time(p);
   try{
    var data=MagicData.getPlayerMagicData(p);int cap=PactCharacterMana.cap(p);ally.m_21153_(5);
    Pact.set(p,"mana",100);data.setMana(0);
-   need(PactNova.act(p,4)==0&&ally.m_21223_()==5&&Pact.n(p,"mana")==100,"legacy generic heal cannot use profession MP");
+   need(PactNova.aid(p,state,time,players)==0&&ally.m_21223_()==5&&Pact.n(p,"mana")==100,"legacy generic heal cannot use profession MP");
    Pact.set(p,"mana",0);data.setMana(cap);
-   need(PactNova.act(p,4)==1&&ally.m_21223_()==11&&PactCharacterMana.current(p)==cap-20&&Pact.n(p,"mana")==0,"generic heal retains 6 HP and charges only Mana");
+   need(PactNova.aid(p,state,time,players)==1&&ally.m_21223_()==11&&PactCharacterMana.current(p)==cap-20&&Pact.n(p,"mana")==0,"generic heal retains 6 HP and charges only Mana");
    ally.m_21153_(5);
-   need(PactNova.act(p,4)==0&&ally.m_21223_()==5&&PactCharacterMana.current(p)==cap-20,"generic heal cooldown unchanged");
+   need(PactNova.aid(p,state,time,players)==0&&ally.m_21223_()==5&&PactCharacterMana.current(p)==cap-20,"generic heal cooldown unchanged");
   }finally{
-   players.remove(p);players.remove(ally);p.m_19880_().remove("i2den");ally.m_19880_().remove("i2den");PactNova.states.remove(Star.id(p));
+   p.m_19880_().remove("i2den");ally.m_19880_().remove("i2den");PactNova.states.remove(Star.id(p));
   }
  }
  @SubscribeEvent public static void verify(ServerStartedEvent event){

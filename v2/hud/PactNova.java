@@ -39,10 +39,20 @@ public final class PactNova {
  static int act(ServerPlayer p,int key){
   if(!fighting(p)){say(p,"Dùng trong Hầm Sao hoặc tổ tháp.");return 0;}
   State s=state(p);long t=time(p);
-  if(key==4){
+  if(key==4)return aid(p,s,t,all());
+  if(t<s.ready)return 0;
+  if(key==3&&s.rage>=100){s.rage=0;fx(p,"strength",8);fx(p,"resistance",8);say(p,"Bùng nộ • 8s");}
+  else if(key==1&&s.stamina>=35){
+   var v=p.m_20154_();p.m_5997_(v.f_82479_*1.45,.22,v.f_82481_*1.45);p.f_19864_=true;
+   s.stamina-=35;s.dodge=t+6;
+  }else if(key==2&&s.stamina>=25){s.stamina-=25;s.block=t+9;say(p,"Đỡ đòn!");}
+  else return 0;
+  s.ready=t+14;return 1;
+ }
+ static int aid(ServerPlayer p,State s,long t,Iterable<ServerPlayer> candidates){
    if(t<s.aid||!PactCharacterMana.canSpend(p,20))return 0;
    ServerPlayer ally=null;
-   for(var q:all())if(q!=p&&p.m_284548_()==q.m_284548_()&&q.m_6084_()&&fighting(q)&&p.m_20280_(q)<=64&&q.m_21223_()<q.m_21233_()&&
+   for(var q:candidates)if(q!=p&&p.m_284548_()==q.m_284548_()&&q.m_6084_()&&fighting(q)&&p.m_20280_(q)<=64&&q.m_21223_()<q.m_21233_()&&
     (ally==null||q.m_21223_()/q.m_21233_()<ally.m_21223_()/ally.m_21233_()))ally=q;
    if(ally==null){say(p,"Cần đồng đội bị thương trong 8 ô.");return 0;}
    float before=ally.m_21223_();ally.m_5634_(6);
@@ -53,15 +63,6 @@ public final class PactNova {
    if(personal(ally,maze?"hit":"strike")==score(p,maze?"#den":"#world",maze?"room":"fight"))credit(p);
    say(p,"Đã hồi máu cho "+name(ally));return 1;
   }
-  if(t<s.ready)return 0;
-  if(key==3&&s.rage>=100){s.rage=0;fx(p,"strength",8);fx(p,"resistance",8);say(p,"Bùng nộ • 8s");}
-  else if(key==1&&s.stamina>=35){
-   var v=p.m_20154_();p.m_5997_(v.f_82479_*1.45,.22,v.f_82481_*1.45);p.f_19864_=true;
-   s.stamina-=35;s.dodge=t+6;
-  }else if(key==2&&s.stamina>=25){s.stamina-=25;s.block=t+9;say(p,"Đỡ đòn!");}
-  else return 0;
-  s.ready=t+14;return 1;
- }
  @SubscribeEvent public static void hit(LivingHurtEvent e){
   if(e.getAmount()<=0||e.getSource().m_276093_(net.minecraft.world.damagesource.DamageTypes.f_268440_))return;
   if(e.getEntity() instanceof ServerPlayer p&&fighting(p)&&e.getSource().m_7639_() instanceof Mob m&&foe(m)){

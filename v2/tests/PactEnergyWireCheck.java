@@ -12,6 +12,7 @@ public final class PactEnergyWireCheck {
   String[] legacy={"Hạng E • Pháp sư Lv1 • HP 20/20 • MP 99/100 • XP 0 • SP 1"};
   need(PactEnergyWire.mp(frame,false,legacy,true).display().equals("—"),"legacy ambiguous MP not mislabelled");
   need(PactEnergyWire.mp(frame,true,legacy,true).display().equals("35/100"),"legacy frame still profession MP");
+  need(PactEnergyWire.mp(new String[]{"20/20","100"},true,legacy,true).display().equals("100"),"legacy numeric frame shows known amount without inventing cap");
   need(PactEnergyWire.parse("0/100").current()==0,"zero energy is known");
   need(!PactEnergyWire.parse("1/0").known()&&!PactEnergyWire.parse("99999999999/100").known(),"bad values rejected");
   need(PactEnergyWire.parse("200/100").current()==200,"cap shrink may temporarily leave old current, display accurate");
