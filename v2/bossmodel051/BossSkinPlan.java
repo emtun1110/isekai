@@ -4,6 +4,12 @@ import java.util.*;
 final class BossSkinPlan {
  static final int PELVIS=0,CHEST=1,HEAD=2,LU=3,LF=4,LH=5,RU=6,RF=7,RH=8,LT=9,LS=10,LB=11,RT=12,RS=13,RB=14,HAIR=15,CAPE=16,SKIRT=17,WINGL=18,WINGR=19;
  static final int[][] PARENTS={{-1},{0},{1},{1},{3},{4},{1},{6},{7},{0},{9},{10},{0},{12},{13},{2},{1},{0},{1},{1}};
+ record Identity(UUID uuid,int floor,long seen,int roomX,int lo,int hi){
+  boolean inside(double x,double z){return Double.isFinite(x+z)&&x>=roomX+lo&&x<=roomX+hi+1&&z>=lo&&z<=hi+1;}
+  boolean matches(UUID actual,long tick,double viewerX,double viewerZ,double actorX,double actorZ){
+   return tick>=seen&&tick-seen<=100&&uuid.equals(actual)&&inside(viewerX,viewerZ)&&inside(actorX,actorZ);
+  }
+ }
  record V(float x,float y,float z,float u,float v){}
  record Quad(int part,int mat,V a,V b,V c,V d,float nx,float ny,float nz){}
  record Pivot(float x,float y,float z,int parent,int flex){}

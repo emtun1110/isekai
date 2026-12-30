@@ -55,5 +55,5 @@ for index in range(500):
   d.ellipse((13,y+8,20,y+22),fill=(26,21,35))
   d.ellipse((13,y+9,16,y+12),fill=(255,255,255));d.point((20,y+20),fill=(222,233,249))
   d.line([(2,y+9),(28,y+5)],fill=(30,20,28),width=3)
-  im.save(out/f'skin_{index}.png')
+  im.quantize(colors=128,dither=Image.Dither.NONE).save(out/f'skin_{index}.png',optimize=True)
 print('500 original parameterized texture atlases; ten authored archetypes')

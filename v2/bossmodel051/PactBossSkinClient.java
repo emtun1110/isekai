@@ -17,9 +17,9 @@ import org.joml.Quaternionf;
  * combat, hitbox, status, network ID and room state remain unchanged. */
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class PactBossSkinClient {
- record Track(UUID uuid,int floor,long seen){}
+ 
  static ClientLevel world;
- static final Map<Integer,Track> active=new LinkedHashMap<>();
+ static final Map<Integer,BossSkinPlan.Identity> active=new LinkedHashMap<>();
  static final ResourceLocation[] TEXTURES=new ResourceLocation[500];
  static{for(int i=0;i<TEXTURES.length;i++)TEXTURES[i]=new ResourceLocation("isekai","textures/entity/boss/skin_"+i+".png");}
  static void sync(ClientLevel level){if(level!=world){world=level;active.clear();}}
@@ -38,16 +38,17 @@ public final class PactBossSkinClient {
    !PactBossFxPlan.inside(scene,mc.f_91074_.m_20185_()-scene.roomX()-.5,mc.f_91074_.m_20189_()-.5))return true;
   active.entrySet().removeIf(x->tick()-x.getValue().seen()>100||world.m_6815_(x.getKey())==null);
   if(active.size()>=8&&!active.containsKey(scene.boss()))active.remove(active.keySet().iterator().next());
-  active.put(scene.boss(),new Track(actor.m_20148_(),scene.floor(),tick()));return true;
+  active.put(scene.boss(),new BossSkinPlan.Identity(actor.m_20148_(),scene.floor(),tick(),scene.roomX(),scene.lo(),scene.hi()));return true;
  }
- static Track track(LivingEntity a){var mc=Minecraft.m_91087_();sync(mc.f_91073_);if(!tower())return null;
-  var t=active.get(a.m_19879_());return t!=null&&t.uuid().equals(a.m_20148_())&&tick()-t.seen()<=100&&a.m_6084_()&&!a.m_20145_()?t:null;}
+ static BossSkinPlan.Identity track(LivingEntity a){var mc=Minecraft.m_91087_();sync(mc.f_91073_);if(!tower())return null;
+  var t=active.get(a.m_19879_());return t!=null&&mc.f_91074_!=null&&t.matches(a.m_20148_(),tick(),mc.f_91074_.m_20185_(),mc.f_91074_.m_20189_(),a.m_20185_(),a.m_20189_())&&a.m_6084_()&&!a.m_20145_()?t:null;}
  static boolean replacing(LivingEntity a){return track(a)!=null;}
  static int lastFaces, lastFloor; // native QA observation
  // Clip to resource texture's tiles: 8 vertical swatches with 2px padding.
  static void v(VertexConsumer sink,PoseStack.Pose mat,BossSkinPlan.Quad q,BossSkinPlan.V p,int light){
   float u=(p.u()*28+2)/32f,w=(q.mat()*32+p.v()*28+2)/256f;
-  sink.m_252986_(mat.m_252922_(),p.x(),p.y(),p.z()).m_6122_(255,255,255,255).m_7421_(u,w).m_86008_(655360).m_85969_(light).m_252939_(mat.m_252943_(),q.nx(),q.ny(),q.nz()).m_5752_();
+  int materialLight=q.mat()==6?15728880:q.mat()==3?((light&0xffff0000)|Math.max(light&0xffff,96)):light;
+  sink.m_252986_(mat.m_252922_(),p.x(),p.y(),p.z()).m_6122_(255,255,255,255).m_7421_(u,w).m_86008_(655360).m_85969_(materialLight).m_252939_(mat.m_252943_(),q.nx(),q.ny(),q.nz()).m_5752_();
  }
  static void turn(PoseStack s,float x,float y,float z){s.m_252781_(new Quaternionf().rotationXYZ(x,y,z));}
  static float gait(float t,float velocity){return (float)Math.sin(t*.54)*Math.min(1,velocity/.16f)*.5f;}

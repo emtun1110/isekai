@@ -1,6 +1,8 @@
 package vn.isekai;
 class BossSkinPlanCheck{
  public static void main(String[]args){
+  var uid=new java.util.UUID(1,2);var id=new BossSkinPlan.Identity(uid,125,0,800,-12,12);
+  if(!id.matches(uid,20,800,0,804,2)||id.matches(new java.util.UUID(1,3),20,800,0,804,2)||id.matches(uid,101,800,0,804,2)||id.matches(uid,-1,800,0,804,2)||id.matches(uid,20,1000,0,804,2)||id.matches(uid,20,800,0,900,2))throw new AssertionError("room and UUID isolation");
   java.util.Set<Integer> signatures=new java.util.HashSet<>();
   for(int f=0;f<10;f++){
    var m=BossSkinPlan.MODELS[f]; if(m.pivots().size()<65||m.pivots().size()>150||m.faces().size()<500||m.faces().size()>3000)throw new AssertionError(m.name()+" "+m.faces().size());
