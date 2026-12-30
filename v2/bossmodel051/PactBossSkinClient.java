@@ -26,9 +26,11 @@ public final class PactBossSkinClient {
  static long tick(){return ((net.minecraft.world.level.Level)(Object)world).m_46467_();}
  static boolean tower(){return world!=null&&"isekai:tower".equals(((net.minecraft.world.level.Level)(Object)world).m_46472_().m_135782_().toString());}
  public static boolean identity(String raw){
-  var scene=PactBossFxPlan.decode(raw);if(scene==null)return false;
+  String prefix="skin051|";
+  if(raw==null||!raw.startsWith(prefix))return false;
+  var scene=PactBossFxPlan.decode(raw.substring(prefix.length()));if(scene==null)return true;
   boolean marker=scene.stage()==6&&scene.type()==3&&scene.move()==11&&scene.color()==0x1b051a&&scene.span()==1;
-  if(!marker)return false;
+  if(!marker)return true;
   if(Boolean.getBoolean("isekai.bossmodel051.client")&&active.isEmpty())System.out.println("BOSS SKIN 051 AUTHENTIC CUE "+scene.boss()+" floor="+scene.floor());
   var mc=Minecraft.m_91087_();sync(mc.f_91073_);
   if(!tower()||mc.f_91074_==null)return true;

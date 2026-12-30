@@ -149,7 +149,8 @@ public final class TowerDiversityForgeCheck {
      cleanup(level,game,early);
      var regular=new Isekai.Room(7,new Stage(BigInteger.valueOf(36),false,false),false);
      setup(level,game,regular,List.of(solo),false);
-     check(foes(level,regular).stream().noneMatch(e->e.m_19880_().contains(PactTowerVariety.MARK)),"nonselected wave unchanged");
+     var firstMarked=foes(level,regular).stream().filter(e->e.m_19880_().contains(PactTowerVariety.MARK)).toList();
+     check(firstMarked.size()==(regular.spire.elite>0?1:0)&&firstMarked.stream().allMatch(e->e.m_19880_().contains("ik_elite")),"first wave now permits only designated elite profile");
      var prior=foes(level,regular);
      for(var e:prior)e.m_146870_();
      check(Isekai.wave(level,regular),"ordinary second wave");
@@ -229,6 +230,14 @@ public final class TowerDiversityForgeCheck {
        cleanup(level,game,boss);
      }
      var deep=new Isekai.Room(7,new Stage(BigInteger.valueOf(1_000_005),false,false),false);
+     // The new exact ledger bounds exceptional migration to 100k rolls per
+     // admission. Prepare this synthetic veteran floor in bounded admissions
+     // before testing real combat. The separate progression fixture verifies
+     // rejection of an unprepared giant jump, disk persistence and exact replay.
+     boolean deepPrepared=false;
+     for(int admission=0;admission<12&&!deepPrepared;admission++)
+       deepPrepared=PactTowerProgressionData.prepare(level,deep.plan.depth);
+     check(deepPrepared&&PactTowerProgressionData.get(level).ready(deep.plan.depth),"deep veteran floor prepared using bounded progression");
      setup(level,game,deep,List.of(solo),true);
      try{
        pos(solo,deep,0,0);Combat.Cast deepCast=null;
