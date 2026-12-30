@@ -96,7 +96,7 @@ public final class Pair {
    Update.giftFile(roots[1]);
    for(int i=0;i<2;i++)Update.tidy(roots[i],i==1,index,fresh[i]);
   }catch(Exception e){
-   for(boolean side:new boolean[]{true,false})try{Update.recover(side);}catch(Exception failure){e.addSuppressed(failure);}
+   try{Update.recoverTogether();}catch(Exception failure){e.addSuppressed(failure);}
    throw e;
   }
   Properties saved=new Properties();
@@ -119,7 +119,7 @@ public final class Pair {
    try(var single=restart==null?lock("both",handoff):null){
    try(var c=lock("client");var s=lock("server")){
     if(Files.exists(done))finish();
-    Update.recover(false);Update.recover(true);
+    Update.recoverTogether();
    }
    Update.checkRestart("both");
    String tag=Update.retry(Update::latestTag),dir=Update.base+"download/"+tag+"/";
@@ -134,7 +134,7 @@ public final class Pair {
    }else if(Update.gameVersion(version).compareTo(Update.gameVersion("0.1.12"))>0&&Update.updateSelf("both",dir,sums))System.exit(42);
    try(var c=lock("client");var s=lock("server")){
     if(Files.exists(done))finish();
-    Update.recover(false);Update.recover(true);
+    Update.recoverTogether();
     var in=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
     Update.uiPhase(1,"CHON CLIENT VA SERVER","Chọn bản cài đặt","Hai thư mục riêng biệt");
     var roots=select(in,(Launcher.live==null?"1".equals(System.getenv("PAIR_RESET")):Launcher.live.resetPath));

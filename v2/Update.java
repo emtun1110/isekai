@@ -606,15 +606,45 @@ public final class Update {
   Files.writeString(temp,backup.toString(),StandardOpenOption.WRITE,StandardOpenOption.SYNC);
   Files.move(temp,journal(server),StandardCopyOption.ATOMIC_MOVE);
  }
- static void recover(boolean server)throws Exception{
+ static Path pendingBackup(boolean server)throws Exception{
   Path pending=journal(server);
-  if(!Files.exists(pending)||completed(server))return;
+  if(!Files.exists(pending)||completed(server))return null;
   Path backup=Path.of(Files.readString(pending));
   require(backup.getFileName().toString().matches("ISEKAI-backup-[0-9]+")&&backup.toRealPath().equals(backup),"Kiem tra "+pending);
-  Path root=backup.getParent();
-  idle(root,server);
-  try(var ch=java.nio.channels.FileChannel.open(root.resolve(".isekai-update.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);var held=ch.tryLock()){
-   require(held!=null,"Dang cap nhat");
+  return backup;
+ }
+ static void recover(boolean server)throws Exception{recoverSides(server);}
+ static void recoverTogether()throws Exception{recoverSides(false,true);}
+ // Validate every pending root and hold every root lock before restoring either
+ // side. A busy or locked peer must not turn an interrupted BOTH into a mixed pair.
+ static void recoverSides(boolean... sides)throws Exception{
+  Path[] backups=new Path[sides.length];
+  var channels=new java.nio.channels.FileChannel[sides.length];
+  var locks=new java.nio.channels.FileLock[sides.length];
+  for(int i=0;i<sides.length;i++){
+   backups[i]=pendingBackup(sides[i]);
+   if(backups[i]!=null)idle(backups[i].getParent(),sides[i]);
+  }
+  try{
+   for(int i=0;i<sides.length;i++)if(backups[i]!=null){
+    channels[i]=java.nio.channels.FileChannel.open(backups[i].getParent().resolve(".isekai-update.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
+    try{locks[i]=channels[i].tryLock();}
+    catch(java.nio.channels.OverlappingFileLockException busy){throw new IOException("Dang cap nhat",busy);}
+    require(locks[i]!=null,"Dang cap nhat");
+   }
+   for(int i=0;i<sides.length;i++)if(backups[i]!=null)idle(backups[i].getParent(),sides[i]);
+   for(int i=0;i<sides.length;i++)if(backups[i]!=null){
+    idle(backups[i].getParent(),sides[i]);
+    restorePending(backups[i],sides[i]);
+   }
+  }finally{
+   for(int i=sides.length-1;i>=0;i--)try{
+    if(locks[i]!=null)locks[i].close();
+   }finally{if(channels[i]!=null)channels[i].close();}
+  }
+ }
+ static void restorePending(Path backup,boolean server)throws Exception{
+   Path root=backup.getParent(),pending=journal(server);
    var names=server?List.of(RPG,"Server/mods","CHAY-SERVER.bat","Server/backup/Backup.class","Server/SHA256.txt","Server/HUONG-DAN.txt","CAP-NHAT-SERVER.bat","ISEKAI-SERVER.txt"):
     List.of("mods","DANH-SACH-MOD.tsv","00-MRPACK.txt","CAP-NHAT-CLIENT.bat","ISEKAI-CLIENT.txt");
    Path manifest=backup.resolve(".absent");
@@ -639,7 +669,6 @@ public final class Update {
    }
    Files.delete(pending);
    System.out.println("Da phuc hoi sau gian doan: "+root);
-  }
  }
  // Game releases restarted at 0.0.1 after 3.8.4. Launcher versions keep their own ordering.
  static Runtime.Version gameVersion(String v){
@@ -1416,7 +1445,7 @@ public final class Update {
    Files.deleteIfExists(committed);
    boolean paired=Files.exists(journal(!server))||
     (Files.exists(journal(server))&&Files.exists(Path.of(Files.readString(journal(server))).resolve(".paired")));
-   recover(false);recover(true);
+   recoverTogether();
    if(paired)System.out.println("Da khoi phuc. Hay chay CAP-NHAT-BOTH.bat de cap nhat ca hai.");
    return paired;
   }
