@@ -20,6 +20,85 @@ public final class Update {
   try(var in=new java.security.DigestInputStream(Files.newInputStream(p),digest)){in.transferTo(OutputStream.nullOutputStream());}
   return HexFormat.of().formatHex(digest.digest());
  }
+ // Offline copy only. Never restore a live or newer world in updater recovery.
+ static Path backupWorld(Path root)throws Exception{
+  Path game=root.resolve("Server");
+  require(game.toRealPath().equals(game),"Kiem tra thu muc Server");
+  var props=new Properties();
+  Path file=game.resolve("server.properties");
+  if(!Files.notExists(file,LinkOption.NOFOLLOW_LINKS)){
+   require(Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS),"Kiem tra server.properties");
+   try(var r=Files.newBufferedReader(file)){props.load(r);}
+  }
+  String name=props.getProperty("level-name","world");
+  require(!name.isBlank()&&!name.equals(".")&&!name.equals("..")&&!name.contains("/")&&!name.contains("\\")&&!name.contains(":"),"Ten world khong an toan");
+  Path world=game.resolve(name);
+  if(Files.notExists(world,LinkOption.NOFOLLOW_LINKS))return null;
+  require(world.toRealPath().equals(world)&&Files.isDirectory(world,LinkOption.NOFOLLOW_LINKS),"Kiem tra world");
+  Path session=world.resolve("session.lock");
+  if(Files.notExists(session,LinkOption.NOFOLLOW_LINKS)){
+   try(var ls=Files.list(world)){if(ls.findAny().isEmpty())return null;}
+  }
+  require(Files.notExists(session,LinkOption.NOFOLLOW_LINKS)||Files.isRegularFile(session,LinkOption.NOFOLLOW_LINKS),"Kiem tra session.lock");
+  idle(root,true);
+  try(var channel=Files.notExists(session,LinkOption.NOFOLLOW_LINKS)?null:
+       java.nio.channels.FileChannel.open(session,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);
+      var lock=channel==null?null:channel.tryLock()){
+   require(channel==null||lock!=null,"World dang chay");
+   Path base=root.resolve("ISEKAI-backups"),dir=base.resolve("worlds");
+   configDirectory(base);configDirectory(dir);
+   Path temp=Files.createTempFile(dir,"world-",".partial");
+   try{
+    var hashes=new LinkedHashMap<String,String>();
+    try(var stream=Files.walk(world);var output=new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(temp)))){
+     output.setLevel(1);
+     var it=stream.iterator();
+     while(it.hasNext()){
+      Path f=it.next();
+      if(f.equals(session))continue;
+      require(!Files.isSymbolicLink(f)&&f.toRealPath().equals(f),"Lien ket trong world");
+      if(Files.isDirectory(f,LinkOption.NOFOLLOW_LINKS))continue;
+      require(Files.isRegularFile(f,LinkOption.NOFOLLOW_LINKS),"Kiem tra du lieu world");
+      String n=world.relativize(f).toString().replace(File.separatorChar,'/');
+      require(!n.contains("\\")&&!n.contains(":"),"Ten tep world khong an toan");
+      var md=MessageDigest.getInstance("SHA-256");
+      output.putNextEntry(new ZipEntry(n));
+      try(var in=new java.security.DigestInputStream(Files.newInputStream(f,LinkOption.NOFOLLOW_LINKS),md)){
+       in.transferTo(output);
+      }
+      output.closeEntry();hashes.put(n,HexFormat.of().formatHex(md.digest()));
+     }
+    }
+    try(var z=new ZipFile(temp.toFile())){
+     require(z.size()==hashes.size(),"Sai so luong tep world");
+     for(var entry:hashes.entrySet()){
+      var md=MessageDigest.getInstance("SHA-256");
+      try(var in=new java.security.DigestInputStream(z.getInputStream(z.getEntry(entry.getKey())),md)){
+       in.transferTo(OutputStream.nullOutputStream());
+      }
+      require(entry.getValue().equals(HexFormat.of().formatHex(md.digest())),"Sai SHA-256 ban sao world");
+     }
+    }
+    if(channel==null){
+     // An imported world may not have a session lock yet. Check the complete inventory again.
+     int checked=0;
+     try(var ls=Files.walk(world)){
+      var it=ls.iterator();
+      while(it.hasNext()){
+       Path f=it.next();
+       if(Files.isDirectory(f,LinkOption.NOFOLLOW_LINKS))continue;
+       String n=world.relativize(f).toString().replace(File.separatorChar,'/');
+       require(Files.isRegularFile(f,LinkOption.NOFOLLOW_LINKS)&&f.toRealPath().equals(f)&&hash(f).equals(hashes.get(n)),"World vua thay doi");
+       checked++;
+      }
+     }
+     require(checked==hashes.size()&&Files.notExists(session,LinkOption.NOFOLLOW_LINKS),"Khoa world vua thay doi");
+    }
+    try(var out=java.nio.channels.FileChannel.open(temp,StandardOpenOption.WRITE)){out.force(true);}
+    return Files.move(temp,dir.resolve("world-"+System.currentTimeMillis()+"-"+UUID.randomUUID()+".zip"),StandardCopyOption.ATOMIC_MOVE);
+   }finally{Files.deleteIfExists(temp);}
+  }catch(java.nio.channels.OverlappingFileLockException busy){throw new IOException("World dang chay",busy);}
+ }
  static void clean(Path p)throws IOException{
   if(!Files.exists(p))return;
   try(var walk=Files.walk(p)){for(var f:walk.sorted(Comparator.reverseOrder()).toList())Files.delete(f);}
@@ -222,6 +301,8 @@ public final class Update {
     }else if(!Files.isRegularFile(before)||Files.mismatch(before,after)!=-1){same=false;break;}
    }
    if(same){System.out.println("Da khop ban phat hanh.");return null;}
+   if(server)backupWorld(root);
+   idle(root,server);
    Path backup=Files.createTempDirectory(root,"ISEKAI-backup-");
    require(!Files.exists(journal(server)),"Can khoi phuc truoc");
    var absent=new ArrayList<String>();
