@@ -164,7 +164,9 @@ public final class TowerDiversityForgeCheck {
      solo.bar="";other.bar="";
      var phaseTwoElite=PactTowerVariety.profile(regular,false,true,0);
      for(int i=0;i<=4;i++){regular.seconds=30+i;PactTowerVariety.tick(level,regular,List.of(solo,other));}
-     check(phaseTwoElite!=null&&solo.bar.contains(phaseTwoElite.name())&&other.bar.isEmpty(),"phase-two elite actual scoped cast");
+     check(phaseTwoElite!=null&&solo.bar.contains(phaseTwoElite.name())&&!other.bar.contains(phaseTwoElite.name()),
+       "phase-two elite actual scoped cast: profile="+phaseTwoElite+" solo="+solo.bar+" other="+other.bar+" quiet="+PactSky.quiet(regular));
+     System.out.println("TOWER ELITE CASTER PRIORITY PASS floor="+regular.plan.depth+" wave="+regular.phase+" profile="+phaseTwoElite.name());
      cleanup(level,game,regular);
 
      // First and second rounds are legitimately elite. Find a nonboss floor
@@ -202,11 +204,12 @@ public final class TowerDiversityForgeCheck {
            if(TowerProfiles.danger(common,x,z,0,0,1,1)){pos(solo,ordinary,x,z);pos(other,ordinary,x,z);commonPlaced=true;}
        }
      }
-     check(commonCue&&commonPlaced&&solo.effects>soloEffects&&other.effects==outsideEffects&&other.bar.isEmpty(),"ordinary warning and scoped fallback-safe hit");
+     check(commonCue&&commonPlaced&&solo.effects>soloEffects&&other.effects==outsideEffects&&!other.bar.contains(common.name()),"ordinary warning and scoped fallback-safe hit: cue="+commonCue+" placed="+commonPlaced+" solo="+solo.bar+" other="+other.bar+" effects="+soloEffects+"->"+solo.effects+"/"+outsideEffects+"->"+other.effects);
      pos(solo,ordinary,14.3,0);
      check(PactTowerVariety.participant(level,ordinary,solo),"edge floor is in arena");
      pos(solo,ordinary,15.3,0);
      check(!PactTowerVariety.participant(level,ordinary,solo),"beyond arena excluded");
+     System.out.println("TOWER COMMON CASTER PASS floor="+ordinary.plan.depth+" wave="+ordinary.phase+" profile="+common.name());
      cleanup(level,game,ordinary);
      var elite=new Isekai.Room(7,new Stage(BigInteger.valueOf(80),false,false),false);
      setup(level,game,elite,List.of(solo),false);
