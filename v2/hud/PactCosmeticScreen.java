@@ -80,12 +80,22 @@ final class PactCosmeticScreen extends Screen {
   // Private screenshot, intentionally not a live YSM renderer or third-party model.
   if(w<1||h<1)return;
   var art=PactCosmeticGallery.art(r.image(),w,h);
+  var synced=GalleryClient.find(r.image());
+  if(synced!=null){int side=Math.min(w,h);var stack=g.m_280168_();stack.m_85836_();try{stack.m_85837_(x+(w-side)/2,y+(h-side)/2,0);stack.m_85841_(side/256f,side/256f,1f);g.m_280218_(synced,0,0,0,0,256,256);}finally{stack.m_85849_();}return;}
   var tex=new ResourceLocation("isekai","textures/gui/cosmetics/"+r.image()+".png");
   if(Minecraft.m_91087_().m_91098_().m_213713_(tex).isEmpty()){
    var p=new PactOverlay(g,Minecraft.m_91087_().f_91062_);int ac=accent(r.tier());
-   centered(p,"✦",x,y+h/3,w,ac);centered(p,"Ảnh riêng chưa cài",x,y+h/2,w,MUTED);return;
+   centered(p,"✦",x,y+h/3,w,ac);centered(p,GalleryClient.loading(r.image())?"Đang tải…":"Chưa có ảnh",x,y+h/2,w,MUTED);return;
   }
   var pose=g.m_280168_();pose.m_85836_();try{pose.m_85837_(x+art.x(),y+art.y(),0);pose.m_85841_((float)art.scale(),(float)art.scale(),1f);g.m_280218_(tex,0,0,0,0,256,256);}finally{pose.m_85849_();}
+ }
+ static void motionImage(GuiGraphics g,PactCosmeticCatalog.Model r,int x,int y,int w,int h){
+  var tex=GalleryMotionClient.find(r.image());
+  if(tex==null){image(g,r,x,y,w,h);return;}
+  int side=Math.min(w,h);if(side<1)return;
+  var pose=g.m_280168_();pose.m_85836_();
+  try{pose.m_85837_(x+(w-side)/2,y+(h-side)/2,0);pose.m_85841_(side/256f,side/256f,1f);g.m_280218_(tex,0,0,0,0,256,256);}
+  finally{pose.m_85849_();}
  }
  static void galleryStage(GuiGraphics g,int t,int x,int y,int w,int h){
   if(w<1||h<1)return;var pose=g.m_280168_();pose.m_85836_();try{
@@ -133,7 +143,7 @@ final class PactCosmeticScreen extends Screen {
   // A low-opacity single bloom, never repeated white flashes.
   if(q>0.26&&q<0.42){int a=(int)(34*Math.sin((q-0.26)/0.16*Math.PI));p.rect(82,47,456,241,translucent(ac,a));}
   double appear=Math.max(0,Math.min(1,(q-.18)/.28));
-  if(appear>0){int h=(int)(90+133*(1-Math.pow(1-appear,3)));image(g,selected,151,50+(223-h)/2,318,h);}
+  if(appear>0){int h=(int)(90+133*(1-Math.pow(1-appear,3)));motionImage(g,selected,151,50+(223-h)/2,318,h);}
   ornament(p,80,45,460,245,translucent(ac,180));
   frame(p,80,291,460,26,0xff101a2b,ac);
   centered(p,ready?selected.name()+" · "+PactCosmeticCatalog.ROMAN[t]+" · "+PactCosmeticCatalog.money(selected.price()):style.subtitle(),86,297,448,ready?PAPER:ac);
@@ -163,7 +173,7 @@ final class PactCosmeticScreen extends Screen {
    if(zoom&&!rows().isEmpty()){
     int ac=accent(selected.tier());panel(p,111,8,398,339,ac);
     centered(p,selected.name()+" · "+PactCosmeticCatalog.ROMAN[selected.tier()],118,17,384,ac);
-    galleryStage(g,selected.tier(),119,32,382,274);image(g,selected,141,39,338,260);
+    galleryStage(g,selected.tier(),119,32,382,274);motionImage(g,selected,141,39,338,260);
     frame(p,119,310,382,28,CARD,ac);centered(p,"‹ Đóng xem trước",119,320,382,ac);
     return;
    }
@@ -208,7 +218,7 @@ final class PactCosmeticScreen extends Screen {
     p.label(selected.name(),446,63,160,PAPER);
     p.label(PactCosmeticCatalog.ROMAN[selected.tier()]+" · "+PactCosmeticCatalog.TIERS[selected.tier()],446,75,160,ac);
     frame(p,444,88,162,167,CARD,ac);galleryStage(g,selected.tier(),446,90,158,163);
-    image(g,selected,448,91,154,156);
+    motionImage(g,selected,448,91,154,156);
     // A few moving glints give the stage subtle life without affecting gameplay.
     double tt=System.nanoTime()/1_000_000_000d;for(int j=0;j<5;j++){int yy=98+(int)((tt*8+j*29)%138);int xx=451+(j*47)%148;int alpha=55+(int)(65*(1+Math.sin(tt*2+j))/2);glint(p,xx,yy,(alpha<<24)|(ac&0xffffff));}
     frame(p,552,237,49,13,0xff152338,ac);centered(p,"Phóng to",552,240,49,ac);
@@ -261,3 +271,4 @@ final class PactCosmeticScreen extends Screen {
  }
  public boolean m_5534_(char c,int mods){if(!revealing()&&!confirmPurchase&&waiting==0&&typing&&!Character.isISOControl(c)&&query.length()<48){query+=c;refilter();return true;}return false;}
 }
+
