@@ -174,9 +174,9 @@ public final class PactOverlay {
   if(PactWire.reveal!=0&&System.nanoTime()-PactWire.reveal<4200000000L&&System.nanoTime()-PactWire.reveal>1500000000L)notice=PactWire.prize;
   if(shown(1)&&!notice.isEmpty()){int width=safeBounds[1][2];rect(x,y-12,width,12,bg);label(notice,x+3,y-10,width-6,gold);}
   int[] boss=safeBounds[2];x=boss[0];y=boss[1];int widthBoss=boss[2],heightBoss=boss[3];
-  String fallback=f[14].isEmpty()?PactAurora.fallback():"";
+  String fallback=!hasPrecise&&f[14].isEmpty()?PactAurora.fallback():"";
   if(shown(2)&&!fallback.isEmpty()){rect(x,y,widthBoss,heightBoss,bg);bossText(fallback,"",x,y,widthBoss,heightBoss,gold);}
-  if(shown(2)&&fallback.isEmpty()&&info.length>5&&!info[4].isEmpty()&&f[14].isEmpty()){
+  if(shown(2)&&!hasPrecise&&fallback.isEmpty()&&info.length>5&&!info[4].isEmpty()&&f[14].isEmpty()){
    rect(x,y,widthBoss,heightBoss,bg);bossText(info[4],"",x,y,widthBoss,heightBoss,gold);
    if(!info[5].equals("-1"))bar(x,y+heightBoss-4,widthBoss,Integer.parseInt(info[5]),0xffda5367);
   }
