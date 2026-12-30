@@ -31,7 +31,9 @@ jobs:
           unzip -q baseline/Isekai-0.3.43-Server.zip 'Server/forge-1.20.1-47.4.28-installer.jar' -d work/server
           curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
           python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
-          mkdir -p work/candidate; cp work/released.jar work/candidate/candidate.jar
+          javac -encoding UTF-8 -d work/unit v2/hud038/src/MenuFrame.java v2/hudQA043/CanvasCheck.java
+          java -ea -cp work/unit vn.isekai.CanvasCheck
+          python v2/hudQA043/build.py work/released.jar work/client/libraries work/ecj.jar work/rpg work/candidate
           sha256sum work/candidate/candidate.jar
       - uses: actions/upload-artifact@v4
         with: {name: menu-review-candidate, path: work/candidate/candidate.jar, retention-days: 3, compression-level: 0}
@@ -39,7 +41,7 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      matrix: {mode: [tower-ui]}
+      matrix: {mode: [tower-ui, client]}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -65,7 +67,8 @@ jobs:
           echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
           sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
           if [[ "${{ matrix.mode }}" == tower-ui ]]; then script=tower_ui_qa; else script=client_qa; fi
-          python -u v2/visual0331/$script.py candidate/candidate.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
+          python -u v2/visual0331/$script.py candidate/candidate.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps || { tail -80 work/evidence/client.log | cut -c1-200; exit 1; }
+          grep -E 'STUDIO REVIEW|SIDEBAR LAYOUT|EQUIPMENT TOOLTIP' work/evidence/client.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

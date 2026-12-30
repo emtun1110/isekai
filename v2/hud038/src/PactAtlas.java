@@ -13,7 +13,7 @@ final class PactAtlas extends Screen {
  static String versionTitle(){
   return "ISEKAI "+net.minecraftforge.fml.ModList.get().getModContainerById("isekai").map(c->c.getModInfo().getVersion().toString()).orElse("0.3.29");
  }
- static final int ink=0xff0b192e,edge=0xffcba772,glow=0xff213e5b;
+ static final int ink=0xff0a182a,edge=0xff45627a,glow=0xff203b54;
  static final String[] widths={"230","290","350"};
  final List<Entry> live=new ArrayList<>(),shownRows=new ArrayList<>();
  final Map<Integer,PactSkillInfo.Detail> skillInfo=new HashMap<>();
@@ -635,7 +635,7 @@ final class PactAtlas extends Screen {
   }
  }
  static void centerDeck(PactOverlay p,String s,int mid,int y,int w,int color){
-  int span=Math.min(w,Math.round(.92f*p.font.m_92895_(s))+1);
+  int span=Math.min(w,p.font.m_92895_(s));
   fitted(p,s,mid-span/2,y,span,color);
  }
  int hit(int x,int y){
@@ -649,7 +649,7 @@ final class PactAtlas extends Screen {
  }
  static void frame(PactOverlay p,int x,int y,int w,int h,int color){
   p.rect(x,y,w,h,edge);p.rect(x+1,y+1,w-2,h-2,color);
-  for(int a:new int[]{x,x+w-4})for(int b:new int[]{y,y+h-2})p.rect(a,b,4,2,gold);
+  if(w>60&&h>=40){p.rect(x,y,16,1,gold);p.rect(x+w-16,y+h-1,16,1,gold);}
  }
  String label(Entry e){
   if(e.cmd().startsWith("@info"))return e.label();
@@ -803,11 +803,18 @@ final class PactAtlas extends Screen {
  void paintChrome(PactOverlay p){
   int x=left,y=top,r=x+width;
   boolean fixed=Trim33.keep(this);
-  frame(p,x-rail,y,width+rail,height,ink);
+  p.rect(x-rail+2,y+3,width+rail,height,0x58020710);
+  p.rect(x-rail,y,width+rail,height,ink);
   if(rail>0)shortcutRail(p);
   
   frame(p,x,y,width,height,ink);
-  if(!fixed){p.rect(x+2,y+2,width-4,17,0xff132840);p.rect(x+6,y+19,width-12,1,0xff344861);}
+  if(!fixed){
+   p.rect(x+1,y+1,width-2,18,0xff152c45);p.rect(x+1,y+19,width-2,1,0xff355574);
+   p.rect(x+1,y+1,2,18,gold);
+   boolean over=p.mouseY>=y&&p.mouseY<y+20&&p.mouseX<r;
+   p.rect(r-46,y+2,21,16,over&&p.mouseX>=r-46&&p.mouseX<r-24?0xff285777:0xff203b54);
+   p.rect(r-23,y+2,21,16,over&&p.mouseX>=r-24?0xff85384a:0xff263850);
+  }
   boolean feedback=!result.isEmpty()&&System.nanoTime()<noticeUntil;
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
   else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
@@ -1031,7 +1038,7 @@ final class PactAtlas extends Screen {
      split=true;int max=stack.m_41776_(),cur=Math.max(0,max-stack.m_41773_()),pct=(int)(100L*cur/max);
      int tint=pct<=Royal.val("wear.red",10)?0xffff737d:pct<=Royal.val("wear.yellow",20)?gold:ice;
      String item=title,stat=cur+"/"+max+"  "+pct+"%";
-     int space=Math.min(tw-21,(int)(p.font.m_92895_(stat)*.82)+5);
+     int space=Math.min(tw-21,p.font.m_92895_(stat)+3);
      fitted(p,item,a+labelInset,t+3,tw,focus?gold:paper);
      fitted(p,stat,a+labelInset,t+12,space,tint);
      int length=tw-space-3,start=a+labelInset+space+3;
@@ -1532,6 +1539,7 @@ final class PactAtlas extends Screen {
  }
  void aSpin(double dx){spin=(float)Math.max(-4,Math.min(4,spin-dx/80));}
  public boolean m_6050_(double x,double y,double d){
+  if(d==0||Desk.home(this))return true;
   if(oddsView>=0){if(d!=0)orbitBrowse(d>0?-1:1);return true;}
   if(readingDetail!=null){if(d!=0)skillScroll=clamp(skillScroll+(d>0?-2:2),skillScrollMax);return true;}
   if(choice!=null&&skillId(choice)>0){if(d!=0)skillScroll=clamp(skillScroll+(d>0?-2:2),skillScrollMax);return true;}
@@ -1600,7 +1608,7 @@ final class PactAtlas extends Screen {
  }
  record RailLabel(String text,float scale){}
  static RailLabel railLabel(net.minecraft.client.gui.Font font,String title,int available){
-  float size=Math.max(.80f,Math.min(1f,(float)available/Math.max(1,font.m_92895_(title))));
+  float size=available>=75?1f:.88f;
   String shown=title;
   if(font.m_92895_(title)*size>available+.001f){
    int end=title.length();
@@ -1612,13 +1620,13 @@ final class PactAtlas extends Screen {
  void shortcutRail(PactOverlay p){
   int x=left-rail,t=top;
   frame(p,x,t,rail-3,height,ink);
-  p.label(versionTitle(),x+10,t+8,rail-14,gold);
+  p.rect(x+1,t+1,rail-5,18,0xff172f47);p.label(versionTitle(),x+7,t+6,rail-12,gold);
   int hovered=p.mouseX>=x&&p.mouseX<left?railRowAt(height,p.mouseY-t):-1;
   for(int i=0;i<shortcuts.length;i++){
    int a=shortcuts[i],y=t+railRowStart(height,i),rowH=railRowHeight(height,i);
    boolean active=a==tab,hot=hovered==i;
-   p.rect(x+3,y,rail-8,rowH,active?glow:hot?0xff29445d:0xff18283d);
-   p.rect(x+3,y,2,rowH,active?ice:edge);
+   p.rect(x+3,y,rail-8,rowH,active?0xff1c464c:hot?0xff28455f:(i%2==0?0xff12273d:0xff102238));
+   p.rect(x+3,y,2,rowH,active?ice:hot?gold:0xff233950);
    PactGlyph.drawThin(p,a,x+6,y+(rowH-9)/2,active?gold:ice);
    String full=tabs[a];
    var label=railLabel(p.font,full,rail-21);
@@ -1626,7 +1634,7 @@ final class PactAtlas extends Screen {
    try{
     pose.m_85837_(x+16,y+Math.max(0,(rowH-9*label.scale())/2),0);
     pose.m_85841_(label.scale(),label.scale(),1);
-    p.g.m_280056_(p.font,label.text(),0,0,active?gold:0xfff7f9ff,true);
+    p.g.m_280056_(p.font,label.text(),0,0,active?0xffbcfff0:hot?gold:0xffd6e5f3,true);
    }finally{pose.m_85849_();}
    if(hot&&(!label.text().equals(full)||label.scale()<.90f))p.hint=full;
   }
@@ -1816,18 +1824,10 @@ final class PactAtlas extends Screen {
  }
  static void fitted(PactOverlay p,String s,int x,int y,int w,int color){
  if(w<5)return;
- float size=Math.max(.74f,Math.min(.92f,(float)w/Math.max(1,p.font.m_92895_(s))));
- var pose=p.g.m_280168_();pose.m_85836_();
- try{pose.m_85837_(x,y,0);pose.m_85841_(size,size,1);
- String label=s;int max=(int)(w/size);
- if(p.font.m_92895_(s)>max){
- int i=s.length();while(i>0&&p.font.m_92895_(s.substring(0,i)+"…")>max)i=s.offsetByCodePoints(i,-1);
- label=s.substring(0,i).stripTrailing()+"…";}
- p.g.m_280056_(p.font,label,0,0,color,false);
- }finally{pose.m_85849_();}
+ p.label(s,x,y,w,color);
  }
  static void smallLabel(PactOverlay p,String text,int x,int y,int width,int color){
-  final float scale=0.92f;
+  final float scale=1f;
   String normalized=java.text.Normalizer.normalize(text,java.text.Normalizer.Form.NFC);
   String visible=normalized;
   int available=(int)(width/scale);

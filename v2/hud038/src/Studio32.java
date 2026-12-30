@@ -41,18 +41,50 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
  if(Files.isRegularFile(path))Files.copy(path,path.resolveSibling("isekai-hud32.properties.bak"),StandardCopyOption.REPLACE_EXISTING);
  try{Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}catch(AtomicMoveNotSupportedException ex){Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING);}mc().m_91152_(parent);}catch(Exception ex){error=true;}}
  int panel(Royal u,int x,int y){
- float z=Math.min(1f,(f_96543_-6)/500f);float l=(f_96543_-500*z)/2,r=top?2:f_96544_-62*z;
- String[] labels={"Bộ "+(get("slot",0)+1),themes[val("theme",0)],"Nền "+val("alpha",88)+"%","Lưới "+yn("grid",1),"Né tâm "+yn("avoid",1),"Tự ẩn "+yn("auto",1),"Màu "+yn("cb",0),"Đổi cạnh","Hoàn tác","Làm lại","Đặt lại",preview?"Chỉnh":"Xem thử","Hủy","Lưu"};
- int i=(int)((x-l)/z),j=(int)((y-r)/z);
- int hover=i>=5&&i<495&&j>=18&&j<58?(j-18)/20*7+(i-5)/70:-1;
- if(i>=324&&i<495&&j>=1&&j<17)hover=i<406?14:15;
- if(u.g!=null){
- u.push(l,r,z);u.card(0,0,500,60,0xfc0b182b);Trim33.rim(u.g,0,0,500,60,Trim33.edge);u.t(error?"Không lưu được cấu hình":val("theme",0)==5?"Classic • Dùng trình chỉnh gốc sau khi lưu":parts[sel]+"  •  "+(val("lock"+sel,0)>0?"Đã khóa":"Kéo / cuộn")+"  •  L khóa  •  F4 trợ giúp",7,6,u.A,310);
- for(int n=0;n<2;n++){int a=324+n*83;u.box(a,2,81,14,hover==14+n?0xff395677:0xff213e5b);u.t(n==0?"Độ bền ›":"Hành trình ›",a+6,5,M,75);}
- for(int k=0;k<labels.length;k++){int a=5+(k%7)*70,b=18+k/7*20;u.box(a,b,68,18,k==hover?0xff395677:0xff1a304b);u.box(a,b,1,18,k==13?M:k==12?R:k==hover?u.A:Trim33.edge);u.t(labels[k],a+5,b+5,k==13?M:k==12?R:k==hover?u.A:W,62);}u.pop();}
- return hover>=0?hover:i>=0&&i<500&&j>=0&&j<60?-2:-1;}
+  var bar=MenuFrame.toolbar(f_96543_,f_96544_,top);
+  int hover=bar.hit(x,y);
+  if(u.g==null)return hover;
+  boolean locked=val("lock"+sel,0)>0;
+  String[] labels={"Bộ "+(get("slot",0)+1),themes[val("theme",0)],"Nền "+val("alpha",88)+"%","Lưới "+yn("grid",1),"Né tâm "+yn("avoid",1),"Tự ẩn "+yn("auto",1),"Màu "+yn("cb",0),"Đổi cạnh","Hoàn tác","Làm lại","Đặt lại",preview?"Chỉnh":"Xem thử","Hủy","Lưu","Độ bền ›","Hành trình ›","−","+",
+    locked?"Mở khóa":"Khóa", "F4  ?"};
+  u.box(bar.x()+2,bar.y()+2,bar.w(),bar.h(),0x68000712);
+  u.box(bar.x(),bar.y(),bar.w(),bar.h(),0xfc0b182b);
+  u.box(bar.x(),bar.y(),bar.w(),1,0xff548784);
+  int pct=val("s"+sel,sel==2?90:100);
+  String caption=error?"Không lưu được cấu hình":(preview?"Xem thử":parts[sel])+"  ·  "+pct+"%"+(locked?"  ·  Khóa":"");
+  u.t(caption,bar.x()+8,bar.y()+7,error?R:u.A,bar.titleWidth()-6);
+  for(int k=0;k<labels.length;k++){
+   var b=bar.cell(k);
+   boolean disabled=k==8&&undo.isEmpty()||k==9&&redo.isEmpty()||(k==16||k==17)&&(locked||preview);
+   boolean active=k==13||k==11&&preview||k==18&&locked||k==14&&sel==8||k==15&&sel==1;
+   boolean over=k==hover&&!disabled;
+   int c=disabled?0xff889db1:k==12?R:over?u.A:active||k>=14?M:W;
+   u.box(b.x(),b.y(),b.w(),b.h(),disabled?0xff122134:over?0xff304f6b:active?0xff164744:0xff1b324c);
+   if(active||over)u.box(b.x(),b.y()+b.h()-1,b.w(),1,c);
+   int start=Math.max(2,(b.w()-u.font.m_92895_(labels[k]))/2);
+   u.t(labels[k],b.x()+start,b.y()+(b.h()-8)/2,c,b.w()-start-2);
+  }
+  String hint=val("theme",0)==5?"Classic · Chỉnh bằng trình gốc sau khi lưu":
+   hover>=0?switch(hover){
+    case 16,17->"Đổi cỡ ô đã chọn  ·  Ctrl + lăn chuột";
+    case 10->"Đặt lại bố cục hiện tại  ·  Ctrl + Z để hoàn tác";
+    case 7->"Chuyển thanh công cụ lên trên hoặc xuống dưới";
+    case 19->"Mở hướng dẫn phím tắt";
+    default->labels[hover];
+   }:"";
+  if(!hint.isEmpty()&&!drag){
+   int len=Math.min(f_96543_-8,u.font.m_92895_(hint)+14),a=(f_96543_-len)/2,b=top?bar.y()+bar.h()+3:bar.y()-18;
+   u.box(a,b,len,15,0xfb0b192e);u.t(hint,a+7,b+3,M,len-12);
+  }
+  return hover;
+ }
+ void resizeSelected(int delta){
+  if(preview||drag||delta==0||val("lock"+sel,0)>0)return;
+  int old=val("s"+sel,sel==2?90:100),next=Math.max(45,Math.min(170,old+delta));
+  if(old!=next){mark();put("s"+sel,next);}
+ }
  String yn(String k,int d){return val(k,d)>0?"+":"-";}
- void action(int k){if(k==14||k==15){sel=k==14?8:1;detail=new Detail35(this,sel);return;}
+ void action(int k){drag=false;if(k==16||k==17){resizeSelected(k==16?-5:5);return;}if(k==18){mark();put("lock"+sel,1-val("lock"+sel,0));return;}if(k==19){help=true;return;}if(k==14||k==15){sel=k==14?8:1;detail=new Detail35(this,sel);return;}
  if(k==13){save();return;}if(k==12){m_7379_();return;}if(k==11){preview=!preview;return;}if(k==7){top=!top;return;}if(k==8){history(undo,redo);return;}if(k==9){history(redo,undo);return;}
  mark();switch(k){
  case 0->cfg.setProperty("slot",""+((get("slot",0)+1)%3));
@@ -65,17 +97,17 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
  if(val("grid",1)>0){for(int x=0;x<u.w;x+=16)u.box(x,0,1,u.h,0x19ffffff);for(int y=0;y<u.h;y+=16)u.box(0,y,u.w,1,0x19ffffff);}
  u.box(u.w/2,0,1,u.h,0x42ffffff);u.box(0,u.h/2,u.w,1,0x42ffffff);}
  u.hud(!preview);if(!preview){int[] b=u.bounds(sel);Trim33.rim(g,b[0],b[1],b[2],b[3],M);
- if(!drag&&System.nanoTime()<until){int tw=Math.min(200,u.w-6);int ty=top?65:u.h-80;
+ if(!drag&&System.nanoTime()<until){int tw=Math.min(200,u.w-6);var bar=MenuFrame.toolbar(u.w,u.h,top);int ty=top?bar.y()+bar.h()+3:bar.y()-18;
  Trim33.glass(u,(u.w-tw)/2,ty,tw,14,0xfc0b192e);u.t(note,(u.w-tw)/2+5,ty+3,M,tw-10);}}
  panel(u,mx,my);
  if(help){g.m_280168_().m_85836_();try{g.m_280168_().m_85837_(0,0,390);int x=(u.w-242)/2,y=(u.h-100)/2;
  u.box(0,0,u.w,u.h,0x99051320);Trim33.glass(u,x,y,242,100,0xff0b192e);
- String[] lines={"CHỈNH HUD   •   F4 / Esc để đóng","Tab chọn ô   •   L khóa   •   P ẩn/hiện","Kéo để di chuyển   •   Lăn để đổi cỡ","M giảm hiệu ứng   •   A đổi nền","Ctrl+C/V sao chép và dán bố cục","Ctrl+E/I xuất và nhập bố cục","Ctrl+R đặt lại ô   •   Ctrl+Z/Y hoàn tác"};
+ String[] lines={"CHỈNH HUD   •   F4 / Esc để đóng","Tab chọn ô   •   L khóa   •   P ẩn/hiện","Kéo để di chuyển   •   Ctrl + lăn đổi cỡ","M giảm hiệu ứng   •   A đổi nền","Ctrl+C/V sao chép và dán bố cục","Ctrl+E/I xuất và nhập bố cục","Ctrl+R đặt lại ô   •   Ctrl+Z/Y hoàn tác"};
  for(int j=0;j<lines.length;j++)u.t(lines[j],x+8,y+7+j*13,j==0?u.A:j%2==0?M:W,226); }finally{g.m_280168_().m_85849_();}}}
  
- Royal ui(){Royal u=new Royal(null);u.w=f_96543_;u.h=f_96544_;return u;}
+ Royal ui(){Royal u=new Royal(null);u.w=f_96543_;u.h=f_96544_;u.sizeRows();return u;}
  int find(Royal u,double x,double y){for(int i=parts.length-1;i>=0;i--){int[] b=u.bounds(i);if(x>=b[0]&&y>=b[1]&&x<b[0]+b[2]&&y<b[1]+b[3])return i;}return -1;}
- public boolean m_6375_(double x,double y,int button){if(help){help=false;return true;}drag=false;var u=ui();if(detail!=null){detail.action(detail.layout(u,(int)x,(int)y),button);return true;}int key=panel(u,(int)x,(int)y);if(key>=0){action(key);return true;}if(preview||key==-2)return true;int i=find(u,x,y);if(i<0)return true;sel=i;if(val("lock"+sel,0)>0)return true;if(button==2&&(i==1||i==8)){action(i==8?14:15);return true;}mark();if(button==1)put("off"+i,1-val("off"+i,0));else{drag=true;int[] b=u.bounds(i);dx=(int)x-b[0];dy=(int)y-b[1];}return true;}
+ public boolean m_6375_(double x,double y,int button){if(help){help=false;return true;}drag=false;var u=ui();if(detail!=null){detail.action(detail.layout(u,(int)x,(int)y),button);return true;}int key=panel(u,(int)x,(int)y);if(key>=0){if(button==0)action(key);return true;}if(preview||key==-2)return true;int i=find(u,x,y);if(i<0)return true;sel=i;if(val("lock"+sel,0)>0)return true;if(button==2&&(i==1||i==8)){action(i==8?14:15);return true;}mark();if(button==1)put("off"+i,1-val("off"+i,0));else{drag=true;int[] b=u.bounds(i);dx=(int)x-b[0];dy=(int)y-b[1];}return true;}
  public boolean m_7979_(double x,double y,int button,double rx,double ry){if(detail==null&&drag&&val("lock"+sel,0)==0&&button==0){var u=ui();int[] b=u.bounds(sel);int step=val("grid",1)>0?8:1;put("x"+sel,snap(x-dx,step,u.w-b[2]));put("y"+sel,snap(y-dy,step,u.h-b[3]));}return true;}
  int snap(double v,int step,int max){
  if(step>1){if(Math.abs(v-max/2.0)<4)return 500;if(Math.abs(v-max)<4)return 1000;if(Math.abs(v)<4)return 0;}
@@ -89,6 +121,7 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
  if((k<262||k>265)&&!heldKeys.add(k))return true;
  if(help){if(k==293||k==256)help=false;return true;}if(k==293&&detail==null){help=true;drag=false;return true;}if(detail!=null){if(k==256||k==257)detail=null;return true;}
  if((mods&2)!=0&&(k==69||k==73)){preset(k==69);return true;}
+ if(preview&&k!=256)return true;
  if(k==76){mark();put("lock"+sel,1-val("lock"+sel,0));return true;}
  if(k==82&&(mods&2)!=0){mark();for(var name:new String[]{"x","y","s","off","own","lock"})cfg.remove(get("slot",0)+"."+name+sel);return true;}
  if((mods&2)!=0&&(k==67||k==86)){
@@ -108,5 +141,14 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
  put("x"+sel,pos(b[0]+(k==262?step:k==263?-step:0),1,u.w-b[2]));
  put("y"+sel,pos(b[1]+(k==264?step:k==265?-step:0),1,u.h-b[3]));return true;}
  return super.m_7933_(k,scan,mods);}
- public boolean m_6050_(double x,double y,double d){if(help||detail!=null)return true;int i=find(ui(),x,y);if(i>=0&&val("lock"+i,0)==0&&!preview&&panel(ui(),(int)x,(int)y)==-1){mark();sel=i;put("s"+i,Math.max(45,Math.min(170,val("s"+i,i==2?90:100)+(d>0?5:-5))));}return true;}
+ @Override public boolean m_6348_(double x,double y,int button){
+  if(button==0)drag=false;
+  return super.m_6348_(x,y,button);
+ }
+ public boolean m_6050_(double x,double y,double d){
+  if(help||detail!=null||preview||drag||d==0||!net.minecraft.client.gui.screens.Screen.m_96637_())return true;
+  var u=ui();
+  if(panel(u,(int)x,(int)y)==-1&&find(u,x,y)==sel)resizeSelected(d>0?5:-5);
+  return true;
+ }
 }
