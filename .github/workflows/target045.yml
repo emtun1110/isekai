@@ -1,0 +1,150 @@
+name: ISEKAI 0.3.45 tower target crash hotfix QA
+on:
+  push:
+    branches: [qa/tower-target-045]
+permissions: {contents: read}
+concurrency:
+  group: target-045-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  BASE: 07de8ae2a06c1c6b48af8b22d2d52bdccbe1b4a9
+  MANIFEST: a0905feb415fbc6e1bfd81cea0842b2831bfa8c39fd4cdf5aa2ea0a104bd0bf5
+  ISEKAI_QA_BASE: "0.3.45"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Overlay only target handlers on exact official 0.3.44 and package
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.44 --jq .object.sha)" = "$BASE"
+          gh release download v0.3.44 -D baseline
+          echo "$MANIFEST  baseline/SHA256.txt" | sha256sum -c -
+          (cd baseline; sha256sum -c SHA256.txt)
+          mkdir -p work/server
+          unzip -p baseline/Isekai-0.3.44-Server.zip Server/mods/Isekai-0.3.44.jar > work/released.jar
+          unzip -q baseline/Isekai-0.3.44-Server.zip 'Server/forge-1.20.1-47.4.28-installer.jar' -d work/server
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/target045/build.py work/released.jar work/client/libraries work/ecj.jar work/candidate.jar
+          python v2/target045/pack.py baseline work/candidate.jar staging work/ecj.jar baseline
+          (cd staging; sha256sum -c SHA256.txt)
+          for side in CLIENT SERVER BOTH; do cmp "baseline/CAP-NHAT-$side.bat" "staging/CAP-NHAT-$side.bat"; done
+      - uses: actions/upload-artifact@v4
+        with: {name: target-045-candidate, path: staging/, retention-days: 7, compression-level: 0}
+  native:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: {mode: [delay, solo]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: target-045-candidate, path: staging}
+      - name: Forge real gallery connections, cache, static fallback and SP/MP
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          export ISEKAI_COSMETIC_QA=1
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/qa work/client
+          unzip -q staging/Isekai-0.3.45-Server.zip 'Server/*' -d work/qa
+          unzip -q staging/ISEKAI-0.3.45-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          if [[ "${{ matrix.mode }}" == four || "${{ matrix.mode }}" == five ]]; then
+            # Multiple full client JVMs joined but exhausted the 16GB
+            # runner and the host shut down. Reserve swap for this functional
+            # sync workload; do not interpret software-render frame rate as FPS.
+            df -h / /mnt
+            free -m
+            SWAP=/mnt/isekai-gallery-qa.swap
+            if [[ "$(df -B1 --output=avail /mnt | tail -1)" -lt 8589934592 ]]; then SWAP=/tmp/isekai-gallery-qa.swap; fi
+            test "$(df -B1 --output=avail "$(dirname "$SWAP")" | tail -1)" -ge 8589934592
+            sudo fallocate -l 6G "$SWAP"
+            sudo chmod 600 "$SWAP"
+            sudo mkswap "$SWAP"
+            sudo swapon "$SWAP"
+            swapon --show
+            free -m
+          fi
+          python -u qaGallery045/test.py "${{ matrix.mode }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "gallery-native-${{ matrix.mode }}", path: work/evidence/, retention-days: 7}
+  target:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: target-045-candidate, path: staging}
+      - name: Reproduce exact PiglinBrute StartAttacking and protection
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/qa work/client work/deps
+          unzip -q staging/Isekai-0.3.45-Server.zip 'Server/*' -d work/qa
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          cp work/deps/*.jar work/qa/Server/mods/
+          python v2/target045/native.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: target-045-native-logs, path: work/evidence/, retention-days: 7}
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: target-045-candidate, path: staging}
+      - name: Windows update preserving existing files, gallery and purchase/playerdata
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.44 -D old
+          echo "$MANIFEST  old/SHA256.txt" | sha256sum -c -
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/upgrade
+          python v2/gear0328/fetch_deps.py work/deps
+          python v2/world0334/fetch_ysm.py work/deps
+          javac --release 17 -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/PrivateAssetSync.java v2/private037/OfflineAccess.java v2/private037/PrivateTunnel.java v2/private037/PrivateAccessConfig.java v2/private037/OfflineSetup.java v2/target045/UpdateTarget045Check.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          cp v2/client-defaults/isekai-*.properties work/upgrade/
+          cp v2/private035/catalog.tsv work/upgrade/private-model-catalog.tsv
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/upgrade "$t" work/deps; done
+          java -Djava.awt.headless=true -cp work/upgrade UpdateTarget045Check old staging work/deps
+          python v2/tests/offline-rpg.py staging 0.3.45
+          python v2/tests/gift-backup.py staging/Isekai-0.3.45-Server.zip
+      - name: Actual BAT entrypoints
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          foreach ($side in @("CLIENT","SERVER","BOTH")) {
+            $bat="./staging/CAP-NHAT-$side.bat"
+            & $bat /preview
+            if ($LASTEXITCODE -ne 0) {exit 1}
+            & $bat /check
+            if ($LASTEXITCODE -ne 0) {exit 1}
+          }

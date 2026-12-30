@@ -1,6 +1,6 @@
 from pathlib import Path as P
 import os,sys,subprocess as sp,zipfile,threading,uuid
-server=P('work/qa/Server').resolve();jar=server/'mods/Isekai-0.3.44.jar'
+server=P('work/qa/Server').resolve();jar=server/'mods/Isekai-0.3.45.jar'
 libs=P('work/client/libraries').resolve();forge=libs/'net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-client.jar'
 cp=os.pathsep.join(map(str,[jar,forge,*[x for x in libs.rglob('*.jar') if not any(t in x.name for t in ('-slim','-extra','installertools'))]]))
 sp.run(['javac','-proc:none','-cp',cp,'-d','work/targetcheck','v2/target045/TowerTargetGuardCheck.java'],check=True)
