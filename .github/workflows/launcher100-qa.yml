@@ -87,9 +87,9 @@ jobs:
         shell: pwsh
         run: |
           $env:ISEKAI_PREVIEW='1'
-          $home=Join-Path $PWD "work\gui-only-home"
-          New-Item -ItemType Directory -Force $home | Out-Null
-          & "$env:JAVA_HOME_17_X64\bin\java.exe" "-Duser.home=$home" "-Djava.awt.headless=false" -cp work/packed GuiLauncher100Check work/native
+          $guiHome=Join-Path $PWD "work\gui-only-home"
+          New-Item -ItemType Directory -Force $guiHome | Out-Null
+          & "$env:JAVA_HOME_17_X64\bin\java.exe" "-Duser.home=$guiHome" "-Djava.awt.headless=false" -cp work/packed GuiLauncher100Check work/native
           if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
       - uses: actions/upload-artifact@v4
         if: always()
