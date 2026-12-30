@@ -131,6 +131,13 @@ final class PactStore {
   // Keep the 20-pack discount and prevent paying more for 19.
   return q==19&&discount==5?Math.min(cost,goods[id].price()*18):cost;
  }
+ static int pickupSlots(int id,int q){
+  if(total(id,q)<0)return -1;var g=goods[id];if(g.ticket())return 0;
+  var item=net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft",g.key()));
+  if(item==null)return -1;
+  int max=new net.minecraft.world.item.ItemStack(item).m_41741_();
+  return max<1?-1:(q*g.qty()+max-1)/max;
+ }
  static int buy(ServerPlayer p,int id,int q){
   int cost=total(id,q);
   if(cost<0)return 0;
@@ -150,6 +157,7 @@ final class PactStore {
   for(String k:keys)b.m_83471_(name,b.m_83477_("i2"+k)).m_83393_(q);
   b.m_83471_("#world",b.m_83477_("i2dirty")).m_83402_(1);
   if(left>=0){Realm.put(bag,"atlasDay"+id,day);Realm.put(bag,"atlasUsed"+id,g.cap()-left+q);}
+  try{PactCollection.shopReceipt(p,id,q,cost);}catch(RuntimeException ex){com.mojang.logging.LogUtils.getLogger().warn("Unable to record optional shop history",ex);}
   menuSay(p,g.label()+" • "+q+" gói • −"+cost+" xu • "+(!ticket?"Nhận qua thư":"Đã cộng vé"));
   send(p,true);return 1;
  }

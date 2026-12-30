@@ -185,6 +185,7 @@ public class PactWire {
    channel.send(PacketDistributor.PLAYER.with(()->q),packet);
  }
  static void receive(String value){
+  if(value.startsWith("~C")){PactCollectionScreen.receive(value.substring(2));return;}
   if(value.startsWith("~K")){
    int split=value.indexOf('|');if(split>2&&split<13)try{
     skillPurchase.receipt(Integer.parseInt(value.substring(2,split)),value.substring(split+1));

@@ -75,7 +75,7 @@ final class PactHarbor {
   lines.clear();actions.clear();day=Cycle.day();s=season(day);clock=now();
   passive(b,clock);
   switch(tab){
-   case 0->map();case 1->farm();case 2->fish();case 3->pets();case 4->house();case 5->people();case 6->trade();case 7->festival();case 8->album();case 9->kitchen();case 10->forge();case 11->town();case 12->spirit();case 13->history();case 14->recycle();case 15->confirmRecycle();case 16->PactNebula.estate(this);case 17->PactMayaWork.render(this);
+   case 0->map();case 1->farm();case 2->fish();case 3->pets();case 4->house();case 5->people();case 6->trade();case 7->festival();case 8->album();case 9->kitchen();case 10->forge();case 11->town();case 12->spirit();case 13->history();case 14->recycle();case 15->confirmRecycle();case 16->PactNebula.estate(this);case 17->PactMayaWork.render(this);case 18->PactMayaAccess.render(this);case 19->PactCollectionTrophy.render(this);case 20->PactMayaStyle.render(this);
   }
   serial=sequence=sequence==Integer.MAX_VALUE?1:sequence+1;expires=clock+180;
   String head=SEASONS[s]+" "+(1+Math.floorMod(day,7))+"/7 • Đảo "+b.level()+" • "+g("jade")+" ngọc";
@@ -249,6 +249,12 @@ final class PactHarbor {
  }
  void house(){
   row("Bảng việc Tân làng","Chơi đơn hoặc cùng bạn • trang trí",()->{tab=17;workOwner=p.m_20148_();return "";});
+  row("Quyền khách","Riêng biệt thăm, xây, kho",()->{tab=18;return "";});
+  row("Bộ sưu tập tại nhà","Chiến tích, bản đồ và ngoại trang",()->{tab=19;return "";});
+  row("Biến thể nhà","Mặt tiền, mái, sân • xem trước",()->{tab=20;return "";});
+  for(int plot=7;plot<12;plot++)if(plot!=6+g("plot8")&&PactMayaAccess.visit(p,plot)){
+   int target=plot;row("Thăm nhà "+(plot-6),"Chỉ quyền đã được cấp",()->PactIsles.trip(p,b,target));
+  }
   row("Công trình chung","Góp đá nâng cấp",()->{tab=11;return "Khu công cộng";});
   int id=6+g("plot8"),tier=g("house8");
   row(id==6?"Nhận đất":"Nhà số "+(id-6),id==6?"5 khu • 1 người/khu":"Đi về nhà",()->{

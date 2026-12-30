@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.3").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.4").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -1018,7 +1018,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="8.3";
+ static final String UI_VERSION="8.4";
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -1099,7 +1099,7 @@ public final class Update {
   var emblem=crest();frame.setIconImage(emblem.getImage());top.add(new javax.swing.JLabel(emblem),java.awt.BorderLayout.WEST);
   var heading=panel(new java.awt.GridLayout(3,1,0,1),UI_BG);
   heading.add(label("C E L E S T I A L    F O R G E",12,UI_GOLD,true));
-  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 8.3    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
+  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 8.4    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
   var badge=panel(new java.awt.GridLayout(2,1,0,5),UI_CARD);badge.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(UI_EDGE),javax.swing.BorderFactory.createEmptyBorder(9,15,9,15)));
   modeLabel=label(uiMode,13,UI_ICE,true);versionLabel=label("BẢN ĐÍCH   "+uiTag,12,UI_MUTED,false);badge.add(modeLabel);badge.add(versionLabel);top.add(badge,java.awt.BorderLayout.EAST);root.add(top,java.awt.BorderLayout.NORTH);
   var body=panel(new java.awt.BorderLayout(14,0),UI_BG);
@@ -1221,7 +1221,7 @@ public final class Update {
  }
  static void download(String url,Path archive)throws Exception{
   long offset=Files.size(archive);
-  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.3").header("Accept-Encoding","identity");
+  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.4").header("Accept-Encoding","identity");
   if(offset>0)builder.header("Range","bytes="+offset+"-");
   var result=http.send(builder.build(),HttpResponse.BodyHandlers.ofInputStream());
   try(var in=result.body()){

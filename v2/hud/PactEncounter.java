@@ -82,6 +82,7 @@ public final class PactEncounter {
    PactPantheon.defeat(q,r.plan);
    var s=stats(r,q);
    earnedRecords(q,r,PactFrontier.startingSize(r),s.falls,s.rescues,s.given);
+   try{PactCollection.victory(q,r,PactFrontier.startingSize(r),s.falls,s.rescues,s.given);}catch(RuntimeException ex){com.mojang.logging.LogUtils.getLogger().warn("Unable to record optional boss achievement",ex);}
   }
   mailVictory(q,r);
  }

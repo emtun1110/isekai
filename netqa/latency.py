@@ -1,11 +1,14 @@
 """Loopback-only delay, no protocol interpretation or packet logging."""
-import asyncio,time
+import asyncio,time,os
+RTT=int(os.environ.get("ISEKAI_QA_RTT_MS","250"))
+assert 0<=RTT<=1000
+DELAY=RTT/2000.0
 async def forward(reader,writer):
  q=asyncio.Queue(128)
  async def enqueue():
   while True:
    b=await reader.read(65536)
-   await q.put((time.monotonic()+.125,b))
+   await q.put((time.monotonic()+DELAY,b))
    if not b:return
  task=asyncio.create_task(enqueue())
  try:
@@ -21,6 +24,6 @@ async def session(r,w):
  await asyncio.gather(forward(r,b),forward(a,w),return_exceptions=True)
 async def main():
  srv=await asyncio.start_server(session,'127.0.0.1',29679)
- print('READY',flush=True)
+ print('READY configured_rtt_ms='+str(RTT),flush=True)
  async with srv:await srv.serve_forever()
 asyncio.run(main())

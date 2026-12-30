@@ -214,7 +214,7 @@ final class PactJobCombat {
    case LEVEL -> "Chưa đủ cấp "+s.level(r)+".";
    case SP -> "Cần "+s.cost(r)+" SP để nâng.";
    case STALE -> "Bậc chiêu đã đổi. Xem lại trước khi nâng.";
-   case OK -> {rememberPayment(p,k,slot,r);Pact.set(p,prefix(p,k)+"r"+slot,r+1);yield (r==0?"Đã học ":"Đã nâng ")+s.name()+" • Bậc "+(r+1);}
+   case OK -> {rememberPayment(p,k,slot,r);Pact.set(p,prefix(p,k)+"r"+slot,r+1);try{PactCollection.skill(p,k.id(),slot,r+1);}catch(RuntimeException ex){com.mojang.logging.LogUtils.getLogger().warn("Unable to record optional skill achievement",ex);}yield (r==0?"Đã học ":"Đã nâng ")+s.name()+" • Bậc "+(r+1);}
   };
  }
  static boolean bind(ServerPlayer p,int quoteKit,int id,int slot){

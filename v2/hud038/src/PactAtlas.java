@@ -524,6 +524,10 @@ final class PactAtlas extends Screen {
    }
    return;
   }
+  if(tab==0||tab==10||tab==20){
+   var collection=entry(tab,PactCollectionPage.ENTRY,"Bộ sưu tập • Sổ chiến tích");
+   if(k.isEmpty()||collection.key().contains(k))shownRows.add(collection);
+  }
   if(tab==0&&directory&&k.isEmpty()){
    shownRows.add(entry(17,"@feature0",PactFeature.GROUPS[0]));
    shownRows.add(entry(12,"khue vuondao 3","Mây Đào bốn mùa"));
@@ -1015,7 +1019,9 @@ final class PactAtlas extends Screen {
     int id=Integer.parseInt(choice.cmd().split(" ")[2]);
     int q=value.matches("[0-9]{1,2}")?Integer.parseInt(value):0;
     int cost=PactStore.total(id,q);
-    p.label(cost<0?"Nhập số gói từ 1 đến 64":q+" gói × "+PactStore.goods[id].price()+" xu • Tổng "+cost+" xu",x+12,y+48,width-24,ice);
+    var good=PactStore.goods[id];
+    p.label(cost<0?"Nhập số gói từ 1 đến 64":q+" gói × "+good.price()+" xu • Tổng "+cost+" xu",x+12,y+46,width-24,ice);
+    if(cost>=0){int slots=PactStore.pickupSlots(id,q);p.label(q*good.qty()+" đơn vị • "+(slots==0?"Cộng vé":slots<0?"Nhận thư: kiểm tra túi":"Nhận thư, tối đa "+slots+" ô nếu không gộp"),x+12,y+56,width-24,paper);}
    }else if(spin)p.label("Mỗi lượt quay độc lập",x+12,y+48,width-24,ice);
    else p.label(item!=null?item.stats():bid?(quote.isEmpty()?"Chưa có giá • mở lại khi có phiên":"Phiên "+quote.replace(" "," • Giá ")+" Tinh sa"):PactInspect.hint(choice),x+15,y+48,width-30,ice);
    p.rect(x+9,y+65,width-18,18,glow);
@@ -1270,6 +1276,7 @@ final class PactAtlas extends Screen {
    if(MenuFrame.towerAction(a)){choice=e;pending="hoi "+a;value="";error="";}return;
   }
   if(PactWorldExploreScreen.ENTRY.equals(e.cmd())){PactWorldExploreScreen.open(this);return;}
+  if(PactCollectionPage.ENTRY.equals(e.cmd())){PactCollectionScreen.open(this);return;}
   if(TradePanel32.action(this,e.cmd()))return;
   if(e.cmd().equals("@studio32")){Minecraft.m_91087_().m_91152_(new Studio32(this));return;}
   if(e.cmd().equals(PactTowerView.PREVIEW)){

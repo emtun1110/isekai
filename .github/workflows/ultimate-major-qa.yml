@@ -2,39 +2,34 @@ name: Ultimate QA (no release)
 on:
   push:
     branches: [qa/ultimate-major-0.3.49]
-    paths: ['v2/Update.java','v2/Pair.java','qa/ultimate/*.java','qa/ultimate/*.sh','v2/hud/Gallery*.java','v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud038/src/AtlasSessionMemory.java','v2/hud/PactKeys.java','v2/hud/PactWire.java','v2/hud/PactJobCombat.java','v2/hud/PactSkillInfo.java','v2/hud/PactSkillQuote.java','v2/hud/PactSide*.java','v2/hud/PactFrontier.java','v2/hud/PactTowerView.java','v2/hud/PactBossFocus.java','v2/hud/PactCosmetic*.java','v2/hud/PactMayaWork*.java','v2/hud/PactBloom.java','v2/hud/PactHarbor*.java','qa/ultimate/*.py','qa/ultimate/purchase/**','qa/ultimate/Probe.java','.github/workflows/ultimate-major-qa.yml']
+    paths: ['v2/Update.java','v2/Pair.java','v2/Launcher.java','v2/build5.py','v2/release_assets.py','v2/ultimate051/**','qa/ultimate/*.java','qa/ultimate/*.sh','v2/hud/Gallery*.java','v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud038/src/AtlasSessionMemory.java','v2/hud/PactKeys.java','v2/hud/PactWire.java','v2/hud/PactJobCombat.java','v2/hud/PactSkillInfo.java','v2/hud/PactSkillQuote.java','v2/hud/PactSide*.java','v2/hud/PactFrontier.java','v2/hud/PactMayaAccess.java','v2/hud/PactMayaStyle.java','v2/hud/PactMayaPermissions.java','v2/hud/Pact.java','v2/hud/PactIsles.java','v2/hud/PactTowerView.java','v2/hud/PactCollection*.java','v2/hud/PactEncounter.java','v2/hud/PactStore.java','v2/hud/PactBossFocus.java','v2/hud/PactCosmetic*.java','v2/hud/PactMayaWork*.java','v2/hud/PactBloom.java','v2/hud/PactHarbor*.java','qa/ultimate/*.py','qa/ultimate/purchase/**','netqa/latency.py','qa/ultimate/Probe.java','.github/workflows/ultimate-major-qa.yml']
 permissions:
   contents: read
 concurrency:
   group: ultimate-major-qa
   cancel-in-progress: false
 env:
-  ISEKAI_QA_BASE: "0.3.50"
+  ISEKAI_QA_BASE: "0.3.51"
   MANIFEST: cb226d05ad501da7835618b734705860dc1da234dfab37e5224faffc8a89b4db
 jobs:
-  native:
-    strategy:
-      fail-fast: false
-      matrix: {mode: [solo, gallery, energy-client, four, boss, boss-group, purchase, maya, side]}
+  package:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
-      - run: python qa/ultimate/check.py && python qa/ultimate/menu_selection.py && python qa/ultimate/menu_memory.py && python qa/ultimate/boss_pause.py && bash qa/ultimate/purchase/test.sh && python qa/ultimate/purchase/receipt_recovery.py
-      - run: mkdir -p /tmp/maya-pure && javac -encoding UTF-8 -d /tmp/maya-pure v2/hud/PactMayaWorkPlan.java qa/ultimate/MayaWorkProbe.java && java -ea -cp /tmp/maya-pure vn.isekai.MayaWorkProbe
-      - run: mkdir -p /tmp/skill-quote && javac -encoding UTF-8 -d /tmp/skill-quote v2/hud/PactSkillQuote.java qa/ultimate/SkillQuoteProbe.java && java -ea -cp /tmp/skill-quote vn.isekai.SkillQuoteProbe
-      - run: mkdir -p /tmp/side-trial && javac -encoding UTF-8 -d /tmp/side-trial v2/hud/PactSidePlan.java qa/ultimate/SidePlanProbe.java && java -ea -cp /tmp/side-trial vn.isekai.SidePlanProbe
-      - name: Verify official input and test QA delta
+      - name: Build once from exact official input; package without publishing
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           set -euo pipefail
           export PATH="$JAVA_HOME_17_X64/bin:$PATH"
-          export ISEKAI_COSMETIC_QA=1
-          export ISEKAI_QA_WEAPON045=1
-          gh release download v0.3.50 -p Isekai-0.3.50-Server.zip -p ISEKAI-0.3.50-Client.mrpack -p SHA256.txt -D baseline
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = ffa9ad6ebbb19568ac0f5258ba35d986a420fdb2
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.50 --jq .object.sha)" = ffa9ad6ebbb19568ac0f5258ba35d986a420fdb2
+          export ISEKAI_QA_BASE=0.3.50
+          gh release download v0.3.50 -D baseline
           echo "$MANIFEST  baseline/SHA256.txt" | sha256sum -c -
-          (cd baseline; grep -E ' (ISEKAI-0.3.50-Client.mrpack|Isekai-0.3.50-Server.zip)$' SHA256.txt | sha256sum -c -)
+          (cd baseline; sha256sum -c SHA256.txt)
           mkdir -p work/qa work/client
           unzip -q baseline/Isekai-0.3.50-Server.zip 'Server/*' -d work/qa
           unzip -q baseline/ISEKAI-0.3.50-Client.mrpack 'overrides/mods/*' -d work/client
@@ -48,17 +43,89 @@ jobs:
           echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
           curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
           echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
-          python qa/ultimate/overlay.py "${{ matrix.mode }}"
+          mkdir -p work/logic
+          javac --release 17 -encoding UTF-8 -d work/logic v2/hud/Pact{CareerCatalog,ShadowCatalog,JobSkills,UiInput,MenuFlow,SkillPulse,TreeBalance,TreeTxn,Travel,TreeReset,CareerCooldown,CareerLedger}.java v2/tests/{transport/UiInputCheck,menuflow/MenuFlowCheck,hotbar/SkillPulseCheck,tree/SkillTreeServerTxnCheck,JobSkillsRankCheck,JobSkillsCooldownCheck,PactJobSkillsCheck,CareerCatalogTenCheck,CareerLedgerTenCheck,CareerCooldownTenCheck,ShadowCatalogCheck}.java
+          for t in UiInputCheck MenuFlowCheck SkillPulseCheck JobSkillsRankCheck JobSkillsCooldownCheck PactJobSkillsCheck SkillTreeServerTxnCheck CareerCatalogTenCheck CareerLedgerTenCheck CareerCooldownTenCheck ShadowCatalogCheck; do java -ea -cp work/logic vn.isekai.$t; done
+          python qa/ultimate/overlay.py energy-client
+          sha="$(sha256sum work/exact.jar | cut -d' ' -f1)"
+          python v2/build5.py
+          python v2/ultimate051/pack.py baseline work/exact.jar staging work/ecj.jar out "$sha"
+          (cd staging; sha256sum -c SHA256.txt)
+          python -c "from pathlib import Path;from v2.release_assets import verify;assert len(verify(Path('staging'),'0.3.51'))==10"
+          unzip -p staging/Isekai-0.3.51-Server.zip Server/mods/Isekai-0.3.51.jar >work/packed-server.jar
+          unzip -p staging/ISEKAI-0.3.51-Client.mrpack overrides/mods/Isekai-0.3.51.jar >work/packed-client.jar
+          cmp work/packed-server.jar work/packed-client.jar
+          sha256sum work/packed-server.jar
+          test "$(find staging -maxdepth 1 -type f | wc -l)" -eq 10
+      - uses: actions/upload-artifact@v4
+        with: {name: ultimate051-candidate, path: staging/, retention-days: 7, compression-level: 0}
+  native:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix: {mode: [solo, gallery, gallery50, gallery300, energy-client, four, boss, boss-group, purchase, maya, side, gui1, gui2, gui3, gui4, gui0, regression, tower-director, tower-reward, tower-durable, career, duo-short]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - run: python qa/ultimate/check.py && python qa/ultimate/menu_selection.py && python qa/ultimate/menu_memory.py && python qa/ultimate/boss_pause.py && bash qa/ultimate/purchase/test.sh && python qa/ultimate/purchase/receipt_recovery.py
+      - run: mkdir -p /tmp/maya-pure && javac -encoding UTF-8 -d /tmp/maya-pure v2/hud/PactMayaWorkPlan.java qa/ultimate/MayaWorkProbe.java && java -ea -cp /tmp/maya-pure vn.isekai.MayaWorkProbe
+      - run: mkdir -p /tmp/skill-quote && javac -encoding UTF-8 -d /tmp/skill-quote v2/hud/PactSkillQuote.java qa/ultimate/SkillQuoteProbe.java && java -ea -cp /tmp/skill-quote vn.isekai.SkillQuoteProbe
+      - run: mkdir -p /tmp/side-trial && javac -encoding UTF-8 -d /tmp/side-trial v2/hud/PactSidePlan.java qa/ultimate/SidePlanProbe.java && java -ea -cp /tmp/side-trial vn.isekai.SidePlanProbe
+      - run: mkdir -p /tmp/maya-acl && javac -encoding UTF-8 -d /tmp/maya-acl v2/hud/PactMayaPermissions.java qa/ultimate/MayaPermissionProbe.java && java -ea -cp /tmp/maya-acl vn.isekai.MayaPermissionProbe
+      - run: mkdir -p /tmp/collection && javac -encoding UTF-8 -d /tmp/collection v2/hud/PactCollectionPage.java qa/ultimate/CollectionPageProbe.java && java -ea -cp /tmp/collection vn.isekai.CollectionPageProbe
+      - uses: actions/download-artifact@v4
+        with: {name: ultimate051-candidate, path: staging}
+      - name: Test exact packaged candidate
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          export ISEKAI_COSMETIC_QA=1
+          export ISEKAI_QA_WEAPON045=1
+          (cd staging; sha256sum -c SHA256.txt)
+          python -c "from pathlib import Path;from v2.release_assets import verify;assert len(verify(Path('staging'),'0.3.51'))==10"
+          mkdir -p work/qa work/client
+          unzip -q staging/Isekai-0.3.51-Server.zip 'Server/*' -d work/qa
+          unzip -q staging/ISEKAI-0.3.51-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; for attempt in 1 2 3; do
+            if java -jar forge-1.20.1-47.4.28-installer.jar --installServer; then exit 0; fi
+            sleep "$((attempt*5))"
+          done; exit 1)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          cp work/qa/Server/mods/Isekai-0.3.51.jar work/exact.jar
+          cmp work/exact.jar work/client/overrides/mods/Isekai-0.3.51.jar
+          sha256sum work/exact.jar
           sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
           case "${{ matrix.mode }}" in
-            energy-client) cp v2/astral048/PactEnergyClientQA.java v2/tests/PactEnergyClientQA.java; sed -i 's/0.3.44/0.3.50/g;s/waitfor(checked,180/waitfor(checked,420/' v2/energy045/client_qa.py; python v2/energy045/client_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps; grep -q 'ASTRAL REAL RENDER PASS' work/evidence/client.log;;
-            gallery|four) sed -i 's/Isekai-0.3.45.jar/Isekai-0.3.50.jar/g' qaGallery045/test.py; python qa/ultimate/purchase/baseline.py --prepare-forge; mode="${{ matrix.mode }}"; python -u qaGallery045/test.py "${mode/gallery/delay}";;
-            solo) sed -i 's/0.3.41/0.3.50/g' checks/live.py; python qa/ultimate/menu_native.py; python -u checks/live.py solo;;
+            energy-client) cp v2/astral048/PactEnergyClientQA.java v2/tests/PactEnergyClientQA.java; sed -i 's/0.3.44/0.3.51/g;s/waitfor(checked,180/waitfor(checked,420/' v2/energy045/client_qa.py; python v2/energy045/client_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps; grep -q 'ASTRAL REAL RENDER PASS' work/evidence/client.log;;
+            gallery*|four) sed -i 's/Isekai-0.3.45.jar/Isekai-0.3.51.jar/g' qaGallery045/test.py; python qa/ultimate/purchase/baseline.py --prepare-forge; mode="${{ matrix.mode }}"; if [[ "$mode" == four ]]; then python -u qaGallery045/test.py four; else case "$mode" in gallery50) export ISEKAI_QA_RTT_MS=50;; gallery300) export ISEKAI_QA_RTT_MS=300;; *) export ISEKAI_QA_RTT_MS=150;; esac; echo "Configured loopback RTT $ISEKAI_QA_RTT_MS ms"; python -u qaGallery045/test.py delay; fi;;
+            solo) sed -i 's/0.3.41/0.3.51/g' checks/live.py; python qa/ultimate/menu_native.py; python -u checks/live.py solo;;
             boss) python -u qa/ultimate/boss_native.py;;
             boss-group) python -u qa/ultimate/boss_group.py;;
             purchase) python -u qa/ultimate/purchase/native.py;;
             maya) python -u qa/ultimate/maya_native.py;;
             side) python -u qa/ultimate/side_native.py;;
+            duo-short) sed -i 's/0.3.41/0.3.51/g;s/range(90)/range(3)/' checks/live.py; python -u checks/live.py duo;;
+            career) export ISEKAI_SKILL_MENU_WORLD_QA=1; python v2/visual0331/career_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            regression|tower-*)
+              gh release download v0.3.50 -p Isekai-0.3.50-Server.zip -p SHA256.txt -D official-migration
+              echo "$MANIFEST  official-migration/SHA256.txt" | sha256sum -c -
+              (cd official-migration; grep ' Isekai-0.3.50-Server.zip$' SHA256.txt | sha256sum -c -)
+              mv work/qa/Server/mods/Isekai-0.3.51.jar work/packaged-server.jar
+              unzip -p official-migration/Isekai-0.3.50-Server.zip Server/mods/Isekai-0.3.50.jar >work/qa/Server/mods/Isekai-0.3.50.jar
+              export ISEKAI_QA_BASE=0.3.50
+              mode="${{ matrix.mode }}"
+              if [[ "$mode" == regression ]]; then python v2/visual0331/forge_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
+              else python v2/visual0331/tower_native_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps "${mode#tower-}"; fi;;
+
+            gui*) mode="${{ matrix.mode }}"; xvfb-run -a -s "-screen 0 1920x1080x24" python qa/ultimate/gui_native.py work/exact.jar work/client work/ecj.jar work/gui work/deps "${mode#gui}"; mkdir -p work/evidence; cp work/gui/client/skill-native-evidence/* work/evidence/;;
           esac
       - name: Retain isolated synthetic screenshots and filtered observations
         if: always()
@@ -71,22 +138,26 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
   updater:
+    needs: package
     runs-on: windows-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
-      - name: BAT 8.3 and local Windows full/Smart update with preserved data
+      - uses: actions/download-artifact@v4
+        with: {name: ultimate051-candidate, path: staging}
+      - name: BAT 8.4 and local Windows full/Smart update with preserved data
         shell: bash
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
-          gh release download v0.3.50 -D staging
-          echo "$MANIFEST  staging/SHA256.txt" | sha256sum -c -
-          gh release download v0.3.49 -D old
-          echo "8c92fe9a16402026299b011be96c0a9787092a48ac02e1acf160bdd56e698a2f  old/SHA256.txt" | sha256sum -c -
+          gh release download v0.3.50 -D old
+          echo "$MANIFEST  old/SHA256.txt" | sha256sum -c -
+          gh release download v0.3.49 -D legacy
+          echo "8c92fe9a16402026299b011be96c0a9787092a48ac02e1acf160bdd56e698a2f  legacy/SHA256.txt" | sha256sum -c -
+          (cd legacy; sha256sum -c SHA256.txt)
           (cd old; sha256sum -c SHA256.txt)
           (cd staging; sha256sum -c SHA256.txt)
           mkdir -p work/upgrade
@@ -98,21 +169,22 @@ jobs:
           curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
           echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
           python v2/world0334/fetch_ysm.py work/deps
-          javac --release 17 -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/PrivateAssetSync.java v2/private037/OfflineAccess.java v2/private037/PrivateTunnel.java v2/private037/PrivateAccessConfig.java v2/private037/OfflineSetup.java v2/astral050/UpdateAstral050Check.java v2/astral048/PhotonFreshCheck.java v2/astral048/PhotonPinCheck.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          javac --release 17 -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/PrivateAssetSync.java v2/private037/OfflineAccess.java v2/private037/PrivateTunnel.java v2/private037/PrivateAccessConfig.java v2/private037/OfflineSetup.java v2/ultimate051/UpgradeUltimate051Check.java v2/astral048/PhotonFreshCheck.java v2/astral048/PhotonPinCheck.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
           cp v2/client-defaults/isekai-*.properties work/upgrade/
           cp v2/private035/catalog.tsv work/upgrade/private-model-catalog.tsv
           for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/upgrade "$t" work/deps; done
-          java -Djava.awt.headless=true -cp work/upgrade UpdateAstral050Check old staging work/deps
+          java -Djava.awt.headless=true -cp work/upgrade UpgradeUltimate051Check old staging work/deps 0.3.50
+          java -Djava.awt.headless=true -cp work/upgrade UpgradeUltimate051Check legacy staging work/deps 0.3.49
           java -Djava.awt.headless=true -cp work/upgrade PhotonPinCheck
           java -Djava.awt.headless=true -cp work/upgrade PhotonFreshCheck work/deps staging/Smart-Server.zip
-          python v2/tests/offline-rpg.py staging 0.3.50
-          python v2/tests/gift-backup.py staging/Isekai-0.3.50-Server.zip
+          python v2/tests/offline-rpg.py staging 0.3.51
+          python v2/tests/gift-backup.py staging/Isekai-0.3.51-Server.zip
       - name: Exercise all three actual BAT entrypoints
         shell: pwsh
         run: |
           $env:JAVA_HOME=$env:JAVA_HOME_17_X64
           foreach ($side in @("CLIENT", "SERVER", "BOTH")) {
-            $bat="./out/CAP-NHAT-$side.bat"
+            $bat="./staging/CAP-NHAT-$side.bat"
             & $bat /preview
             if ($LASTEXITCODE -ne 0) {exit 1}
             & $bat /check

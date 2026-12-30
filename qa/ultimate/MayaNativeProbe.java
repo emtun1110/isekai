@@ -85,6 +85,57 @@ public final class MayaNativeProbe {
   need(PactMayaWork.decor(owner,OWNER)==2,"decor state");
   visitor.m_7678_(pos.m_123341_()+.5,286,pos.m_123343_()+2.5,0,0);
   need(!PactMayaWork.decorate(visitor,2,-1).startsWith("Đã cất")&&l.m_8055_(pos).equals(Island.block("lantern")),"visitor cannot change owner decoration");
+  // Built personal yard permissions are independent from HELP and default visit.
+  var design=new PactIsles(id);
+  need(design.cells.keySet().stream().noneMatch(q->PactMayaAccess.yard(id,q)),"reserved yard does not overwrite generated structures");
+  var yard=PactIsles.pos(id,-4,1,11);
+  l.m_6325_(yard.m_123341_()>>4,yard.m_123343_()>>4);
+  l.m_7731_(yard.m_7495_(),Island.block("grass_block"),2);
+  helper.m_7678_(yard.m_123341_()+1.5,286,yard.m_123343_()+.5,0,0);
+  visitor.m_7678_(yard.m_123341_()+1.5,286,yard.m_123343_()+.5,0,0);
+  need(PactMayaAccess.visit(visitor,id)&&!PactMayaAccess.mayBuild(l,visitor,yard,true),"default guest only visits");
+  need(PactMayaAccess.update(owner,HELPER,0,PactMayaPermissions.BUILD).startsWith("Đã đổi")&&PactMayaAccess.mayBuild(l,helper,yard,true),"explicit bounded build");
+  need(!PactMayaAccess.mayBuild(l,helper,pos,true),"legacy decor outside build permission");
+  l.m_7731_(yard,Island.block("chest"),2);
+  var entity=l.m_7702_(yard);
+  need(entity instanceof net.minecraft.world.MenuProvider&&entity instanceof net.minecraft.world.Container,"actual storage block");
+  var container=(net.minecraft.world.Container)entity;
+  var valuable=new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft","diamond")),7);
+  container.m_6836_(0,valuable);
+  need(!PactMayaAccess.mayStore(l,helper,yard,OWNER)&&!PactMayaAccess.mayBuild(l,helper,yard,false),"BUILD cannot extract storage");
+  need(PactMayaAccess.update(owner,HELPER,1,PactMayaPermissions.STORE).startsWith("Đã đổi")&&PactMayaAccess.mayStore(l,helper,yard,OWNER),"explicit STORE");
+  // Inject the click's exact real ticket in this synthetic actor fixture, then
+  // actually open the Forge chest menu and revoke while it is open.
+  PactMayaAccess.pending.put(helper,new PactMayaAccess.Pending(id,OWNER,yard,s.m_129921_()+20));
+  helper.m_5893_((net.minecraft.world.MenuProvider)entity);
+  need(helper.f_36096_!=helper.f_36095_&&PactMayaAccess.sessions.containsKey(helper),"real open container tracked");
+  need(PactMayaAccess.update(owner,HELPER,3,PactMayaPermissions.STORE).startsWith("Đã đổi"),"revoke storage");
+  need(helper.f_36096_==helper.f_36095_&&!PactMayaAccess.sessions.containsKey(helper)&&!PactMayaAccess.mayStore(l,helper,yard,OWNER),"revoke closes exact menu immediately");
+  need(ItemStack.m_150942_(container.m_8020_(0),valuable),"actual chest contents preserved");
+  need(!PactMayaAccess.update(owner,HELPER,3,PactMayaPermissions.STORE).startsWith("Đã đổi"),"stale permission quote");
+  // Existing authoritative ledger evidence, not a granted achievement.
+  Pact.set(owner,"best34/Đơn/5/false/false",42);b.put("visit0",1);
+  need(PactCollection.bosses(owner).get(java.math.BigInteger.valueOf(5))==42&&PactCollection.bosses(visitor).isEmpty(),"exact personal legacy boss evidence");
+  need(PactCollection.careers(owner).size()==32&&PactCollection.cosmetic(owner).size()==58&&PactCollection.travel(owner).get(0).status()==2,"actual collection catalog");
+  for(int slot=0;slot<3;slot++)need(!design.cells.containsKey(PactCollectionTrophy.pos(id,slot)),"trophy position never overwrites original template");
+  var trophy=PactCollectionTrophy.pos(id,0);l.m_6325_(trophy.m_123341_()>>4,trophy.m_123343_()>>4);
+  l.m_7731_(trophy.m_7495_(),Island.block("cherry_planks"),2);
+  l.m_7731_(trophy,Island.block("diamond_block"),2);
+  need(PactCollectionTrophy.apply(owner,id,0,0,true).startsWith("Có công trình")&&l.m_8055_(trophy).equals(Island.block("diamond_block")),"trophy preserves unknown existing block");
+  l.m_7731_(trophy,Island.block("air"),2);
+  need(PactCollectionTrophy.apply(owner,id,0,0,true).startsWith("Đã đặt")&&l.m_8055_(trophy).equals(Island.block("gold_block")),"physical trophy from proven record");
+  need(!PactCollectionTrophy.apply(visitor,id,0,1,false).startsWith("Đã cất"),"visitor cannot remove trophy");
+  need(PactCollectionTrophy.share(owner,id,0,0).startsWith("Đã đổi")&&PactCollectionTrophy.mask(PactCollectionTrophy.row(Pact.db(owner).root,OWNER),"public")==1,"explicit guest viewing");
+  for(int tier=0;tier<3;tier++){var temple=new PactIsles(id);temple.house(0,-6,tier);
+   for(int part=0;part<3;part++)for(var q:PactMayaStyle.cells(id,part))need(!temple.cells.containsKey(q),"style disjoint in every house tier");
+  }
+  for(var q:PactMayaStyle.cells(id,0)){l.m_6325_(q.m_123341_()>>4,q.m_123343_()>>4);l.m_7731_(q.m_7495_(),Island.block("grass_block"),2);}
+  var accents=PactMayaStyle.cells(id,0);
+  l.m_7731_(accents.get(1),Island.block("diamond_block"),2);
+  need(PactMayaStyle.apply(owner,id,0,-1,1).startsWith("Có công trình")&&l.m_8055_(accents.get(0)).m_60795_(),"multi-cell preflight prevents partial decor");
+  l.m_7731_(accents.get(1),Island.block("air"),2);
+  need(PactMayaStyle.apply(owner,id,0,-1,1).startsWith("Đã đổi")&&accents.stream().allMatch(q->l.m_8055_(q).equals(Island.block("prismarine_bricks"))),"physical facade variation");
+  need(!PactMayaStyle.apply(visitor,id,0,1,2).startsWith("Đã đổi"),"guest cannot change owner style");
   var ui=new PactHarbor(owner,b);ui.tab=17;PactMayaWork.render(ui);
   need(ui.lines.stream().anyMatch(x->x.contains("Chiến tích"))&&ui.lines.stream().anyMatch(x->x.contains("Trang trí nhà riêng")),"actual server board rows");
   System.out.println("NATIVE MAYA WORK WRITE PASS");
@@ -94,6 +145,13 @@ public final class MayaNativeProbe {
   var plan=PactMayaWork.get(owner,OWNER);
   need(plan!=null&&plan.complete()&&plan.contributors().equals(List.of(OWNER,HELPER,OWNER,OWNER))&&!plan.helpers().contains(HELPER),"real restart progress and revoke");
   need(PactMayaWork.decor(owner,OWNER)==2,"real restart decor receipt");
+  need(PactMayaAccess.flags(Pact.db(owner).root,OWNER,HELPER)==PactMayaPermissions.BUILD&&PactMayaAccess.flags(Pact.db(owner).root,OWNER,VISITOR)==0,"real restart access flags");
+  var yard=PactIsles.pos(7,-4,1,11);l.m_6325_(yard.m_123341_()>>4,yard.m_123343_()>>4);
+  need(l.m_7702_(yard) instanceof net.minecraft.world.Container c&&c.m_8020_(0).m_41613_()==7,"real restart chest contents");
+  var trophy=PactCollectionTrophy.pos(7,0);l.m_6325_(trophy.m_123341_()>>4,trophy.m_123343_()>>4);
+  need(l.m_8055_(trophy).equals(Island.block("gold_block"))&&PactCollectionTrophy.mask(PactCollectionTrophy.row(Pact.db(owner).root,OWNER),"public")==1,"real restart exhibit and visibility");
+  var accents=PactMayaStyle.cells(7,0);for(var q:accents)l.m_6325_(q.m_123341_()>>4,q.m_123343_()>>4);
+  need(PactMayaStyle.prior(PactMayaStyle.record(Pact.db(owner).root,OWNER),0)==1&&accents.stream().allMatch(q->l.m_8055_(q).equals(Island.block("prismarine_bricks"))),"actual restart facade and record");
   var pos=PactIsles.pos(7,4,1,9);l.m_6325_(pos.m_123341_()>>4,pos.m_123343_()>>4);
   need(l.m_8055_(pos).equals(Island.block("lantern")),"real restart visible block");
   owner.m_7678_(pos.m_123341_()+.5,286,pos.m_123343_()+2.5,0,0);

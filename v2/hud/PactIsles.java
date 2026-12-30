@@ -165,7 +165,8 @@ final class PactIsles {
   if(k>=8||!ok)Realm.put(b.w,"building8",0);
  }
  static String trip(ServerPlayer p,PactBloom b,int id){
-  if(id<0||id>=12||id>=7&&id!=6+b.g("plot8"))return "Chưa có quyền vào nhà";
+  if(id<0||id>=12)return "Chưa có quyền vào nhà";
+  if(id>=7&&id!=6+b.g("plot8"))return PactMayaAccess.sail(p,b,id);
   int k=state(b,id);
   if(k==10&&b.shared("building8")==0)k=0;
   if(k==0&&b.shared("building8")==0){

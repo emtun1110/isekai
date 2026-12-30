@@ -792,6 +792,7 @@ public class Pact extends SavedData {
   if(raw.startsWith("menuresult "))return menuAction(p,raw);
   if(p!=null&&Star.srv==null)Star.srv=p.m_20194_();
   if(p==null||raw.length()>160)return 0;
+  if(raw.startsWith("collection51 "))return PactCollection.handle(p,raw);
   // The modern shop owns the same safety gates and must reply even when
   // blocked by them; legacy commands and all other guards remain unchanged.
   if(PactAppraisalShop.modernCommand(raw))return PactAppraisal.action(p,raw);
@@ -935,10 +936,13 @@ public class Pact extends SavedData {
  static final List<Entity> popups=new ArrayList<>();
  @SubscribeEvent public static void clean(EntityJoinLevelEvent e){if(e.loadedFromDisk()&&(e.getEntity().m_19880_().contains("pact6pop")||e.getEntity().m_19880_().contains(PactEstate.TAG)))e.setCanceled(true);}
  @SubscribeEvent public static void valeBreak(BlockEvent.BreakEvent e){
-  if(e.getLevel() instanceof ServerLevel l&&PactEstate.protectedAt(l,e.getPos()))e.setCanceled(true);
+  if(e.getLevel() instanceof ServerLevel l&&PactEstate.protectedAt(l,e.getPos())&&!PactMayaAccess.mayBuild(l,e.getPlayer(),e.getPos(),false))e.setCanceled(true);
  }
  @SubscribeEvent public static void valePlace(BlockEvent.EntityPlaceEvent e){
-  if(e.getLevel() instanceof ServerLevel l&&PactEstate.protectedAt(l,e.getPos()))e.setCanceled(true);
+  if(!(e.getLevel() instanceof ServerLevel l))return;
+  if(PactEstate.protectedAt(l,e.getPos())&&!PactMayaAccess.mayBuild(l,e.getEntity(),e.getPos(),true))e.setCanceled(true);
+  if(e instanceof BlockEvent.EntityMultiPlaceEvent multi)for(var block:multi.getReplacedBlockSnapshots())
+   if(PactEstate.protectedAt(l,block.getPos())&&!PactMayaAccess.mayBuild(l,e.getEntity(),block.getPos(),true)){e.setCanceled(true);return;}
  }
  @SubscribeEvent(priority=EventPriority.HIGHEST) public static void valeTalk(PlayerInteractEvent.EntityInteract e){
   var target=e.getTarget();
