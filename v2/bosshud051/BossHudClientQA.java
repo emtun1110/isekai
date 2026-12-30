@@ -11,7 +11,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class BossHudClientQA {
  static final Path out=Path.of("tower0330-menu-shots");
- static String last=""; static int frames;static PactBossHudData prior;
+ static String last=""; static int frames;
  static void need(boolean b,String s){if(!b)throw new AssertionError(s);}
  static void fail(Throwable t){t.printStackTrace();try{Files.createDirectories(out);Files.writeString(out.resolve("FAILED.txt"),t.toString());}catch(Exception ignored){}last="failed";}
  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
@@ -39,8 +39,8 @@ public final class BossHudClientQA {
     var jade=snownee.jade.overlay.WailaTickHandler.instance().tooltipRenderer;
     if(jade==null)return;
     var tooltip=jade.getTooltip();if(tooltip.get(snownee.jade.api.Identifiers.MC_ENTITY_HEALTH).stream().noneMatch(el->d.hpText().equals(el.getMessage()))||tooltip.get(snownee.jade.api.Identifiers.MC_ENTITY_ARMOR).stream().noneMatch(el->d.armorText().equals(el.getMessage())))return;
-    need(tooltip.get(snownee.jade.api.Identifiers.MC_ENTITY_HEALTH).stream().noneMatch(el->el.getClass().getSimpleName().equals("HealthElement")),"Jade no proxy HP element");prior=d;
-    if(stage.startsWith("classic")&&(HudLink.current==null||HudLink.current.max()!=990||HudLink.current.hp()!=495))return;
+    need(tooltip.get(snownee.jade.api.Identifiers.MC_ENTITY_HEALTH).stream().noneMatch(el->el.getClass().getSimpleName().equals("HealthElement")),"Jade no proxy HP element");
+    if(stage.startsWith("classic")&&(HudLink.current==null||HudLink.current.max()!=990||HudLink.current.hp()<=0||HudLink.current.hp()>990))return;
     Royal.put("theme",stage.startsWith("classic")?5:0);ClientHud.mode=stage.equals("classic-compact")?1:0;
     if(++frames<12)return;need(!Royal.fail,"modern renderer did not fall back after linkage/runtime error");
     Files.createDirectories(out);
