@@ -49,6 +49,7 @@ final class PactTowerVariety {
    }
  }
  static int summon(ServerLevel level,Isekai.Room room,String command,boolean boss,int slot){
+   if(!PactTowerStats.reach(level,room))return 0;
    int result=summonProfile(level,room,command,boss,slot);
    if(result>0)labelFoes(level,room);
    return result;

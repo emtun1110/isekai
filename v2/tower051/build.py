@@ -15,7 +15,7 @@ def compile(dest,files,classpath):
  dest.mkdir()
  subprocess.run(['java','-jar',str(ecj),'-17','-proc:none','-encoding','UTF-8','-cp',classpath,'-d',str(dest),*map(str,files)],check=True)
 classes=out/'classes'
-names=('PactWild','PactTowerXp','PactTowerXpModel','PactTowerVariety','PactSky','PactMutants','PactTowerProgression','PactTowerProgressionData','PactTowerStats')
+names=('PactWild','PactTowerXp','PactTowerXpModel','PactTowerVariety','PactSky','PactTerrain','PactMutants','PactTowerProgression','PactTowerProgressionData','PactTowerStats')
 compile(classes,[v/'hud'/(n+'.java') for n in names],cp)
 def is_allowed(n):
  return (n.startswith('vn/isekai/') and n.endswith('.class') and n.split('/')[-1].split('$')[0].removesuffix('.class') in names)

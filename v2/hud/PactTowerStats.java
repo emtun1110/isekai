@@ -8,8 +8,19 @@ import net.minecraftforge.event.entity.living.*;
 final class PactTowerStats {
  static final String MAX="ikTowerLogicalMax051",HP="ikTowerLogicalHp051",ATTACK="ikTowerAttack051",STAMP="ikTowerStats051";
  private PactTowerStats(){}
- static void reach(ServerLevel l,Isekai.Room r){
-  if(Isekai.dim(l).equals("isekai:tower"))PactTowerProgressionData.floor(l,r.plan.depth);
+ // A malformed giant jump must not generate another 100k for every spawn
+ // attempt. One admission gets one bounded migration step.
+ private static final java.util.Set<Isekai.Room> attempted=java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+ static boolean reach(ServerLevel l,Isekai.Room r){
+  if(!Isekai.dim(l).equals("isekai:tower"))return true;
+  var data=PactTowerProgressionData.get(l);
+  if(data.ready(r.plan.depth))return PactTowerProgressionData.prepare(l,r.plan.depth);
+  return attempted.add(r)&&PactTowerProgressionData.prepare(l,r.plan.depth);
+ }
+ static void waitNotice(ServerLevel l,Isekai.Room r){
+  var through=PactTowerProgressionData.get(l).generatedThrough();
+  String msg="§eĐang đồng bộ dữ liệu Tháp đến tầng "+Journey.fmt(through)+". Tiến trình cũ vẫn nguyên; hãy vào lại để đồng bộ tiếp.";
+  for(var p:l.m_6907_())if(r.party.contains(Isekai.id(p)))Isekai.say(p,msg);
  }
  static double nativeSpeed(LivingEntity e){var a=e.m_21051_(Attributes.f_22279_);return a==null?0:a.m_22115_();}
  static void stat(LivingEntity e,Attribute attribute,double value){
