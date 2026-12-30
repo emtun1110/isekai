@@ -46,7 +46,7 @@ public final class Pair {
   String version=tag.substring(1);
   String[] files={"ISEKAI-"+version+"-Client.mrpack","Isekai-"+version+"-Server.zip"};
   Path index=Update.catalog(Update.base+"download/"+tag+"/",sums);
-  Path[] fresh=new Path[2];
+  Path[] fresh=new Path[2],archives=new Path[2];
   boolean[] change=new boolean[2];
   String[] old=new String[2],digest=new String[2];
   Update.require(!roots[0].equals(roots[1])&&!roots[0].startsWith(roots[1].resolve("Server"))&&!roots[1].startsWith(roots[0].resolve("mods")),"Thu muc trung nhau");
@@ -62,11 +62,13 @@ public final class Pair {
    }
   }
   if(Launcher.live!=null&&(change[0]||change[1])&&!Launcher.live.allow(old[0]+" / "+old[1],tag))return;
-  Update.space(tmp,change[0]?roots[0]:null,change[1]?roots[1]:null);
+  Update.configDirectory(state);
+  Update.space(state,change[0]?roots[0]:null,change[1]?roots[1]:null);
   for(int i=0;i<2;i++)if(change[i]){
    String name=files[i];Update.uiDownload(name);
    Path dst=tmp.resolve(name);
-   if(!Files.exists(dst)) { Files.createFile(dst); Update.verified(Update.base+"download/"+tag+"/"+name,dst,digest[i]); }
+   if(!Files.isRegularFile(dst,LinkOption.NOFOLLOW_LINKS)){dst=Update.cachedArchive(tag,i==1,name,digest[i]);Update.verified(Update.base+"download/"+tag+"/"+name,dst,digest[i]);}
+   archives[i]=dst;
    Update.uiPhase(3,"XAC MINH SHA-256","Xác minh gói cập nhật",name);
    Update.require(Update.hash(dst).equalsIgnoreCase(digest[i]),"Sai SHA-256 "+name);
   }
@@ -77,7 +79,7 @@ public final class Pair {
    for(int i=0;i<2;i++)if(change[i]){
     Update.idle(roots[i],i==1);
     Update.require(old[i].equals(Update.version(roots[i],i==1)),"Thu muc da thay doi");
-    fresh[i]=Update.apply(roots[i],i==1,tmp.resolve(files[i]),digest[i],p->{},true);
+    fresh[i]=Update.apply(roots[i],i==1,archives[i],digest[i],p->{},true);
     Update.require(version.equals(Update.version(roots[i],i==1))&&Update.healthy(roots[i],i==1,index),"Sai ban cai");
    }
    Update.commitPair();
@@ -95,6 +97,7 @@ public final class Pair {
   Files.move(next,pair,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
   Update.uiPhase(5,"HOAN TAT","Client và Server đã đồng bộ",tag+" · đã xác minh mod");
   System.out.println("OK - Client + Server "+tag);
+  for(Path archive:archives)if(archive!=null)try{Update.discardCached(archive);}catch(IOException e){System.err.println(e.getMessage());}
  }
  public static void main(String[] args)throws Exception{
   if("1".equals(System.getenv("ISEKAI_PREVIEW"))){Update.preview("both");return;}
@@ -103,14 +106,15 @@ public final class Pair {
   Files.createDirectories(state);
   String inherited=Launcher.live==null?System.getenv("ISEKAI_RESTART"):Launcher.live.restart();
   try{
-   String restart=Update.prepareGuiRestart("both",inherited);
+   String boot=Launcher.live==null?"both":Launcher.live.side;
+   String restart=Update.prepareGuiRestart(boot,inherited);
    boolean handoff=inherited!=null&&restart==null;
    try(var single=restart==null?lock("both",handoff):null){
    try(var c=lock("client");var s=lock("server")){
     if(Files.exists(done))finish();
     Update.recover(false);Update.recover(true);
    }
-   Update.checkRestart("both");
+   Update.checkRestart(boot);
    String tag=Update.retry(Update::latestTag),dir=Update.base+"download/"+tag+"/";
    String sums=Update.retry(()->Update.manifest(dir));Update.uiTag=tag;
    String version=tag.substring(1);
@@ -118,9 +122,9 @@ public final class Pair {
    Update.expectedBat(sums,"Isekai-"+version+"-Server.zip");
    if(restart!=null){
     Path ready=Path.of(restart);
-    Update.require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}")&&Update.hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(Update.expectedBat(sums,"CAP-NHAT-BOTH.bat")),"Khoi dong lai that bai");
+    Update.require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}")&&Update.hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(Update.expectedBat(sums,"CAP-NHAT-"+boot.toUpperCase(Locale.ROOT)+".bat")),"Khoi dong lai that bai");
     Files.createFile(ready);
-   }else if(Update.gameVersion(version).compareTo(Update.gameVersion("0.1.12"))>0&&Update.updateSelf("both",dir,sums))System.exit(42);
+   }else if(Update.gameVersion(version).compareTo(Update.gameVersion("0.1.12"))>0&&Update.updateSelf(boot,dir,sums))System.exit(42);
    try(var c=lock("client");var s=lock("server")){
     if(Files.exists(done))finish();
     Update.recover(false);Update.recover(true);

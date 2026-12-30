@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.3").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Launcher/1.0.0").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -676,7 +676,7 @@ public final class Update {
  }
  // Separate from disposable mod backups. Snapshot files are copies, never hard links.
  static final class Snapshot {
-  final Path game,dir,objects;
+  final Path game,dir,objects,index;
   final Map<Path,String> files=new LinkedHashMap<>();
   Snapshot(Path root,boolean server,String target)throws Exception{
    game=server?root.resolve("Server"):root;
@@ -706,7 +706,7 @@ public final class Update {
    }
    var lines=new ArrayList<String>();
    files.forEach((f,h)->lines.add(h+"  "+game.relativize(f)));
-   Path index=Files.createTempFile(dir,(server?"server-":"client-")+target.replaceAll("[^0-9.]","")+"-",".sha256");
+   index=Files.createTempFile(dir,(server?"server-":"client-")+target.replaceAll("[^0-9.]","")+"-",".sha256");
    Files.write(index,lines,StandardOpenOption.WRITE,StandardOpenOption.SYNC);
    System.out.println("Ban sao ca nhan: "+files.size()+" tep, "+index);
   }
@@ -857,7 +857,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="8.3";
+ static final String UI_VERSION="9.0"; // monotonic legacy bootstrap protocol; UI brand is 1.0.0
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -1044,8 +1044,31 @@ public final class Update {
   }
   public void close(){timer.cancel();}
  }
+ // Persist partial downloads outside the process-local staging directory.
+ // The key includes release, side, exact asset name and SHA-256.
+ static Path cachedArchive(String tag,boolean server,String name,String digest)throws IOException{
+  require(tag.matches("v[0-9]+[.][0-9]+[.][0-9]+"),"Sai phien ban tai");
+  require(name.matches("[A-Za-z0-9._-]+")&&!name.equals(".")&&!name.equals(".."),"Sai ten goi");
+  require(digest.matches("[a-fA-F0-9]{64}"),"SHA-256 khong hop le");
+  configDirectory(state);
+  Path cache=state.resolve("downloads");configDirectory(cache);
+  Path dir=cache.resolve(tag);configDirectory(dir);
+  Path slot=dir.resolve((server?"server-":"client-")+digest.toLowerCase(Locale.ROOT));configDirectory(slot);
+  Path file=slot.resolve(name+".part");
+  if(Files.notExists(file,LinkOption.NOFOLLOW_LINKS))Files.createFile(file);
+  require(Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)&&file.toRealPath().equals(file),"Tep tai khong an toan");
+  return file;
+ }
+ static void discardCached(Path file)throws IOException{
+  Path cache=state.resolve("downloads");
+  if(file.startsWith(cache)&&file.getFileName().toString().endsWith(".part"))Files.deleteIfExists(file);
+ }
  static void verified(String url,Path archive,String digest)throws Exception{
   require(digest.matches("[a-fA-F0-9]{64}"),"SHA-256 khong hop le");
+  if(Launcher.live!=null)Launcher.live.gate();
+  if(Files.size(archive)>0&&hash(archive).equalsIgnoreCase(digest)){
+   if(Launcher.live!=null)Launcher.live.gate();System.out.println("Goi da tai va khop SHA-256");progress(100,"Gói đã xác minh • Không tải lại");return;
+  }
   retry(()->{
    if(Launcher.live!=null)Launcher.live.gate();
    download(url,archive);
@@ -1060,7 +1083,7 @@ public final class Update {
  }
  static void download(String url,Path archive)throws Exception{
   long offset=Files.size(archive);
-  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.3").header("Accept-Encoding","identity");
+  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Launcher/1.0.0").header("Accept-Encoding","identity");
   if(offset>0)builder.header("Range","bytes="+offset+"-");
   var result=http.send(builder.build(),HttpResponse.BodyHandlers.ofInputStream());
   try(var in=result.body()){
@@ -1178,6 +1201,7 @@ public final class Update {
    var cmd=new ProcessBuilder("cmd.exe","/d","/v:off","/c","if","defined","SELF","\"%SELF%\"").inheritIO();
    cmd.environment().put("ISEKAI_PARENT_LOCK","1");
    cmd.environment().put("ISEKAI_RESTART",ready.toString());
+   if(Launcher.live!=null)cmd.environment().put("ISEKAI_LAUNCH_TARGET",Launcher.live.modeSide());
    int result=cmd.start().waitFor();
    require(Files.deleteIfExists(ready),"BAT moi khong khoi dong duoc");
    Files.deleteIfExists(receipt(side));
@@ -1261,7 +1285,7 @@ public final class Update {
   Files.createDirectories(state);
   String inherited=Launcher.live==null?System.getenv("ISEKAI_RESTART"):Launcher.live.restart();
   try{
-   String restart=prepareGuiRestart(args[0],inherited);
+   String restart=prepareGuiRestart(Launcher.live==null?args[0]:Launcher.live.side,inherited);
    boolean handoff=inherited!=null&&restart==null;
    try(var channel=java.nio.channels.FileChannel.open(state.resolve(args[0]+".lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
        var held=restart==null||System.getenv("ISEKAI_PARENT_LOCK")==null?acquire(channel,handoff):null){
@@ -1292,10 +1316,11 @@ public final class Update {
  static void run(String side,boolean server,String restart)throws Exception{
   uiStart(side);uiPhase(0,"KET NOI VA KIEM TRA","Kết nối bản phát hành","GitHub · kiểm tra phiên bản");
   if(recoverBeforeSingle(server))return;
-  checkRestart(side);
+  String boot=Launcher.live==null?side:Launcher.live.side;
+  checkRestart(boot);
   String tag=retry(Update::latestTag),dir=base+"download/"+tag+"/";
   String sums=retry(()->manifest(dir));uiTag=tag;
-  String bat="CAP-NHAT-"+side.toUpperCase(Locale.ROOT)+".bat";
+  String bat="CAP-NHAT-"+boot.toUpperCase(Locale.ROOT)+".bat";
   String digest=expectedBat(sums,bat);
   String pack=(server?"Isekai-":"ISEKAI-")+tag.substring(1)+(server?"-Server.zip":"-Client.mrpack");
   expectedBat(sums,pack);
@@ -1304,7 +1329,7 @@ public final class Update {
    require(ready.getFileName().toString().equals("started")&&ready.getParent().getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}"),"Sai thu muc khoi dong");
    require(hash(Path.of(System.getenv("SELF"))).equalsIgnoreCase(digest),"BAT khoi dong khong khop");
    Files.createFile(ready);
-  }else if(gameVersion(tag.substring(1)).compareTo(gameVersion("0.1.12"))>0&&updateSelf(side,dir,sums))System.exit(42);
+  }else if(gameVersion(tag.substring(1)).compareTo(gameVersion("0.1.12"))>0&&updateSelf(boot,dir,sums))System.exit(42);
   Path memory=Path.of(System.getProperty("user.home"),".isekai",side+".txt");
   var input=new BufferedReader(System.console()==null?new InputStreamReader(System.in):System.console().reader());
   var saved=new LinkedHashMap<Path,String>();
@@ -1339,12 +1364,12 @@ public final class Update {
    if(Launcher.live!=null&&(!same||repair)&&!Launcher.live.allow(current,target))return;
    if(same&&!repair){if(server)giftFile(root);tidy(root,server,checkedIndex,null);uiPhase(5,"DA LA BAN MOI NHAT","Đã là bản mới nhất","Không cần tải lại");System.out.println("Da la ban moi nhat");return;}
 
-   space(Path.of(System.getProperty("java.io.tmpdir")),root);
+   space(state,root);
    String asset=mini(root,server,checks,checkedIndex,rollback?pack.replace(tag.substring(1),target.substring(1)):pack);
    String expected=expectedBat(checks,asset);
    System.out.println("Dang tai "+asset);uiDownload(asset);
-   Path archive=Files.createTempFile("isekai-",".zip");
-   try{
+   Path archive=cachedArchive(target,server,asset,expected);
+   {
     verified(source+asset,archive,expected);
     uiPhase(3,"XAC MINH SHA-256","Xác minh gói cập nhật","Kiểm tra toàn vẹn trước khi cài");
     System.out.println("Kiem tra SHA-256...");
@@ -1358,7 +1383,8 @@ public final class Update {
     tidy(root,server,checkedIndex,fresh);
     uiPhase(5,"HOAN TAT","Cập nhật thành công",target+" · đã xác minh mod");
     System.out.println("Hoan tat "+target);
-   }finally{Files.deleteIfExists(archive);}
+    try{discardCached(archive);}catch(IOException e){System.err.println(e.getMessage());}
+   }
   }
  }
 }

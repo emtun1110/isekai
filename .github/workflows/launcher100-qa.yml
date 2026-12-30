@@ -1,0 +1,95 @@
+name: ISEKAI Launcher 1.0.0 - test only (NO RELEASE)
+on:
+  push:
+    branches: [test/launcher-100]
+permissions:
+  contents: read
+concurrency:
+  group: launcher100-qa-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  BASE: ffa9ad6ebbb19568ac0f5258ba35d986a420fdb2
+  MANIFEST50: cb226d05ad501da7835618b734705860dc1da234dfab37e5224faffc8a89b4db
+  MANIFEST49: 8c92fe9a16402026299b011be96c0a9787092a48ac02e1acf160bdd56e698a2f
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Verify public baseline and compile exact three GUI BAT payloads
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.50 --jq .object.sha)" = "$BASE"
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p work
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/build5.py
+          (cd out; sha256sum -c SHA256.txt)
+          python v2/launcher100/extract_payload.py out work/packed
+          javac --release 17 -encoding UTF-8 -cp work/packed -d work/packed v2/launcher100/{Launcher100Check,LauncherHealthCheck,LauncherPreserveCheck,GuiLauncher100Check}.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          mkdir -p work/home work/preview
+          for m in cache restart-prepare restart-check; do ISEKAI_PREVIEW=1 java -Djava.awt.headless=true -Duser.home="$PWD/work/home" -cp work/packed Launcher100Check "$m"; done
+          ISEKAI_PREVIEW=1 java -Djava.awt.headless=true -Duser.home="$PWD/work/home" -cp work/packed Launcher100Check ui work/preview
+          java -Djava.awt.headless=true -Duser.home="$PWD/work/home" -cp work/packed LauncherHealthCheck
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/packed "$t"; done
+      - uses: actions/upload-artifact@v4
+        with: {name: launcher100-test-only, path: out/, retention-days: 7}
+      - uses: actions/upload-artifact@v4
+        with: {name: launcher100-java-render-preview, path: work/preview/, retention-days: 7}
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: launcher100-test-only, path: out}
+      - name: Verify exact payload, startup, cross-process download and .49/.50 preservation
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          mkdir -p work/home work/preview work/old work/current
+          (cd out; sha256sum -c SHA256.txt)
+          python v2/launcher100/extract_payload.py out work/packed
+          javac --release 17 -encoding UTF-8 -cp work/packed -d work/packed v2/launcher100/{Launcher100Check,LauncherHealthCheck,LauncherPreserveCheck,GuiLauncher100Check}.java v2/astral050/UpdateAstral050Check.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          # Pin both releases, and only official dependencies.
+          gh release download v0.3.49 -p SHA256.txt -p MODS.txt -p Isekai-0.3.49-Server.zip -p ISEKAI-0.3.49-Client.mrpack -D work/old
+          gh release download v0.3.50 -p SHA256.txt -p MODS.txt -p Isekai-0.3.50-Server.zip -p ISEKAI-0.3.50-Client.mrpack -p Smart-Server.zip -D work/current
+          echo "$MANIFEST49  work/old/SHA256.txt" | sha256sum -c -
+          echo "$MANIFEST50  work/current/SHA256.txt" | sha256sum -c -
+          (cd work/old; grep -E ' (ISEKAI-0.3.49-Client.mrpack|Isekai-0.3.49-Server.zip|MODS.txt)$' SHA256.txt | sha256sum -c -)
+          (cd work/current; grep -E ' (ISEKAI-0.3.50-Client.mrpack|Isekai-0.3.50-Server.zip|Smart-Server.zip|MODS.txt)$' SHA256.txt | sha256sum -c -)
+          python v2/gear0328/fetch_deps.py work/deps
+          python v2/world0334/fetch_ysm.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/packed "$t"; done
+          HOME_ARG="$(cygpath -m "$PWD/work/home")"
+          for m in cache restart-prepare restart-check; do ISEKAI_PREVIEW=1 java -Djava.awt.headless=true "-Duser.home=$HOME_ARG" -cp work/packed Launcher100Check "$m"; done
+          java -Djava.awt.headless=true "-Duser.home=$HOME_ARG" -cp work/packed LauncherHealthCheck
+          java -Djava.awt.headless=true -cp work/packed UpdateAstral050Check work/old work/current work/deps
+          java -Djava.awt.headless=true -cp work/packed LauncherPreserveCheck work/current work/deps out
+      - name: Real BAT entrypoints and graphical windows
+        shell: pwsh
+        run: |
+          & .\v2\launcher100\WindowsEntrypoints.ps1
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+      - name: Real graphical click path
+        shell: pwsh
+        run: |
+          $env:ISEKAI_PREVIEW='1'
+          $home=Join-Path $PWD "work\gui-only-home"
+          New-Item -ItemType Directory -Force $home | Out-Null
+          & "$env:JAVA_HOME_17_X64\bin\java.exe" "-Duser.home=$home" "-Djava.awt.headless=false" -cp work/packed GuiLauncher100Check work/native
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: launcher100-native-windows-evidence, path: work/native/, retention-days: 7, if-no-files-found: ignore}
