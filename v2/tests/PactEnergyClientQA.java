@@ -36,7 +36,7 @@ public final class PactEnergyClientQA {
   if(mc.f_91074_==null||mc.f_91073_==null||HudLink.current==null)return;
   try{
    if(++ticks>1000)throw new AssertionError("real two-pool HUD timed out phase="+phase+" Mana="+Royal.mana()+" MP="+Royal.mp());
-   if(phase==0&&frames>=4&&mc.f_91080_==null&&values()){
+   if(phase==0&&ticks>=300&&frames>=4&&mc.f_91080_==null&&values()){
     shot("dual-energy-hud");PactAtlas.open(mc,8);frames=0;phase=1;
    }else if(phase==1&&frames>=4&&values()){
     shot("dual-energy-character");

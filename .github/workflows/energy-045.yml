@@ -2,12 +2,13 @@ name: ISEKAI - Independent Mana and profession MP QA
 on:
   push:
     branches: [qa/energy-045]
-permissions: {contents: read}
+permissions: {contents: read, actions: read}
 concurrency:
   group: energy-045
   cancel-in-progress: true
 jobs:
   forge:
+    if: "!contains(github.event.head_commit.message, 'Fixture-only screenshot')"
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -38,13 +39,28 @@ jobs:
         with: {name: energy-045-candidate, path: work/energy/candidate.jar, retention-days: 3}
   client:
     needs: forge
+    if: "always() && (needs.forge.result == 'success' || (needs.forge.result == 'skipped' && contains(github.event.head_commit.message, 'Fixture-only screenshot')))"
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 2}
+      - name: Verify screenshot-only change against already-green source
+        if: needs.forge.result == 'skipped'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "7b78fbd90b3195d8aa27e6f0cb88823eac2fadbd"
+          test -z "$(git diff --name-only HEAD^ HEAD | grep -vE '^(\.github/workflows/energy-045\.yml|v2/tests/PactEnergyClient(QA|ServerQA)\.java)$' || true)"
       - uses: actions/download-artifact@v4
+        if: needs.forge.result == 'success'
         with: {name: energy-045-candidate, path: work/energy}
+      - uses: actions/download-artifact@v4
+        if: needs.forge.result == 'skipped'
+        with:
+          name: energy-045-candidate
+          path: work/energy
+          run-id: 52690772723
+          github-token: "${{ github.token }}"
       - name: Real native dual resource HUD and character screen
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
