@@ -175,7 +175,9 @@ public final class TowerDiversityForgeCheck {
        var depth=BigInteger.valueOf(floor);var plan=new Stage(depth,false,false);
        var pick=TowerProfiles.pick(depth,3,false,false,1);
        if(plan.boss||plan.waves<3||pick==null||pick.hit()==TowerProfiles.Hit.STRIKE||pick.hit()==TowerProfiles.Hit.HASTE||pick.hit()==TowerProfiles.Hit.FORTIFY)continue;
-       commonRoom=new Isekai.Room(7,plan,false);break;
+       var candidate=new Isekai.Room(7,plan,false);
+       if(PactSky.active(candidate)&&PactSky.round(candidate,3)!=PactRegions.Kind.BATTLE)continue;
+       commonRoom=candidate;break;
      }
      check(commonRoom!=null,"real ordinary third wave candidate");
      final var ordinary=commonRoom;
