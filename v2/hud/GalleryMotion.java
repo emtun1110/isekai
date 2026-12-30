@@ -84,7 +84,7 @@ public final class GalleryMotion {
   if(e.phase!=TickEvent.Phase.END||!(e.player instanceof ServerPlayer p))return;
   var t=active.get(Isekai.id(p));if(t==null)return;
   t.age++;
-  if(t.clip==null||t.age%4!=0)return;
+  if(t.clip==null||!GallerySync.pacer.due(Isekai.id(p),true))return;
   int end=Math.min(t.clip.data.length,t.offset+MotionClip.CHUNK);
   var part=Arrays.copyOfRange(t.clip.data,t.offset,end);
   channel.send(PacketDistributor.PLAYER.with(()->p),new Piece(t.id,t.seq,t.offset,part));

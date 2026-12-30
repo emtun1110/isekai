@@ -31,6 +31,17 @@ final class SigilDraw{
 
  static final float[] U=new float[103],V=new float[103],span=new float[103];
  static {for(int id=0;id<U.length;id++){U[id]=(col(id)+1)/2048f;V[id]=(row(id)+1)/2048f;span[id]=(size(id)-2)/2048f;}}
+ static float opacity(SigilFx.Tile q,double x,double y,double z){
+    int id=q.id();
+    float opacity=q.opacity();
+    if(id>=16){
+     double dx=x+(q.a().x()+q.c().x())*.5,dy=y+(q.a().y()+q.c().y())*.5,dz=z+(q.a().z()+q.c().z())*.5;
+     double distance=dx*dx+dy*dy+dz*dz;
+     if(distance<3.24)opacity*=.07f+.93f*(float)(distance/3.24);
+     if(id>=79&&distance<6.25)opacity*=.38f+.62f*(float)(distance/6.25);
+    }
+    return opacity;
+ }
  static void draw(List<PactCareerMeshRenderer.Frame> frames,Vec3 eye,MultiBufferSource.BufferSource src,Matrix4f m){
   boolean hasFire=false;
   for(int pass=0;pass<2;pass++){
@@ -51,24 +62,24 @@ final class SigilDraw{
    var p=frame.origin();
    double x=p.f_82479_-eye.f_82479_,y=p.f_82480_-eye.f_82480_,z=p.f_82481_-eye.f_82481_;
    double dist=x*x+y*y+z*z;if(dist>(FrameBudget.cinema?1600:900))quota=Math.min(quota,6);else if(dist>(FrameBudget.cinema?784:324))quota=Math.min(quota,14);
-   int initial=quota;
+   if(quota<=0)continue;
    boolean fast=batch.decals.size()<=quota;
    // Draw the coil as a continuous unit under crowd pressure. Preserve the head at very low quotas.
    int body=0;boolean portrait=false;
-   if(!fast){for(var tile:batch.decals)if(tile.id()==80)body++;}
+   if(!fast){for(var tile:batch.decals)if(tile.id()==80&&opacity(tile,x,y,z)>=.018f)body++;}
    if(body>0)portrait=quota<body+1;
    for(int priority=0;priority<(fast?1:3)&&quota>0;priority++){
    int count=fast?batch.decals.size():0;
-   if(!fast)for(var q:batch.decals)if(tier(q.id(),body>0,portrait)==priority)count++;
+   if(!fast)for(var q:batch.decals)if(tier(q.id(),body>0,portrait)==priority&&opacity(q,x,y,z)>=.018f)count++;
    int take=Math.min(count,quota),cursor=0,position=0;
    if(take==0)continue;
    for(var q:batch.decals){
     if(!fast&&tier(q.id(),body>0,portrait)!=priority)continue;
+    float opacity=opacity(q,x,y,z);
+    if(!(opacity>=.018f))continue;
     if(!fast&&position++!=cursor*count/take)continue;
     cursor++;
-    if(limit<=0||quota<=0)break;quota--;FrameBudget.spent++;
-    if(buf==null)buf=src.m_6299_(rt);
-    limit--;
+    if(limit<=0||quota<=0)break;
     int id=q.id();
     float u,v,size;
     if(fire){
@@ -76,14 +87,8 @@ final class SigilDraw{
      if(cell<0||cell>=64)continue;
      u=((cell&7)*128+1)/1024f;v=((cell>>3)*128+1)/1024f;size=126f/1024f;
     }else{u=U[id];v=V[id];size=span[id];}
-    float opacity=q.opacity();
-    if(id>=16){
-     double dx=x+(q.a().x()+q.c().x())*.5,dy=y+(q.a().y()+q.c().y())*.5,dz=z+(q.a().z()+q.c().z())*.5;
-     double distance=dx*dx+dy*dy+dz*dz;
-     if(distance<3.24)opacity*=.07f+.93f*(float)(distance/3.24);
-     if(id>=79&&distance<6.25)opacity*=.38f+.62f*(float)(distance/6.25);
-    }
-    if(opacity<.018f)continue;
+    quota--;FrameBudget.spent++;limit--;
+    if(buf==null)buf=src.m_6299_(rt);
     put(buf,m,q.a(),x,y,z,u,v,q,opacity);
     put(buf,m,q.b(),x,y,z,u+size,v,q,opacity);
     put(buf,m,q.c(),x,y,z,u+size,v+size,q,opacity);

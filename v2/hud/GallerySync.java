@@ -60,7 +60,11 @@ public final class GallerySync {
    System.out.println("ISEKAI gallery channels registered: static + motion");
   }
  }
- static void clear(){active.clear();manifest=null;Arrays.fill(rows,null);}
+ static final GalleryPacer pacer=new GalleryPacer();
+ @SubscribeEvent public static void advance(TickEvent.ServerTickEvent event){
+  if(event.phase==TickEvent.Phase.START)pacer.advance();
+ }
+ static void clear(){pacer.clear();active.clear();manifest=null;Arrays.fill(rows,null);}
  @SubscribeEvent public static void stop(ServerStoppedEvent e){clear();}
  @SubscribeEvent public static void start(ServerStartingEvent e){
   clear();Path dir=Path.of("config","isekai-previews");
@@ -86,7 +90,7 @@ public final class GallerySync {
   if(found>0)manifest=hashes;
   System.out.println("ISEKAI portraits ready "+found);
  }
- @SubscribeEvent public static void leave(PlayerEvent.PlayerLoggedOutEvent e){if(e.getEntity() instanceof ServerPlayer p)active.remove(Isekai.id(p));}
+ @SubscribeEvent public static void leave(PlayerEvent.PlayerLoggedOutEvent e){if(e.getEntity() instanceof ServerPlayer p){active.remove(Isekai.id(p));pacer.leave(Isekai.id(p));}}
  @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e){
   if(manifest!=null&&e.getEntity() instanceof ServerPlayer p&&channel.isRemotePresent(p.f_8906_.f_9742_))active.put(Isekai.id(p),new Transfer());
  }
@@ -95,7 +99,7 @@ public final class GallerySync {
   var t=active.get(Isekai.id(p));if(t==null)return;
   if(++t.age==60)channel.send(PacketDistributor.PLAYER.with(()->p),new Offer(manifest));
   if(t.done()){active.remove(Isekai.id(p));System.out.println("ISEKAI portrait transfer complete");return;}
-  if(t.mask!=0&&t.age%4==0){
+  if(t.mask!=0&&pacer.due(Isekai.id(p),false)){
    int slot=Long.numberOfTrailingZeros(t.mask);t.mask&=t.mask-1;
    if(rows[slot]!=null)channel.send(PacketDistributor.PLAYER.with(()->p),new Photo(slot,rows[slot]));
   }
