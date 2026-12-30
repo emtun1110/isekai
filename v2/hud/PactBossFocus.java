@@ -19,7 +19,7 @@ final class PactBossFocus {
  private final Map<UUID,java.lang.ref.WeakReference<ServerPlayer>> occupants=new HashMap<>();
  private UUID selected;
  private long since,next;
- private int phase;
+ private int phase,recoveryPhase=Integer.MIN_VALUE;
  private static final UUID WINDUP=UUID.fromString("b001d576-1461-466f-94d3-4293b5fcac28");
  private static final UUID CHASE_RANGE=UUID.fromString("b001d576-1461-466f-94d3-4293b5fcac29");
  private int braking,range,impulseTicks,stalled;
@@ -146,9 +146,18 @@ final class PactBossFocus {
   return holding(life)||cast!=null&&cast.left>0
    ||PactPantheon.applies(r.plan)&&PactFrontier.map(r).due>0;
  }
- boolean recover(Room r,Mob boss,Titan.Life life,ServerPlayer target,long now){
+ // Samples represent continuous active pursuit, never a previous cast, stun,
+ // scripted warning or phase. Preserve the existing recovery cooldown.
+ void noteRecoveryPause(boolean paused,int phase,long now){
+  boolean phaseChanged=recoveryPhase!=phase;
+  recoveryPhase=phase;
+  if(!paused&&!phaseChanged)return;
+  stalled=0;tracked=false;
+  if(escape!=null){escape=null;nextEscape=Math.max(nextEscape,now+PactBossRecovery.RETRY);}
+ }
+ boolean recover(Room r,Mob boss,Titan.Life life,ServerPlayer target,long now,boolean paused){
   if(escape!=null){
-   if(recoveryHeld(r,life)||!valid(r,boss,target)||!Objects.equals(escapeTarget,Isekai.id(target))||escapePhase!=life.phase){
+   if(paused||!valid(r,boss,target)||!Objects.equals(escapeTarget,Isekai.id(target))||escapePhase!=life.phase){
     escape=null;nextEscape=now+PactBossRecovery.RETRY;return false;
    }
    if(now<escapingUntil){boss.m_21573_().m_26573_();life.wait=Math.max(2,life.wait);return true;}
@@ -162,15 +171,17 @@ final class PactBossFocus {
    nextEscape=now+PactBossRecovery.COOLDOWN;stalled=0;tracked=false;nextPath=0;impulseTicks=0;
    return true;
   }
-  if(recoveryHeld(r,life)||!valid(r,boss,target)||!PactBossRecovery.due(stalled,now,nextEscape))return false;
+  if(paused||!valid(r,boss,target)||!PactBossRecovery.due(stalled,now,nextEscape))return false;
   escape=PactBossRecovery.choose(boss.m_20185_(),boss.m_20189_(),target.m_20185_(),target.m_20189_(),(x,z)->landing(r,boss,target,x,z));
   if(escape==null){nextEscape=now+PactBossRecovery.RETRY;return false;}
   escapeTarget=Isekai.id(target);escapePhase=life.phase;escapingUntil=now+PactBossRecovery.WARN;
   boss.m_21573_().m_26573_();life.wait=Math.max(2,life.wait);warn(r,boss,life,escape,false);return true;
  }
  void pursue(Room r,Mob boss,Titan.Life life,ServerPlayer p,long now){
+  boolean paused=recoveryHeld(r,life);
+  noteRecoveryPause(paused,life.phase,now);
   if(holding(life)||p==null||!valid(r,boss,p))return;
-  if(recover(r,boss,life,p,now))return;
+  if(recover(r,boss,life,p,now,paused))return;
   var profile=profile(life.signature);
   boss.m_21563_().m_24960_(p,(float)profile.turn(),10F);
   double tx=p.m_20185_()-boss.m_20185_(),tz=p.m_20189_()-boss.m_20189_(),distance=Math.hypot(tx,tz);
@@ -183,11 +194,13 @@ final class PactBossFocus {
   // Short tactical windows may change the route, but never replan more frequently than once per 8 ticks.
   if(now<nextPath&&(mode==lastMode||now-lastPath<8))return;
   if(now-lastPath<8)return;
-  if(tracked){
-   double movement=Math.hypot(boss.m_20185_()-lastX,boss.m_20189_()-lastZ);
-   stalled=PactBossRecovery.blocked(distance,visible,movement)?Math.min(4,stalled+1):0;
+  if(!paused){
+   if(tracked){
+    double movement=Math.hypot(boss.m_20185_()-lastX,boss.m_20189_()-lastZ);
+    stalled=PactBossRecovery.blocked(distance,visible,movement)?Math.min(4,stalled+1):0;
+   }
+   tracked=true;lastX=boss.m_20185_();lastZ=boss.m_20189_();
   }
-  tracked=true;lastX=boss.m_20185_();lastZ=boss.m_20189_();
   mode=mode(profile,false,true,distance,visible,stalled,clock);
   nextPath=now+profile.refresh();lastPath=now;lastMode=mode;
   if(mode==Mode.STRAFE||mode==Mode.RETREAT||mode==Mode.RECOVER){
@@ -232,6 +245,7 @@ final class PactBossFocus {
   // but don't advance the movement envelope twice.
   if(state.lastMotion!=now){
    state.lastMotion=now;
+   if(holding(life)||state.recoveryPhase!=life.phase)state.noteRecoveryPause(holding(life),life.phase,now);
    state.motion(boss,life);state.chaseRange(r,boss);state.stance(boss,life,now);state.advanceImpulse(r,boss,life);
   }
   ServerPlayer current=boss.m_5448_() instanceof ServerPlayer p?p:null;

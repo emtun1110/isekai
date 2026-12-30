@@ -203,7 +203,7 @@ final class PactAtlas extends Screen {
   acceptFeature();
   if(towerLanding()&&HudLink.current!=null){
    var f=HudLink.current;int marker=Objects.hash(f.floor(),f.phase(),f.job(),f.group().waiting()>0,f.group().target(),f.group().replay(),f.group().rows());
-   if(marker!=towerState){towerState=marker;filter();}
+   if(marker!=towerState){towerState=marker;refreshRows();}
   }
   if(PactWire.menuReply!=null){
    String receipt=PactWire.menuReply;PactWire.menuReply=null;
@@ -224,7 +224,7 @@ final class PactAtlas extends Screen {
   if(profileSeen!=PactWire.profile){
    boolean had=profileSeen!=null&&profileSeen.length>27;
    profileSeen=PactWire.profile;
-   if(((had||profileSeen.length>27)&&(tab==20||tab==3||tab==13||tab==11))||tab==21||tab==22||tab==16||tab==8||tab==29||tab==36||tab==37)filter();
+   if(((had||profileSeen.length>27)&&(tab==20||tab==3||tab==13||tab==11))||tab==21||tab==22||tab==16||tab==8||tab==29||tab==36||tab==37)refreshRows();
   }
   String book=PactWire.book;
   if(book==null)return;
@@ -255,7 +255,7 @@ final class PactAtlas extends Screen {
    if(a.length==2&&a[0].matches("[a-z]+(?: [a-zA-Z0-9_]+){0,2}"))live.add(entry(tab,"khue "+a[0],a[1]));
   }
   if(tab==1)live.sort(Comparator.comparingInt(e->e.cmd().startsWith("khue jobskill ")?0:1));
-  filter();
+  refreshRows();
  }
  static boolean quick(String cmd){
   return switch(cmd){
@@ -413,7 +413,40 @@ final class PactAtlas extends Screen {
   }
  }
  int towerState=-1;
+ boolean selectionInvalidated;
+ static int uniqueEntry(List<Entry> rows,Entry entry){
+  if(entry==null)return -1;
+  int index=rows.indexOf(entry);
+  return index>=0&&index==rows.lastIndexOf(entry)?index:-1;
+ }
+ // A server refresh may insert, reorder or change the label/price of a row.
+ // Never reuse an old numeric index or pending confirmation for another row.
+ void refreshRows(){
+  boolean validLayout=capacity>0&&firstCount>0;
+  int start=validLayout?startIndex():-1;
+  Entry anchor=start>=0&&start<shownRows.size()?shownRows.get(start):null;
+  Entry focus=cursor>=0&&cursor<shownRows.size()?shownRows.get(cursor):null;
+  boolean wasInvalid=selectionInvalidated;
+  boolean confirmVisible=choice!=null&&shownRows.contains(choice);
+  filter();
+  selectionInvalidated=wasInvalid;
+  if(focus!=null){
+   cursor=uniqueEntry(shownRows,focus);
+   if(cursor<0)selectionInvalidated=true;
+   else if(validLayout)page=pageFor(cursor,firstCount,capacity);
+  }else if(anchor!=null&&validLayout){
+   int index=uniqueEntry(shownRows,anchor);
+   if(index>=0)page=pageFor(index,firstCount,capacity);
+   if(index<0||index!=startIndex())selectionInvalidated=true;
+  }
+  if(confirmVisible&&uniqueEntry(shownRows,choice)<0){
+   choice=null;pending="";quote="";value="";error="";
+   result="Thông tin đã đổi • chọn lại để xác nhận";noticeUntil=System.nanoTime()+5000000000L;
+   selectionInvalidated=true;
+  }
+ }
  void filter(){
+  selectionInvalidated=false;
   shownRows.clear();
   String k=fold(query.trim());
   if(tab==PactMenuHub.TAB){
@@ -564,8 +597,8 @@ final class PactAtlas extends Screen {
   cols=tab==1&&width>=420?3:2;cw=(width-12)/cols;capacity=cols*Math.max(1,(height-(gridTop()+48))/ROW_STEP);
   firstCount=deckContext()?(height>=294?16:10):capacity;
   if(oldCapacity>0&&(oldCapacity!=capacity||oldFirst!=firstCount)&&cursor>=0&&cursor<shownRows.size()&&page==pageFor(cursor,oldFirst,oldCapacity))page=pageFor(cursor,firstCount,capacity);
-  if(tab==16&&oldGearGroups!=gearGroups())filter();
-  if(towerLanding()&&!towerGroups()&&towerGroup!=0)groupTower(0);
+  if(tab==16&&oldGearGroups!=gearGroups())refreshRows();
+  if(towerLanding()&&!towerGroups()&&towerGroup!=0){groupTower(0);selectionInvalidated=true;}
   page=clamp(page,last());if(cursor>=shownRows.size())cursor=-1;
  }
  int firstCount;
@@ -1463,7 +1496,7 @@ final class PactAtlas extends Screen {
  public boolean m_6375_(double ax,double ay,int button){
   if(screenW!=f_96543_||screenH!=f_96544_)geometry(f_96543_,f_96544_);
   if(button==0&&TradePanel32.buttons(this,null,(int)ax,(int)ay))return true;
-  int x=(int)ax,y=(int)ay;cursor=-1;
+  int x=(int)ax,y=(int)ay;cursor=-1;selectionInvalidated=false;
   if(button==0&&rail>0&&!moving&&x>=left-rail&&x<left&&y>=top&&y<top+height){
    int row=railRowAt(height,y-top);
    if(row>=0&&x>=left-rail+4&&x<left-7)switchTab(shortcuts[railOffset+row]);
@@ -1602,7 +1635,7 @@ final class PactAtlas extends Screen {
   if(gearSlot>=0){if(d!=0)scrollGear(d>0?-2:2);return true;}
   if(showingResult()){if(d!=0)scrollTower(d>0?-1:1);return true;}
   if(secrets()){if(secretSelected<0)scrollSecret(d>0?-1:1);return true;}
-  cursor=-1;if(!moving&&choice==null)page=clamp(page+(d>0?-1:1),last());
+  cursor=-1;selectionInvalidated=false;if(!moving&&choice==null)page=clamp(page+(d>0?-1:1),last());
   return true;
  }
  private final java.util.Set<Integer> heldActions=new java.util.HashSet<>();
@@ -1629,7 +1662,7 @@ final class PactAtlas extends Screen {
   if(choice==null&&towerGroups()&&(mods&2)!=0&&key>=49&&key<=52){groupTower(key-49);return true;}
   if(choice==null&&key>=262&&key<=265&&!shownRows.isEmpty()&&capacity>0){
    int delta=key==262?1:key==263?-1:key==264?cols:-cols;
-   cursor=clamp(cursor<0?startIndex():cursor+delta,shownRows.size()-1);
+   selectionInvalidated=false;cursor=clamp(cursor<0?startIndex():cursor+delta,shownRows.size()-1);
    page=pageFor(cursor,firstCount,capacity);return true;
   }
   if(key==259){cursor=-1;
@@ -1637,6 +1670,10 @@ final class PactAtlas extends Screen {
    else if(pending.isEmpty()&&!value.isEmpty())value=value.substring(0,value.length()-1);
   }
   if((key==257||key==335)&&capacity>0){
+   if(choice==null&&selectionInvalidated){
+    result="Danh sách đã đổi • dùng phím mũi tên hoặc chuột để chọn lại";
+    noticeUntil=System.nanoTime()+5000000000L;return true;
+   }
    if(choice==null&&!shownRows.isEmpty())pick(shownRows.get(clamp(cursor>=0?cursor:startIndex(),shownRows.size()-1)));
    else if(choice!=null&&(pending.isEmpty()||(mods&2)!=0))submit();
   }
