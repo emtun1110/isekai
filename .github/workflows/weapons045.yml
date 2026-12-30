@@ -2,6 +2,7 @@ name: ISEKAI weapon/MP/icons - Integrated QA only
 on:
   push:
     branches: [qa/weapon-mp-045]
+    paths-ignore: ['v2/tests/**', 'v2/hudnext/StaffServerQA.java', '.github/workflows/weapons045.yml', '.github/workflows/weapon-regression045.yml']
 permissions:
   contents: read
 concurrency:

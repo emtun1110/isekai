@@ -98,10 +98,10 @@ public final class TowerManaForgeCheck {
    var world=actor(server,server.m_129783_(),GameType.SURVIVAL);select(world,29);world.m_8061_(EquipmentSlot.MAINHAND,gear.m_41777_());
    Star.sec=4;one(world,0,regen(world),"outside normal profession");Star.sec=5;one(world,0,regen(world),"outside gear profession");
    Isekai.set(world,"job",0);Pact.set(world,"base",0);Pact.set(world,"job",0);one(world,0,5+PactGearAffixes.total(world,PactGearCatalog.Stat.REGEN),"outside weapon-only regen retained");
-   // Legacy no-kit mana remains available even when this item can no longer use G.
+   // Legacy no-kit MP restoration stays intact when this formerly passive weapon gains G.
    var passive=TowerKit.make(room.plan,3,12);world.m_8061_(EquipmentSlot.MAINHAND,passive);
-   check(PactGearCombat.selected(world).m_41619_(),"passive cannot G");
-   one(world,0,5+PactGearAffixes.total(world,PactGearCatalog.Stat.REGEN),"outside legacy passive regen retained");
+   check(!PactGearCombat.selected(world).m_41619_()&&PactGearCatalog.mana(3,12)==0,"formerly passive rapier now has free G at grade XII");
+   one(world,0,5+PactGearAffixes.total(world,PactGearCatalog.Stat.REGEN),"outside former passive weapon regen retained");
    var low=TowerKit.make(room.plan,1,1);world.m_8061_(EquipmentSlot.MAINHAND,low);
    check(PactGearCombat.selected(world).m_41619_(),"low rarity cannot G");
    one(world,0,5+PactGearAffixes.total(world,PactGearCatalog.Stat.REGEN),"outside low-grade regen retained");
