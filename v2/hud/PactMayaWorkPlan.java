@@ -5,11 +5,11 @@ import java.util.*;
  * Physical sites use the existing Tân làng landmarks. Server must verify presence. */
 record PactMayaWorkPlan(UUID owner,int task,int progress,List<UUID> helpers,List<UUID> contributors,int decoration){
  static final String[] NAMES={"Chăm vườn sau mưa","Sửa lối xưởng","Dấu đèn bến buồm"};
- private static final int[][] ROUTES={{4,5,8,6},{4,8,5,6},{4,6,7,8}};
+ private static final int[][] ROUTES={{4,5,8,6},{4,8,5,6},{4,6,2,8}};
  private static final String[][] ACTIONS={
   {"Nhận việc ở chợ","Tưới luống vườn","Kiểm tra dụng cụ tại xưởng","Báo hoàn thành ở bến"},
   {"Nhận việc ở chợ","Kiểm tra gỗ ở xưởng","Kiểm tra lối vườn","Báo hoàn thành ở bến"},
-  {"Hỏi thương nhân ở chợ","Xem dấu phao ở bến","Kiểm tra đèn cầu","Mang mẫu về xưởng"}
+  {"Hỏi thương nhân ở chợ","Đọc dải phao hướng gió ở bến","Soi họa tiết hốc đá ở thác","Mang mẫu về xưởng"}
  };
  PactMayaWorkPlan{
   if(owner==null||task<0||task>=ROUTES.length||progress<0||progress>4||helpers==null||contributors==null||decoration<-1||decoration>2)throw new IllegalArgumentException("work order");
@@ -18,6 +18,11 @@ record PactMayaWorkPlan(UUID owner,int task,int progress,List<UUID> helpers,List
  }
  static PactMayaWorkPlan begin(UUID owner,int task){return new PactMayaWorkPlan(owner,task,0,List.of(),List.of(),-1);}
  boolean complete(){return progress==4;}
+ boolean needsWind(){return task==2&&progress==1;}
+ int wind(){return Math.floorMod(owner.hashCode(),4);}
+ boolean correctWind(int answer){return needsWind()&&answer==wind();}
+ static int suggested(boolean rain,int period){return rain?0:period==3?2:1;}
+
  int site(){return complete()?-1:ROUTES[task][progress];}
  String action(){return complete()?"Đã hoàn thành":ACTIONS[task][progress];}
  boolean mayHelp(UUID actor){return owner.equals(actor)||helpers.contains(actor);}

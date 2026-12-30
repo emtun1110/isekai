@@ -145,10 +145,10 @@ public final class PactCollection {
    if(order!=null&&!order.done())rows.add(new PactCollectionPage.Row(1,"Đơn hàng • "+PactStore.goods[order.id()].label(),
     "Mã "+order.token().substring(0,12)+" • "+shopTime(order.time())+" • đang đối soát • "+order.qty()+" gói • −"+order.cost()+" xu; mở Cửa hàng → Biên nhận"));
   }catch(RuntimeException bad){rows.add(new PactCollectionPage.Row(1,"Đơn hàng • biên nhận","Cần đối soát; không mua lại"));}
-  for(String key:List.of(PactActionReceipt.APPRAISAL,PactActionReceipt.ORBIT))try{
+  for(String key:List.of(PactActionReceipt.APPRAISAL,PactActionReceipt.ORBIT,PactActionReceipt.SKILL))try{
    var receipt=PactActionReceipt.get(p,key);
    if(receipt!=null)rows.add(new PactCollectionPage.Row(receipt.stage()==PactActionReceipt.Stage.DONE?2:1,
-    key.equals(PactActionReceipt.APPRAISAL)?"Thu mua • biên nhận":"Vòng quay • biên nhận",PactActionReceipt.label(receipt)));
+    key.equals(PactActionReceipt.APPRAISAL)?"Thu mua • biên nhận":key.equals(PactActionReceipt.SKILL)?"Kỹ năng • biên nhận":"Vòng quay • biên nhận",PactActionReceipt.label(receipt)));
   }catch(RuntimeException bad){rows.add(new PactCollectionPage.Row(1,"Biên nhận giao dịch","Cần đối soát; không xác nhận lại"));}
   for(var raw:own(p).m_128437_("shopHistory",10)){
    if(!(raw instanceof CompoundTag t))continue;int id=t.m_128451_("id"),q=t.m_128451_("q"),cost=t.m_128451_("cost");

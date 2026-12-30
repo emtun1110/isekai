@@ -30,7 +30,13 @@ assert not (server/'Sample').exists()
 (server/'eula.txt').write_text('eula=true\n')
 (server/'server.properties').write_text('server-ip=127.0.0.1\nserver-port=29649\nonline-mode=false\nenforce-secure-profile=false\nlevel-name=Sample\nlevel-seed=19305\nlevel-type=minecraft:flat\ngenerate-structures=false\ndifficulty=normal\ngamemode=survival\nspawn-protection=0\nview-distance=5\nsimulation-distance=5\n')
 (game/'options.txt').write_text('version:3465\nfullscreen:false\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\nmaxFps:260\nenableVsync:false\nguiScale:2\nsoundCategory_master:0.0\nsoundCategory_music:0.0\nonboardAccessibility:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\ntutorialStep:none\n')
-procs=[]
+procs=[];metadata=[]
+def note(s):
+ metadata.append(s);print(s,flush=True)
+note('MATCHED SETTINGS launch JDK17 Forge '+FORGE+' seed=19305 view=5 simulation=5 1280x720 maxFPS=260 vsync=false')
+note('MATCHED INPUT '+scene+' '+which+' '+jar.name+' '+sha256((root/'work/exact.jar').read_bytes()).hexdigest())
+cpu=next((x.split(':',1)[1].strip() for x in P('/proc/cpuinfo').read_text().splitlines() if x.startswith('model name')),'unknown')
+note('MATCHED HOST '+cpu+' cores='+str(len(os.sched_getaffinity(0)))+' '+P('/proc/meminfo').read_text().splitlines()[0])
 def start(argv,d,log,env=None):
  with (root/'work'/log).open('w') as f:p=sp.Popen(argv,cwd=d,env=env,stdin=sp.PIPE,stdout=f,stderr=sp.STDOUT,text=True)
  procs.append(p);return p
@@ -44,14 +50,14 @@ try:
  t=time.monotonic()
  sv=start(['java','-Disekai.matchedScene='+scene,'-Xmx3G','-XX:ActiveProcessorCount=3',f'@libraries/net/minecraftforge/forge/{FORGE}/unix_args.txt','nogui'],server,'matched-server.log')
  waitfor(lambda:'Done (' in log('matched-server.log'),450,'server boot',(sv,))
- print('MATCHED COLD serverSeconds',time.monotonic()-t,flush=True)
+ note('MATCHED COLD serverSeconds '+str(time.monotonic()-t))
  sv.stdin.write('gamerule doDaylightCycle false\ntime set noon\nweather clear\n');sv.stdin.flush()
  args=[x for x in launcher(client,game) if not x.startswith('-Disekai.')]
  args[1:1]=['-Disekai.matchedScene='+scene]
  t=time.monotonic()
  cl=start(args,game,'matched-client.log',dict(os.environ,LIBGL_ALWAYS_SOFTWARE='1',LP_NUM_THREADS='2',ALSOFT_DRIVERS='null',MESA_GL_VERSION_OVERRIDE='4.5'))
  waitfor(lambda:'MATCHED READY' in check(),480,'graphical scene',(sv,cl))
- print('MATCHED COLD clientSeconds',time.monotonic()-t,flush=True)
+ note('MATCHED COLD clientSeconds '+str(time.monotonic()-t))
  if scene=='menu':
   def ui(*a):return sp.check_output(['xdotool',*a],text=True,timeout=20)
   win=ui('search','--onlyvisible','--name','Minecraft').splitlines()[-1];ui('windowfocus','--sync',win)
@@ -70,7 +76,7 @@ finally:
  for p in reversed(procs):
   try:p.wait(timeout=15)
   except sp.TimeoutExpired:p.kill();p.wait()
- evidence=[]
+ evidence=list(metadata)
  for n in ('matched-server.log','matched-client.log'):
   if (root/'work'/n).exists():evidence.extend(x for x in log(n).splitlines() if 'MATCHED ' in x or 'AssertionError' in x)
  print('\n'.join(evidence)[-8000:],flush=True)

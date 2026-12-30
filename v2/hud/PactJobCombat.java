@@ -198,7 +198,13 @@ final class PactJobCombat {
   var current=skillSnapshot(p,slot);
   return book.purchase(token,kit,slot,current,()->{
    if(!free(p)||p.m_5803_()||p.f_36096_!=p.f_36095_)return "Hiện chưa thể học chiêu.";
-   return buy(p,kit,slot,current.rank());
+   if(!PactActionReceipt.available(p,PactActionReceipt.SKILL))return PactActionReceipt.WAIT;
+   String result=buy(p,kit,slot,current.rank());
+   if(!result.startsWith("Đã "))return result;
+   var receipt=new PactActionReceipt.Entry(PactStoreReceipt.token(),kit,current.rank()+1,current.cost(),System.currentTimeMillis(),
+    PactActionReceipt.Stage.COMMITTED,PactGearDetail.clean(result+" • −"+current.cost()+" SP • còn "+spare(p),1800));
+   PactActionReceipt.put(p,PactActionReceipt.SKILL,receipt);
+   return PactActionReceipt.settle(p,PactActionReceipt.SKILL,receipt)?result:PactActionReceipt.WAIT;
   });
  }
  static String skillReceipt(ServerPlayer p,int token){
@@ -473,6 +479,7 @@ final class PactJobCombat {
   if(e==ELEMENT)Pact.set(p,"career1.element",(cycle+1)%3);
   boolean multiBurst=s.ultimate()&&s.targets()>0&&power>0;
   var delayed=new ArrayList<PactCareerRuntime.Damage>();
+  var visualTargets=new ArrayList<Mob>();
   float firstSlice=multiBurst?PactCareerRuntime.firstFraction(k.id()):1f;
   int impactIndex=0;
   for(var m:mobs){
@@ -507,12 +514,22 @@ final class PactJobCombat {
    if(has(m,"glowing"))flags|=PactCareerSignature.STATUS|PactCareerSignature.MARK;
    if(has(m,"weakness"))flags|=PactCareerSignature.STATUS;
    float before=m.m_21223_();
+   var bossLife=Titan.alive.get(m);long bossBefore=bossLife==null?0:bossLife.hp;
    float total=hitPower*(bonus?1.25f:1);
    int pierce=(e==PIERCE?10+(r-1)*35/9:0)+(armed&&reward==PactCareerSignature.Reward.PIERCE?design.amount():0);
    if(pierce>0)total=piercing(total,m.m_21230_(),(float)m.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22285_),Math.min(60,pierce));
    Pact.strike(p,m,total*firstSlice);
    if(multiBurst&&m.m_6084_())delayed.add(new PactCareerRuntime.Damage(m,total));
    if(m.m_21223_()<before){landed=true;landedCount++;flags|=PactCareerSignature.HIT;}
+   // Visual contact is based on the real result, not the candidate aim list.
+   // Keep combat bookkeeping/formula unchanged, including virtual boss HP.
+   boolean control=power<=0&&switch(e){
+    case TAUNT->m.m_5448_()==p;
+    case FROST,ROOT->has(m,"slowness");case VENOM->has(m,"poison");
+    case MARK->has(m,"glowing");case WEAKEN->has(m,"weakness");
+    case PUSH,PULL->!m.m_19880_().contains("ik_chief")&&!m.m_19880_().contains("ik_boss");
+    default->false;};
+   if(m.m_21223_()<before||bossLife!=null&&bossLife.hp<bossBefore||control)visualTargets.add(m);
   }
   if(landedCount>=2)flags|=PactCareerSignature.MULTI;
   success|=landed||multiBurst&&!delayed.isEmpty();
@@ -535,7 +552,7 @@ final class PactJobCombat {
   PactEvolution.paid(p,i);
   if(s.ultimate())PactTreeCharge.landed(p,accelerated,landed);
   String combo=PactCareerRuntime.complete(p,i,success,flags,first,armed);
-  PactCareerVisualServer.play(p,k.id(),i,p.m_20154_(),s.range(),mobs,multiBurst?PactCareerBurstPlan.forKit(k.id()).duration():14,friends);
+  PactCareerVisualServer.play(p,k.id(),i,p.m_20154_(),s.range(),visualTargets,multiBurst?PactCareerBurstPlan.forKit(k.id()).duration():14,friends);
   if(p.f_8906_!=null){Guild.hit(p,24);if(Pact.inSkillTower(p))Guild.hit(p,67);}
   Isekai.bar(p,s.name()+" • "+combo);
  }

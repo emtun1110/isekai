@@ -9,18 +9,18 @@ import net.minecraft.world.item.ItemStack;
 /** Latest private appraisal/spin receipt. The wallet, items and result share one player.dat. */
 final class PactActionReceipt {
  static final String KEY="isekaiActionReceiptV1";
- static final String APPRAISAL="appraisal",ORBIT="orbit";
+ static final String APPRAISAL="appraisal",ORBIT="orbit",SKILL="skill";
  static final String WAIT="Đang đối soát giao dịch; không xác nhận lại.";
  enum Stage{PAID,COMMITTED,DONE}
  record Entry(String token,int kind,int amount,int cost,long time,Stage stage,String detail){
   Entry {
-   if(token==null||!token.matches("[0-9a-f]{32}")||kind<0||kind>19||amount<1||amount>2304||cost<0||
+   if(token==null||!token.matches("[0-9a-f]{32}")||kind<0||kind>31||amount<1||amount>2304||cost<0||
        time<=0||stage==null||detail==null||detail.length()>1800||detail.chars().anyMatch(c->c<32))
     throw new IllegalArgumentException("invalid action receipt");
   }
   Entry result(Stage next,String text){return new Entry(token,kind,amount,cost,time,next,PactGearDetail.clean(text,1800));}
  }
- static boolean validKey(String key){return APPRAISAL.equals(key)||ORBIT.equals(key);}
+ static boolean validKey(String key){return APPRAISAL.equals(key)||ORBIT.equals(key)||SKILL.equals(key);}
  static Entry get(ServerPlayer p,String key){
   if(!validKey(key))throw new IllegalArgumentException("action receipt type");
   var w=PactGift3.wallet(p);
@@ -33,7 +33,8 @@ final class PactActionReceipt {
   if(!t.m_128425_("time",4)||!t.m_128425_("token",8)||!t.m_128425_("detail",8))throw new IllegalArgumentException("action receipt field");
   int stage=t.m_128451_("stage");if(stage<0||stage>=Stage.values().length)throw new IllegalArgumentException("action receipt stage");
   var entry=new Entry(t.m_128461_("token"),t.m_128451_("kind"),t.m_128451_("amount"),t.m_128451_("cost"),t.m_128454_("time"),Stage.values()[stage],t.m_128461_("detail"));
-  if(APPRAISAL.equals(key)&&(entry.kind!=0||entry.stage==Stage.PAID)||ORBIT.equals(key)&&(entry.amount!=1&&entry.amount!=5&&entry.amount!=10))
+  if(APPRAISAL.equals(key)&&(entry.kind!=0||entry.stage==Stage.PAID)||ORBIT.equals(key)&&(entry.kind>19||entry.amount!=1&&entry.amount!=5&&entry.amount!=10)||
+      SKILL.equals(key)&&(entry.amount>10||entry.cost<=0||entry.stage==Stage.PAID))
    throw new IllegalArgumentException("action receipt mismatch");
   return entry;
  }

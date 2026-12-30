@@ -288,7 +288,7 @@ final class PactHarbor {
   row("Bảng việc cùng cư dân","Nhận và chia việc",()->{tab=17;workOwner=p.m_20148_();return "";});
   for(int i=0;i<10;i++){
    int j=i,need=(i+day)%4;boolean birthday=Math.floorMod(day,28)==i*2;
-   row(CloudCast.NAME[i]+" ♥"+g("bond"+i)+" • "+TRAIT[i],birthday?"Sinh nhật • tặng "+PactBloom.GOODS[need]:"Giao 1 "+PactBloom.GOODS[need],()->{
+   row(CloudCast.NAME[i]+" ♥"+g("bond"+i)+" • "+TRAIT[i],(birthday?"Sinh nhật • tặng "+PactBloom.GOODS[need]:"Giao 1 "+PactBloom.GOODS[need])+" • "+PactNpcActors.board(p,i),()->{
     if(!PactEstate.here(p)||!PactEstate.actors.containsKey("n"+j)||p.m_20280_(PactEstate.actors.get("n"+j))>49)return "Đến quầy "+CloudCast.NAME[j]+" trong Tân làng";
     if(g("quest8"+j)==day)return g("bond"+j)>=5?"Bí mật • ghé hang Nguyệt Quang":"Hôm nay đã giao";
     if(g("m"+need)<1)return LOW;

@@ -16,10 +16,12 @@ final class PactNpcActors {
  // another world's movement or visitor.
  private static final Map<Entity,Motion> motions=new WeakHashMap<>();
  private static final Set<Entity> fixed=Collections.newSetFromMap(new WeakHashMap<>());
+ private record Anchor(Point point,long checked){}
+ private static final Map<Entity,Anchor> anchors=new WeakHashMap<>();
  static String name(int id,boolean vale){
   return CloudCast.NAME[id]+" · "+(vale?PactEstate.JOB[id]:CloudCast.ROLE[id]);
  }
- static void clear(){motions.clear();fixed.clear();}
+ static void clear(){motions.clear();fixed.clear();anchors.clear();}
  static Point pos(Entity e){return new Point(e.m_20185_(),e.m_20189_());}
  static float modelYaw(float yaw){return wrap(yaw+180);}
  static Motion motion(Entity e){return motions.computeIfAbsent(e,ignored->new Motion());}
@@ -117,14 +119,50 @@ final class PactNpcActors {
     Isekai.cmd(p,"particle minecraft:"+Neighbors.fx[id]+" "+next.x()+" 287 "+next.z()+" .16 .12 .16 .01 3 normal @a[distance=..14,tag=!ik_light13]");
   }
  }
+ static final double VIEW_RADIUS=24;
+ static Point preferred(int id){
+  var a=PactEstate.NPC[id];return new Point(a[0]+.5,a[1]+PactVale.Z+.5);
+ }
+ static Point anchor(ServerLevel l,int id){
+  var base=preferred(id);
+  for(int radius=0;radius<=2;radius++)for(int x=-radius;x<=radius;x++)for(int z=-radius;z<=radius;z++){
+   if(Math.max(Math.abs(x),Math.abs(z))!=radius)continue;
+   var q=base.plus(new Point(x,z));if(canStand(l,q,.31))return q;
+  }
+  return null; // Never summon into a blocked resident position.
+ }
+ static Point home(Entity actor,ServerLevel l,int id){
+  if(actor==null||!actor.m_6084_()||actor.m_9236_()!=l)return anchor(l,id);
+  long now=l.m_46467_();var known=anchors.get(actor);
+  if(known!=null&&now>=known.checked&&now-known.checked<20)return known.point;
+  var point=anchor(l,id);anchors.put(actor,new Anchor(point,now));return point;
+ }
+ static boolean nearby(ServerLevel l,double x,double z,Iterable<ServerPlayer> visitors,double radius){
+  for(var p:visitors)if(p.m_284548_()==l&&p.m_6084_()&&
+      Math.abs(p.m_20186_()-286)<10&&Math.hypot(p.m_20185_()-x,p.m_20189_()-z)<=radius)return true;
+  return false;
+ }
+ static String board(ServerPlayer p,int id){
+  var base=preferred(id);int period=VillageHours.phase(p.m_284548_().m_46468_());
+  var actor=PactEstate.actors.get("n"+id);
+  String place;
+  if(actor!=null&&actor.m_6084_()&&actor.m_9236_()==p.m_284548_())
+   place="X "+(int)Math.floor(actor.m_20185_())+" Z "+(int)Math.floor(actor.m_20189_());
+  else if(PactEstate.here(p)){
+   var spot=anchor(p.m_284548_(),id);
+   place=spot==null?"Quầy đang bị chặn/chưa tải • ghé bảng chợ":"X "+(int)Math.floor(spot.x())+" Z "+(int)Math.floor(spot.z())+" • tới gần để gặp";
+  }else place="Tân làng X "+(int)Math.floor(base.x())+" Z "+(int)Math.floor(base.z());
+  return VillageHours.PERIOD[period]+" • "+VillageHours.DAY[id][period]+" • "+place;
+ }
  static void tickVale(){
   for(int id=0;id<=PactEstate.NPC.length;id++){
    boolean caravan=id==PactEstate.NPC.length;
    Mob actor=PactEstate.actors.get(caravan?"caravan":"n"+id);
    if(actor==null||!actor.m_6084_()||!(actor.m_9236_() instanceof ServerLevel l)||!Isekai.dim(l).equals(DIM))continue;
+   if(!nearby(l,actor.m_20185_(),actor.m_20189_(),l.m_7654_().m_6846_().m_11314_(),VIEW_RADIUS+3))continue;
    long now=l.m_46467_();int period=VillageHours.phase(l.m_46468_());
-   var anchor=caravan?null:PactEstate.NPC[id];
-   var home=caravan?new Point(PactIsles.x(5)+6.5,PactIsles.Z-3.5):new Point(anchor[0]+.5,anchor[1]+PactVale.Z+.5);
+   var home=caravan?new Point(PactIsles.x(5)+6.5,PactIsles.Z-3.5):home(actor,l,id);
+   if(home==null)continue;
    var target=caravan?PactNpcRoutine.caravan(now,period):PactNpcRoutine.task(id,true,now,period);
    // Recheck the current destination and the very next step against the live world.
    var before=pos(actor);

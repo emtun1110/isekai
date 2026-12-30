@@ -15,7 +15,8 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai")
 public final class MayaWalkServer {
  static final int[] route={4,5,8,6};
- static ServerPlayer player;static int timer,progress;
+ static ServerPlayer player,owner;static UUID workOwner;static int timer,progress;
+ static final boolean DUO=Boolean.getBoolean("isekai.ultimateWalkDuo");
  static double distance,lastX,lastZ;
  static boolean finished;
  record Cell(int x,int z){}
@@ -58,6 +59,11 @@ public final class MayaWalkServer {
   if(routeRows.size()<20)throw new AssertionError("route too short");
   p.m_143403_(net.minecraft.world.level.GameType.SURVIVAL);
   p.m_8999_(l,start.x+.5,286,start.z+.5,0,0);
+  if(DUO){
+   if(!Retreat.safe(l,start.x+1,286,start.z))throw new AssertionError("owner initial market position");
+   owner.m_143403_(net.minecraft.world.level.GameType.SURVIVAL);
+   owner.m_8999_(l,start.x+1.5,286,start.z+.5,0,0);
+  }
   p.m_21008_(InteractionHand.MAIN_HAND,new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft","water_bucket"))));
   lastX=p.m_20185_();lastZ=p.m_20189_();
   Files.write(Path.of("walk-plan.tsv"),routeRows);
@@ -67,8 +73,10 @@ public final class MayaWalkServer {
   if(e.phase!=TickEvent.Phase.END||finished||!Boolean.getBoolean("isekai.ultimateWalkServer"))return;
   var s=e.getServer();
   if(player==null){
-   if(s.m_6846_().m_11314_().size()!=1||++timer<180)return;
-   player=s.m_6846_().m_11314_().get(0);setup(player);timer=0;return;
+   if(s.m_6846_().m_11314_().size()!=(DUO?2:1)||++timer<180)return;
+   owner=s.m_6846_().m_11255_("ShieldQA");player=DUO?s.m_6846_().m_11255_("OtherQA"):owner;
+   if(owner==null||player==null)throw new AssertionError("expected actual clients");
+   workOwner=Isekai.id(owner);setup(player);timer=0;return;
   }
   if(++timer>12000)throw new AssertionError("walking timeout");
   var p=player;
@@ -79,16 +87,28 @@ public final class MayaWalkServer {
   distance+=delta;lastX=x;lastZ=z;
   if(progress==0){
    if(!PactMayaWork.at(p,4))return;
-   if(!PactMayaWork.start(p,0,null).startsWith("Đã nhận"))throw new AssertionError("market start");
+   if(!PactMayaWork.start(owner,0,null).startsWith("Đã nhận"))throw new AssertionError("market start");
+   if(DUO&&!PactMayaWork.permission(owner,Isekai.id(p),true,PactMayaWork.get(owner,workOwner)).startsWith("Đã cấp"))
+    throw new AssertionError("actual owner granted helper");
    progress=1;
   }
-  var plan=PactMayaWork.get(p,Isekai.id(p));
+  var plan=PactMayaWork.get(p,workOwner);
   if(plan!=null&&!plan.complete()&&PactMayaWork.at(p,plan.site())){
-   String result=PactMayaWork.step(p,Isekai.id(p),plan);
+   String result=PactMayaWork.step(p,workOwner,plan);
    if(!result.startsWith("Đã góp")&&!result.startsWith("Hoàn thành"))throw new AssertionError(result);
    System.out.println("MAYA WALK SITE "+plan.site()+" actual pos="+x+","+z+" distance="+distance);
    if(plan.progress()==3){
-    if(distance<20||!PactMayaWork.finished(p,Isekai.id(p)))throw new AssertionError("not physical route");
+    if(distance<20||!PactMayaWork.finished(p,workOwner))throw new AssertionError("not physical route");
+    if(DUO){
+     if(s.m_6846_().m_11259_(workOwner)!=null||!PactMayaWork.get(p,workOwner).contributors().stream().allMatch(id->id.equals(Isekai.id(p))))
+      throw new AssertionError("owner must disconnect and helper must finish");
+     System.out.println("MAYA WALK OWNER OFFLINE actual second client completed owner's authorized work");
+    }
+    var actors=PactEstate.actors.entrySet().stream().filter(x->x.getKey().matches("n[0-9]+")).toList();
+    if(actors.isEmpty()||actors.stream().map(x->x.getValue().m_20148_()).distinct().count()!=actors.size()||
+       actors.stream().anyMatch(x->Math.hypot(x.getValue().m_20185_()-p.m_20185_(),x.getValue().m_20189_()-p.m_20189_())>PactNpcActors.VIEW_RADIUS+5))
+     throw new AssertionError("nearby unique residents not retained");
+    System.out.println("MAYA WALK RESIDENTS "+actors.size()+" local, actual positions; "+PactNpcActors.board(p,2));
     finished=true;System.out.println("MAYA WALK PASS four sites; no further position changes; distance="+distance);
    }
   }

@@ -2,7 +2,7 @@ name: Ultimate QA (no release)
 on:
   push:
     branches: [qa/ultimate-major-0.3.49]
-    paths: ['v2/Update.java','v2/Pair.java','v2/Launcher.java','v2/build5.py','v2/release_assets.py','v2/ultimate051/**','qa/ultimate/*.java','qa/ultimate/*.sh','v2/hud/Gallery*.java','v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud038/src/AtlasSessionMemory.java','v2/hud/PactKeys.java','v2/hud/PactWire.java','v2/hud/PactJobCombat.java','v2/hud/PactSkillInfo.java','v2/hud/PactSkillQuote.java','v2/hud/PactSide*.java','v2/hud/PactFrontier.java','v2/hud/PactMayaAccess.java','v2/hud/PactMayaStyle.java','v2/hud/PactMayaPermissions.java','v2/hud/Pact.java','v2/hud/PactIsles.java','v2/hud/PactTowerView.java','v2/hud/PactCollection*.java','v2/hud/PactEncounter.java','v2/hud/PactStore*.java','v2/hud/PactMenuFlow.java','v2/hud/PactAppraisal*.java','v2/hud/PactGearCompare.java','v2/hud/PactActionReceipt.java','v2/hud/PactOrbit.java','v2/hud/PactBossFocus.java','v2/hud/PactBossMotionPlan.java','v2/hud/PactBossFx*.java','v2/tests/BossFxPlanCheck.java','v2/hud/PactCosmetic*.java','v2/hud/PactMayaWork*.java','v2/hud/PactBloom.java','v2/hud/PactHarbor*.java','qa/ultimate/*.py','qa/ultimate/purchase/**','netqa/latency.py','netqa/Observe.java','qa/ultimate/Probe.java','.github/workflows/ultimate-major-qa.yml']
+    paths: ['v2/Update.java','v2/RepairRpg.java','v2/tests/offline-rpg.py','v2/Pair.java','v2/Launcher.java','v2/build5.py','v2/release_assets.py','v2/ultimate051/**','qa/ultimate/*.java','qa/ultimate/*.sh','v2/hud/Gallery*.java','v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud038/src/AtlasSessionMemory.java','v2/hud/PactKeys.java','v2/hud/PactWire.java','v2/hud/PactJobCombat.java','v2/hud/PactSkillInfo.java','v2/hud/PactSkillQuote.java','v2/hud/PactSide*.java','v2/hud/PactFrontier.java','v2/hud/PactMayaAccess.java','v2/hud/PactMayaStyle.java','v2/hud/PactMayaPermissions.java','v2/hud/Pact.java','v2/hud/PactIsles.java','v2/hud/PactTowerView.java','v2/hud/PactCollection*.java','v2/hud/PactEncounter.java','v2/hud/PactStore*.java','v2/hud/PactMenuFlow.java','v2/hud/PactAppraisal*.java','v2/hud/PactGearCompare.java','v2/hud/PactActionReceipt.java','v2/hud/PactOrbit.java','v2/hud/PactBossFocus.java','v2/hud/PactBossMotionPlan.java','v2/hud/PactBossFx*.java','v2/tests/BossFxPlanCheck.java','v2/tests/Career0329ClientQA.java','v2/visual0331/career_qa.py','v2/hud/PactCosmetic*.java','v2/hud/PactMayaWork*.java','v2/hud/PactEstate.java','v2/hud/PactNpcActors.java','v2/hud/PactBloom.java','v2/hud/PactHarbor*.java','qa/ultimate/*.py','qa/ultimate/purchase/**','netqa/latency.py','netqa/Observe.java','qa/ultimate/Probe.java','.github/workflows/ultimate-major-qa.yml']
 permissions:
   contents: read
 concurrency:
@@ -59,13 +59,14 @@ jobs:
           cmp work/packed-server.jar work/packed-client.jar
           sha256sum work/packed-server.jar
           test "$(find staging -maxdepth 1 -type f | wc -l)" -eq 10
+          echo "EXACT CANDIDATE MANIFEST"; sha256sum staging/SHA256.txt
       - uses: actions/upload-artifact@v4
         with: {name: ultimate051-candidate, path: staging/, retention-days: 7, compression-level: 0}
   native:
     needs: package
     strategy:
       fail-fast: false
-      matrix: {mode: [solo, gallery, gallery50, gallery300, energy-client, four, boss, boss-group, purchase, maya, maya-walk, side, gui1, gui2, gui3, gui4, gui0, regression, tower-director, tower-reward, tower-durable, career, duo-short, perf-island-1, perf-island-2, perf-island-3, perf-menu-1, perf-menu-2, perf-menu-3, perf-tower-1, perf-tower-2, perf-tower-3, perf-boss-1, perf-boss-2, perf-boss-3]}
+      matrix: {mode: [solo, gallery, gallery50, gallery300, energy-client, four, boss, boss-group, purchase, maya, maya-walk, maya-duo, side, gui1, gui2, gui3, gui4, gui0, regression, tower-director, tower-reward, tower-durable, career, duo-short, perf-island-1, perf-island-2, perf-island-3, perf-menu-1, perf-menu-2, perf-menu-3, perf-tower-1, perf-tower-2, perf-tower-3, perf-boss-1, perf-boss-2, perf-boss-3]}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -114,6 +115,7 @@ jobs:
             purchase) python -u qa/ultimate/purchase/native.py;;
             maya) python -u qa/ultimate/maya_native.py;;
             maya-walk) xvfb-run -a -s "-screen 0 1280x720x24" python -u qa/ultimate/maya_walk.py;;
+            maya-duo) export ISEKAI_WALK_DUO=1; xvfb-run -a -s "-screen 0 1280x720x24" python -u qa/ultimate/maya_walk.py;;
             side) python -u qa/ultimate/side_native.py;;
             duo-short) sed -i 's/0.3.41/0.3.51/g;s/range(90)/range(3)/' checks/live.py; python -u checks/live.py duo;;
             career) export ISEKAI_SKILL_MENU_WORLD_QA=1; python v2/visual0331/career_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
@@ -164,6 +166,21 @@ jobs:
             work/evidence/*.txt
           if-no-files-found: ignore
           retention-days: 7
+  metrics:
+    needs: [package, native]
+    if: ${{ always() && needs.package.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: ultimate-qa-perf-*, path: matched}
+      - run: |
+          set -euo pipefail
+          python qa/ultimate/matched_summary.py matched | tee matched/matched-summary.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: ultimate051-matched-summary, path: 'matched/matched-summary.*', retention-days: 7}
   updater:
     needs: package
     runs-on: windows-latest

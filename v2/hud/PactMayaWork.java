@@ -84,11 +84,26 @@ final class PactMayaWork {
   if(task<0||task>=PactMayaWorkPlan.NAMES.length)return "Việc không hợp lệ";
   save(p,PactMayaWorkPlan.begin(p.m_20148_(),task),null);return "Đã nhận việc • đi bộ theo chỉ dẫn";
  }
- static String step(ServerPlayer p,UUID id,PactMayaWorkPlan expected){
+ static final String[] WINDS={"Bắc (−Z)","Đông (+X)","Nam (+Z)","Tây (−X)"};
+ static final String[] CLUES={"Ngược hướng tăng Z","Phía mặt trời mọc","Cùng hướng tăng Z","Phía mặt trời lặn"};
+ static final int[][] WIND_VECTOR={{0,-1},{1,0},{0,1},{-1,0}};
+ static String signalWind(ServerPlayer p,UUID id,PactMayaWorkPlan expected){
+  var current=get(p,id);
+  if(current==null||!current.equals(expected)||!current.needsWind()||!current.mayHelp(p.m_20148_())||!at(p,6))return "Đến đúng bến và mở lại bảng việc";
+  int[] pos=PactEstate.DEST[6],dir=WIND_VECTOR[current.wind()];
+  double x=pos[0]+.5,z=PactVale.Z+pos[1]+.5;
+  PactSignals.particle(p,PactSignals.BLUE,x,286.55,z,3);
+  for(int n=1;n<=3;n++)PactSignals.particle(p,PactSignals.GOLD,x+dir[0]*n*.5,286.55,z+dir[1]*n*.5,2);
+  return "Dải phao: từ đốm gốc đến ba đốm hướng gió • "+CLUES[current.wind()];
+ }
+ static String step(ServerPlayer p,UUID id,PactMayaWorkPlan expected){return step(p,id,expected,-1);}
+ static String step(ServerPlayer p,UUID id,PactMayaWorkPlan expected,int answer){
   var current=get(p,id);
   if(current==null||!current.equals(expected)||current.complete())return "Bảng đã đổi • xem lại";
   if(!current.mayHelp(p.m_20148_()))return "Chủ việc chưa cấp quyền giúp";
   if(!at(p,current.site()))return "Đến đúng nơi • "+coordinates(current.site());
+  if(current.needsWind()&&!current.correctWind(answer))return answer<0?"Đọc dải phao và chọn hướng gió":"Chưa đúng hướng • xem lại dải phao, không mất gì";
+  if(!current.needsWind()&&answer!=-1)return "Bảng việc đã đổi";
   String tool=requiredTool(current);
   if(!tool.isEmpty()&&!hasTool(p,tool))return "Cầm "+toolLabel(tool)+" trong tay chính";
   var next=current.step(p.m_20148_(),current.site());if(next==current)return "Không thể thực hiện";
@@ -164,13 +179,23 @@ final class PactMayaWork {
      if(invited!=null&&!invited.complete()&&invited.helpers().contains(me))
       action(h,"Giúp "+name(p,other),PactMayaWorkPlan.NAMES[invited.task()],()->{h.workOwner=other;return "";});
     }
+    if(plan==null||plan.complete()){
+     int period=VillageHours.phase(p.m_284548_().m_46468_()),suggest=PactMayaWorkPlan.suggested(p.m_284548_().m_46471_(),period);
+     h.info("Gợi ý theo buổi và thời tiết",VillageHours.PERIOD[period]+" • "+PactMayaWorkPlan.NAMES[suggest]+" • mọi việc đều còn mở");
+    }
     if(plan==null||plan.complete())for(int i=0;i<3;i++){
      int task=i;action(h,PactMayaWorkPlan.NAMES[i],"Nhận tại chợ • "+coordinates(4),()->start(p,task,plan));
     }
    }
    if(plan!=null){
     h.info("Việc của "+name(p,id),PactMayaWorkPlan.NAMES[plan.task()]+" • "+plan.progress()+"/4");
-    if(!plan.complete()){String tool=requiredTool(plan);action(h,plan.action(),coordinates(plan.site())+(tool.isEmpty()?"":" • cầm "+toolLabel(tool)+" (không mất)"),()->step(p,id,plan));}
+    if(!plan.complete()){
+     String tool=requiredTool(plan);
+     if(plan.needsWind()){
+      action(h,"Xem dải phao tại bến",coordinates(6)+" • ánh đèn + gợi ý chữ",()->signalWind(p,id,plan));
+      for(int i=0;i<4;i++){int direction=i;action(h,"Chọn "+WINDS[i],"Hướng từ đốm gốc đến 3 đốm",()->step(p,id,plan,direction));}
+     }else action(h,plan.action(),coordinates(plan.site())+(tool.isEmpty()?"":" • cầm "+toolLabel(tool)+" (không mất)"),()->step(p,id,plan));
+    }
     var row=owner(p,id);
     for(int i=0;i<plan.contributors().size();i++)h.info("Bước "+(i+1)+" • đã góp",contributor(p,row,plan.contributors().get(i)));
     if(id.equals(me)&&!plan.complete()){

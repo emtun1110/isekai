@@ -6,6 +6,7 @@ root=Path(__file__).resolve().parents[2];sys.path.insert(0,str(root/'v2'))
 from release_assets import assets,verify,catalog,BATS,external_pins
 old,jar,out,ecj,bats=map(lambda p:Path(p).resolve(),sys.argv[1:6])
 OLD,NEW='0.3.50','0.3.51'
+assert ('VERSION="'+NEW+'"') in (root/'v2/RepairRpg.java').read_text()
 sha=lambda b:hashlib.sha256(b).hexdigest()
 PIN=json.loads((root/'v2/astral048/photon-dependency.json').read_text())
 PN,PH,PU=PIN['name'],PIN['sha256'],PIN['url']

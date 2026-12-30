@@ -76,8 +76,8 @@ final class PactStoreReceipt {
     if(personal(p,key)!=order.oldItem||personal(p,"pending")!=order.oldPending||
         order.oldItem>10000-order.qty||order.oldPending>10000-order.qty)
      throw new IOException("mail pre-state changed; manual reconciliation required");
-    b.m_83471_(order.holder,item).m_83493_(order.qty);
-    b.m_83471_(order.holder,pending).m_83493_(order.qty);
+    b.m_83471_(order.holder,item).m_83402_(order.oldItem+order.qty);
+    b.m_83471_(order.holder,pending).m_83402_(order.oldPending+order.qty);
     b.m_83471_("#world",dirty).m_83402_(1);
     b.m_83471_(markerName(p),dirty).m_83402_(order.marker);
    }

@@ -46,6 +46,9 @@ public final class BossGroupTicks{
   int rank2=PactJobCombat.rank(p,1);
   if(!PactJobCombat.purchaseQuote(p,k.id(),2,other.token()).equals(PactSkillQuote.STALE)||PactJobCombat.rank(p,1)!=rank2)
    throw new AssertionError("parallel stale SP debit");
+  var receipt=PactActionReceipt.get(p,PactActionReceipt.SKILL);
+  if(receipt==null||receipt.stage()!=PactActionReceipt.Stage.DONE||receipt.kind()!=k.id()||receipt.cost()!=q.data().cost())
+   throw new AssertionError("SP durable receipt");
   System.out.println("OBS SP NATIVE PASS kit="+k.id()+" before="+balance+" after="+PactJobCombat.spare(p));
  }
  static void encounter(MinecraftServer s,List<net.minecraft.server.level.ServerPlayer> team){

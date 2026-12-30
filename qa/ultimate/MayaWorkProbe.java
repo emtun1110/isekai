@@ -24,6 +24,10 @@ final class MayaWorkProbe{
    var q=PactMayaWorkPlan.begin(owner,task);while(!q.complete())q=q.step(owner,q.site());
    need(q.contributors().size()==4,"each optional work route solo");
   }
+  var wind=PactMayaWorkPlan.begin(owner,2).step(owner,4);
+  need(wind.needsWind()&&wind.correctWind(wind.wind())&&!wind.correctWind((wind.wind()+1)%4),"wind clue exact");
+  need(PactMayaWorkPlan.decode(wind.encode()).wind()==wind.wind(),"wind stable after restart");
+  need(PactMayaWorkPlan.suggested(true,0)==0&&PactMayaWorkPlan.suggested(false,3)==2&&PactMayaWorkPlan.suggested(false,1)==1,"weather advisory only");
   System.out.println("Maya work routes: solo, cooperation, owner-only permission, revoke, replay and persistence PASS");
  }
 }

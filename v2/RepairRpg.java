@@ -5,10 +5,12 @@ import java.util.List;
 
 // Offline repair for an unpacked server. No release lookup or mod replacement.
 public final class RepairRpg {
+ static final String VERSION="0.3.51";
  public static void main(String[] args)throws Exception{
   Path root=Path.of(".").toRealPath(),server=root.resolve("Server");
   Update.require(server.toRealPath().equals(server)&&Files.isRegularFile(root.resolve("CHAY-SERVER.bat"))
-      &&Files.isRegularFile(server.resolve("mods/Isekai-0.3.50.jar")),"Chay trong thu muc chua CHAY-SERVER.bat cua 0.3.50");
+      &&Files.isRegularFile(server.resolve("mods/Isekai-"+VERSION+".jar"),LinkOption.NOFOLLOW_LINKS)
+      &&VERSION.equals(Update.version(root,true)),"Chay trong thu muc chua CHAY-SERVER.bat cua "+VERSION);
   Update.idle(root,true);
   try(var channel=FileChannel.open(root.resolve(".isekai-update.lock"),StandardOpenOption.CREATE,
        StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);var held=channel.tryLock()){

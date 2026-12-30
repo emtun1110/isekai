@@ -166,12 +166,14 @@ final class PactEstate {
   }
   return m;
  }
- static void animate(ServerLevel l,Set<String> keep,int ticks){
+ static void animate(ServerLevel l,Set<String> keep,int ticks,List<ServerPlayer> visitors){
   int phase=VillageHours.phase(l.m_46468_());
   for(int i=0;i<NPC.length;i++){
-   int x=NPC[i][0],z=NPC[i][1];
+   var base=PactNpcActors.preferred(i);
+   if(!PactNpcActors.nearby(l,base.x(),base.z(),visitors,PactNpcActors.VIEW_RADIUS))continue;
+   var location=PactNpcActors.home(actors.get("n"+i),l,i);if(location==null)continue;
    String title=PactNpcActors.name(i,true);
-   var m=actor(keep,l,"n"+i,i==2?"wandering_trader":"villager",title,x+.5,z+.5);
+   var m=actor(keep,l,"n"+i,i==2?"wandering_trader":"villager",title,location.x(),location.z()-Z);
    if(m==null)continue;
    if(m instanceof net.minecraft.world.entity.npc.Villager v){
     var job=ForgeRegistries.VILLAGER_PROFESSIONS.getValue(new ResourceLocation("minecraft",Pact.list("butcher|farmer|cleric|shepherd|toolsmith|farmer|leatherworker|cleric|fisherman|cartographer")[i]));
@@ -208,8 +210,11 @@ final class PactEstate {
    if(PactIsles.here(p)){PactIsles.exhibit(p,b,keep,ticks);continue;}
    if(!here(p)||status(b)!=33)continue;
    if(!once){
-    animate(l,keep,ticks);once=true;
-    if(b.event()==2)actor(keep,l,"fox","fox","§dHồ Ly",DEST[b.site(2)][0]+.5+Math.sin(ticks*.05),DEST[b.site(2)][1]+.5);
+    animate(l,keep,ticks,visitors);once=true;
+    if(b.event()==2){
+     int[] site=DEST[b.site(2)];double x=site[0]+.5+Math.sin(ticks*.05),z=site[1]+.5;
+     if(PactNpcActors.nearby(l,x,z+Z,visitors,PactNpcActors.VIEW_RADIUS))actor(keep,l,"fox","fox","§dHồ Ly",x,z);
+    }
    }
    UUID id=p.m_20148_();
    if(!plots.containsKey(id))for(int i=0;i<5;i++)if(!plots.containsValue(i)){plots.put(id,i);break;}

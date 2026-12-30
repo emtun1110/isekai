@@ -146,7 +146,7 @@ final class PactStore {
    var last=PactStoreReceipt.get(p);
    if(last!=null){any=true;boolean done=PactStoreReceipt.settle(p,last);menuSay(p,done?last.result():PactStoreReceipt.WAIT);ok&=done;}
   }catch(RuntimeException e){menuSay(p,PactStoreReceipt.WAIT);ok=false;any=true;}
-  for(String type:List.of(PactActionReceipt.APPRAISAL,PactActionReceipt.ORBIT))try{
+  for(String type:List.of(PactActionReceipt.APPRAISAL,PactActionReceipt.ORBIT,PactActionReceipt.SKILL))try{
    var last=PactActionReceipt.get(p,type);if(last==null)continue;any=true;
    if(last.stage()==PactActionReceipt.Stage.COMMITTED)PactActionReceipt.settle(p,type,last);
    last=PactActionReceipt.get(p,type);menuSay(p,PactActionReceipt.label(last));ok&=last.stage()==PactActionReceipt.Stage.DONE;

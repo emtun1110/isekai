@@ -138,10 +138,22 @@ public final class MayaNativeProbe {
   need(!PactMayaStyle.apply(visitor,id,0,1,2).startsWith("Đã đổi"),"guest cannot change owner style");
   var ui=new PactHarbor(owner,b);ui.tab=17;PactMayaWork.render(ui);
   need(ui.lines.stream().anyMatch(x->x.contains("Chiến tích"))&&ui.lines.stream().anyMatch(x->x.contains("Trang trí nhà riêng")),"actual server board rows");
+  // Independent visitor's wind-route preserves the owner's existing plan.
+  at(visitor,4);need(PactMayaWork.start(visitor,2,null).startsWith("Đã nhận"),"wind route begins");
+  need(PactMayaWork.step(visitor,VISITOR,PactMayaWork.get(visitor,VISITOR)).startsWith("Đã góp"),"wind market");
+  at(visitor,6);var wind=PactMayaWork.get(visitor,VISITOR);
+  need(PactMayaWork.signalWind(visitor,VISITOR,wind).startsWith("Dải phao")&&wind.needsWind(),"native beacon clue");
+  need(PactMayaWork.step(visitor,VISITOR,wind,(wind.wind()+1)%4).startsWith("Chưa đúng")&&wind.equals(PactMayaWork.get(visitor,VISITOR)),"wrong wind cannot advance");
+  need(PactMayaWork.step(visitor,VISITOR,wind,wind.wind()).startsWith("Đã góp"),"correct wind");
+  at(visitor,2);need(!PactMayaWork.step(visitor,VISITOR,PactMayaWork.get(visitor,VISITOR)).startsWith("Đã góp"),"site requires lantern");
+  visitor.m_21008_(InteractionHand.MAIN_HAND,new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft","lantern"))));
+  need(PactMayaWork.step(visitor,VISITOR,PactMayaWork.get(visitor,VISITOR)).startsWith("Đã góp")&&visitor.m_21205_().m_41613_()==1,"cave cue and lantern preserved");
+  at(visitor,8);need(PactMayaWork.step(visitor,VISITOR,PactMayaWork.get(visitor,VISITOR)).startsWith("Hoàn thành"),"wind route complete");
   System.out.println("NATIVE MAYA WORK WRITE PASS");
  }
  static void read(MinecraftServer s,ServerLevel l){
-  var owner=actor(s,l,OWNER,"MayaOwner");
+  var owner=actor(s,l,OWNER,"MayaOwner");var visitor=actor(s,l,VISITOR,"MayaVisitor");
+  need(PactMayaWork.get(visitor,VISITOR)!=null&&PactMayaWork.get(visitor,VISITOR).complete()&&PactMayaWork.get(visitor,VISITOR).task()==2,"wind route persists");
   var plan=PactMayaWork.get(owner,OWNER);
   need(plan!=null&&plan.complete()&&plan.contributors().equals(List.of(OWNER,HELPER,OWNER,OWNER))&&!plan.helpers().contains(HELPER),"real restart progress and revoke");
   need(PactMayaWork.decor(owner,OWNER)==2,"real restart decor receipt");

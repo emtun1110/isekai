@@ -3,11 +3,11 @@ Only the start placement, constructed fixture village and tool grant are synthet
 All subsequent movement uses native input/collision; no teleport on the route.
 """
 from pathlib import Path
-import os,sys,subprocess as sp,shutil,zipfile,time
+import os,sys,subprocess as sp,shutil,zipfile,time,uuid
 from hashlib import sha256
 assert os.environ.get('GITHUB_ACTIONS')=='true'
 assert os.environ.get('GITHUB_REF')=='refs/heads/qa/ultimate-major-0.3.49'
-root=Path.cwd()
+root=Path.cwd();duo=os.environ.get('ISEKAI_WALK_DUO')=='1'
 server=root/'work/qa/Server';client=root/'work/client';game=client/'overrides'
 out=root/'work/evidence';out.mkdir()
 sys.path.insert(0,str(root/'v2/visual0331'))
@@ -38,14 +38,30 @@ def start(argv,work,log,env=None):
  procs.append(p);return p
 def s_log():return (root/'work/maya-walk-server.log').read_text(errors='replace')
 try:
- sv=start(['java','-Disekai.ultimateWalkServer=true','-Xmx3G','-XX:ActiveProcessorCount=3',f'@libraries/net/minecraftforge/forge/{FORGE}/unix_args.txt','nogui'],server,'maya-walk-server.log')
+ sv=start(['java','-Disekai.ultimateWalkServer=true','-Disekai.ultimateWalkDuo='+str(duo).lower(),'-Xmx3G','-XX:ActiveProcessorCount=3',f'@libraries/net/minecraftforge/forge/{FORGE}/unix_args.txt','nogui'],server,'maya-walk-server.log')
  waitfor(lambda:'Done (' in s_log(),450,'village world boot',(sv,))
  sv.stdin.write('gamerule doDaylightCycle false\ntime set midnight\nweather rain\n');sv.stdin.flush()
- cmd=[x for x in launcher(client,game) if not x.startswith('-Disekai.')]
- cmd[1:1]=['-Disekai.ultimateWalkPlan='+str(server/'walk-plan.tsv')]
- cl=start(cmd,game,'maya-walk-client.log',dict(os.environ,LIBGL_ALWAYS_SOFTWARE='1',ALSOFT_DRIVERS='null'))
+ owner_client=None
+ env=dict(os.environ,LIBGL_ALWAYS_SOFTWARE='1',ALSOFT_DRIVERS='null')
+ if duo:
+  helper=client/'helper';shutil.copytree(game,helper)
+  cmd=[x for x in launcher(client,game) if not x.startswith('-Disekai.')]
+  owner_client=start(cmd,game,'maya-walk-owner.log',env)
+  waitfor(lambda:'ShieldQA joined the game' in s_log(),480,'actual owner login',(sv,owner_client))
+  cmd=[x for x in launcher(client,helper) if not x.startswith('-Disekai.')]
+  cmd[cmd.index('--username')+1]='OtherQA';cmd[cmd.index('--uuid')+1]=uuid.uuid3(uuid.NAMESPACE_DNS,'OtherQA').hex
+  cmd[1:1]=['-Disekai.ultimateWalkPlan='+str(server/'walk-plan.tsv')]
+  cl=start(cmd,helper,'maya-walk-client.log',env)
+  waitfor(lambda:'MAYA WALK SITE 4' in s_log(),480,'actual helper begins',(sv,cl,owner_client))
+  owner_client.terminate();owner_client.wait(timeout=25)
+  waitfor(lambda:'ShieldQA lost connection' in s_log(),45,'actual owner disconnect',(sv,cl))
+ else:
+  cmd=[x for x in launcher(client,game) if not x.startswith('-Disekai.')]
+  cmd[1:1]=['-Disekai.ultimateWalkPlan='+str(server/'walk-plan.tsv')]
+  cl=start(cmd,game,'maya-walk-client.log',env)
  def done():
   s=s_log()
+  if duo:s='\n'.join(x for x in s.splitlines() if 'ShieldQA lost connection' not in x)
   assert not any(x in s for x in ('AssertionError','Exception in server tick loop','Crash report saved to','lost connection')),s[-3000:]
   return 'MAYA WALK PASS' in s
  waitfor(done,800,'real survival walk',(sv,cl))

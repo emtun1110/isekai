@@ -43,7 +43,7 @@ def run(candidate,server,root,ecj,out,deps):
   if to.exists():assert hashlib.sha256(to.read_bytes()).digest()==hashlib.sha256(jar.read_bytes()).digest()
   else:shutil.copy2(jar,to);added.append(to)
  display=':'+str(90+os.getpid()%100);xvfb=sv=cl=None
- (game/'options.txt').write_text('\n'.join(['version:3465','fullscreen:false','pauseOnLostFocus:false','renderDistance:5','simulationDistance:5','graphicsMode:0','maxFps:40','enableVsync:false','guiScale:2','soundCategory_master:0.0','soundCategory_music:0.0','onboardAccessibility:false','skipMultiplayerWarning:true','joinedFirstServer:true','tutorialStep:none'])+'\n')
+ (game/'options.txt').write_text('\n'.join(['version:3465','fullscreen:false','pauseOnLostFocus:false','renderDistance:5','simulationDistance:5','graphicsMode:1','particles:0','maxFps:40','enableVsync:false','guiScale:2','soundCategory_master:0.0','soundCategory_music:0.0','onboardAccessibility:false','skipMultiplayerWarning:true','joinedFirstServer:true','tutorialStep:none'])+'\n')
  settings={'server-ip':'127.0.0.1','server-port':'29649','online-mode':'false','enforce-secure-profile':'false','level-name':'qa-career-'+uuid.uuid4().hex,'level-type':'minecraft:flat','generate-structures':'false','gamemode':'survival','view-distance':'5','simulation-distance':'5','difficulty':'normal','spawn-protection':'0'}
  try:
   properties=server/'server.properties'
@@ -68,7 +68,7 @@ def run(candidate,server,root,ecj,out,deps):
    # All physical profession keys, plus visibly different slash/fire/aid and
    # stealth/dash. No in-game player data or direct pact cast interception.
    steps=[(10,i,'frost-'+k,k) for i,k in enumerate('zxcvi')]
-   steps += [(0,1,'steel-x','x'),(9,2,'fire-c','c'),(4,0,'light-z','z'),(26,0,'shadow-z','z'),(26,2,'shadow-c','c'),(10,0,'frost-off','z')]
+   steps += [(0,1,'steel-x','x'),(9,2,'fire-c','c'),(4,0,'light-z','z'),(26,0,'shadow-z','z'),(26,2,'shadow-c','c'),(10,0,'miss-frost','z'),(10,0,'frost-balanced','z'),(10,0,'frost-minimal','z'),(10,0,'frost-off','z')]
    for kit,slot,label,key in steps:
     request=f'{kit} {slot} {label}';marker=request.replace(' ','-')
     (server/'career-qa-step.txt').write_text(request)
@@ -84,7 +84,7 @@ def run(candidate,server,root,ecj,out,deps):
      if 'CAREER0329 SERVER FAILED' in log('server.log'):raise AssertionError(log('server.log')[-3000:])
      return 'CAREER0329 SERVER CAST PASS '+request in log('server.log') and 'CAREER0329 RAW PHYSICAL '+str(ord(key.upper()))+' '+request in log('client.log') and (folder/(marker+'.ok')).exists()
     try:
-     waitfor(passed,30,'physical skill '+label,(sv,cl,xvfb))
+     waitfor(passed,60,'physical skill '+label,(sv,cl,xvfb))
     except Exception:
      # Retain the strict AND gate, print which real path is missing.
      raw='CAREER0329 RAW PHYSICAL '+str(ord(key.upper()))+' '+request in log('client.log')
@@ -93,13 +93,14 @@ def run(candidate,server,root,ecj,out,deps):
      print(f'CAREER0329 DIAGNOSTIC {request} raw={raw} server={cast} capture={captured}',flush=True)
      for name in ('server.log','client.log'):
       print(name+' QA markers:\n'+'\n'.join(row for row in log(name).splitlines() if 'CAREER0329' in row)[-6000:],flush=True)
+     (out/'career-failure.txt').write_text('\n'.join(row for name in ('server.log','client.log') for row in log(name).splitlines() if 'CAREER0329' in row))
      raise
     if not label.endswith('-off'):
      png=folder/('career-'+marker+'.png');to=out/(label+'.png');shutil.copy2(png,to);shots.append(to)
     shutil.copy2(folder/(marker+'.ok'),out/(label+'.ok'))
     time.sleep(3.8) # skill scene settles before next real cast
-   assert len(shots)==10 and len({hashlib.sha256(p.read_bytes()).hexdigest() for p in shots})==10
-   print('CAREER0329 REAL FORGE CLIENT 11 PHYSICAL CAREER CASTS / SERVER MANA+CD / 10 MESH SCREENSHOTS / OFF PASS',flush=True)
+   assert len(shots)==13 and len({hashlib.sha256(p.read_bytes()).hexdigest() for p in shots})==13
+   print('CAREER0329 REAL FORGE CLIENT 14 PHYSICAL CAREER CASTS / SERVER MANA+CD / 13 RENDER SCREENSHOTS / FREE MISS / ALL FOUR FX PRESETS PASS',flush=True)
    if skill_menu_qa:
     (game/'career-qa-step.txt').write_text('done')
     (game/'skills039-world.go').touch()
