@@ -15,7 +15,7 @@ jobs:
   native:
     strategy:
       fail-fast: false
-      matrix: {mode: [solo, gallery, energy-client, five, boss]}
+      matrix: {mode: [solo, gallery, energy-client, four, boss]}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -49,7 +49,7 @@ jobs:
           sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
           case "${{ matrix.mode }}" in
             energy-client) cp v2/astral048/PactEnergyClientQA.java v2/tests/PactEnergyClientQA.java; sed -i 's/0.3.44/0.3.50/g;s/waitfor(checked,180/waitfor(checked,420/' v2/energy045/client_qa.py; python v2/energy045/client_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps; grep -q 'ASTRAL REAL RENDER PASS' work/evidence/client.log;;
-            gallery|five) sed -i 's/Isekai-0.3.45.jar/Isekai-0.3.50.jar/g' qaGallery045/test.py; python qa/ultimate/purchase/baseline.py --prepare-forge; mode="${{ matrix.mode }}"; python -u qaGallery045/test.py "${mode/gallery/delay}";;
+            gallery|four) sed -i 's/Isekai-0.3.45.jar/Isekai-0.3.50.jar/g' qaGallery045/test.py; python qa/ultimate/purchase/baseline.py --prepare-forge; mode="${{ matrix.mode }}"; python -u qaGallery045/test.py "${mode/gallery/delay}";;
             solo) sed -i 's/0.3.41/0.3.50/g' checks/live.py; python qa/ultimate/menu_native.py; python -u checks/live.py solo;;
             boss) python -u qa/ultimate/boss_native.py;;
           esac
