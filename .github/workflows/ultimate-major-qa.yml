@@ -2,7 +2,7 @@ name: Ultimate QA (no release)
 on:
   push:
     branches: [qa/ultimate-major-0.3.49]
-    paths: ['v2/Update.java','v2/Pair.java','qa/ultimate/*.java','qa/ultimate/*.sh','v2/hud/Gallery*.java','v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud038/src/AtlasSessionMemory.java','v2/hud/PactKeys.java','v2/hud/PactBossFocus.java','v2/hud/PactCosmetic*.java','qa/ultimate/*.py','qa/ultimate/purchase/**','qa/ultimate/Probe.java','.github/workflows/ultimate-major-qa.yml']
+    paths: ['v2/Update.java','v2/Pair.java','qa/ultimate/*.java','qa/ultimate/*.sh','v2/hud/Gallery*.java','v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud038/src/AtlasSessionMemory.java','v2/hud/PactKeys.java','v2/hud/PactBossFocus.java','v2/hud/PactCosmetic*.java','v2/hud/PactMayaWork*.java','v2/hud/PactBloom.java','v2/hud/PactHarbor*.java','qa/ultimate/*.py','qa/ultimate/purchase/**','qa/ultimate/Probe.java','.github/workflows/ultimate-major-qa.yml']
 permissions:
   contents: read
 concurrency:
@@ -15,13 +15,14 @@ jobs:
   native:
     strategy:
       fail-fast: false
-      matrix: {mode: [solo, gallery, energy-client, four, boss, purchase]}
+      matrix: {mode: [solo, gallery, energy-client, four, boss, purchase, maya]}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
       - run: python qa/ultimate/check.py && python qa/ultimate/menu_selection.py && python qa/ultimate/menu_memory.py && python qa/ultimate/boss_pause.py && bash qa/ultimate/purchase/test.sh && python qa/ultimate/purchase/receipt_recovery.py
+      - run: mkdir -p /tmp/maya-pure && javac -encoding UTF-8 -d /tmp/maya-pure v2/hud/PactMayaWorkPlan.java qa/ultimate/MayaWorkProbe.java && java -ea -cp /tmp/maya-pure vn.isekai.MayaWorkProbe
       - name: Verify official input and test QA delta
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
@@ -53,6 +54,7 @@ jobs:
             solo) sed -i 's/0.3.41/0.3.50/g' checks/live.py; python qa/ultimate/menu_native.py; python -u checks/live.py solo;;
             boss) python -u qa/ultimate/boss_native.py;;
             purchase) python -u qa/ultimate/purchase/native.py;;
+            maya) python -u qa/ultimate/maya_native.py;;
           esac
       - name: Retain isolated synthetic screenshots and filtered observations
         if: always()

@@ -489,7 +489,7 @@ final class PactAtlas extends Screen {
     entry(41,"@maya: dao",f!=null&&f.island()?"Lên đảo":"Đến Mây Đào"),
     entry(41,"@maya: rung","Xuống rừng"),
     entry(41,"@maya: trove","Về thế giới chính"),
-    entry(41,"khue vuondao 3","Mây Đào bốn mùa"),entry(41,"@12","Đảo bang • Vườn Mây Đào"),
+    entry(41,"khue vuondao 3","Mây Đào bốn mùa"),entry(41,"khue vuondao 1","Bảng việc chung Tân làng"),entry(41,"@12","Đảo bang • Vườn Mây Đào"),
     entry(41,"@44","Nhà của tôi"),entry(41,"@17","Khám phá thế giới"),entry(41,"@3","Nhiệm vụ"),
     entry(41,"@30","Cửa hàng"),entry(41,"@11","Linh thú"),entry(41,"@20","Tháp Vọng Tinh"),
     entry(41,"@mayaDetails","Hành trình • Giao dịch chi tiết"))){
@@ -1315,10 +1315,10 @@ final class PactAtlas extends Screen {
   if(cmd.startsWith("@feature")){group(Integer.parseInt(cmd.substring(8)));return;}
   int target=PactFeature.menu(PactFeature.id(cmd));
   if(target>=0){group(target);return;}
-  if(cmd.equals("khue vuondao 3")){
+  if(cmd.equals("khue vuondao 3")||cmd.equals("khue vuondao 1")){
    var c=Minecraft.m_91087_().m_91403_();
    if(c!=null)c.m_246623_(cmd);
-   result="Đến làng Mây Đào để mở hải đồ";noticeUntil=System.nanoTime()+4000000000L;return;
+   result=cmd.endsWith("1")?"Đến Mây Đào để mở bảng việc":"Đến làng Mây Đào để mở hải đồ";noticeUntil=System.nanoTime()+4000000000L;return;
   }
   if(cmd.equals(PactLegacyCrates.ENTRY)){
    result="";

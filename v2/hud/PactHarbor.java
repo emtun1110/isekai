@@ -31,10 +31,12 @@ final class PactHarbor {
  final List<String> lines=new ArrayList<>();
  final List<java.util.function.Supplier<String>> actions=new ArrayList<>();
  int previous,tab,page,serial,selected=-1,day,s,clock,expires;
+ UUID workOwner;
  String note="";
  PactHarbor(ServerPlayer p,PactBloom b){this.p=p;this.b=b;}
- static void start(ServerPlayer p,PactBloom b){
-  var h=new PactHarbor(p,b);open.put(p.m_20148_(),h);h.draw();
+ static void start(ServerPlayer p,PactBloom b){start(p,b,0);}
+ static void start(ServerPlayer p,PactBloom b,int initialTab){
+  var h=new PactHarbor(p,b);h.tab=initialTab;open.put(p.m_20148_(),h);h.draw();
  }
  static void handle(ServerPlayer p,int key,int i){
   if(p==null)return;
@@ -73,7 +75,7 @@ final class PactHarbor {
   lines.clear();actions.clear();day=Cycle.day();s=season(day);clock=now();
   passive(b,clock);
   switch(tab){
-   case 0->map();case 1->farm();case 2->fish();case 3->pets();case 4->house();case 5->people();case 6->trade();case 7->festival();case 8->album();case 9->kitchen();case 10->forge();case 11->town();case 12->spirit();case 13->history();case 14->recycle();case 15->confirmRecycle();case 16->PactNebula.estate(this);
+   case 0->map();case 1->farm();case 2->fish();case 3->pets();case 4->house();case 5->people();case 6->trade();case 7->festival();case 8->album();case 9->kitchen();case 10->forge();case 11->town();case 12->spirit();case 13->history();case 14->recycle();case 15->confirmRecycle();case 16->PactNebula.estate(this);case 17->PactMayaWork.render(this);
   }
   serial=sequence=sequence==Integer.MAX_VALUE?1:sequence+1;expires=clock+180;
   String head=SEASONS[s]+" "+(1+Math.floorMod(day,7))+"/7 • Đảo "+b.level()+" • "+g("jade")+" ngọc";
@@ -246,6 +248,7 @@ final class PactHarbor {
   Realm.put(b.w,"plots8",k+1);b.put("plot8",k+1);return k+1;
  }
  void house(){
+  row("Bảng việc Tân làng","Chơi đơn hoặc cùng bạn • trang trí",()->{tab=17;workOwner=p.m_20148_();return "";});
   row("Công trình chung","Góp đá nâng cấp",()->{tab=11;return "Khu công cộng";});
   int id=6+g("plot8"),tier=g("house8");
   row(id==6?"Nhận đất":"Nhà số "+(id-6),id==6?"5 khu • 1 người/khu":"Đi về nhà",()->{
@@ -276,6 +279,7 @@ final class PactHarbor {
   Realm.put(b.w,"log80",Pact.name(p)+(n>0?" gửi 1":" rút 1"));return "Kho đã cập nhật";
  }
  void people(){
+  row("Bảng việc cùng cư dân","Nhận và chia việc",()->{tab=17;workOwner=p.m_20148_();return "";});
   for(int i=0;i<10;i++){
    int j=i,need=(i+day)%4;boolean birthday=Math.floorMod(day,28)==i*2;
    row(CloudCast.NAME[i]+" ♥"+g("bond"+i)+" • "+TRAIT[i],birthday?"Sinh nhật • tặng "+PactBloom.GOODS[need]:"Giao 1 "+PactBloom.GOODS[need],()->{

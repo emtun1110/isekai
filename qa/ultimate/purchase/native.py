@@ -20,12 +20,26 @@ sp.run(['python',str(root/'v2/world0334/fetch_ysm.py'),str(root/'work/deps')],ch
 forge=server/'libraries/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-server.jar'
 assert forge.is_file()
 libs=[candidate,forge]+[p for d in (server/'libraries',client/'libraries',mods,client/'overrides/mods',root/'work/deps') for p in sorted(d.rglob('*.jar')) if 'isekai-' not in p.name.lower() and not any(x in p.name for x in ('-slim','-extra','installertools'))]
-sp.run(['java','-jar',str(root/'work/ecj.jar'),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,libs)),'-d',str(classes),str(probe)],check=True)
-with zipfile.ZipFile(jar,'a',zipfile.ZIP_DEFLATED) as z:
- for f in classes.rglob('*.class'):
-  name=f.relative_to(classes).as_posix()
-  assert name not in z.namelist()
-  z.write(f,name)
+# Only in this disposable native fixture, observe the same buy call before
+# the next server event can add unrelated passive RPG income. The candidate
+# jar remains immutable; this injected QA class is never distributed.
+net=(root/'v2/hud/PactCosmeticNet.java').read_text()
+needle='result=PactCosmeticServer.buy(job.player(),ticket.index(),ticket.nonce());'
+assert net.count(needle)==1
+net=net.replace(needle,'''{
+    var before=new Journey(PactGift3.wallet(job.player())).coin();
+    result=PactCosmeticServer.buy(job.player(),ticket.index(),ticket.nonce());
+    try{NativeQueueProbe.observed(job.player(),before,result);}catch(Exception ex){throw new AssertionError(ex);}
+   }''')
+wrapped=source/'PactCosmeticNet.java';wrapped.write_text(net)
+sp.run(['java','-jar',str(root/'work/ecj.jar'),'-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,libs)),'-d',str(classes),str(probe),str(wrapped)],check=True)
+overlay={f.relative_to(classes).as_posix():f.read_bytes() for f in classes.rglob('*.class')}
+assert all(n.startswith(('vn/isekai/PactCosmeticNet','vn/isekai/NativeQueueProbe')) for n in overlay)
+temp=jar.with_suffix('.fixture')
+with zipfile.ZipFile(jar) as z,zipfile.ZipFile(temp,'w',zipfile.ZIP_DEFLATED) as dst:
+ for info in z.infolist():dst.writestr(info,overlay.pop(info.filename) if info.filename in overlay else z.read(info.filename))
+ for n,data in overlay.items():dst.writestr(n,data)
+temp.replace(jar)
 for f in (root/'work/deps').glob('*.jar'):
  if not (mods/f.name).exists():shutil.copy2(f,mods/f.name)
 (server/'config').mkdir(exist_ok=True)

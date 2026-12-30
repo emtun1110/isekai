@@ -25,6 +25,7 @@ public final class NativeQueueProbe {
  static List<ServerPlayer> players;
  static Map<UUID,ServerPlayer> lookup;
  static int ticks,completed;
+ static final Map<UUID,BigInteger> debitAfter=new HashMap<>();
  static boolean done;
  static void need(boolean b,String s){if(!b)throw new AssertionError(s);}
  @SuppressWarnings("unchecked") static void bind(MinecraftServer s)throws Exception{
@@ -67,11 +68,20 @@ public final class NativeQueueProbe {
   }
   // An authorized request that leaves before execution must not charge.
   PactCosmeticNet.disconnected(actors.get(4));
-  need(PactCosmeticNet.purchases.size()==4,"four remain queued");
+  need(PactCosmeticNet.purchases.size()==4&&new Journey(PactGift3.wallet(actors.get(4))).coin().equals(BigInteger.valueOf(100000)),"four remain queued, canceled untouched");
  }
  static CompoundTag saved(MinecraftServer s,UUID id)throws Exception{
   var path=s.m_129843_(LevelResource.f_78182_).resolve("playerdata").resolve(id+".dat");
   return NbtIo.m_128937_(path.toFile()).m_128469_("ForgeData").m_128469_("PlayerPersisted").m_128469_("isekai");
+ }
+ static void observed(ServerPlayer p,BigInteger before,String result)throws Exception{
+  if(!result.equals("PURCHASED"))throw new AssertionError("native purchase result "+result);
+  BigInteger after=new Journey(PactGift3.wallet(p)).coin();
+  need(before.subtract(after).equals(BigInteger.valueOf(50000))&&PactCosmeticServer.ownedMask(p)==1L,"exact debit in same server call");
+  var disk=saved(p.m_20194_(),p.m_20148_());
+  need(new Journey(disk).coin().equals(after)&&PactCosmeticReceiptStore.get(disk,0).stage()==PactCosmeticReceipt.Stage.GRANTED,"exact durable debit readback");
+  need(debitAfter.putIfAbsent(p.m_20148_(),after)==null,"duplicate execution");
+  System.out.println("NATIVE PURCHASE DEBUG synthetic debit="+before.subtract(after)+" durable grant");
  }
  static void inspect(MinecraftServer s)throws Exception{
   PactCosmeticNet.drain(s);
@@ -80,12 +90,8 @@ public final class NativeQueueProbe {
    var p=actors.get(i);var result=PactCosmeticNet.purchases.lookup(p.m_20148_(),0,1000+i);
    if("PENDING".equals(result)){gap=true;continue;}
    need(!gap&&"PURCHASED".equals(result),"FIFO result "+i+" "+result);
-   var liveCoin=new Journey(PactGift3.wallet(p)).coin();long liveOwned=PactCosmeticServer.ownedMask(p);
-   if(!liveCoin.equals(BigInteger.valueOf(50000))||liveOwned!=1L)
-    System.out.println("NATIVE PURCHASE DEBUG synthetic="+i+" coin="+liveCoin+" mask="+liveOwned+" bookCoin="+Isekai.book(p).coin());
-   need(liveCoin.equals(BigInteger.valueOf(50000))&&liveOwned==1L,"charged once synthetic="+i+" coin="+liveCoin+" mask="+liveOwned);
+   need(debitAfter.containsKey(p.m_20148_())&&PactCosmeticServer.ownedMask(p)==1L,"observed exact purchase");
    var disk=saved(s,p.m_20148_());
-   need(new Journey(disk).coin().equals(BigInteger.valueOf(50000))&&PactCosmeticServer.owned(disk,PactCosmeticCatalog.models().get(0).code()),"actual player.dat saved");
    var receipt=PactCosmeticReceiptStore.get(disk,0);
    need(receipt!=null&&receipt.nonce()==1000+i&&receipt.stage()==PactCosmeticReceipt.Stage.GRANTED,"durable exact receipt");
    bought++;
@@ -94,15 +100,20 @@ public final class NativeQueueProbe {
   if(bought!=4)return;
   for(int i=0;i<4;i++){
    var p=actors.get(i);var req=new PactCosmeticNet.Request(2,0,90+i,1000+i);
+   BigInteger before=new Journey(PactGift3.wallet(p)).coin();
    need("PURCHASED".equals(PactCosmeticNet.submitPurchase(p,p.f_8906_,req,System.nanoTime())),"replayed receipt");
-   need(new Journey(PactGift3.wallet(p)).coin().equals(BigInteger.valueOf(50000)),"no second debit");
+   need(new Journey(PactGift3.wallet(p)).coin().equals(before),"no second debit");
    need("EQUIPPED".equals(PactCosmeticServer.equip(p,0)),"owned can wear");
    need("RESET".equals(PactCosmeticServer.reset(p)),"reset");
   }
   var cancelled=actors.get(4);
-  need("CANCELLED".equals(PactCosmeticNet.purchases.lookup(cancelled.m_20148_(),0,1004))&&new Journey(PactGift3.wallet(cancelled)).coin().equals(BigInteger.valueOf(100000))&&PactCosmeticServer.ownedMask(cancelled)==0,"logout cancelled without charge");
+  need("CANCELLED".equals(PactCosmeticNet.purchases.lookup(cancelled.m_20148_(),0,1004))&&PactCosmeticReceiptStore.get(PactGift3.wallet(cancelled),0)==null&&PactCosmeticServer.ownedMask(cancelled)==0,"logout cancelled without charge");
   need("UNAVAILABLE".equals(PactCosmeticServer.equip(cancelled,0)),"cancelled and unowned denied");
-  PactCosmeticReceiptStore.flush(cancelled);
+  // Vanilla may grant unrelated passive RPG coins between ticks. Snapshot
+  // each exact wallet at the final checkpoint, not a hard-coded initial balance.
+  // The debit was measured synchronously above, before any other game tick.
+  var checkpoint=new ArrayList<String>();
+  for(var p:actors){PactCosmeticReceiptStore.flush(p);checkpoint.add(new Journey(PactGift3.wallet(p)).coin().toString());}
   // Simulate a crash after a verified debit and before issuing any YSM grant.
   // The next JVM must recover this receipt without another debit.
   var pendingPlayer=actor(s,5);init(pendingPlayer);
@@ -110,25 +121,29 @@ public final class NativeQueueProbe {
   need(PactCosmeticAuthority.purchase(new PactCosmeticServer.DetachedWallet(w),entry,true)==PactCosmeticAuthority.Result.PURCHASED,"fixture debit");
   PactCosmeticReceiptStore.put(w,PactCosmeticReceipt.pending(2000,0,entry));PactGift3.save(pendingPlayer,w);
   PactCosmeticReceiptStore.flush(pendingPlayer);
+  checkpoint.add(new Journey(PactGift3.wallet(pendingPlayer)).coin().toString());
+  java.nio.file.Files.write(java.nio.file.Path.of("purchase-receipt-qa.tsv"),checkpoint);
   need(PactCosmeticReceiptStore.pending(saved(s,pendingPlayer.m_20148_()))!=null,"persisted unfinished grant");
   done=true;System.out.println("NATIVE PURCHASE QUEUE PASS (four synthetic users, real YSM bundled fixture)");
   cleanup();
  }
  static void restart(MinecraftServer s)throws Exception{
   bind(s);
+  var expected=java.nio.file.Files.readAllLines(java.nio.file.Path.of("purchase-receipt-qa.tsv"));
+  need(expected.size()==6,"receipt checkpoint");
   for(int i=0;i<6;i++){
    var p=actor(s,i);
    need(storage(s).m_78435_(p)!=null,"real saved player loaded");
    var w=PactGift3.wallet(p);
    if(i<4){
-    need("PURCHASED".equals(PactCosmeticServer.receiptResult(p,0,1000+i))&&new Journey(w).coin().equals(BigInteger.valueOf(50000)),"durable replay after restart");
+    need("PURCHASED".equals(PactCosmeticServer.receiptResult(p,0,1000+i))&&new Journey(w).coin().equals(new BigInteger(expected.get(i))),"durable replay after restart");
     need("EQUIPPED".equals(PactCosmeticServer.equip(p,0)),"owned still wears");
    }else if(i==4){
-    need(new Journey(w).coin().equals(BigInteger.valueOf(100000))&&PactCosmeticServer.ownedMask(p)==0,"cancel preserved");
+    need(new Journey(w).coin().equals(new BigInteger(expected.get(i)))&&PactCosmeticServer.ownedMask(p)==0,"cancel preserved");
    }else{
-    need(PactCosmeticReceiptStore.pending(w)!=null&&new Journey(w).coin().equals(BigInteger.valueOf(50000)),"pending loaded");
+    need(PactCosmeticReceiptStore.pending(w)!=null&&new Journey(w).coin().equals(new BigInteger(expected.get(i))),"pending loaded");
     PactCosmeticServer.reconcile(p);
-    need("PURCHASED".equals(PactCosmeticServer.receiptResult(p,0,2000))&&new Journey(PactGift3.wallet(p)).coin().equals(BigInteger.valueOf(50000)),"pending reconciled without second charge");
+    need("PURCHASED".equals(PactCosmeticServer.receiptResult(p,0,2000))&&new Journey(PactGift3.wallet(p)).coin().equals(new BigInteger(expected.get(i))),"pending reconciled without second charge");
     need(PactCosmeticReceiptStore.get(saved(s,p.m_20148_()),0).stage()==PactCosmeticReceipt.Stage.GRANTED,"reconciled save readback");
    }
   }

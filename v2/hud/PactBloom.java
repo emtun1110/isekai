@@ -149,6 +149,7 @@ final class PactBloom {
   if(!PactEstate.active(p)){Isekai.say(p,"Hãy đến làng Mây Đào rồi mở bảng Vườn.");return 0;}
   var b=new PactBloom(world(p),p.m_20148_().toString());
   if(slot==3){PactHarbor.start(p,b);return 1;}
+  if(slot==1){PactHarbor.start(p,b,17);return 1;}
   if(slot>=0&&!b.use(p,slot,quote))Isekai.say(p,"§eChưa đủ điều kiện hoặc giá đã đổi. Xem lại bảng.");
   b.show(p);return 1;
  }
@@ -225,6 +226,7 @@ final class PactBloom {
  void show(ServerPlayer p){
   int next=0;while(next<LEVEL.length&&level()>=LEVEL[next])next++;
   button(3,"compass","Mây Đào bốn mùa • Hải đồ và quản lý",0);
+  button(1,"paper","Bảng việc Tân làng • cùng bạn hoặc chơi đơn",0);
   button(0,"cherry_sign","Đảo "+level()+" • "+shared("xp")+" XP • "+(next==LEVEL.length?"Tối đa":"Cấp "+LEVEL[next]+" mở "+PERK[next]),0);
   button(4,"clock","Làm mới • Nghề vườn "+g("skill")+" • Hạt quý "+g("rare"),0);
   button(8,"emerald",g("jade")+" Đào Ngọc • Kho riêng",0);
