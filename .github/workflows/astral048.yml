@@ -68,7 +68,10 @@ jobs:
           mkdir -p work/qa work/client
           unzip -q baseline/Isekai-0.3.47-Server.zip 'Server/*' -d work/qa
           unzip -q baseline/ISEKAI-0.3.47-Client.mrpack 'overrides/mods/*' -d work/client
-          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          (cd work/qa/Server; for attempt in 1 2 3; do
+            if java -jar forge-1.20.1-47.4.28-installer.jar --installServer; then exit 0; fi
+            sleep "$((attempt*5))"
+          done; exit 1)
           python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
           python v2/gear0328/fetch_deps.py work/deps
           curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
