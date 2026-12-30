@@ -89,11 +89,11 @@ final class PactTowerXp {
   if(weights.isEmpty())return;
   data.m_128379_(PactWild.PAID,true);data.m_128473_(PactWild.CREDIT);
   final var credit=weights;
-  int pool=pool(r,mob),floor=level(r);
+  int pool=pool(r,mob);
   PactMobXp.shares(pool,credit,finisher).forEach((id,amount)->{
    if(amount<=0)return;
    var p=players.get(id);
-   int xp=PactMobXp.award(PactTowerXpModel.discount(amount,claim(p,r)),floor,playerLevel(p),PactMobXp.participation(credit,id));
+   int xp=PactTowerXpModel.discount(amount,claim(p,r));
    PactWild.grantKillXp(p,xp);
   });
  }

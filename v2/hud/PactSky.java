@@ -153,6 +153,7 @@ final class PactSky {
   return ok;
  }
  static boolean wave(ServerLevel l,Room r){
+  PactTowerStats.reach(l,r);
   if(!active(r))return Isekai.wave(l,r);
   var sky=PactAscent.runs.computeIfAbsent(r,k->new PactAscent.Run()).sky;
   sky.phase=r.phase+1;

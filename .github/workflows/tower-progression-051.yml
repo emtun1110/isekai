@@ -1,0 +1,42 @@
+name: ISEKAI - Tower progression review (no release)
+on:
+  push:
+    branches: [qa/tower-progression-051]
+permissions:
+  contents: read
+concurrency:
+  group: tower-progression-051
+  cancel-in-progress: false
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Compile on verified 0.3.50 and run model/native QA
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p work/qa work/client
+          gh release download v0.3.50 -p Isekai-0.3.50-Server.zip -p ISEKAI-0.3.50-Client.mrpack -p SHA256.txt -D baseline
+          echo 'cb226d05ad501da7835618b734705860dc1da234dfab37e5224faffc8a89b4db  baseline/SHA256.txt' | sha256sum -c -
+          (cd baseline; grep -E ' (ISEKAI-0.3.50-Client.mrpack|Isekai-0.3.50-Server.zip)$' SHA256.txt | sha256sum -c -)
+          unzip -q baseline/Isekai-0.3.50-Server.zip 'Server/*' -d work/qa
+          unzip -q baseline/ISEKAI-0.3.50-Client.mrpack 'overrides/mods/*' -d work/client
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/tower051/build.py work/qa/Server/mods/Isekai-0.3.50.jar work/client/libraries work/ecj.jar work/client/overrides/mods work/mobxp
+          python v2/tower051/run.py work/qa/Server work/mobxp/qa.jar work/mobxp-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tower-progression-review-evidence
+          path: work/mobxp-evidence/*.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tower-progression-review-candidate
+          path: work/mobxp/candidate.jar
+          retention-days: 3
