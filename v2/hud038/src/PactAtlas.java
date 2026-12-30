@@ -1671,11 +1671,17 @@ final class PactAtlas extends Screen {
   return -1;
  }
  void scrollRail(int amount){railOffset=Math.max(0,Math.min(shortcuts.length-railCount(height),railOffset+amount));}
+ private static final float[] RAIL_FIT={1f,.90f,.85f,.80f};
  record RailLabel(String text,float scale){}
  static RailLabel railLabel(net.minecraft.client.gui.Font font,String title,int available){
   float size=available>=120?1.16f:available>=75?1f:.90f;
   String shown=title;
-  if(font.m_92895_(title)*size>available+.001f){
+  int fullWidth=font.m_92895_(title);
+  if(fullWidth*size>available+.001f){
+   // Use the largest readable fixed step that fits before shortening a long name.
+   for(float fit:RAIL_FIT)if(fit<=size&&fullWidth*fit<=available+.001f){size=fit;break;}
+  }
+  if(fullWidth*size>available+.001f){
    int end=title.length();
    while(end>0&&font.m_92895_(title.substring(0,end).stripTrailing()+"…")*size>available)end=title.offsetByCodePoints(end,-1);
    shown=title.substring(0,end).stripTrailing()+"…";
@@ -1710,10 +1716,10 @@ final class PactAtlas extends Screen {
    p.rect(x+4,y,2,rowH,active?ice:hot?gold:0xff233950);
    PactGlyph.drawThin(p,a,x+10,y+(rowH-9)/2,active?gold:ice);
    String full=tabs[a];
-   var label=railLabel(p.font,full,rail-33);
+   var label=railLabel(p.font,full,rail-28);
    var pose=p.g.m_280168_();pose.m_85836_();
    try{
-    pose.m_85837_(x+24,y+Math.max(0,(rowH-9*label.scale())/2),0);
+    pose.m_85837_(x+20,y+Math.max(0,(rowH-9*label.scale())/2),0);
     pose.m_85841_(label.scale(),label.scale(),1);
     p.g.m_280056_(p.font,label.text(),0,0,active?0xffbcfff0:hot?gold:0xffd6e5f3,true);
    }finally{pose.m_85849_();}

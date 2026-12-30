@@ -7,7 +7,7 @@ final class MenuFrame {
   int content(){return w-rail;}
  }
  static Bounds bounds(int sw,int sh){
-  double z=Math.max(.01,Math.min(1.5,Math.min((sw-(sw>=560?24.:8.))/540,(sh-(sh>=330?18.:8.))/300)));
+  double z=Math.max(.01,Math.min(2.0,Math.min((sw-(sw>=560?24.:8.))/540,(sh-(sh>=330?18.:8.))/300)));
   int w=Math.max(1,(int)Math.floor(540*z)),h=Math.max(1,(int)Math.floor(300*z));
   int rail=w>=400&&h>=220?Math.round(w*116f/540):0;
   return new Bounds((sw-w)/2,(sh-h)/2,w,h,rail);

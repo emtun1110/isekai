@@ -1,11 +1,11 @@
 name: ISEKAI - Spacious menu 045 (no release)
 on:
   push:
-    branches: [qa/spacious-menu-045]
+    branches: [qa/spacious-menu-045-refine]
 permissions:
   contents: read
 concurrency:
-  group: spacious-menu-045
+  group: spacious-menu-045-refine
   cancel-in-progress: false
 env:
   ISEKAI_QA_BASE: "0.3.45"
@@ -75,7 +75,7 @@ jobs:
           esac
           python -u v2/visual0331/$script.py candidate/candidate.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps || { tail -80 work/evidence/client.log | cut -c1-200; exit 1; }
           if [[ "${{ matrix.mode }}" == scale3 ]]; then grep -q "STUDIO REVIEW viewport 427 x 240" work/evidence/client.log; fi
-          grep -E 'STUDIO REVIEW|SIDEBAR LAYOUT|EQUIPMENT TOOLTIP' work/evidence/client.log || true
+          grep -E 'STUDIO REVIEW|SIDEBAR LAYOUT|EQUIPMENT TOOLTIP|DASHBOARD LIVE STATS' work/evidence/client.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

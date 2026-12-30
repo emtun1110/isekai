@@ -6,6 +6,16 @@ class Desk extends Royal{
  private static final int[] ORB=new int[180];
  static{for(int i=0;i<90;i++){double angle=i*Math.PI/45;ORB[2*i]=210+(int)(62*Math.sin(angle));ORB[2*i+1]=143+(int)(62*Math.cos(angle));}}
  int x,y,mouseX,mouseY,hit=-1;float z;PactAtlas a;
+ // Both sides of the dashboard use the same live snapshot, not old atlas stats.
+ record Status(String hp,String mp,String xp,String mana){
+  String row(String value){return value.startsWith("HP ")?hp:value.startsWith("MP ")?mp:value.startsWith("XP ")?xp:value;}
+ }
+ static Status stats(){
+  var p=mc().f_91074_;
+  String mana=stale()||(!at(wire(),1).contains("/")&&profileStale())?"":mp();
+  if(!mana.contains("/"))mana="";
+  return new Status("HP "+(int)Math.ceil(p.m_21223_())+"/"+(int)p.m_21233_(),mana.isBlank()?"MP ···":"MP "+mana,"XP "+(int)xp+" / "+(int)xpNeeded,mana);
+ }
  static boolean home(PactAtlas a){return mc().f_91074_!=null&&MenuFrame.bounds(a.f_96543_,a.f_96544_).rail()>0&&(a.tab==0||a.tab==8)&&!a.directory&&a.query.isEmpty()&&a.choice==null&&!a.moving&&a.featureGroup<0&&a.gearSlot<0&&a.readingDetail==null&&!a.showingResult();}
  Desk(PactAtlas menu,GuiGraphics g,int mx,int my){super(g);a=menu;mouseX=mx;mouseY=my;w=a.f_96543_;h=a.f_96544_;var f=MenuFrame.bounds(w,h);z=Math.min(f.w()/540f,f.h()/300f);x=(int)Math.floor((mx-(w-540*z)/2)/z);y=(int)Math.floor((my-(h-300*z)/2)/z);}
  boolean button(int id,String s,int left,int top,int width,int height,int color){
@@ -49,21 +59,22 @@ class Desk extends Royal{
  for(int i=0;i<6;i++){int sx=i<3?126:274,sy=101+30*(i%3);if(x>=sx&&x<sx+20&&y>=sy&&y<sy+22){
  var it=p.m_6844_(Profile34.slots[i]);hoverGear=Rows35.names[i]+(it.m_41763_()?"  "+(it.m_41776_()-it.m_41773_())+"/"+it.m_41776_():"");}}
  if(!hoverGear.isBlank()){box(127,77,166,13,0xf809162b);t(hoverGear,130,80,W,158);}
- else if(x>121&&x<299&&y>80&&y<204)t("Kéo xoay",130,78,D,64);t("XP   "+(int)xp+" / "+(int)xpNeeded,131,215,D,155);bar(131,228,157,3,xp,xpNeeded,M);
- t("HP "+(int)Math.ceil(p.m_21223_())+"/"+(int)p.m_21233_(),131,237,W,74);t(stale()?"MP ···":"MP "+mp(),213,237,W,77);
- bar(131,247,74,2,p.m_21223_(),p.m_21233_(),R);String[] mana=(stale()?"":mp()).split("/");bar(213,247,75,2,num(at(mana,0)),num(at(mana,1)),0xff65bcff);
+ else if(x>121&&x<299&&y>80&&y<204)t("Kéo xoay",130,78,D,64);
+ Status status=stats();t(status.xp(),131,215,D,155);bar(131,228,157,3,xp,xpNeeded,M);
+ t(status.hp(),131,237,W,74);t(status.mp(),213,237,W,77);
+ bar(131,247,74,2,p.m_21223_(),p.m_21233_(),R);String[] mana=status.mana().split("/");bar(213,247,75,2,num(at(mana,0)),num(at(mana,1)),0xff65bcff);
  if(a.tab==8){
  card(306,41,225,169,0xff132840);t("NHÂN VẬT • CHỈ SỐ",316,48,A,207);
  int yy=63;
  for(int j:new int[]{0,1,7,3,2})for(String value:PactAtlas.profileField(PactWire.profile,j).split(" • ")){
-  if(!value.isBlank()&&yy<199){t(value,316,yy,j==0?W:j==1?A:M,205);yy+=11;}
+  if(!value.isBlank()&&yy<199){t(j==0?status.row(value):value,316,yy,j==0?W:j==1?A:M,205);yy+=11;}
  }
  if(Royal.profileStale())t("Đang đồng bộ dữ liệu",316,199,D,206);
  }else{
  card(306,41,225,48,0xff132840);t(PactWire.profile.length==0?"Đang tải…":profileStale()?"Dữ liệu cũ":"TÀI SẢN",316,47,A,92);t(PactWire.profile.length==0?"SP —":"SP  "+sp,470,47,M,54);for(int j=0;j<3;j++){int px=315+j*71;box(px,61,67,20,0xff0b1a30);box(px,79,67,2,j==0?M:j==1?0xffb5a3ff:A);t(at(wealth,j),px+4,67,W,61);}
  card(306,96,225,92,0xff132840);
  if(!free()&&learned){
- t(stale()?"Dữ liệu cũ":"BỘ KỸ NĂNG",316,105,A,142);t(stale()?"MP —":"MP "+mp(),450,105,M,77);
+ t(stale()?"Dữ liệu cũ":"BỘ KỸ NĂNG",316,105,A,142);t(status.mp(),450,105,M,77);
  String hint="Chọn kỹ năng để xem chi tiết";
  for(int j=0;j<5;j++){
  int bx=318+j*42;String name=frame[3+2*j];if(Pact.num(frame[4+2*j])<0||name.equals("—")||name.isBlank())continue;

@@ -46,16 +46,17 @@ public final class Tower0330MenuClientQA {
  }
  static void railLayoutCheck(PactAtlas a){
   var font=Minecraft.m_91087_().f_91062_;int samples=0;
-  for(int h=220;h<=450;h++)for(int index=0;index<PactAtlas.railCount(h);index++){
+  for(int h=220;h<=600;h++)for(int index=0;index<PactAtlas.railCount(h);index++){
    int y=PactAtlas.railRowStart(h,index),end=PactAtlas.railRowStart(h,index+1),rowH=PactAtlas.railRowHeight(h,index);
    need(y>=23&&end<=h-5&&rowH>=16&&end-y-rowH>=4,"legible row and separated backgrounds");
    for(int pixel=y;pixel<end;pixel++)need(PactAtlas.railRowAt(h,pixel)==(pixel<y+rowH?index:-1),"gaps do not activate routes");
    need(PactAtlas.railRowAt(h,22)<0&&PactAtlas.railRowAt(h,h-5)<0,"header/footer not routes");
-   for(int width=86;width<=175;width+=5){
+   for(int width=86;width<=235;width+=5){
     String full=PactIndex.tabs[PactAtlas.shortcuts[index]];
-    var label=PactAtlas.railLabel(font,full,width-33);
-    need(label.scale()>=.80f&&label.scale()<=1.16f&&font.m_92895_(label.text())*label.scale()<=width-33+.01f,"sidebar label fits at readable scale");
+    var label=PactAtlas.railLabel(font,full,width-28);
+    need(label.scale()>=.80f&&label.scale()<=1.16f&&font.m_92895_(label.text())*label.scale()<=width-28+.01f,"sidebar label fits at readable scale");
     need(label.text().equals(full)||label.text().endsWith("…"),"full or clearly shortened label");
+    if(font.m_92895_(full)*.80f<=width-28+.01f)need(label.text().equals(full),"do not truncate readable title");
    }
    samples++;
   }
@@ -259,7 +260,13 @@ public final class Tower0330MenuClientQA {
     if(stage==40&&e.getScreen()==atlas){sameFrame(atlas);if(auditRefresh==0)picture("shared-page-"+atlas.tab);rendered=true;return;}
     if(stage>=42&&stage<=44&&e.getScreen() instanceof Studio32){picture("studio-"+stage);rendered=true;return;}
     if((stage==41||stage==45)&&e.getScreen()==atlas){need(Desk.home(atlas),"back to dashboard");rendered=true;return;}
-    if((stage==10||stage==11)&&e.getScreen()==atlas){need(Desk.home(atlas),"new dashboard layout");picture(stage==10?"unified-home":"unified-character");rendered=true;return;}
+    if((stage==10||stage==11)&&e.getScreen()==atlas){need(Desk.home(atlas),"new dashboard layout");
+     if(stage==11){var s=Desk.stats();need(s.row("HP 1/1").equals(s.hp())&&s.row("MP 1/1").equals(s.mp())&&s.row("XP 0").equals(s.xp()),"character detail uses live snapshot");
+      need(s.row("Hạng SSS").equals("Hạng SSS")&&s.row("SP 6").equals("SP 6"),"other profile values untouched");
+      need(s.xp().equals("XP "+(int)com.rpgleveling.client.ClientLevelData.xp+" / "+(int)com.rpgleveling.client.ClientLevelData.xpNeeded),"RPG XP from live client");
+      var stale=new Desk.Status("HP 19/20","MP ···","XP 123 / 400","");need(stale.row("MP 1/1").equals("MP ···"),"stale mana not represented as current");
+      System.out.println("DASHBOARD LIVE STATS PASS "+s.hp()+" "+s.mp()+" "+s.xp());}
+     picture(stage==10?"unified-home":"unified-character");rendered=true;return;}
     if((stage==12||stage==13||stage==30||stage==31||stage==32)&&e.getScreen() instanceof Guide32){
      picture(switch(stage){case 12->"encyclopedia-home";case 13->"encyclopedia-skill-detail";case 30->"encyclopedia-mob-detail";case 31->"encyclopedia-boss-detail";default->"encyclopedia-gear-detail";});rendered=true;return;
     }
