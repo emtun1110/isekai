@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.2").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.3").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -278,7 +278,11 @@ public final class Update {
    targets.add(marker);
    if(server){
     require(root.resolve("Server").toRealPath().equals(root.resolve("Server")),"Sai Server");
-    prepareLevel(root,stage,targets);
+    // Existing RPG settings are user-owned. Only SUA-RPG requests a cap migration.
+    if(Files.exists(root.resolve(RPG),LinkOption.NOFOLLOW_LINKS)){
+     require(validLevel(root.resolve(RPG)),"Kiem tra "+RPG);
+     targets.remove(RPG);
+    }else prepareLevel(root,stage,targets);
     Files.createDirectories(root.resolve("Server/backup"));
    }
    for(String t:targets){
@@ -303,27 +307,41 @@ public final class Update {
    if(same){System.out.println("Da khop ban phat hanh.");return null;}
    if(server)backupWorld(root);
    idle(root,server);
+   var additions=stageDefaults(root,stage,server);
+   targets.addAll(additions);
+   Snapshot snapshot=new Snapshot(root,server,version(stage,server));
    Path backup=Files.createTempDirectory(root,"ISEKAI-backup-");
    require(!Files.exists(journal(server)),"Can khoi phuc truoc");
    var absent=new ArrayList<String>();
    for(String n:targets)if(Files.notExists(root.resolve(n),LinkOption.NOFOLLOW_LINKS))absent.add(n);
    Files.write(backup.resolve(".absent"),absent,StandardOpenOption.CREATE_NEW,StandardOpenOption.SYNC);
    if(defer)Files.createFile(backup.resolve(".paired"));
+   idle(root,server);
    record(backup,server);
    List<String> installed=new ArrayList<>(),saved=new ArrayList<>();
    try{
     for(String n:targets){
      Path dest=root.resolve(n);
+     if(additions.contains(n)){
+      beforeInstall.accept(dest);
+      require(dest.getParent().toRealPath().equals(dest.getParent()),"Kiem tra "+dest);
+      Files.move(stage.resolve(n),dest);
+      installed.add(n);
+      continue;
+     }
      if(Files.exists(dest)){swap(dest,backup.resolve(n));saved.add(n);}
      beforeInstall.accept(dest);swap(stage.resolve(n),dest);installed.add(n);
     }
+    snapshot.verify();
+    for(String n:additions)require(unchangedDefault(root.resolve(n),n,server),"Cau hinh vua thay doi");
     if(!defer)Files.delete(journal(server));
     System.out.println("Da dong bo mods. Ban cu: "+backup);return backup;
    }catch(Exception failure){
     Collections.reverse(installed);Collections.reverse(saved);
     System.err.println("Dang khoi phuc tu "+backup);
-    for(String n:installed)try{swap(root.resolve(n),stage.resolve(n));}catch(IOException err){failure.addSuppressed(err);}
+    for(String n:installed)try{if(!additions.contains(n)||unchangedDefault(root.resolve(n),n,server))swap(root.resolve(n),stage.resolve(n));}catch(IOException err){failure.addSuppressed(err);}
     for(String n:saved)try{if(!Files.exists(root.resolve(n)))swap(backup.resolve(n),root.resolve(n));}catch(IOException err){failure.addSuppressed(err);}
+    try{snapshot.verify();}catch(Exception restore){failure.addSuppressed(restore);}
     if(failure.getSuppressed().length==0)Files.deleteIfExists(journal(server));
     throw failure;
    }
@@ -495,8 +513,8 @@ public final class Update {
   return ids;
  }
  static boolean healthy(Path root,boolean server,Path index)throws Exception{
-  if(server&&!levelOK(root.resolve(RPG))){
-   System.out.println("Kiem tra "+RPG+" (maxLevel = 500)");return false;
+  if(server&&!validLevel(root.resolve(RPG))){
+   System.out.println("Kiem tra "+RPG+"");return false;
   }
   return healthyMods(root,server,index);
  }
@@ -601,6 +619,11 @@ public final class Update {
     List.of("mods","DANH-SACH-MOD.tsv","00-MRPACK.txt","CAP-NHAT-CLIENT.bat","ISEKAI-CLIENT.txt");
    Path manifest=backup.resolve(".absent");
    var absent=Files.exists(manifest)?Files.readAllLines(manifest):List.<String>of();
+   for(String n:defaultPaths(server)){
+    if(!absent.contains(n))continue;
+    Path file=root.resolve(n);
+    if(unchangedDefault(file,n,server))swap(file,Files.createTempDirectory(backup,"partial-").resolve(n));
+   }
    for(String n:names){
     Path old=backup.resolve(n),dest=root.resolve(n);
     if(!Files.exists(old)){
@@ -645,7 +668,7 @@ public final class Update {
      else{
       if(n.equals(".absent")){
        if(Files.size(f)>2048)return -1;
-       for(String s:Files.readAllLines(f))if(!names.contains(s)&&!s.equals(mods))return -1;
+       for(String s:Files.readAllLines(f))if(!names.contains(s)&&!s.equals(mods)&&!defaultPaths(server).contains(s))return -1;
        manifest=true;
       }else if(n.startsWith(mods+"/")&&n.endsWith(".jar")){
        if(f.getFileName().toString().matches("Isekai-[0-9]+[.][0-9]+[.][0-9]+[.]jar"))pack=true;
@@ -725,109 +748,129 @@ public final class Update {
   String key=used?"key.keyboard.unknown":"key.keyboard.f10";
   return a>=0?raw.substring(0,a)+key+raw.substring(b):raw+(raw.isEmpty()||raw.endsWith("\n")?"":lineEnd)+YSM_WHEEL+key+lineEnd;
  }
+ // Defaults are strictly additive. Never edit saves, options, or existing TOML files.
+ // Only newly created defaults participate. Existing user settings are never replacements.
+ static final List<String> PRESETS=List.of("celestial-fx","food","hud-studio","hud","hud65","quick13");
+ static String defaultYsm(boolean server){return (server?"Server/":"")+"defaultconfigs/"+YSM_CONFIG;}
+ static List<String> defaultPaths(boolean server){
+  var paths=new ArrayList<String>();
+  if(!server)for(String id:PRESETS)paths.add("config/isekai-"+id+".properties");
+  paths.add(defaultYsm(server));
+  return paths;
+ }
+ static byte[] defaultBytes(String n,boolean server)throws IOException{
+  if(defaultYsm(server).equals(n))return YSM_DEFAULT.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+  require(defaultPaths(server).contains(n),"Sai tep mac dinh");
+  try(var in=Update.class.getResourceAsStream("/"+Path.of(n).getFileName())){
+   require(in!=null,"Thieu cau hinh: "+n);
+   return in.readAllBytes();
+  }
+ }
+ static List<String> stageDefaults(Path root,Path stage,boolean server)throws IOException{
+  var result=new ArrayList<String>();
+  for(String n:defaultPaths(server)){
+   if(n.equals(defaultYsm(server))&&!Files.isRegularFile(stage.resolve(server?"Server/mods":"mods").resolve(YSM_MOD),LinkOption.NOFOLLOW_LINKS))continue;
+   Path dest=root.resolve(n);
+   configDirectory(dest.getParent());
+   if(Files.notExists(dest,LinkOption.NOFOLLOW_LINKS)){
+    Path out=stage.resolve(n);
+    Files.createDirectories(out.getParent());
+    Files.write(out,defaultBytes(n,server),StandardOpenOption.CREATE_NEW);
+    result.add(n);
+   }else require(Files.isRegularFile(dest,LinkOption.NOFOLLOW_LINKS)&&dest.toRealPath().equals(dest),"Kiem tra "+dest);
+  }
+  return result;
+ }
+ static boolean unchangedDefault(Path file,String n,boolean server)throws IOException{
+  byte[] original=defaultBytes(n,server);
+  return Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)&&file.toRealPath().equals(file)
+   &&Files.size(file)==original.length&&Arrays.equals(original,Files.readAllBytes(file));
+ }
  static void ysmDefaults(Path root,boolean server)throws IOException{
-  Path real=root.toRealPath(),game=server?real.resolve("Server"):real;
+  Path game=server?root.resolve("Server"):root;
   if(!Files.isRegularFile(game.resolve("mods").resolve(YSM_MOD),LinkOption.NOFOLLOW_LINKS))return;
   require(game.toRealPath().equals(game),"Thu muc game khong an toan");
-  Map<Path,byte[]> wanted=new LinkedHashMap<>(),before=new LinkedHashMap<>();
-  Path defaults=game.resolve("defaultconfigs");safeConfigParents(game,defaults);
-  List<Path> configs=new ArrayList<>();configs.add(defaults.resolve(YSM_CONFIG));
-  if(server){
-   Properties props=new Properties();Path properties=game.resolve("server.properties");
-   if(Files.isRegularFile(properties,LinkOption.NOFOLLOW_LINKS))try(var reader=Files.newBufferedReader(properties)){props.load(reader);}
-   String world=props.getProperty("level-name","world");Path local=Path.of(world);
-   require(!local.isAbsolute()&&local.getNameCount()==1&&!world.equals(".")&&!world.equals("..")&&!world.contains(":")&&!world.contains("\\"),"Ten world khong an toan");
-   Path actual=game.resolve(local);
-   if(Files.isDirectory(actual,LinkOption.NOFOLLOW_LINKS)&&actual.toRealPath().equals(actual)){
-    Path cfg=actual.resolve("serverconfig").resolve(YSM_CONFIG);
-    if(Files.exists(cfg,LinkOption.NOFOLLOW_LINKS))configs.add(cfg);
-   }
-  }else{
-   Path saves=game.resolve("saves");
-   if(Files.isDirectory(saves,LinkOption.NOFOLLOW_LINKS)&&saves.toRealPath().equals(saves))try(var stream=Files.list(saves)){
-    var worlds=stream.filter(w->Files.isDirectory(w,LinkOption.NOFOLLOW_LINKS)&&Files.isRegularFile(w.resolve("level.dat"),LinkOption.NOFOLLOW_LINKS)).limit(257).toList();
-    require(worlds.size()<=256,"Qua nhieu world de dong bo an toan");
-    for(Path w:worlds){
-     Path cfg=w.resolve("serverconfig").resolve(YSM_CONFIG);
-     if(Files.exists(cfg,LinkOption.NOFOLLOW_LINKS))configs.add(cfg);
-    }
-   }
-  }
-  for(Path cfg:configs){
-   require(cfg.getParent().toRealPath().equals(cfg.getParent())&&!Files.isSymbolicLink(cfg),"Cau hinh YSM lien ket");
-   if(Files.notExists(cfg,LinkOption.NOFOLLOW_LINKS)){wanted.put(cfg,YSM_DEFAULT.getBytes(java.nio.charset.StandardCharsets.UTF_8));continue;}
-   require(Files.isRegularFile(cfg,LinkOption.NOFOLLOW_LINKS)&&Files.size(cfg)<=131072,"Cau hinh YSM khong hop le");
-   byte[] old=Files.readAllBytes(cfg),fresh=ysmFixed(new String(old,java.nio.charset.StandardCharsets.UTF_8)).getBytes(java.nio.charset.StandardCharsets.UTF_8);
-   if(!Arrays.equals(old,fresh)){before.put(cfg,old);wanted.put(cfg,fresh);}
-  }
-  if(!server){
-   Path options=game.resolve("options.txt");
-   if(Files.exists(options,LinkOption.NOFOLLOW_LINKS)){
-    require(Files.isRegularFile(options,LinkOption.NOFOLLOW_LINKS)&&!Files.isSymbolicLink(options)&&Files.size(options)<=4194304,"options.txt khong an toan");
-    byte[] old=Files.readAllBytes(options),fresh=ysmOptions(new String(old,java.nio.charset.StandardCharsets.UTF_8)).getBytes(java.nio.charset.StandardCharsets.UTF_8);
-    if(!Arrays.equals(old,fresh)){before.put(options,old);wanted.put(options,fresh);}
-   }else wanted.put(options,ysmOptions("").getBytes(java.nio.charset.StandardCharsets.UTF_8));
-  }
-  if(wanted.isEmpty())return;
-  for(var e:before.entrySet()){
-   Path relative=game.relativize(e.getKey()),dir=game.resolve("ISEKAI-config-original/ysm");
-   if(relative.getParent()!=null)dir=dir.resolve(relative.getParent());
-   safeConfigParents(game,dir);
-   String suffix;
-   try{suffix=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(e.getValue()));}catch(java.security.NoSuchAlgorithmException ex){throw new IOException(ex);}
-   Path copy=dir.resolve(relative.getFileName()+"."+suffix+".bak");
-   if(Files.notExists(copy,LinkOption.NOFOLLOW_LINKS))configWrite(copy,e.getValue(),false);
-   require(Files.isRegularFile(copy,LinkOption.NOFOLLOW_LINKS)&&Arrays.equals(Files.readAllBytes(copy),e.getValue()),"Sai ban sao cau hinh YSM");
-  }
-  List<Path> written=new ArrayList<>();
-  try{for(var e:wanted.entrySet()){configWrite(e.getKey(),e.getValue(),before.containsKey(e.getKey()));written.add(e.getKey());}}
-  catch(IOException failure){
-   for(Path file:written)try{if(before.containsKey(file))configWrite(file,before.get(file),true);else Files.delete(file);}catch(IOException err){failure.addSuppressed(err);}
-   throw failure;
-  }
-  System.out.println("Da dong bo "+written.size()+" cau hinh YSM. Giu nguyen world va quyen so huu.");
+  Path defaults=game.resolve("defaultconfigs");configDirectory(defaults);
+  Path cfg=defaults.resolve(YSM_CONFIG);
+  if(Files.notExists(cfg,LinkOption.NOFOLLOW_LINKS))configWrite(cfg,YSM_DEFAULT.getBytes(java.nio.charset.StandardCharsets.UTF_8),false);
  }
  static void clientDefaults(Path real)throws IOException{
-  Path config=real.resolve("config"),backup=real.resolve("ISEKAI-config-original");
-  configDirectory(config);
-  var wanted=new LinkedHashMap<Path,byte[]>();
-  var before=new LinkedHashMap<Path,byte[]>();
+  Path config=real.resolve("config");configDirectory(config);
   for(String id:List.of("celestial-fx","food","hud-studio","hud","hud65","quick13")){
    String name="isekai-"+id+".properties";
    Path target=config.resolve(name);
+   if(!Files.notExists(target,LinkOption.NOFOLLOW_LINKS))continue;
    try(var in=Update.class.getResourceAsStream("/"+name)){
     require(in!=null,"Thieu cau hinh: "+name);
-    byte[] data=in.readAllBytes();
-    if(!Files.notExists(target,LinkOption.NOFOLLOW_LINKS)){
-     require(Files.isRegularFile(target,LinkOption.NOFOLLOW_LINKS)&&target.toRealPath().equals(target)&&Files.size(target)<=4194304,"Kiem tra: "+target);
-     byte[] old=Files.readAllBytes(target);
-     if(Arrays.equals(old,data))continue;
-     before.put(target,old);
+    configWrite(target,in.readAllBytes(),false);
+   }
+  }
+ }
+ // Separate from disposable mod backups. Snapshot files are copies, never hard links.
+ static final class Snapshot {
+  final Path game,dir,objects;
+  final Map<Path,String> files=new LinkedHashMap<>();
+  Snapshot(Path root,boolean server,String target)throws Exception{
+   game=server?root.resolve("Server"):root;
+   dir=root.resolve("ISEKAI-backups");configDirectory(dir);
+   objects=dir.resolve("objects");configDirectory(objects);
+   for(String name:List.of("config","defaultconfigs","resourcepacks","options.txt","optionsof.txt","servers.dat","server.properties","user_jvm_args.txt","giftcode.txt","treasure.txt")){
+    Path entry=game.resolve(name);
+    if(Files.notExists(entry,LinkOption.NOFOLLOW_LINKS))continue;
+    try(var walk=Files.walk(entry)){
+     for(Path f:walk.toList()){
+      require(!Files.isSymbolicLink(f)&&f.toRealPath().equals(f),"Kiem tra lien ket "+f);
+      if(Files.isDirectory(f,LinkOption.NOFOLLOW_LINKS))continue;
+      require(Files.isRegularFile(f,LinkOption.NOFOLLOW_LINKS),"Kiem tra du lieu "+f);
+      String digest=hash(f);
+      Path obj=objects.resolve(digest);
+      if(Files.notExists(obj,LinkOption.NOFOLLOW_LINKS)){
+       Path tmp=Files.createTempFile(objects,"copy-",".tmp");
+       try{
+        Files.copy(f,tmp,StandardCopyOption.REPLACE_EXISTING);
+        require(hash(tmp).equals(digest),"Sao luu khong khop: "+f);
+        Files.move(tmp,obj);
+       }finally{Files.deleteIfExists(tmp);}
+      }else require(Files.isRegularFile(obj,LinkOption.NOFOLLOW_LINKS)&&obj.toRealPath().equals(obj)&&hash(obj).equals(digest),"Kiem tra ban sao "+obj);
+      files.put(f,digest);
+     }
     }
-    wanted.put(target,data);
    }
+   var lines=new ArrayList<String>();
+   files.forEach((f,h)->lines.add(h+"  "+game.relativize(f)));
+   Path index=Files.createTempFile(dir,(server?"server-":"client-")+target.replaceAll("[^0-9.]","")+"-",".sha256");
+   Files.write(index,lines,StandardOpenOption.WRITE,StandardOpenOption.SYNC);
+   System.out.println("Ban sao ca nhan: "+files.size()+" tep, "+index);
   }
-  if(!before.isEmpty())configDirectory(backup);
-  for(var e:before.entrySet()){
-   Path copy=backup.resolve(e.getKey().getFileName());
-   if(Files.notExists(copy,LinkOption.NOFOLLOW_LINKS))configWrite(copy,e.getValue(),false);
-   require(Files.isRegularFile(copy,LinkOption.NOFOLLOW_LINKS)&&copy.toRealPath().equals(copy),"Kiem tra: "+copy);
-  }
-  var written=new ArrayList<Path>();
-  try{
-   for(var e:wanted.entrySet()){
-    Path file=e.getKey();
-    configWrite(file,e.getValue(),before.containsKey(file));
-    written.add(file);
+  void verify()throws Exception{
+   IOException mismatch=null;
+   for(var e:files.entrySet()){
+    Path dest=e.getKey();String h=e.getValue();
+    if(Files.isRegularFile(dest,LinkOption.NOFOLLOW_LINKS)&&dest.toRealPath().equals(dest)&&hash(dest).equals(h))continue;
+    if(mismatch==null)mismatch=new IOException("Du lieu ca nhan thay doi, huy cap nhat: "+dest);
+    try{
+     Path obj=objects.resolve(h);
+     require(obj.toRealPath().equals(obj)&&hash(obj).equals(h),"Ban sao hong "+obj);
+     if(!dest.getParent().equals(game))safeConfigParents(game,dest.getParent());
+     if(Files.exists(dest,LinkOption.NOFOLLOW_LINKS)){
+      require(Files.isRegularFile(dest,LinkOption.NOFOLLOW_LINKS)&&dest.toRealPath().equals(dest),"Kiem tra "+dest);
+      Files.copy(dest,Files.createTempFile(dir,"conflict-",".bak"),StandardCopyOption.REPLACE_EXISTING);
+     }
+     Path tmp=Files.createTempFile(dest.getParent(),".restore-",".tmp");
+     try{
+      Files.copy(obj,tmp,StandardCopyOption.REPLACE_EXISTING);
+      require(hash(tmp).equals(h),"Loi khoi phuc "+dest);
+      Files.move(tmp,dest,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+      require(hash(dest).equals(h),"Sai du lieu "+dest);
+     }finally{Files.deleteIfExists(tmp);}
+    }catch(Exception error){mismatch.addSuppressed(error);}
    }
-  }catch(IOException ex){
-   for(Path file:written)try{
-    if(before.containsKey(file))configWrite(file,before.get(file),true);
-    else Files.delete(file);
-   }catch(IOException err){ex.addSuppressed(err);}
-   throw ex;
+   if(mismatch!=null)throw mismatch;
   }
-  System.out.println("Da dong bo "+written.size()+"/6 cau hinh client ISEKAI.");
+ }
+ static boolean validLevel(Path file)throws IOException{
+  if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||!file.toRealPath().equals(file.toAbsolutePath().normalize()))return false;
+  try{level500(Files.readString(file));return true;}catch(IOException bad){return false;}
  }
  static byte[] historyFile(String url)throws Exception{
   var req=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(8)).build();
@@ -861,8 +904,7 @@ public final class Update {
    if(!Files.notExists(journal(server))||!Files.notExists(committed))return;
    Path real=root.toRealPath();
    if(index==null)return;
-   if(!server)clientDefaults(real);
-   ysmDefaults(real,server);
+
   try{
    var catalogs=new LinkedHashMap<Path,Map<String,String>>();
    catalogs.put(index,entries(index,server));
@@ -885,7 +927,7 @@ public final class Update {
    if(fresh!=null&&!old.contains(fresh))return;
    old.sort(Comparator.comparingLong((Path p)->p.resolve(".absent").toFile().lastModified()).reversed());
    if(fresh!=null){old.remove(fresh);old.add(0,fresh);}
-   Path keep=null;
+   Path keep=null,prior=null;
    var verified=new HashMap<Path,Path>();
    var tried=new HashSet<String>();
    for(Path candidate:old){
@@ -894,11 +936,12 @@ public final class Update {
     if(match==null){System.out.println("Giu backup khong khop ban phat hanh: "+candidate);continue;}
     verified.put(candidate,match);
     if(keep==null)keep=candidate;
+    if(prior==null&&!catalogs.get(match).equals(catalogs.get(index)))prior=candidate;
    }
    long bytes=0;int count=0;
    if(keep!=null){
     System.out.println("Backup gan nhat: "+keep);
-    for(Path d:old)if(!d.equals(keep)&&verified.containsKey(d)){
+    for(Path d:old)if(!d.equals(keep)&&!d.equals(prior)&&verified.containsKey(d)){
      var expected=catalogs.get(verified.get(d));
      long size=backupSize(d,server);
      if(size<0||backupSize(keep,server)<0)break;
@@ -946,7 +989,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="8.2";
+ static final String UI_VERSION="8.3";
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -1027,7 +1070,7 @@ public final class Update {
   var emblem=crest();frame.setIconImage(emblem.getImage());top.add(new javax.swing.JLabel(emblem),java.awt.BorderLayout.WEST);
   var heading=panel(new java.awt.GridLayout(3,1,0,1),UI_BG);
   heading.add(label("C E L E S T I A L    F O R G E",12,UI_GOLD,true));
-  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 8.2    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
+  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 8.3    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
   var badge=panel(new java.awt.GridLayout(2,1,0,5),UI_CARD);badge.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(UI_EDGE),javax.swing.BorderFactory.createEmptyBorder(9,15,9,15)));
   modeLabel=label(uiMode,13,UI_ICE,true);versionLabel=label("BẢN ĐÍCH   "+uiTag,12,UI_MUTED,false);badge.add(modeLabel);badge.add(versionLabel);top.add(badge,java.awt.BorderLayout.EAST);root.add(top,java.awt.BorderLayout.NORTH);
   var body=panel(new java.awt.BorderLayout(14,0),UI_BG);
@@ -1149,7 +1192,7 @@ public final class Update {
  }
  static void download(String url,Path archive)throws Exception{
   long offset=Files.size(archive);
-  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.2").header("Accept-Encoding","identity");
+  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.3").header("Accept-Encoding","identity");
   if(offset>0)builder.header("Range","bytes="+offset+"-");
   var result=http.send(builder.build(),HttpResponse.BodyHandlers.ofInputStream());
   try(var in=result.body()){

@@ -3,10 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
-java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -d "$d" v2/{Update,Launcher,Pair,Sky,PrivateAssetSync}.java v2/private037/{OfflineAccess,PrivateTunnel,PrivateAccessConfig,OfflineSetup}.java qa6/{PlannerTest,RestartHandoffCheck}.java qa7/ManualStartupTest.java qa/ultimate/{PairIdle,WorldCopy}.java
+java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -d "$d" v2/{Update,Launcher,Pair,Sky,PrivateAssetSync}.java v2/private037/{OfflineAccess,PrivateTunnel,PrivateAccessConfig,OfflineSetup}.java qa6/{PlannerTest,RestartHandoffCheck}.java qa7/ManualStartupTest.java qa/ultimate/{PairIdle,WorldCopy,MissingDefaults}.java
 cp v2/client-defaults/isekai-*.properties "$d/"
 run(){ java -Duser.home="$d" -Djava.awt.headless=true -cp "$d" "$@"; }
 run -ea WorldCopy
+run -ea MissingDefaults
 run PairIdle forgeclient
 run PairIdle forgeserver
 run PairIdle

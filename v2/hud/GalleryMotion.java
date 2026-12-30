@@ -73,6 +73,7 @@ public final class GalleryMotion {
   var t=active.computeIfAbsent(Isekai.id(p),key->new Transfer());
   if(m.seq<t.seq||t.age-t.last<5)return;
   t.last=t.age;t.seq=m.seq;t.id=m.id;t.offset=0;t.clip=null;
+  GallerySync.prioritize(Isekai.id(p),m.id);
   if(m.id==0)return; // cancel when closed, optional old peers remain static
   var source=clips.get(m.id);
   if(source==null){channel.send(PacketDistributor.PLAYER.with(()->p),new Header(m.id,m.seq,0,new byte[32]));return;}

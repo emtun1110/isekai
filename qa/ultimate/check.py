@@ -27,6 +27,7 @@ class SigilFx{
 }
 class PactCareerMeshPlan{
 """+plan[plan.index(' record V('):plan.index(' private static V v(')]+'}\n'
+fixtures+='class Selection { static final int COUNT=58;'+sync[sync.index(' static class Transfer{'):sync.index(' // A validated motion')]+'}\n'
 if not pacer.exists():
  assert 't.age%4==0' in sync and 't.age%4!=0' in motion
  fixtures+="""

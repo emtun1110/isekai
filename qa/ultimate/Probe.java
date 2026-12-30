@@ -40,6 +40,27 @@ class Probe {
   return max;
  }
  public static void main(String[] args){
+  Selection.Transfer t=new Selection.Transfer();
+  assert !t.request(-1L);
+  t.age=60;
+  t.prefer(57);
+  assert t.request(-1L)&&!t.request(-1L);
+  assert t.pop()==57;
+  t.prefer(57);
+  assert t.pop()==0;
+  t.prefer(31);
+  t.prefer(48);
+  assert t.pop()==48;
+  long seen=(1L<<57)|(1L<<48)|1;
+  while(!t.done()){
+   int i=t.pop();
+   assert i>=0&&i<58&&(seen&(1L<<i))==0;
+   seen|=1L<<i;
+  }
+  assert Long.bitCount(seen)==58;
+  var cached=new Selection.Transfer();
+  cached.age=100;cached.prefer(20);
+  assert cached.request(2)&&cached.pop()==1&&cached.done();
   int peak=load(5,false),visible=draw(4,true,20,.06f);
   assert peak<=448 && visible==120;
   assert load(5,true)<=448 && load(2,false)<=192 && load(1,false)==192;

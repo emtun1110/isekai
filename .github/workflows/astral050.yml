@@ -1,0 +1,216 @@
+name: ISEKAI 0.3.50 - Astral VFX / BAT 8.3 release gate
+on:
+  push:
+    branches: [release/astral-050]
+permissions:
+  contents: read
+concurrency:
+  group: astral-050-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  BASE: c05494b55482991d93bfad870bfc3fe88602a908
+  MANIFEST: 8c92fe9a16402026299b011be96c0a9787092a48ac02e1acf160bdd56e698a2f
+  ISEKAI_QA_BASE: "0.3.49"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Build exact Astral candidate and all ten release packages
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$BASE"
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.49 --jq .object.sha)" = "$BASE"
+          gh release download v0.3.49 -D baseline
+          echo "$MANIFEST  baseline/SHA256.txt" | sha256sum -c -
+          (cd baseline; sha256sum -c SHA256.txt)
+          mkdir -p work/logic
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -p baseline/Isekai-0.3.49-Server.zip Server/mods/Isekai-0.3.49.jar > work/released.jar
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/ow2/asm/asm/9.7/asm-9.7.jar -o work/asm.jar
+          echo 'adf46d5e34940bdf148ecdd26a9ee8eea94496a72034ff7141066b3eea5c4e9d  work/asm.jar' | sha256sum -c -
+          python v2/astral050/build.py work/released.jar work/ecj.jar work/asm.jar work/astral.jar
+          java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -cp work/astral.jar -d work/logic v2/astral14/r13/qa/ArtCoverage.java v2/astral14/qa/Identity.java v2/astral049/qa/Continuity49.java v2/astral050/Full50.java v2/astral14/qa/{ExtendedVfxTest,Flow,PhoenixBody}.java
+          for t in Full50 ArtCoverage Identity Continuity49 ExtendedVfxTest Flow PhoenixBody; do java -ea -Xmx512m -cp work/logic:work/astral.jar vn.isekai.$t; done
+          python v2/build5.py
+          python v2/astral050/pack.py baseline work/astral.jar staging work/ecj.jar out
+          (cd staging; sha256sum -c SHA256.txt)
+          unzip -p staging/Isekai-0.3.50-Server.zip Server/mods/Isekai-0.3.50.jar > work/exact.jar
+          java -ea -Xmx512m -cp work/logic:work/exact.jar vn.isekai.ArtCoverage
+          java -ea -Xmx512m -cp work/logic:work/exact.jar vn.isekai.Continuity49
+      - uses: actions/upload-artifact@v4
+        with: {name: astral-050-candidate, path: staging/, retention-days: 7, compression-level: 0}
+  native:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: {mode: [energy-client, server, tower-ui, client, solo, duo, delay, gallery, target]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: astral-050-candidate, path: staging}
+      - name: Native Forge regression on the exact packaged candidate
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          export ISEKAI_COSMETIC_QA=1
+          export ISEKAI_QA_WEAPON045=1
+          (cd staging; sha256sum -c SHA256.txt)
+          gh release download v0.3.49 -p Isekai-0.3.49-Server.zip -p ISEKAI-0.3.49-Client.mrpack -p SHA256.txt -D baseline
+          echo "$MANIFEST  baseline/SHA256.txt" | sha256sum -c -
+          (cd baseline; grep -E ' (ISEKAI-0.3.49-Client.mrpack|Isekai-0.3.49-Server.zip)$' SHA256.txt | sha256sum -c -)
+          mkdir -p work/qa work/client
+          unzip -q baseline/Isekai-0.3.49-Server.zip 'Server/*' -d work/qa
+          unzip -q baseline/ISEKAI-0.3.49-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; for attempt in 1 2 3; do
+            if java -jar forge-1.20.1-47.4.28-installer.jar --installServer; then exit 0; fi
+            sleep "$((attempt*5))"
+          done; exit 1)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -p staging/Isekai-0.3.50-Server.zip Server/mods/Isekai-0.3.50.jar >work/exact.jar
+          if [[ "${{ matrix.mode }}" != xp && "${{ matrix.mode }}" != energy && "${{ matrix.mode }}" != server && "${{ matrix.mode }}" != target ]]; then
+            sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          fi
+          if [[ "${{ matrix.mode }}" == duo || "${{ matrix.mode }}" == solo || "${{ matrix.mode }}" == delay || "${{ matrix.mode }}" == gallery || "${{ matrix.mode }}" == target ]]; then
+            for side in work/qa/Server/mods work/client/overrides/mods; do
+              rm "$side/Isekai-0.3.49.jar"
+              cp work/exact.jar "$side/Isekai-0.3.50.jar"
+            done
+          fi
+          case "${{ matrix.mode }}" in
+            energy-client) cp v2/astral048/PactEnergyClientQA.java v2/tests/PactEnergyClientQA.java; sed -i 's/0.3.44/0.3.49/g;s/waitfor(checked,180/waitfor(checked,420/' v2/energy045/client_qa.py; python v2/energy045/client_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps; grep -q 'ASTRAL REAL RENDER PASS' work/evidence/client.log;;
+            server) python v2/visual0331/forge_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            tower-ui) python v2/visual0331/tower_ui_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            client) python v2/visual0331/client_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            gallery) sed -i "s/Isekai-0.3.45.jar/Isekai-0.3.50.jar/g" qaGallery045/test.py; python -u qaGallery045/test.py delay;;
+            target) cp work/deps/*.jar work/qa/Server/mods/; sed -i 's/Isekai-0.3.45.jar/Isekai-0.3.50.jar/g' v2/target045/native.py; python v2/target045/native.py;;
+            duo) sed -i 's/0.3.41/0.3.50/g' checks/live.py; python -u checks/live.py duo;;
+            solo) sed -i 's/0.3.41/0.3.50/g' checks/live.py; python -u checks/live.py solo;;
+            delay) sed -i 's/0.3.41/0.3.50/g' netqa/delay.py; python -u netqa/delay.py delay;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: astral050-native-${{ matrix.mode }}
+          path: |
+            work/evidence/**/*.log
+            work/evidence/**/*.png
+            work/evidence/**/*.txt
+            work/evidence/**/*.json
+            work/evidence/**/*.ok
+            work/evidence/**/*.csv
+            !work/evidence/client/mods/**
+            !work/evidence/client/resourcepacks/**
+            !work/evidence/client/saves/**
+            !work/evidence/client/config/**
+            !work/evidence/client/defaultconfigs/**
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: astral-050-candidate, path: staging}
+      - name: BAT 8.3 and local Windows full/Smart update with preserved data
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.49 -D old
+          echo "$MANIFEST  old/SHA256.txt" | sha256sum -c -
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/upgrade
+          python v2/gear0328/fetch_deps.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          python v2/world0334/fetch_ysm.py work/deps
+          javac --release 17 -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/PrivateAssetSync.java v2/private037/OfflineAccess.java v2/private037/PrivateTunnel.java v2/private037/PrivateAccessConfig.java v2/private037/OfflineSetup.java v2/astral050/UpdateAstral050Check.java v2/astral048/PhotonFreshCheck.java v2/astral048/PhotonPinCheck.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          cp v2/client-defaults/isekai-*.properties work/upgrade/
+          cp v2/private035/catalog.tsv work/upgrade/private-model-catalog.tsv
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/upgrade "$t" work/deps; done
+          java -Djava.awt.headless=true -cp work/upgrade UpdateAstral050Check old staging work/deps
+          java -Djava.awt.headless=true -cp work/upgrade PhotonPinCheck
+          java -Djava.awt.headless=true -cp work/upgrade PhotonFreshCheck work/deps staging/Smart-Server.zip
+          python v2/tests/offline-rpg.py staging 0.3.50
+          python v2/tests/gift-backup.py staging/Isekai-0.3.50-Server.zip
+      - name: Exercise all three actual BAT entrypoints
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          foreach ($side in @("CLIENT", "SERVER", "BOTH")) {
+            $bat="./staging/CAP-NHAT-$side.bat"
+            & $bat /preview
+            if ($LASTEXITCODE -ne 0) {exit 1}
+            & $bat /check
+            if ($LASTEXITCODE -ne 0) {exit 1}
+          }
+
+  publish:
+    if: github.ref == 'refs/heads/release/astral-050'
+    needs: [build, windows, native]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: astral-050-candidate, path: staging}
+      - name: Publish verified assets only on exact prior main
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          main_sha(){ gh api "$api/git/ref/heads/main" --jq .object.sha; }
+          latest(){ gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName; }
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(main_sha)" = "$BASE"
+          test "$(latest)" = v0.3.49
+          test "$(gh api "$api/git/ref/tags/v0.3.49" --jq .object.sha)" = "$BASE"
+          test "$(gh api "$api/git/ref/heads/release/astral-050" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release download v0.3.49 -p SHA256.txt -D guard
+          echo "$MANIFEST  guard/SHA256.txt" | sha256sum -c -
+          python -c "from pathlib import Path;from v2.release_assets import verify;assert len(verify(Path('staging'),'0.3.50'))==10"
+          (cd staging; sha256sum -c SHA256.txt)
+          unzip -p staging/Isekai-0.3.50-Server.zip Server/mods/Isekai-0.3.50.jar > exact-server.jar
+          unzip -p staging/ISEKAI-0.3.50-Client.mrpack overrides/mods/Isekai-0.3.50.jar > exact-client.jar
+          cmp exact-server.jar exact-client.jar
+          test "$(find staging -maxdepth 1 -type f | wc -l)" -eq 10
+          if gh release view v0.3.50 --json tagName >/dev/null 2>&1; then echo 'Release exists; refusing overwrite'; exit 1; fi
+          gh release create v0.3.50 staging/* --target "$GITHUB_SHA" --draft --title "ISEKAI 0.3.50 • Astral VFX, BAT 8.3" --notes-file v2/astral050/RELEASE.md
+          gh release download v0.3.50 -D checked
+          diff -rq staging checked
+          (cd checked; sha256sum -c SHA256.txt)
+          test "$(main_sha)" = "$BASE"
+          test "$(latest)" = v0.3.49
+          test "$(gh api "$api/git/ref/heads/release/astral-050" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "$api/git/refs/heads/main" -X PATCH -f sha="$GITHUB_SHA" -F force=false --jq .object.sha
+          test "$(main_sha)" = "$GITHUB_SHA"
+          gh release edit v0.3.50 --draft=false --latest
+          test "$(latest)" = v0.3.50
+          test "$(gh api "$api/git/ref/tags/v0.3.50" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh release view v0.3.50 --json isDraft,assets --jq '(.isDraft==false) and ((.assets|length)==10)')" = true
+          gh release view v0.3.50 --json url,tagName,assets --jq '{url,tagName,assets:[.assets[].name]}'
+          gh release download v0.3.50 -D public-check
+          diff -rq staging public-check
+          (cd public-check; sha256sum -c SHA256.txt)
+          echo "PUBLISH VERIFIED 0.3.50: main and tag exact, all 10 assets SHA verified."

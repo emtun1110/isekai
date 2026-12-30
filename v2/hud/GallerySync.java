@@ -25,10 +25,28 @@ public final class GallerySync {
  static class Transfer{
   long mask,age;
   boolean asked;
+  int selected=-1;
+  void prefer(int slot){selected=slot>=0&&slot<COUNT?slot:-1;}
+  int pop(){
+   if(mask==0)throw new IllegalStateException("empty transfer");
+   int slot=selected>=0&&(mask&(1L<<selected))!=0?selected:Long.numberOfTrailingZeros(mask);
+   selected=-1;
+   mask&=~(1L<<slot);
+   return slot;
+  }
   // One request per connected player. No wall-clock/login TTL: a slow
   // client can take much longer than 60 seconds to finish its cache lookup.
   boolean request(long wanted){if(asked||age<60)return false;asked=true;mask=wanted&((1L<<COUNT)-1);return true;}
   boolean done(){return asked&&mask==0;}
+ }
+ // A validated motion request already identifies the viewed portrait. Keep protocol v1.
+ static void prioritize(UUID viewer,int image){
+  Transfer transfer=active.get(viewer);
+  if(transfer==null)return;
+  transfer.prefer(-1);
+  if(image<=0)return;
+  var entries=PactCosmeticCatalog.models();
+  for(int i=0;i<entries.size();i++)if(entries.get(i).image()==image){transfer.prefer(i);return;}
  }
  static byte[] digest(byte[] data){
   try{return MessageDigest.getInstance("SHA-256").digest(data);}catch(Exception e){throw new IllegalStateException(e);}
@@ -100,7 +118,7 @@ public final class GallerySync {
   if(++t.age==60)channel.send(PacketDistributor.PLAYER.with(()->p),new Offer(manifest));
   if(t.done()){active.remove(Isekai.id(p));System.out.println("ISEKAI portrait transfer complete");return;}
   if(t.mask!=0&&pacer.due(Isekai.id(p),false)){
-   int slot=Long.numberOfTrailingZeros(t.mask);t.mask&=t.mask-1;
+   int slot=t.pop();
    if(rows[slot]!=null)channel.send(PacketDistributor.PLAYER.with(()->p),new Photo(slot,rows[slot]));
   }
  }
