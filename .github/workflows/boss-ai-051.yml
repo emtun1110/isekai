@@ -26,8 +26,14 @@ jobs:
           unzip -q baseline/Isekai-0.3.50-Server.zip 'Server/*' -d work/qa
           unzip -q baseline/ISEKAI-0.3.50-Client.mrpack 'overrides/mods/*' -d work/client
           curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
-          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          (cd work/qa/Server; for attempt in 1 2 3; do
+            if java -jar forge-1.20.1-47.4.28-installer.jar --installServer; then exit 0; fi
+            sleep "$((attempt*5))"
+          done; exit 1)
           python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          cp work/deps/*.jar work/qa/Server/mods/
+          cp work/deps/*.jar work/client/overrides/mods/
           python v2/boss-ai051/build.py work/qa/Server/mods/Isekai-0.3.50.jar work/client/libraries work/ecj.jar work/client/overrides/mods work/bossai
           python v2/boss-ai051/run.py work/qa/Server work/bossai/qa.jar work/bossai-evidence
       - uses: actions/upload-artifact@v4
