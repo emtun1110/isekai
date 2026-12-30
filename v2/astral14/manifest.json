@@ -1,0 +1,212 @@
+{
+  "base_version": "0.3.47",
+  "base_jar_sha256": "042a44a86b135a04d3b284701c8045b51f1a266c7510ba2cb0d531b0ce1e8545",
+  "candidate_jar_sha256": "d007c78649ecdea1ba62bf29d15fed4f89eadb0d7571f35b306e9e47d83e3e6e",
+  "entries": {
+    "assets/isekai/textures/fx/combat_digits.png": {
+      "base_sha256": null,
+      "candidate_sha256": "04ca8200ded40886bb2e42ca11caa7d262ada56bb7afbd5cb02ff042e2b8e249"
+    },
+    "assets/isekai/textures/fx/phoenix.png": {
+      "base_sha256": null,
+      "candidate_sha256": "a7266fe9cf3fb61eeb39e0273092f4b3c1a0ec2a020671e0d81b35240f979ed1"
+    },
+    "assets/isekai/textures/fx/sigil.png": {
+      "base_sha256": null,
+      "candidate_sha256": "28e261a01ca4ae964bf35f98dee23afbdb3c6e58a2399de26a830eda5f11fbcb"
+    },
+    "vn/isekai/AstralBossPolish$Form.class": {
+      "base_sha256": null,
+      "candidate_sha256": "eaecdecdec5f6b8d241146ed93727b72e11ec49128d521f85555642c3273901a"
+    },
+    "vn/isekai/AstralBossPolish$Theme.class": {
+      "base_sha256": null,
+      "candidate_sha256": "db6b944d7e740cdcdec00aff137971b5811315b24c06adc124eb9c8c3ba1bf46"
+    },
+    "vn/isekai/AstralBossPolish$WarningStyle.class": {
+      "base_sha256": null,
+      "candidate_sha256": "79792e7242ff81c0579ea5bbb688030d30f9e8e3be012c7849eda8d04ade3928"
+    },
+    "vn/isekai/AstralBossPolish.class": {
+      "base_sha256": null,
+      "candidate_sha256": "4d54c75db96eaf2ab40a24d85410cc9b7f6feb26638dc750304984ff06d6292d"
+    },
+    "vn/isekai/AstralGearPolish$VisiblePart.class": {
+      "base_sha256": null,
+      "candidate_sha256": "2ffd12fc63a41953ce49f4a1c7f764dcb87ee3b3ccb629fc8104035eda90481a"
+    },
+    "vn/isekai/AstralGearPolish.class": {
+      "base_sha256": null,
+      "candidate_sha256": "96155ab632b2b43221cfb6ef01d641113a9ebdc43485b5a38ae3f97eb881e4da"
+    },
+    "vn/isekai/AstralNovaPolish.class": {
+      "base_sha256": null,
+      "candidate_sha256": "15e41fdaf5eb17f27f1197dce20b321fa27450a05c0d88a8c2915ef9d69f4dca"
+    },
+    "vn/isekai/AstralPose.class": {
+      "base_sha256": null,
+      "candidate_sha256": "5c8359aac135eb50976ea46edac89ec405bd45ddc7c08af340a716f1d4990550"
+    },
+    "vn/isekai/AstralShadowPolish.class": {
+      "base_sha256": null,
+      "candidate_sha256": "f73af9d1a6949acc24057cec11bf162cf360d031dc0ecab05da12367208740e8"
+    },
+    "vn/isekai/AstralView.class": {
+      "base_sha256": null,
+      "candidate_sha256": "f383621922f15d653b4b37f110d8c254d283fc3c51bcf653c38364021e8f29a3"
+    },
+    "vn/isekai/FrameBudget.class": {
+      "base_sha256": null,
+      "candidate_sha256": "4b99382eb37a79b2bdb83fef5d0bbd69ca11b74ee2e1ebd53cdc67e843156fed"
+    },
+    "vn/isekai/HeroConcept.class": {
+      "base_sha256": null,
+      "candidate_sha256": "837b98e63ed1575f924e43d1a426c4f33290b8a203bd7dacdde354b08cb062ac"
+    },
+    "vn/isekai/Logic.class": {
+      "base_sha256": null,
+      "candidate_sha256": "521714cdd36a11de8057cbcaba86d2f53081e20b1294e6e007ac4c85e7f30649"
+    },
+    "vn/isekai/NovaHud.class": {
+      "base_sha256": null,
+      "candidate_sha256": "c2b0f2fcd8ceec6568b351e3376ee15663716fb7da448839a72f5663a27f6b67"
+    },
+    "vn/isekai/Pact.class": {
+      "base_sha256": "fec261aa449a76ba37fe4a7661fe58c39c30a62664e4ec3773fb496e6920de79",
+      "candidate_sha256": "56f726fa43fbe7b790fa3072022d1e2784b98bed9263a9d65e2469bb6f81f15c"
+    },
+    "vn/isekai/PactBossFxClient.class": {
+      "base_sha256": "15c007d3f1a68ab2de1b3454f9b84541b461b32aa4bb5b6d0f64193a1ebf0f3b",
+      "candidate_sha256": "ec118f6bbd4b0e66a2b9b7cec1704acca8d32696447bd073cf817dd08394e9f9"
+    },
+    "vn/isekai/PactCareerMeshRenderer.class": {
+      "base_sha256": "408ed71b8cd71340fafe0bf5c68c573f3081605e300bca2abba510c4445935bd",
+      "candidate_sha256": "c18e90846c717a1f975e115df9317fee4114ac471199c703d038090da8ff34ef"
+    },
+    "vn/isekai/PactCareerVisualClient.class": {
+      "base_sha256": "3735e722c946b0c57a43b763a65222e2f8a74dc162eb289585c1dd2f6b02bf77",
+      "candidate_sha256": "7dcc1df8177abd2b3a7b91242cf6701e2d3d39f380d0cbc837384ea399570495"
+    },
+    "vn/isekai/PactCareerVisualServer.class": {
+      "base_sha256": "c03343a4581d37f9bb78344e29c8de2b5b7f4fccc9357a7738d84fa2b3803a5d",
+      "candidate_sha256": "058ed43ef9133810f2e429afe368ec68f88082619e3daf012605066bde38d7f2"
+    },
+    "vn/isekai/PactGearClient.class": {
+      "base_sha256": "1e8accc5c9cbaa9e6296ed77568f5ac5ba3990684f6e46f1e721d9ecc4d34339",
+      "candidate_sha256": "6db428604940c0d144ca1686b3c917ffad1ed98d5f060b3e2859e2c882edf1e2"
+    },
+    "vn/isekai/PactOverlay.class": {
+      "base_sha256": "442b2abd574424b4e2131ee253775f5beedd6e62f3e00aec72d0c83a6e8725c9",
+      "candidate_sha256": "a148364b43d4663930e12cec35f516c9db0a72e5c703a30c84f1dd0b8903424c"
+    },
+    "vn/isekai/PactPingAccent.class": {
+      "base_sha256": "4b1401f50b6de09518b8a8c31b8c0c6d2d1ab4b06cbe092b945baff0ee87cb2d",
+      "candidate_sha256": "100dc0d08b6659343f6a465963941485184ae6b72c2dba5f611557316b20c2b2"
+    },
+    "vn/isekai/PactShadowAvatar.class": {
+      "base_sha256": "d35721cad67d2a6ce59a3fe57475d3785f1e2660199685cd66e67367c9da1c53",
+      "candidate_sha256": "db6c91937c1f412580d2121a7474a89c687a1ab9f91129ecfd9725c1e8be8eb8"
+    },
+    "vn/isekai/PactShadowFxClient.class": {
+      "base_sha256": "419ab8958cc8acf8598d514e01ea40225bbad948771301611d304ee737282502",
+      "candidate_sha256": "d025aca5dca63d7425cfd25ca8eebf7c7123c359708a46d0a6e0c06ec5646e3c"
+    },
+    "vn/isekai/PactStaffClient.class": {
+      "base_sha256": "f991a377b510e80cd3139a5cc8d3f751133a59d33678f44be30e5363d0e2f322",
+      "candidate_sha256": "229be3974869a6aa50e9044d3fd122a683a6db7d0efa660f5a71ec12eaae68a1"
+    },
+    "vn/isekai/PactWire.class": {
+      "base_sha256": "ad843cd91053a382122bdb71ce4896490f5ad08ebb860cc755d8f2ba3d595eb9",
+      "candidate_sha256": "ac8cc8f2cdf76745bfa3f7e9baefc1fbb63a25baeca8de52f2c4e53c134b76f4"
+    },
+    "vn/isekai/PhotonArc.class": {
+      "base_sha256": null,
+      "candidate_sha256": "4841fe00c18eb1764e791c4e7c839eee3eed31614a00617b0a9f0a37caef5bca"
+    },
+    "vn/isekai/PulseBoard$Hit.class": {
+      "base_sha256": null,
+      "candidate_sha256": "fb9774073646d5a8e9cc481c2b694ef1c533abd26966a559bdbfa24e09ade691"
+    },
+    "vn/isekai/PulseBoard$Label.class": {
+      "base_sha256": null,
+      "candidate_sha256": "a10a0d49318721046fd2e60d1bbd1a08aa042da687b5ff8a77dde6c8a671330d"
+    },
+    "vn/isekai/PulseBoard.class": {
+      "base_sha256": null,
+      "candidate_sha256": "d659653fd2b47d6d4b23badcd4241143a2f5b716ac3f22c8c97817bca9f0d7a7"
+    },
+    "vn/isekai/PulseLayer.class": {
+      "base_sha256": null,
+      "candidate_sha256": "823efc875668663b39b6b13a1f1457d5abf10cf7e35bbf88ecab48eeac86686b"
+    },
+    "vn/isekai/PulseLedger$Crit.class": {
+      "base_sha256": null,
+      "candidate_sha256": "9a1801b36dba9046904043aaf267a4fc6487f7a30b94f542a67ac55f56811e7c"
+    },
+    "vn/isekai/PulseLedger$Pending.class": {
+      "base_sha256": null,
+      "candidate_sha256": "e319805916fb8c921abb6f9f10644cb7d44e670af7cf93730d496b585f867324"
+    },
+    "vn/isekai/PulseLedger.class": {
+      "base_sha256": null,
+      "candidate_sha256": "13f40509473573466609e9385b69e66704c46ce539045841665ed23b521c91f4"
+    },
+    "vn/isekai/PulseOptions.class": {
+      "base_sha256": null,
+      "candidate_sha256": "f80397f6e05665ec1ec8c98c58631e841c7ab5f379bdc6929dc04f4e0819662f"
+    },
+    "vn/isekai/ResonanceHud.class": {
+      "base_sha256": null,
+      "candidate_sha256": "2918d50cf6d4cf1711495586e2410a798319f8a0281590cb0653e7f7138ee0db"
+    },
+    "vn/isekai/RibbonPolish.class": {
+      "base_sha256": null,
+      "candidate_sha256": "ef185b8cb15c0700b57e910b16981ef86fd8ce529ea91ccb0413bf82bf461488"
+    },
+    "vn/isekai/Score.class": {
+      "base_sha256": null,
+      "candidate_sha256": "3f9e0622f2f3e927282d1cce8c9da3578c84f65d847c0d68b70088fd9fba8215"
+    },
+    "vn/isekai/SigilDraw.class": {
+      "base_sha256": null,
+      "candidate_sha256": "70ab5b8a47d9c2d3546d5c1191d6e66f6a845f1e882aa0bd5f1acb4b5a2e97f1"
+    },
+    "vn/isekai/SigilFx$1.class": {
+      "base_sha256": null,
+      "candidate_sha256": "8d73d7cb6c73f15f8918b0a9bc3eaf77fd58f5948b212567ee2e48b796d06f3b"
+    },
+    "vn/isekai/SigilFx$Batch.class": {
+      "base_sha256": null,
+      "candidate_sha256": "e937662d634a4ca841c0d90914088f763132db7719a3d8c5a5b44139038cc1f0"
+    },
+    "vn/isekai/SigilFx$Tile.class": {
+      "base_sha256": null,
+      "candidate_sha256": "55bc3dec6e0733e0352f3b39bdf23bf025110a5406f3cc6ba70a6bc8ba56ae28"
+    },
+    "vn/isekai/SigilFx.class": {
+      "base_sha256": null,
+      "candidate_sha256": "f0eceb35159552bcaa1ab343d6c69b13f378adb4649fe1095248b1880673d513"
+    },
+    "vn/isekai/SignaturePolish$Form.class": {
+      "base_sha256": null,
+      "candidate_sha256": "e7ea26a88485282a613e0c43123647e4efe3c82a5998404d247d422189d1e6a5"
+    },
+    "vn/isekai/SignaturePolish$Theme.class": {
+      "base_sha256": null,
+      "candidate_sha256": "c87c3e9d1925ae640e01007cf83293e7c04f2230997917f051a4d9bd4b984afd"
+    },
+    "vn/isekai/SignaturePolish.class": {
+      "base_sha256": null,
+      "candidate_sha256": "97bd11c4adb85c6bff5ac585699b279a0fc61b10f643644c062bdf660f78aa9b"
+    },
+    "vn/isekai/VfxNova$Point.class": {
+      "base_sha256": null,
+      "candidate_sha256": "b745e1220b26a6d1d23bf1c78a43af2078a508a42e5c0ec1246d24889d060d58"
+    },
+    "vn/isekai/VfxNova.class": {
+      "base_sha256": null,
+      "candidate_sha256": "73adbe62e463bb5202baeedd06f245e06923fa3e42bdcb99d1b229d069033bc1"
+    }
+  },
+  "overlay_sha256": "71b93a8c01d47c0d42e7b3ab94aa26c8a3bda28737066e5e07eb89b01fb11ff5"
+}
