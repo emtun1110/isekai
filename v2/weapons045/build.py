@@ -6,7 +6,7 @@ base,libs,ecj,external,out=map(lambda p:Path(p).resolve(),sys.argv[1:6])
 root=Path(__file__).resolve().parents[2];v=root/'v2'
 assert hashlib.sha256(ecj.read_bytes()).hexdigest()=='97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e'
 assert hashlib.sha256(base.read_bytes()).hexdigest()=='4a548f037483b48da89253472fae0ea9a13583d5d935fe91fdcf3ed9080646c4'
-groups={v/'hud':"PactCharacterMana PactEnergyWire PactStatus PactWire Pact PactJobCombat PactAurora PactGearCatalog PactGearCombat PactGearAffixes PactStaffSpell PactStaffMagic PactStaffClient PactCinematicGearFx PactNova PactIndex PactTreeBalance PactTreeScreen",
+groups={v/'hud':"PactCharacterMana PactEnergyWire PactStatus PactWire Pact PactJobCombat PactAurora PactGearCatalog PactGearCombat PactGearGTargets PactGearFxPlan PactGearAffixes PactStaffSpell PactStaffMagic PactStaffClient PactCinematicGearFx PactNova PactIndex PactTreeBalance PactTreeScreen",
         v/'hud038/src':"Royal Profile34 Desk PactOverlay Strip33 Guide32 SkillGlyph SkillGlyphRaster SkillGlyphArt045"}
 sources=[p/(n+'.java') for p,names in groups.items() for n in names.split()]
 allowed=tuple(p.stem for p in sources)
@@ -34,7 +34,7 @@ with ZipFile(base) as a,ZipFile(candidate) as b:
  assert changed and all(permitted(n) for n in changed) and not any('NativeQA' in n or 'ForgeCheck' in n for n in set(b.namelist())-set(a.namelist()))
  print('WEAPONS045 OVERLAY PASS',len(changed),'unchanged non-target bytes',flush=True)
 testcp=os.pathsep.join([str(candidate),cp]);test=out/'test'
-pure="WeaponIdentity045Check StaffIdentity045Check StaffSpellCheck GearCatalogCheck GearSkill0328Check GearBalance0331Check CinematicIdentity0331Check CinematicGear0329Check PactEnergyWireCheck PactMobXpCheck PactTowerXpCheck PactBossPartyHpCheck PactWildBalanceCheck".split()
+pure="WeaponIdentity045Check StaffIdentity045Check StaffSpellCheck GearCatalogCheck GearSkill0328Check GearBalance0331Check CinematicIdentity0331Check CinematicGear0329Check GearIdentity0331Check GearOrdinaryFxCheck PactEnergyWireCheck PactMobXpCheck PactTowerXpCheck PactBossPartyHpCheck PactWildBalanceCheck".split()
 native="PactEnergyForgeCheck PactMobXpForgeCheck PactTowerXpForgeCheck PactBossPartyHpForgeCheck".split()
 compile(test,[v/'tests'/(n+'.java') for n in pure+native]+[v/'hudnext'/'SkillGlyphCheck.java'],testcp)
 for n in pure+['SkillGlyphCheck']:

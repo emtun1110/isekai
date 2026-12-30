@@ -68,14 +68,15 @@ class Royal{
   String[] f=wire();return PactEnergyWire.mp(f,f.length>=16,PactWire.profile,PactWire.profile.length>0&&!profileStale());
  }
  static PactEnergyWire.Pair characterEnergy(){
-  var fallback=PactEnergyWire.mana(PactWire.profile,PactWire.profile.length>0&&!profileStale());
   var me=mc().f_91074_;
-  if(me==null||!net.minecraftforge.fml.ModList.get().isLoaded("irons_spellbooks"))return fallback;
-  var attr=me.m_21204_().m_22146_(io.redspace.ironsspellbooks.api.registry.AttributeRegistry.MAX_MANA.get());
-  if(attr==null||!Double.isFinite(attr.m_22135_())||attr.m_22135_()<=0)return fallback;
-  // Iron's SyncManaPacket updates ClientMagicData, not the local entity MagicData.
-  return new PactEnergyWire.Pair(Math.max(0,io.redspace.ironsspellbooks.player.ClientMagicData.getPlayerMana()),
-      (int)Math.min(Integer.MAX_VALUE,attr.m_22135_()));
+  if(me!=null&&net.minecraftforge.fml.ModList.get().isLoaded("irons_spellbooks")){
+   var attr=me.m_21204_().m_22146_(io.redspace.ironsspellbooks.api.registry.AttributeRegistry.MAX_MANA.get());
+   // Iron's SyncManaPacket updates ClientMagicData, not the local entity MagicData.
+   if(attr!=null&&Double.isFinite(attr.m_22135_())&&attr.m_22135_()>0)
+    return new PactEnergyWire.Pair(Math.max(0,io.redspace.ironsspellbooks.player.ClientMagicData.getPlayerMana()),
+       (int)Math.min(Integer.MAX_VALUE,attr.m_22135_()));
+  }
+  return PactEnergyWire.mana(PactWire.profile,PactWire.profile.length>0&&!profileStale());
  }
  static String mp(){return mpEnergy().display();}
  static String mana(){return characterEnergy().display();}

@@ -179,7 +179,8 @@ public final class PactStaffMagic {
     var to=m.m_20182_().m_82520_(0,m.m_20206_()*.5,0);
     return p.m_284548_().m_45547_(new net.minecraft.world.level.ClipContext(c.point.m_82520_(0,.05,0),to,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p)).m_6662_()!=net.minecraft.world.phys.HitResult.Type.BLOCK;
    });
-  var targets=all.stream().sorted(Comparator.comparingDouble(m->m.m_20182_().m_82554_(c.point))).limit(u.targets()).toList();
+  var ordered=all.stream().sorted(Comparator.comparingDouble(m->m.m_20182_().m_82554_(c.point))).toList();
+  var targets=c.f==41&&!ordered.isEmpty()?PactGearGTargets.secondary(41,ordered.get(0),ordered,u.targets(),3.1,Mob::m_20280_,Mob::m_142582_):ordered.stream().limit(u.targets()).toList();
   float drained=0;
   for(int i=0;i<targets.size();i++){
    var m=targets.get(i);float hit=power*PactStaffSpell.ultimateWeight(c.f,i,m.m_20182_().m_82554_(c.point));

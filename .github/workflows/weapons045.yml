@@ -58,7 +58,7 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      matrix: {mode: [xp, energy, server, tower-ui, client, icons, solo, delay, gallery]}
+      matrix: {mode: [xp, energy, energy-client, server, tower-ui, client, icons, solo, delay, gallery]}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -100,6 +100,7 @@ jobs:
           case "${{ matrix.mode }}" in
             xp) sed -i "s/0.3.42/0.3.44/g" v2/mobxp043/run.py; python v2/mobxp043/run.py work/qa/Server native-qa/xp-qa.jar work/evidence;;
             energy) python v2/energy045/run.py work/qa/Server native-qa/energy-qa.jar work/evidence;;
+            energy-client) python v2/energy045/client_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
             server) python v2/visual0331/forge_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
             tower-ui) python v2/visual0331/tower_ui_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
             client) python v2/visual0331/client_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;

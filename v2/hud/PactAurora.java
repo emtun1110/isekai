@@ -24,7 +24,7 @@ final class PactAurora {
  static final int ENERGY_CELL=42,ENERGY_BAR_Y=37;
  static void energyCell(SmartPanel p,int x,int y,String name,int val,int max,double ratio,int color){
   p.txt(name,x,y+20,ENERGY_CELL,color);
-  p.txt(max>0?Aurora.num(Math.max(0,val))+"/"+Aurora.num(max):"—",x,y+29,ENERGY_CELL,WHITE);
+  p.txt(max>0?Aurora.num(Math.max(0,val))+"/"+Aurora.num(max):val>=0?Aurora.num(val):"—",x,y+29,ENERGY_CELL,WHITE);
   p.bar(x,y+ENERGY_BAR_Y,ENERGY_CELL,2,ratio,1,color);
  }
  // Preserve original call sites from the legacy Overlay and HUD editor. Old

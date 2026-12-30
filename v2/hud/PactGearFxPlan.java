@@ -221,7 +221,7 @@ final class PactGearFxPlan{
  }
  private static double beamWave(int f,double t){
   return switch(f){
-   case 5->.20*Math.sin(t*Math.PI*4);case 29->.27*Math.sin(t*Math.PI*2);
+   case 3->.09*Math.sin(t*Math.PI*3);case 39->.19*Math.sin(t*Math.PI*5);case 5->.20*Math.sin(t*Math.PI*4);case 29->.27*Math.sin(t*Math.PI*2);
    case 7->0;case 42->.24*Math.sin(t*Math.PI);case 18->.08*Math.sin(t*Math.PI*2);
    case 35->.16*Math.sin(t*Math.PI*6);case 36,41->.30*Math.sin(t*Math.PI*7);
    case 37->.24*Math.sin(t*Math.PI*3);case 34->.16*Math.sin(t*Math.PI*2);
@@ -235,7 +235,7 @@ final class PactGearFxPlan{
   // The centerline terminates at the authoritative endpoint. Side patterns
   // narrow to that same endpoint, do not imply another projectile or target.
   if(f==42)out.add(curve(24,w*.55,false,true,t->lerp(start,end,t).add(side(yaw).mul(-.25*Math.sin(Math.PI*t))).add(UP.mul(.1*Math.sin(Math.PI*t)))));
-  if(f==5||f==29||f==35||f==36||f==37||f==40||f==41||f==42||normalLaunch(f)){
+  if(f==3||f==18||f==39||f==5||f==29||f==35||f==36||f==37||f==40||f==41||f==42||normalLaunch(f)){
    out.add(curve(32,w*.68,false,true,t->lerp(start,end,t).add(side(yaw).mul(beamWave(f,t)*strength)).add(UP.mul(Math.sin(Math.PI*t)*(f==40?.33:.10)*strength))));
   }
   out.add(curve(32,w,false,false,t->lerp(start,end,t)));
@@ -307,14 +307,21 @@ final class PactGearFxPlan{
   double radius=1.16+.018*g;
   return switch(active.shape()){
    case ARC->arcs(f,g,yaw,origin,1);
-   case FOCUS,LINE->beamSketch(f,g,yaw,start,end,true);
+   case FOCUS,LINE->{
+    if(f==10||f==28||f==30)yield arcs(f,g,yaw,new V(dx,dy,dz),.55);
+    var lines=new ArrayList<>(beamSketch(f,g,yaw,start,end,true));
+    if(f==19)lines.add(emblem(new V(dx,dy+.12,dz),yaw,1.2,true,.095,5,2,true));
+    if(f==37)lines.add(emblem(end,yaw,.52,false,.06,7,3,true));
+    yield List.copyOf(lines);
+   }
    case RING->{
     // Real self-centered field: no false target-facing seal. Snow, frost lock
     // and generic ritual have separate horizontal sigil geometry.
-    V c=UP.mul(.22);var out=new ArrayList<Stroke>();
-    double r=Math.min(3.0,PactGearCatalog.range(f,g)*.43);
-    out.add(sigil(c,yaw,r,true,.12,f==8?1:f==33?4:2,false));
-    out.add(emblem(c.add(UP.mul(.12)),yaw,r*.72,true,.08,f==8?6:f==33?4:5,f==8||f==19?2:1,true));
+    V c=f==8?new V(dx,dy+.22,dz):UP.mul(.22);var out=new ArrayList<Stroke>();
+    double r=f==8?PactStaffSpell.ultimate(f).radius():Math.min(3.0,PactGearCatalog.range(f,g)*.43);
+    if(f==31){out.add(arc(c,yaw,r,3.2,.64,.05,.75,.15,false));out.add(arc(c,yaw+Math.PI,r*.84,3.2,-.64,-.05,.75,.10,true));}
+    else if(f==4){out.add(sigil(c,yaw,r,true,.19,4,false));out.add(emblem(c.add(UP.mul(.12)),yaw,r*.65,true,.08,6,1,true));}
+    else{out.add(sigil(c,yaw,r,true,.12,f==8?1:f==33?4:2,false));out.add(emblem(c.add(UP.mul(.12)),yaw,r*.72,true,.08,f==8?6:f==33?4:5,f==8||f==19?2:1,true));}
     yield List.copyOf(out);
    }
    case BURST->{var out=new ArrayList<>(beamSketch(f,g,yaw,start,end,true));out.addAll(sealSketch(f,g,yaw,end,radius*PactGearCatalog.castCluster(f)/3.0));yield List.copyOf(out);}
@@ -323,7 +330,7 @@ final class PactGearFxPlan{
  }
  static List<Point> cast(int f,int g,double yaw,double dx,double dy,double dz){
   var active=PactGearCatalog.active(f,g);if(active==null||!finite(yaw,dx,dy,dz)||Math.sqrt(dx*dx+dy*dy+dz*dz)>PactGearCatalog.range(f,g)+5)return List.of();
-  if(active.shape()==PactGearCatalog.Shape.FOCUS&&PactGearCatalog.hits(f,g)>1)return lockedCuts(f,g,yaw,dx,dy,dz);
+  if(active.shape()==PactGearCatalog.Shape.FOCUS&&PactGearCatalog.hits(f,g)>1&&f!=30)return lockedCuts(f,g,yaw,dx,dy,dz);
   return sample(gSketch(f,g,yaw,dx,dy,dz),f,g,48);
  }
  // Actual multi-hit melee FOCUS is not a projectile. Center each short cut
@@ -392,7 +399,7 @@ final class PactGearFxPlan{
   if(c.kind==NORMAL_SWING)return mesh(normalSwingSketch(c.family,c.grade,c.yaw),c.family,c.grade,mode,16);
   if(c.kind==NORMAL_LAUNCH)return mesh(normalLaunchSketch(c),c.family,c.grade,mode,20);
   var a=PactGearCatalog.active(c.family,c.grade);
-  if(a.shape()==PactGearCatalog.Shape.FOCUS&&PactGearCatalog.hits(c.family,c.grade)>1)return lockedRibbon(c,mode);
+  if(a.shape()==PactGearCatalog.Shape.FOCUS&&PactGearCatalog.hits(c.family,c.grade)>1&&c.family!=30)return lockedRibbon(c,mode);
   return mesh(gSketch(c.family,c.grade,c.yaw,c.dx,c.dy,c.dz),c.family,c.grade,mode,32);
  }
  private static Point guardPoint(Cast c,double t,double radius){double a=(t-.5)*Math.PI*.94,side=Math.sin(a)*radius,up=Math.cos(a)*radius*.72;
