@@ -1,0 +1,12 @@
+{
+  "ecj_sha256": "97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e",
+  "r12_archive_sha256": "d007c78649ecdea1ba62bf29d15fed4f89eadb0d7571f35b306e9e47d83e3e6e",
+  "candidate_archive_sha256": "11b388a0b766d6c14900d8de3dcd2ff5bee9303a38600db72001d8bb2dc56b2a",
+  "changed_entries": {
+    "vn/isekai/ArtDirector$Design.class": "1f46ca29319cb3a976ef201d135f5457f811c37fb00d0b7c9d114f9ce7af171b",
+    "vn/isekai/HeroConcept.class": "7b8d4e6bdea95a0f069ab59027ed8db183be35aaf0ed8cd9f2476d9faab51b4a",
+    "vn/isekai/ArtDirector$Curve.class": "41e46dff7e0d89251f5697484012509815cf816f16c375d926c5a2a869ce91e0",
+    "vn/isekai/ArtDirector.class": "8ebc65e9b030d25a030fa25403ebf874076de027e7c6501357954ef926aa02b6",
+    "vn/isekai/ArtDirector$Shape.class": "e4616de7dbc8c0eac745f52b32baf3df938bc6c98a6a72b842f7a1058b773185"
+  }
+}
