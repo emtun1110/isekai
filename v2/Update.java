@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.1").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.2").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -103,11 +103,28 @@ public final class Update {
  static final Map<String,String> EXTERNAL_MODS=Map.of(
   "MutantMonsters-v8.0.8-1.20.1-Forge.jar","9a1835dd388a04c37acb1384e7c39650804103b3dd9d4b3910fd49022d18a4bf\thttps://cdn.modrinth.com/data/derP0ten/versions/CUgYzMnF/MutantMonsters-v8.0.8-1.20.1-Forge.jar",
   "PuzzlesLib-v8.1.36-1.20.1-Forge.jar","103f1d46c16023e346802a9b2024db885cf8dc3a43ee5106bcd5ed8165073efd\thttps://cdn.modrinth.com/data/QAGBst4M/versions/hOfDHA4g/PuzzlesLib-v8.1.36-1.20.1-Forge.jar",
-  "ysm-2.6.5-forge+mc1.20.1-release.jar","25b5e902b96f4c298690208f8b433cbc31737c23f87590354dbd86f00207bc8f\thttps://cdn.modrinth.com/data/86xjpqqS/versions/Zqooxsd2/ysm-2.6.5-forge%2Bmc1.20.1-release.jar");
+  "ysm-2.6.5-forge+mc1.20.1-release.jar","25b5e902b96f4c298690208f8b433cbc31737c23f87590354dbd86f00207bc8f\thttps://cdn.modrinth.com/data/86xjpqqS/versions/Zqooxsd2/ysm-2.6.5-forge%2Bmc1.20.1-release.jar",
+  "photon-forge-1.20.1-1.1.17.jar","3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb\thttps://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar");
+ static final String PHOTON_MOD="photon-forge-1.20.1-1.1.17.jar";
  static final String YSM_MOD="ysm-2.6.5-forge+mc1.20.1-release.jar";
  static boolean externalMod(String name,String digest){String pinned=EXTERNAL_MODS.get(name);return pinned!=null&&pinned.startsWith(digest+"\t");}
+ static boolean approvedExternalSet(Set<String> seen,boolean photonRequired){
+  if(seen.equals(EXTERNAL_MODS.keySet()))return true;
+  if(photonRequired)return false;
+  var legacy=new HashSet<>(EXTERNAL_MODS.keySet());legacy.remove(PHOTON_MOD);
+  if(seen.equals(legacy))return true;
+  legacy.remove(YSM_MOD);return seen.equals(legacy);
+ }
+ static boolean photonRequired(ZipFile zip){
+  var pat=Pattern.compile("(?:^|/)mods/Isekai-(\\d+\\.\\d+\\.\\d+)[.]jar$");
+  for(var e:Collections.list(zip.entries())){
+   var m=pat.matcher(e.getName());if(m.find()&&gameVersion(m.group(1)).compareTo(gameVersion("0.3.48"))>=0)return true;
+  }
+  return false;
+ }
  static void externalMods(ZipFile zip,Path mods,Path stage)throws Exception{
-  var entry=zip.getEntry("EXTERNAL-MODS.tsv");if(entry==null)return;
+  boolean needsPhoton=photonRequired(zip);
+  var entry=zip.getEntry("EXTERNAL-MODS.tsv");if(entry==null){require(!needsPhoton,"Thiếu danh sách Photon");return;}
   require(entry.getSize()>0&&entry.getSize()<=4096,"Danh sách mod ngoài không hợp lệ");
   Set<String> seen=new HashSet<>();
   try(var in=zip.getInputStream(entry);var r=new BufferedReader(new InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8))){
@@ -120,8 +137,7 @@ public final class Update {
     require(hash(dest).equalsIgnoreCase(a[1]),"Sai SHA-256 mod ngoài "+a[0]);
    }
   }
-  var legacy=new HashSet<>(EXTERNAL_MODS.keySet());legacy.remove(YSM_MOD);
-  require(seen.equals(EXTERNAL_MODS.keySet())||seen.equals(legacy),"Thiếu mod phụ");
+  require(approvedExternalSet(seen,needsPhoton),"Thiếu mod phụ");
  }
  static void apply(Path root,boolean server,Path archive,String expected)throws Exception{
   apply(root,server,archive,expected,p->{} );
@@ -849,7 +865,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="8.1";
+ static final String UI_VERSION="8.2";
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -930,7 +946,7 @@ public final class Update {
   var emblem=crest();frame.setIconImage(emblem.getImage());top.add(new javax.swing.JLabel(emblem),java.awt.BorderLayout.WEST);
   var heading=panel(new java.awt.GridLayout(3,1,0,1),UI_BG);
   heading.add(label("C E L E S T I A L    F O R G E",12,UI_GOLD,true));
-  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 8.1    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
+  titleLabel=label("ISEKAI SMART UPDATER",25,UI_TEXT,true);heading.add(titleLabel);heading.add(label("Bộ cập nhật 8.2    •    Java "+Runtime.version().feature()+"",13,UI_MUTED,false));top.add(heading,java.awt.BorderLayout.CENTER);
   var badge=panel(new java.awt.GridLayout(2,1,0,5),UI_CARD);badge.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(UI_EDGE),javax.swing.BorderFactory.createEmptyBorder(9,15,9,15)));
   modeLabel=label(uiMode,13,UI_ICE,true);versionLabel=label("BẢN ĐÍCH   "+uiTag,12,UI_MUTED,false);badge.add(modeLabel);badge.add(versionLabel);top.add(badge,java.awt.BorderLayout.EAST);root.add(top,java.awt.BorderLayout.NORTH);
   var body=panel(new java.awt.BorderLayout(14,0),UI_BG);
@@ -1052,7 +1068,7 @@ public final class Update {
  }
  static void download(String url,Path archive)throws Exception{
   long offset=Files.size(archive);
-  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.1").header("Accept-Encoding","identity");
+  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Updater/8.2").header("Accept-Encoding","identity");
   if(offset>0)builder.header("Range","bytes="+offset+"-");
   var result=http.send(builder.build(),HttpResponse.BodyHandlers.ofInputStream());
   try(var in=result.body()){
