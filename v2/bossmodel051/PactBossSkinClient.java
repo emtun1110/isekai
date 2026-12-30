@@ -68,9 +68,18 @@ public final class PactBossSkinClient {
    case 17->turn(s,walk*.07f,0,walk*.04f);
    case 18->turn(s,0,idle*.12f+cast.spread()*.40f,-.06f+swing*.09f);
    case 19->turn(s,0,-idle*.12f-cast.spread()*.40f,.06f-swing*.09f);
+   default -> {float wave=(float)Math.sin(t*.15+id*.57f);
+    switch(p.flex()){
+     case 1,2->turn(s,wave*.04f+walk*.07f,0,wave*.035f);
+     case 3,4->turn(s,p.parent()%2==0?-.08f: .08f,0,wave*.009f);
+     case 5->turn(s,walk*.17f+wave*.04f,0,walk*.025f);
+     case 6,7->turn(s,.03f+Math.abs(walk)*.13f+wave*.06f,0,walk*.035f);
+     case 8->turn(s,0,wave*.065f,cast.spread()*.05f+wave*.025f);
+    }
+   }
   }
-  for(var q:m.faces())if(q.part()==id){var mat=s.m_85850_();v(sink,mat,q,q.a(),light);v(sink,mat,q,q.b(),light);v(sink,mat,q,q.c(),light);v(sink,mat,q,q.d(),light);}
-  for(int j=id+1;j<m.pivots().size();j++)if(BossSkinPlan.PARENTS[j][0]==id)drawPart(s,sink,m,j,t,speed,cast,light);
+  for(var q:m.parts().get(id)){var mat=s.m_85850_();v(sink,mat,q,q.a(),light);v(sink,mat,q,q.b(),light);v(sink,mat,q,q.c(),light);v(sink,mat,q,q.d(),light);}
+  for(int j:m.children().get(id))drawPart(s,sink,m,j,t,speed,cast,light);
   s.m_85849_();
  }
  public static boolean render(Entity entity,double x,double y,double z,float partial,PoseStack pose,MultiBufferSource buffers,int light){
@@ -82,7 +91,7 @@ public final class PactBossSkinClient {
   var motion=actor.m_20184_();float velocity=(float)Math.hypot(motion.f_82479_,motion.f_82481_);
   var cast=PactBossFxClient.actorPose(actor,partial);
   float height=Math.max(.5f,Math.min(7f,actor.m_20206_()))/1.04f;
-  pose.m_85836_();pose.m_252880_(x,y,z);float yaw=actor.f_20884_+(float)Math.IEEEremainder(actor.f_20883_-actor.f_20884_,360)*partial;
+  pose.m_85836_();pose.m_252880_((float)x,(float)y,(float)z);float yaw=actor.f_20884_+(float)Math.IEEEremainder(actor.f_20883_-actor.f_20884_,360)*partial;
   pose.m_252781_(new Quaternionf().rotationY((float)Math.toRadians(-yaw)));
   pose.m_252880_(0,cast.lift()*height,0);pose.m_85841_(height*cast.width(),height*cast.height(),height*cast.width());
   drawPart(pose,sink,model,0,t,velocity,cast,light);pose.m_85849_();

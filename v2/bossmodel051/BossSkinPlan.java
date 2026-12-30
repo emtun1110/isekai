@@ -6,8 +6,8 @@ final class BossSkinPlan {
  static final int[][] PARENTS={{-1},{0},{1},{1},{3},{4},{1},{6},{7},{0},{9},{10},{0},{12},{13},{2},{1},{0},{1},{1}};
  record V(float x,float y,float z,float u,float v){}
  record Quad(int part,int mat,V a,V b,V c,V d,float nx,float ny,float nz){}
- record Pivot(float x,float y,float z){}
- record Model(String name,List<Pivot> pivots,List<Quad> faces){}
+ record Pivot(float x,float y,float z,int parent,int flex){}
+ record Model(String name,List<Pivot> pivots,List<Quad> faces,List<List<Quad>> parts,List<List<Integer>> children){}
  static final String[] NAMES={"Mossbound Sentinel","Dune Reaper","Frost Oracle","Infernal Archivist","Tide Sovereign","Ember Herald","Coral Huntress","Lunar Knight","Void Seraph","Astral Emperor"};
  static int family(int floor){return Math.floorMod((Math.max(5,floor)-5)/10,10);}
  static int skin(int floor){return family(floor)*3+Math.floorMod(floor/100,3);}
@@ -17,7 +17,8 @@ final class BossSkinPlan {
  static class B {
   final int f; final List<Quad> faces=new ArrayList<>(); final List<Pivot> p=new ArrayList<>();
   B(int f){this.f=f;}
-  void pivot(float x,float y,float z){p.add(new Pivot(x,y,z));}
+  void pivot(float x,float y,float z){p.add(new Pivot(x,y,z,PARENTS[p.size()][0],0));}
+  int bone(int parent,int flex,double x,double y,double z){int id=p.size();p.add(new Pivot((float)x,(float)y,(float)z,parent,flex));return id;}
   static V v(double x,double y,double z,float u,float v){return new V((float)x,(float)y,(float)z,u,v);}
   void quad(int part,int mat,V a,V b,V c,V d){float x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,X=c.x-a.x,Y=c.y-a.y,Z=c.z-a.z;float nx=y*Z-z*Y,ny=z*X-x*Z,nz=x*Y-y*X;float ln=(float)Math.sqrt(nx*nx+ny*ny+nz*nz);if(ln<1e-7)return;faces.add(new Quad(part,mat,a,b,c,d,nx/ln,ny/ln,nz/ln));}
   // Upright tapered elliptical section along Y. Chamfered, not cube chains.
@@ -83,15 +84,24 @@ final class BossSkinPlan {
    double a=j*2*Math.PI/strands, x=.066*Math.sin(a),z=.050*Math.cos(a), front=z>.02?1:0;
    double end=front==1?.12+.019*Math.sin(j*3):f==2||f==6||f==8?-.19:f==3?-.10: -.015;
    if(front==1&&Math.abs(x)>.045)end-=.035;
-   b.shard(HAIR,4,x,.169,z,x*1.19,end,z*1.31, .019,.017);
-   if(j%2==0)b.shard(HAIR,5,x*.72,.166,z*.8,x*1.09,end+.025,z*1.25,.012,.010);
+   int lock=b.bone(HAIR,1,x,.169,z);
+   double dx=x*.19,dy=end-.169,dz=z*.31;
+   b.shard(lock,4,0,0,0,dx,dy*.61,dz*.70,.019,.017);
+   int tip=b.bone(lock,2,dx,dy*.54,dz*.64);
+   b.shard(tip,j%2==0?5:4,0,0,0,dx*.29,dy*.46,dz*.36,.010,.009);
+   if(j%2==0)b.shard(lock,5,-x*.13,-.002,-z*.10,dx*.93,dy*.44,dz*.65,.010,.008);
   }
   for(int s=-1;s<=1;s+=2){
    int u=s<0?LU:RU,v=u+1,h=u+2,t=s<0?LT:RT,k=t+1,g=t+2;
    b.rings(u,1,10,0,0,new float[][]{{-.16f,.045f,.049f},{-.075f,.058f,.061f},{.0f,.078f,.074f},{.037f,.047f,.050f}});
    b.rings(v,2,10,0,0,new float[][]{{-.145f,.038f,.042f},{-.10f,.052f,.050f},{-.018f,.053f,.059f},{.015f,.037f,.040f}});
    b.rings(h,0,10,0,.008f,new float[][]{{-.073f,.024f,.022f},{-.036f,.036f,.034f},{.0f,.029f,.028f}});
-   for(int j=0;j<4;j++)b.shard(h,0,-.023+j*.016,-.038,.009,-.025+j*.016,-.093,.026,.008,.009);
+   for(int j=0;j<4;j++){
+    int finger=b.bone(h,3,-.023+j*.016,-.036,.009);
+    b.shard(finger,0,0,0,0,-.001,-.032,.009,.008,.008);
+    int tip=b.bone(finger,4,0,-.025,.007);
+    b.shard(tip,0,0,0,0,-.002,-.031,.011,.006,.007);
+   }
    b.rings(t,1,10,0,0,new float[][]{{-.24f,.046f,.053f},{-.12f,.072f,.075f},{-.02f,.081f,.080f}});
    b.rings(k,2,10,0,0,new float[][]{{-.21f,.040f,.048f},{-.14f,.054f,.059f},{-.04f,.064f,.065f},{0,.046f,.05f}});
    b.rings(g,2,10,0,.03f,new float[][]{{-.05f,.055f,.093f},{-.025f,.061f,.10f},{.03f,.044f,.065f}});
@@ -113,12 +123,17 @@ final class BossSkinPlan {
   int n=robe?12:armor?8:hunter?4:6;
   for(int i=0;i<n;i++){double a=(i+.25)*2*Math.PI/n, d=robe?.28:armor?.26:.20, w=robe?.24:armor?.18:.165;
    double length=robe?(f==8?.39:.35):armor?.16:hunter?(i%2==0?.11:.18):.24;
-   b.panel(SKIRT,1,new double[][]{{.135*Math.sin(a-d),.03,.093*Math.cos(a-d)},{.135*Math.sin(a+d),.03,.093*Math.cos(a+d)},{w*Math.sin(a+d),-length,.15*Math.cos(a+d)},{w*Math.sin(a-d),-length,.15*Math.cos(a-d)}});
-   b.shard(SKIRT,3,.139*Math.sin(a),.025,.10*Math.cos(a),w*.95*Math.sin(a),-length+.02,.16*Math.cos(a),.009,.007);
+   double bx=.135*Math.sin(a),by=.03,bz=.093*Math.cos(a);
+   int panel=b.bone(SKIRT,5,bx,by,bz);
+   b.panel(panel,1,new double[][]{{.135*Math.sin(a-d)-bx,0,.093*Math.cos(a-d)-bz},{.135*Math.sin(a+d)-bx,0,.093*Math.cos(a+d)-bz},{w*Math.sin(a+d)-bx,-length-by,.15*Math.cos(a+d)-bz},{w*Math.sin(a-d)-bx,-length-by,.15*Math.cos(a-d)-bz}});
+   b.shard(panel,3,.139*Math.sin(a)-bx,.025-by,.10*Math.cos(a)-bz,w*.95*Math.sin(a)-bx,-length+.02-by,.16*Math.cos(a)-bz,.009,.007);
   }
   if(f!=1&&f!=4&&f!=6){for(int j=0;j<7;j++){double x=(j-3)*.045; double length=robe?.57:f==9?.55:.36;
-   b.panel(CAPE,1,new double[][]{{x-.025,0,-.01},{x+.025,0,-.01},{x*1.6+.045,-length,-.13},{x*1.6-.045,-length,-.13}});
-   b.shard(CAPE,3,x,-.01,-.012,x*1.6,-length+.03,-.132,.008,.005);
+   int ribbon=b.bone(CAPE,6,x,0,-.01);
+   b.panel(ribbon,1,new double[][]{{-.025,0,0},{.025,0,0},{x*.3+.035,-length*.55,-.07},{x*.3-.035,-length*.55,-.07}});
+   int lower=b.bone(ribbon,7,x*.3,-length*.55,-.07);
+   b.panel(lower,1,new double[][]{{-.035,0,0},{.035,0,0},{x*.3+.045,-length*.45,-.05},{x*.3-.045,-length*.45,-.05}});
+   b.shard(lower,3,0,0,-.001,x*.3,-length*.45+.03,-.052,.008,.005);
   }}
   // Distinct silhouette families: guardian shield, scythe, spell rod,
   // grimoire, trident, glaive, bow, saber, feather wings, imperial lance.
@@ -130,7 +145,16 @@ final class BossSkinPlan {
    case 5,7,9 -> {b.shard(RH,3,0,-.18,.02,0,.17,.02,.025,.025);b.shard(RH,2,-.045,.08,.02,.045,.08,.02,.026,.020);b.shard(RH,5,0,.1,.02,.025,.53+(f==9?.12:0),.02,.057,.020);}
    case 6 -> {for(int j=-4;j<4;j++){double a=j*.23,aa=(j+1)*.23;b.shard(LH,3,.17*Math.cos(a),.25*Math.sin(a),.05,.17*Math.cos(aa),.25*Math.sin(aa),.05,.014,.014);}b.shard(LH,5,.1,-.20,.05,.1,.20,.05,.004,.004);}
   }
-  if(f==5||f==6||f==8||f==9)for(int s=-1;s<=1;s+=2)for(int j=0;j<8;j++)b.shard(s<0?WINGL:WINGR,j%3==0?3:4,s*(.025+j*.024),.03-j*.01,-.04,s*(.20+j*.038),.21-j*.058,-.09,.044,.017);
-  return new Model(NAMES[f],List.copyOf(b.p),List.copyOf(b.faces));
+  if(f==5||f==6||f==8||f==9)for(int s=-1;s<=1;s+=2)for(int j=0;j<8;j++){
+   int feather=b.bone(s<0?WINGL:WINGR,8,s*(.025+j*.024),.03-j*.01,-.04);
+   double dx=s*(.175+j*.014),dy=.18-j*.048;
+   b.shard(feather,j%3==0?3:4,0,0,0,dx,dy,-.05,.044,.017);
+   b.shard(feather,5,0,0,-.012,dx*.80,dy*.8,-.052,.013,.006);
+  }
+  List<List<Quad>> byPart=new ArrayList<>();List<List<Integer>> children=new ArrayList<>();
+  for(int i=0;i<b.p.size();i++){byPart.add(new ArrayList<>());children.add(new ArrayList<>());}
+  for(var q:b.faces)byPart.get(q.part()).add(q);
+  for(int j=1;j<b.p.size();j++)children.get(b.p.get(j).parent()).add(j);
+  return new Model(NAMES[f],List.copyOf(b.p),List.copyOf(b.faces),byPart.stream().map(List::copyOf).toList(),children.stream().map(List::copyOf).toList());
  }
 }
