@@ -25,7 +25,7 @@ final class PactBossFocus {
  private int braking,range,impulseTicks,stalled;
  private double impulseX,impulseZ,impulseY,lastX,lastZ,pathSpeed=.68,lastYaw=Double.NaN,holdYaw;
  private long nextPath,lastPath=Long.MIN_VALUE/2,nextStop,lastMotion=Long.MIN_VALUE;
- private boolean held,tracked;
+ private boolean held,tracked,wall;
  private PactBossRecovery.Spot escape;
  private long escapingUntil,nextEscape;
  private UUID escapeTarget;
@@ -63,6 +63,15 @@ final class PactBossFocus {
    if(!level.m_46749_(pos)||!level.m_6857_().m_61937_(pos))return false;
   }
   return !level.m_186434_(boss,b).iterator().hasNext();
+ }
+ static boolean wallPressure(Room r,Mob boss){
+  var b=boss.m_20191_();double lo=PactTerrain.lo(r),hi=PactTerrain.hi(r)+1;
+  if(Math.min(Math.min(b.f_82288_-r.x-lo,r.x+hi-b.f_82291_),Math.min(b.f_82290_-lo,hi-b.f_82293_))<1.20)return true;
+  // Interior obstacle pins are also relevant; require two blocked directions.
+  int blocked=0;
+  for(double[] d:new double[][]{{.75,0},{-.75,0},{0,.75},{0,-.75}})
+   if(!safeAt(r,boss,boss.m_20185_()+d[0],boss.m_20186_(),boss.m_20189_()+d[1]))blocked++;
+  return blocked>=2;
  }
  static boolean safeSweep(Room r,Mob boss,double dx,double dz){
   return swept(boss.m_20185_(),boss.m_20189_(),dx,dz,
@@ -116,6 +125,8 @@ final class PactBossFocus {
  static boolean landing(Room r,Mob boss,ServerPlayer target,double x,double z){
   if(!safeAt(r,boss,x,80,z))return false;
   var box=offsetBox(boss,x,80,z);var level=boss.m_9236_();
+  double lo=PactTerrain.lo(r),hi=PactTerrain.hi(r)+1;
+  if(Math.min(Math.min(box.f_82288_-r.x-lo,r.x+hi-box.f_82291_),Math.min(box.f_82290_-lo,hi-box.f_82293_))<.9)return false;
   for(double xx:new double[]{box.f_82288_+.10,box.f_82291_-.10})for(double zz:new double[]{box.f_82290_+.10,box.f_82293_-.10}){
    var feet=new AABB(xx-.08,79.82,zz-.08,xx+.08,80.01,zz+.08);
    if(!level.m_186434_(boss,feet).iterator().hasNext())return false;
@@ -136,7 +147,9 @@ final class PactBossFocus {
    Isekai.bar(p,done?"§6Boss đã đổi vị trí • cảnh giác":"§e⚠ Boss sắp thoát góc • giữ khoảng cách");
    // Distinct harmless destination ring, confined to the current room.
    for(int i=0;i<12;i++){
-    double a=i*Math.PI/6,x=at.x()+.8*Math.cos(a),z=at.z()+.8*Math.sin(a);
+    double a=i*Math.PI/6;
+    double radius=Math.max(.8,Math.min(2.5,(boss.m_20191_().f_82291_-boss.m_20191_().f_82288_)/2+.5));
+    double x=at.x()+radius*Math.cos(a),z=at.z()+radius*Math.sin(a);
     if(PactTerrain.inside(r,x-r.x-.5,80,z-.5))PactSignals.particle(p,PactSignals.GOLD,x,80.25,z,1);
    }
   }
@@ -151,7 +164,12 @@ final class PactBossFocus {
    if(recoveryHeld(r,life)||!valid(r,boss,target)||!Objects.equals(escapeTarget,Isekai.id(target))||escapePhase!=life.phase){
     escape=null;nextEscape=now+PactBossRecovery.RETRY;return false;
    }
-   if(now<escapingUntil){boss.m_21573_().m_26573_();life.wait=Math.max(2,life.wait);return true;}
+   if(now<escapingUntil){
+    boss.m_21573_().m_26573_();life.wait=Math.max(2,life.wait);
+    // Keep the warned point readable through the windup without moving it.
+    if(escapingUntil-now==8)warn(r,boss,life,escape,false);
+    return true;
+   }
    var at=escape;escape=null;
    // Revalidate live geometry and players at the end of warning; never
    // change the announced landing point silently.
@@ -177,7 +195,9 @@ final class PactBossFocus {
   long clock=now+life.signature*7L+life.phase*11L;
   // The actor and target do not move during this synchronous navigation decision.
   boolean visible=boss.m_142582_(p);
-  Mode mode=mode(profile,false,true,distance,visible,stalled,clock);
+  if(now-lastPath>=8)wall=wallPressure(r,boss);
+  int intensity=intensity(life.hp,life.max);
+  Mode mode=tactic(life.signature,intensity,false,true,distance,visible,stalled,wall,clock);
   pathSpeed=ease(pathSpeed,pathSpeed(profile,mode),.035);
   var nav=boss.m_21573_();nav.m_26517_(pathSpeed);
   // Short tactical windows may change the route, but never replan more frequently than once per 8 ticks.
@@ -185,10 +205,10 @@ final class PactBossFocus {
   if(now-lastPath<8)return;
   if(tracked){
    double movement=Math.hypot(boss.m_20185_()-lastX,boss.m_20189_()-lastZ);
-   stalled=PactBossRecovery.blocked(distance,visible,movement)?Math.min(4,stalled+1):0;
+   stalled=PactBossRecovery.blocked(distance,visible,movement,wall)?Math.min(4,stalled+1):0;
   }
   tracked=true;lastX=boss.m_20185_();lastZ=boss.m_20189_();
-  mode=mode(profile,false,true,distance,visible,stalled,clock);
+  mode=tactic(life.signature,intensity,false,true,distance,visible,stalled,wall,clock);
   nextPath=now+profile.refresh();lastPath=now;lastMode=mode;
   if(mode==Mode.STRAFE||mode==Mode.RETREAT||mode==Mode.RECOVER){
    int direction=(Math.floorDiv(clock,profile.cycle())+life.signature)%2==0?1:-1;
@@ -260,7 +280,8 @@ final class PactBossFocus {
   var eligible=new ArrayList<ServerPlayer>(team.size());
   for(ServerPlayer p:team)if(valid(r,boss,p))eligible.add(p);
   int count=eligible.size();
-  boolean rotate=now-since>=profile.rotation()&&count>1;
+  boolean rotate=now-since>=profile.rotation()&&count>1
+    &&(stalled<2||!wall);
   for(ServerPlayer p:eligible){
    UUID id=Isekai.id(p);
    var ref=occupants.get(id);if(ref==null||ref.get()!=p)occupants.put(id,new java.lang.ref.WeakReference<>(p));

@@ -40,7 +40,9 @@ public final class PactAscent {
  static final int[][] KING={{},{0,1,3},{6,7,8,5},{2,4,9,5},{0,8,2,9,5},{9,2,5,8,0,1},{3,7,4,6},{1,9,6,3,2},{7,0,5,4,8},{8,6,2,1,9,4},{9,3,6,0,4,8,2,5},{0,4,8,2,6},{3,7,2,5,9},{6,8,0,1,7},{5,9,1,6,8},{9,2,4,6,0,5},{7,0,4,9,3,1},{1,8,6,2,7,5},{9,4,0,5,8,1,2},{4,2,7,9,6,3,8},{0,9,1,8,2,7,3,6,4,5}};
  static void skill(Titan.Life life){
   int[] moves=KING[1+(life.phase-1)%20];
-  life.cast=moves[(life.turn+life.signature)%moves.length];
+  life.cast=life.floor<500
+    ?PactBossMotionPlan.skill(life.signature,PactBossMotionPlan.intensity(life.hp,life.max),life.turn)
+    :moves[(life.turn+life.signature)%moves.length];
  }
  static final class Run {
   int terrainPhase,rest,last,count=1,form,prior;
