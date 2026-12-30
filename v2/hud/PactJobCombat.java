@@ -178,6 +178,33 @@ final class PactJobCombat {
   }
   return List.copyOf(result);
  }
+ // Server-issued previews are tied to the connection, actual profession,
+ // loadout page, skill rank, current level and exact available SP.
+ static final Map<Object,PactSkillQuote.Ledger> skillQuotes=new WeakHashMap<>();
+ static PactSkillQuote.Snapshot skillSnapshot(ServerPlayer p,int slot){
+  var k=kit(p);if(k==null||slot<1||slot>5)return null;
+  var s=k.skills().get(slot-1);int r=rank(p,slot-1),page=Pact.n(p,"page");
+  if(page<0||page>2)return null;
+  return new PactSkillQuote.Snapshot(k.id(),page,slot,r,s.maxRank(),skillLevel(p),r==s.maxRank()?0:s.level(r),
+   r==s.maxRank()?0:s.cost(r),spare(p));
+ }
+ static void addSkillQuote(ServerPlayer p,int slot,List<String> rows){
+  var snapshot=skillSnapshot(p,slot);
+  if(snapshot!=null&&p.f_8906_!=null)rows.add(skillQuotes.computeIfAbsent(p.f_8906_,c->new PactSkillQuote.Ledger()).issue(snapshot).wire());
+ }
+ static String purchaseQuote(ServerPlayer p,int kit,int slot,int token){
+  var book=p.f_8906_==null?null:skillQuotes.get(p.f_8906_);
+  if(book==null)return PactSkillQuote.STALE;
+  var current=skillSnapshot(p,slot);
+  return book.purchase(token,kit,slot,current,()->{
+   if(!free(p)||p.m_5803_()||p.f_36096_!=p.f_36095_)return "Hiện chưa thể học chiêu.";
+   return buy(p,kit,slot,current.rank());
+  });
+ }
+ static String skillReceipt(ServerPlayer p,int token){
+  var book=p.f_8906_==null?null:skillQuotes.get(p.f_8906_);
+  return book==null?null:book.lookup(token);
+ }
  static String buy(ServerPlayer p,int quoteKit,int id,int expected){
   var k=kit(p);
   if(k==null||k.id()!=quoteKit||id<1||id>5)return "Nghề hoặc chiêu đã đổi. Mở lại bảng.";
@@ -255,6 +282,7 @@ final class PactJobCombat {
   else if(r>0){for(int j=0;j<4;j++)if(bound(p,j)==i+1)rows.add("Ô đang gán: "+(j+1));}
   rows.add(r==s.maxRank()?"Đã đạt bậc tối đa.":"Bậc "+(r+1)+": Cấp "+s.level(r)+" • "+s.cost(r)+" SP (còn "+spare(p)+")");
   PactEvolution.detail(p,i,rows);
+  addSkillQuote(p,i+1,rows);
   return PactSkillInfo.encode(s.name(),rows);
  }
  private static String shadowDetail(ServerPlayer p,PactJobSkills.Skill s,int rank){
@@ -277,6 +305,7 @@ final class PactJobCombat {
   if(recovery>0)rows.add(String.format(Locale.ROOT,"Cây kỹ năng: −%.2f%% hồi chiêu",recovery/100.0));
   rows.add(rank==cap?"MAX": "Bậc tiếp: Lv "+s.level(rank)+" • "+s.cost(rank)+" SP • Còn "+spare(p)+" SP");
   PactEvolution.detail(p,i,rows);
+  addSkillQuote(p,i+1,rows);
   return PactSkillInfo.encode(s.name(),rows);
  }
  private static String compare(int rank,int cap,java.util.function.IntFunction<Number> f){

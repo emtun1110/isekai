@@ -125,6 +125,11 @@ public class PactWire {
  record Harbor(int key,int slot){}
  record TreeRequest(int op,int node,int revision,int quote,int serial){}
  record JobRequest(int op,int kit,int skill,int value){}
+ static final PactSkillQuote.Client skillPurchase=new PactSkillQuote.Client();
+ static void skillPurchaseResult(ServerPlayer p,int token,String text){
+  if(token>0&&text!=null&&!text.isBlank()&&p.f_8906_!=null&&channel!=null)
+   channel.send(PacketDistributor.PLAYER.with(()->p),new Book("~K"+token+"|"+text));
+ }
  static void jobRequest(int op,int kit,int skill,int value){
   if(channel!=null)channel.sendToServer(new JobRequest(op,kit,skill,value));
  }
@@ -180,6 +185,12 @@ public class PactWire {
    channel.send(PacketDistributor.PLAYER.with(()->q),packet);
  }
  static void receive(String value){
+  if(value.startsWith("~K")){
+   int split=value.indexOf('|');if(split>2&&split<13)try{
+    skillPurchase.receipt(Integer.parseInt(value.substring(2,split)),value.substring(split+1));
+   }catch(NumberFormatException ignored){}
+   return;
+  }
   if(value.startsWith("~S")){PactStaffClient.pose(value.substring(2));return;}
   if(value.startsWith("~J")){PactGiftScreen.receive(value.substring(2));return;}
   if(value.startsWith("~Q")){PactAppraisalScreen.receive(value.substring(2));return;}
@@ -291,7 +302,9 @@ public class PactWire {
   },b->new JobRequest(b.m_130242_(),b.m_130242_(),b.m_130242_(),b.m_130242_()),(f,c)->{
    var ctx=c.get();var p=ctx.getSender();Object careerConnection=p==null?null:p.f_8906_;
    ctx.enqueueWork(()->{
-    if(!uiCurrent(p,careerConnection)||!ctx.getNetworkManager().m_129536_()||f.op<0||f.op>4)return;
+    if(!uiCurrent(p,careerConnection)||!ctx.getNetworkManager().m_129536_()||f.op<0||f.op>6)return;
+    if(f.op==5){skillPurchaseResult(p,f.value,PactJobCombat.purchaseQuote(p,f.kit,f.skill,f.value));send(p);return;}
+    if(f.op==6){skillPurchaseResult(p,f.value,PactJobCombat.skillReceipt(p,f.value));return;}
     if(f.op>=3){if(PactShadowUltimate.holding(p)){
      if(f.op==3)PactShadowUltimate.release(p);else PactShadowUltimate.cancel(p);
      shadowHold(p,false);
