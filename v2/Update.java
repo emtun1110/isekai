@@ -682,7 +682,7 @@ public final class Update {
    game=server?root.resolve("Server"):root;
    dir=root.resolve("ISEKAI-backups");configDirectory(dir);
    objects=dir.resolve("objects");configDirectory(objects);
-   for(String name:List.of("config","defaultconfigs","options.txt","optionsof.txt","servers.dat","server.properties","user_jvm_args.txt","giftcode.txt","treasure.txt")){
+   for(String name:List.of("config","defaultconfigs","resourcepacks","options.txt","optionsof.txt","servers.dat","server.properties","user_jvm_args.txt","giftcode.txt","treasure.txt")){
     Path entry=game.resolve(name);
     if(Files.notExists(entry,LinkOption.NOFOLLOW_LINKS))continue;
     try(var walk=Files.walk(entry)){
