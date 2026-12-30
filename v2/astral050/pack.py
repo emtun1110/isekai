@@ -17,7 +17,7 @@ def entry_digest(path):
   for n in sorted(z.namelist()):
    h.update(n.encode());h.update(b'\0');h.update(hashlib.sha256(z.read(n)).digest())
  return h.hexdigest()
-assert entry_digest(jar)=='921ea10e9260f3151271645d833f3c0db31dd9146491210465c3b07b48e57291'
+assert entry_digest(jar)=='7b6cf4eb69e3a8e0907ba99cb644b18f72d74b03e0ced9d070a555ee45307381'
 out.mkdir(parents=True,exist_ok=False);newjar=out.parent/'Isekai-0.3.50.jar'
 with ZipFile(old/'Isekai-0.3.49-Server.zip') as z:BASE_SHA=sha(z.read('Server/mods/Isekai-0.3.49.jar'))
 with ZipFile(jar) as a,ZipFile(newjar,'w',ZIP_DEFLATED,compresslevel=3) as b:

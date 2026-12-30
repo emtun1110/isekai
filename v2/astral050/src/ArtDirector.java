@@ -175,7 +175,8 @@ final class ArtDirector {
   int fixed=p.shape==Shape.GUARD?4:p.shape==Shape.BEAST?6:0;
   int segments=Math.min(!impact?7:targets.size()>1?7:13,(64-old.size()-fixed)/Math.max(2,ribbons*2));
   if(segments<2)return old;
-  segments=Math.min(segments,Math.max(4,(int)Math.round(13*fade)));
+  double detail=fade*(1-.60*ease((lod-10)/12));
+  segments=Math.min(segments,Math.max(4,(int)Math.round(13*detail)));
   var art=new ArrayList<Quad>(Math.min(64,2*ribbons*segments+fixed));
   switch(p.shape){
    case CUT -> {
@@ -259,7 +260,7 @@ final class ArtDirector {
   for(int i=0;i<art.size();i++)out.add(art.get(i));
   if(old instanceof SigilFx.Batch b){
    int remain=144-out.size()-core, optional=oldDecals-core,seen=0,chosen=0;
-   int keep=Math.min(remain,(int)Math.ceil(optional*(.58+.42*fade)));
+   int keep=Math.min(remain,(int)Math.ceil(optional*(.40+.60*detail)));
    for(var tile:b.decals){
     if(tile.id()<16){out.decals.add(tile);continue;}
     boolean take=keep>0&&seen++==chosen*optional/keep&&chosen<keep;

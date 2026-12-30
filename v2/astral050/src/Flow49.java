@@ -20,7 +20,8 @@ final class Flow49 {
     }
     static double limit(){return FrameBudget.cinema?28:22;}
     static double visibility(double distance){
-        return 1-ease((distance-limit()+8)/8);
+        double start=FrameBudget.cinema?13:14;
+        return 1-ease((distance-start)/(limit()-start));
     }
     static double closeFade(V eye,V center){
         if(eye==null)return 1;
