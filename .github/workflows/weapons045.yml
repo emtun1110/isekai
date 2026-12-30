@@ -2,7 +2,7 @@ name: ISEKAI weapon/MP/icons - Integrated QA only
 on:
   push:
     branches: [qa/weapon-mp-045]
-    paths-ignore: ['v2/tests/**', 'v2/hudnext/StaffServerQA.java', '.github/workflows/weapons045.yml', '.github/workflows/weapon-regression045.yml']
+    paths-ignore: ['v2/tests/**', 'v2/hudnext/StaffServerQA.java', '.github/workflows/weapons045.yml', '.github/workflows/weapon-regression045.yml', 'v2/celestial/verify.py', 'v2/celestial/families-weapon045-delta.tsv']
 permissions:
   contents: read
 concurrency:
@@ -76,6 +76,7 @@ jobs:
           set -euo pipefail
           export PATH="$JAVA_HOME_17_X64/bin:$PATH"
           export ISEKAI_COSMETIC_QA=1
+          export ISEKAI_QA_WEAPON045=1
           (cd staging; sha256sum -c SHA256.txt)
           gh release download v0.3.44 -p Isekai-0.3.44-Server.zip -p ISEKAI-0.3.44-Client.mrpack -p SHA256.txt -D baseline
           echo "$MANIFEST  baseline/SHA256.txt" | sha256sum -c -

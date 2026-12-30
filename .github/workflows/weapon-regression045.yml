@@ -6,6 +6,8 @@ on:
       - 'v2/tests/**'
       - 'v2/hudnext/StaffServerQA.java'
       - '.github/workflows/weapon-regression045.yml'
+      - 'v2/celestial/verify.py'
+      - 'v2/celestial/families-weapon045-delta.tsv'
 permissions:
   contents: read
   actions: read
@@ -32,10 +34,11 @@ jobs:
           set -euo pipefail
           export PATH="$JAVA_HOME_17_X64/bin:$PATH"
           export ISEKAI_COSMETIC_QA=1
+          export ISEKAI_QA_WEAPON045=1
           api="repos/$GITHUB_REPOSITORY"
           test "$(gh api "$api/git/ref/tags/v0.3.44" --jq .object.sha)" = "$BASE"
           gh api "$api/compare/$VERIFIED...$GITHUB_SHA" > delta.json
-          jq -e '.status=="ahead" and (.files|length)>0 and ([.files[].filename]|all(startswith("v2/tests/") or .=="v2/hudnext/StaffServerQA.java" or .==".github/workflows/weapons045.yml" or .==".github/workflows/weapon-regression045.yml"))' delta.json
+          jq -e '.status=="ahead" and (.files|length)>0 and ([.files[].filename]|all(startswith("v2/tests/") or .=="v2/hudnext/StaffServerQA.java" or .==".github/workflows/weapons045.yml" or .==".github/workflows/weapon-regression045.yml" or .=="v2/celestial/verify.py" or .=="v2/celestial/families-weapon045-delta.tsv"))' delta.json
           gh api "$api/actions/runs/$QA_RUN" | jq -e --arg sha "$VERIFIED" '.head_sha==$sha and .status=="completed"'
           gh api "$api/actions/runs/$QA_RUN/jobs" | jq -e '.total_count==12 and ([.jobs[]|select(.conclusion=="success")]|length)==11 and ([.jobs[]|select(.conclusion=="failure")|.name]==["native (server)"])'
           gh run download "$QA_RUN" -n weapon-045-candidate -D staging
