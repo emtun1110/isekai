@@ -103,9 +103,9 @@ public final class PactMutants {
   var source=event.getEntity();
   if(!towerActor(source)&&!(source.m_19880_().contains("ik_foe")&&source.m_19880_().stream().anyMatch(t->t.startsWith("ik_role_"))))return;
   if(event.getNewTarget()==null)return;
-  if(!(event.getNewTarget() instanceof net.minecraft.server.level.ServerPlayer p)){event.setNewTarget(null);return;}
+  if(!(event.getNewTarget() instanceof net.minecraft.server.level.ServerPlayer p)){PactTargetGuard.reject(event);return;}
   var room=PactEncounter.room(p);
-  if(room==null||!source.m_19880_().contains("ik_room_"+room.id)||!PactTowerVariety.participant(p.m_284548_(),room,p))event.setNewTarget(null);
+  if(room==null||!source.m_19880_().contains("ik_room_"+room.id)||!PactTowerVariety.participant(p.m_284548_(),room,p))PactTargetGuard.reject(event);
  }
  @SubscribeEvent(priority=EventPriority.LOWEST) public static void towerNativeHit(net.minecraftforge.event.entity.living.LivingHurtEvent event){
   Entity source=event.getSource().m_7639_();

@@ -77,9 +77,9 @@ public final class PactShadowVeil {
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void target(LivingChangeTargetEvent e){
   if(!(e.getEntity() instanceof Mob mob)||!(e.getNewTarget() instanceof ServerPlayer p))return;
-  if(active(p)){e.setNewTarget(null);return;}
+  if(active(p)){PactTargetGuard.reject(e);return;}
   if(Titan.alive.containsKey(mob))for(var r:PactAscent.runs.keySet())if(r.chief==mob){
-   if(!PactBossFocus.valid(r,mob,p))e.setNewTarget(null);
+   if(!PactBossFocus.valid(r,mob,p))PactTargetGuard.reject(e);
    break;
   }
  }

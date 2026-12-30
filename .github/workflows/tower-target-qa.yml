@@ -1,0 +1,71 @@
+name: Tower target crash narrow QA
+on:
+  push:
+    branches: [qa/tower-target-045]
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Compile only the rejected target handlers on exact v0.3.44
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          gh release download v0.3.44 -D baseline
+          echo 'a0905feb415fbc6e1bfd81cea0842b2831bfa8c39fd4cdf5aa2ea0a104bd0bf5  baseline/SHA256.txt' | sha256sum -c -
+          (cd baseline; sha256sum -c SHA256.txt)
+          mkdir -p work/server work/kit
+          unzip -p baseline/Isekai-0.3.44-Server.zip Server/mods/Isekai-0.3.44.jar >work/released.jar
+          echo '4a548f037483b48da89253472fae0ea9a13583d5d935fe91fdcf3ed9080646c4  work/released.jar' | sha256sum -c -
+          unzip -q baseline/Isekai-0.3.44-Server.zip 'Server/forge-1.20.1-47.4.28-installer.jar' -d work/server
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/target045/build.py work/released.jar work/client/libraries work/ecj.jar work/kit/Isekai-0.3.44.jar
+          (cd work/kit; sha256sum Isekai-0.3.44.jar > SHA256)
+      - uses: actions/upload-artifact@v4
+        with: {name: tower-target-qa, path: work/kit/, retention-days: 7}
+  native:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: {mode: [target, solo, delay]}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: tower-target-qa, path: candidate}
+      - name: Reproduce exact crash and gallery regressions on disposable copies
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          export ISEKAI_COSMETIC_QA=1
+          (cd candidate; sha256sum -c SHA256)
+          gh release download v0.3.44 -D baseline
+          echo 'a0905feb415fbc6e1bfd81cea0842b2831bfa8c39fd4cdf5aa2ea0a104bd0bf5  baseline/SHA256.txt' | sha256sum -c -
+          (cd baseline; sha256sum -c SHA256.txt)
+          mkdir -p work/qa work/client
+          unzip -q baseline/Isekai-0.3.44-Server.zip 'Server/*' -d work/qa
+          unzip -q baseline/ISEKAI-0.3.44-Client.mrpack 'overrides/mods/*' -d work/client
+          cp candidate/Isekai-0.3.44.jar work/qa/Server/mods/
+          cp candidate/Isekai-0.3.44.jar work/client/overrides/mods/
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          if [[ "${{ matrix.mode }}" == target ]]; then
+            cp work/deps/*.jar work/qa/Server/mods/
+            python v2/target045/native.py
+          else
+            sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+            python -u qaGallery044/test.py "${{ matrix.mode }}"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "tower-target-${{ matrix.mode }}", path: work/evidence/, retention-days: 7}
