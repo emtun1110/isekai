@@ -28,6 +28,9 @@ jobs:
           curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
           (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
           python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          cp work/deps/*.jar work/qa/Server/mods/
+          cp work/deps/*.jar work/client/overrides/mods/
           python v2/tower051/build.py work/qa/Server/mods/Isekai-0.3.50.jar work/client/libraries work/ecj.jar work/client/overrides/mods work/mobxp
           python v2/tower051/run.py work/qa/Server work/mobxp/qa.jar work/mobxp-evidence
       - uses: actions/upload-artifact@v4

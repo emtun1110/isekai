@@ -2,11 +2,9 @@ package vn.isekai;
 
 import java.util.*;
 import java.math.BigInteger;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.*;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import com.rpgleveling.config.PlayerConfig;
 import net.minecraftforge.common.util.FakePlayer;
 import vn.isekai.Isekai.Room;
 
@@ -42,9 +40,8 @@ final class PactTowerXp {
   return BigInteger.valueOf(500).add(Isekai.book(p).read("ascN")).max(BigInteger.ONE).min(BigInteger.valueOf(Integer.MAX_VALUE)).intValue();
  }
  static int pool(Room r,Entity m){
-  double species=m instanceof Mob mob?PactWild.xpBaseSpecies(mob):1;
   boolean boss=m.m_19880_().contains("ik_chief"),elite=m.m_19880_().contains("ik_elite");
-  return PactTowerXpModel.pool(PlayerConfig.XP_KILL_BASE.get(),PlayerConfig.XP_PER_MOB_LEVEL.get(),level(r),r.plan.waves,species,boss,elite,r.plan.red,r.plan.risk);
+  return PactTowerXpModel.pool(level(r),boss,elite);
  }
  /** Bounded persistent ledger: frontier gets one counter per actual round
   * (max 40), old floors share a replay counter so alternating old floors

@@ -102,7 +102,7 @@ public final class PactMutants {
  // Native attacks execute only against same-room active participants.
  @SubscribeEvent(priority=EventPriority.HIGHEST) public static void towerNativeTarget(net.minecraftforge.event.entity.living.LivingChangeTargetEvent event){
   var source=event.getEntity();
-  if(!towerActor(source)&&!(source.m_19880_().contains("ik_foe")&&source.m_19880_().stream().anyMatch(t->t.startsWith("ik_role_"))))return;
+  if(!towerActor(source)&&!PactTowerStats.managed(source)&&!(source.m_19880_().contains("ik_foe")&&source.m_19880_().stream().anyMatch(t->t.startsWith("ik_role_"))))return;
   if(event.getNewTarget()==null)return;
   if(!(event.getNewTarget() instanceof net.minecraft.server.level.ServerPlayer p)){PactTargetGuard.reject(event);return;}
   var room=PactEncounter.room(p);
@@ -110,7 +110,7 @@ public final class PactMutants {
  }
  @SubscribeEvent(priority=EventPriority.LOWEST) public static void towerNativeHit(net.minecraftforge.event.entity.living.LivingHurtEvent event){
   Entity source=event.getSource().m_7639_();
-  if(source==null||!towerActor(source)&&!(source.m_19880_().contains("ik_foe")&&source.m_19880_().stream().anyMatch(t->t.startsWith("ik_role_")))){
+  if(source==null||!towerActor(source)&&!(source instanceof LivingEntity actor&&PactTowerStats.managed(actor))&&!(source.m_19880_().contains("ik_foe")&&source.m_19880_().stream().anyMatch(t->t.startsWith("ik_role_")))){
     source=event.getSource().m_7640_();
     if(source==null||!(nativeEntity(source)&&source.m_19880_().contains(TOWER)||source.m_19880_().contains("ik_role_fang")))return;
   }

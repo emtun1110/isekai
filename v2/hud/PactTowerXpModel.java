@@ -4,6 +4,9 @@ package vn.isekai;
 final class PactTowerXpModel {
  private PactTowerXpModel(){}
  static int pool(double base,double perLevel,int floor,int waves,double species,boolean boss,boolean elite,boolean red,boolean risk){
+  return pool(floor,boss,elite);
+ }
+ static int pool(int floor,boolean boss,boolean elite){
   if(floor<1)return 0;
   double t=floor;
   long raw=Math.round(100+10*t+24*t*t/(t+500));

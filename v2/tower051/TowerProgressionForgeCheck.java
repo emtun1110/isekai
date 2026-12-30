@@ -63,8 +63,13 @@ final class TowerProgressionForgeCheck {
    need(Math.abs(actor.getPersistentData().m_128459_(PactTowerStats.ATTACK)-d10000.attack()*1.3)<1e-6,"elite attack exact");
    need(Math.abs(actor.m_21051_(Attributes.f_22284_).m_22115_()-Math.min(30,d10000.armor()+2))<1e-6,"elite armor exact");
    var nativeHurt=new LivingHurtEvent(veteran,actor.m_269291_().m_269333_(actor),4);
-   PactTowerStats.hurt(nativeHurt);PactMutants.towerNativeHit(nativeHurt);
+   net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(nativeHurt);
    need(!nativeHurt.isCanceled()&&Math.abs(nativeHurt.getAmount()-d10000.attack()*1.3)<.01,"native elite attack follows floor, not old 10 HP cap "+nativeHurt.getAmount());
+   var outsider=PactTowerXpForgeCheck.player(s,l,100,9999,32);
+   outsider.m_7678_(r.x+.5,80,.5,0,0);
+   var illegal=new LivingHurtEvent(outsider,actor.m_269291_().m_269333_(actor),4);
+   net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(illegal);
+   need(illegal.isCanceled(),"managed actor cannot hit outsiders");
    var event=new LivingDamageEvent(actor,veteran.m_269291_().m_269075_(veteran),2000);
    PactWild.damage(event);
    need(actor.getPersistentData().m_128459_(PactTowerStats.HP)==max-2000,"logical damage exact");
