@@ -39,7 +39,7 @@ class Rows35 {
  String value=numeric()?left+"/"+max:pc+"%";
  if(big&&!vert){u.t(it.m_41786_().getString(),x+24,y+3,W,149);if(style()!=4)u.t(value,x+24,y+14,c,150);}
  else if(style()!=4){float z=slim?.84f:1f;if(numeric()&&u.font.m_92895_(value)*z>cell-3)value=""+left;
- u.push(slim?x+cell*.5f:x+21,slim?y+16:y+(vert?5:8),z);u.t(value,slim?-u.font.m_92895_(value)/2:0,0,c,200);u.pop();}
+ int room=(int)((slim?cell-3:cell-23)/z);u.push(slim?x+cell*.5f:x+21,slim?y+16:y+(vert?5:8),z);u.t(value,slim?-Math.min(room,u.font.m_92895_(value))/2:0,0,c,room);u.pop();}
  else if(big)u.t(names[id],x+22,y+4,W,cell-26);
  if(style()<2||style()==4)u.bar(x+3,y+(vert?17:25),cell-6,2,left,max,c);
  }}
@@ -83,9 +83,11 @@ class Rows35 {
  String a=objective(),d=nav();
  Trim33.glass(u,0,0,182,h,bg);
  if(compact()){routeLine(u,d.isBlank()?a.isBlank()?"Hành trình":a:d,7,5,u.A,168);return;}
- Trim33.icon(u,3,6,4,u.A);u.t("Hành trình",20,5,u.A,84);
- String key=Ping39.key();if(!key.isBlank())u.t(key+" Ping",106,5,Ping39.cyan,39);
- Ping39.right(u,PactKeys.menuBinding()+" Sổ",175,5,D);
+ Trim33.icon(u,3,6,4,u.A);u.t("Hành trình",20,5,u.A,71);
+ String key=Ping39.key(),menu=PactKeys.menuBinding()+" Sổ";
+ int bw=Math.min(43,u.font.m_92895_(menu));
+ if(!key.isBlank())u.t(key+" Ping",95,5,Ping39.cyan,76-bw);
+ u.t(menu,175-bw,5,D,bw);
  var n=Nav36.get();
  if(n!=null&&yes("jour.progress",1)&&(pinned().isBlank()||pinned().equals(n.name))){
  String count=n.done+"/"+n.goal;int w=u.font.m_92895_(count);

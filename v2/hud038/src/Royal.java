@@ -33,6 +33,8 @@ class Royal{
  static String[] themes={"ISEKAI","Sakura","Abyss","Frost","Minimal","Classic"};
  static String[] parts={"Nhân vật","Hành trình","Kỹ năng","Mục tiêu","Tổ đội","Hiệu ứng","Thông báo","Boss","Độ bền"};
  static int[] widths={182,182,182,152,138,182,178,200,182},heights={54,30,42,31,66,41,27,27,31};
+ static final int[] editorIcons={8,3,1,6,2,16,21,5,16};
+ static final String[] editorText={"Máu, mana và kinh nghiệm","Mục tiêu và chỉ đường","Phím tắt và hồi chiêu","Máu, giáp và khoảng cách","Thành viên ở gần","Trạng thái và thời gian","Đồ và phần thưởng","Thanh máu trùm","Vũ khí và giáp"};
  static int W=0xfff4f7ff,D=0xffb0c6df,M=0xff76e0cd,R=0xffff7982;
  int A=new int[]{0xffffd38b,0xffffadd0,0xffc8adff,0xff88e4ff,0xffeeeeee,0xffffd38b}[Math.floorMod(val("theme",0),6)];
  int base=new int[]{0x0a172c,0x301c32,0x17112d,0x0a273c,0x101416,0x101830}[Math.floorMod(val("theme",0),6)];
@@ -118,16 +120,26 @@ class Royal{
  if(!edit&&(i==1?Rows35.hidden():val("off"+i,0)>0))continue;
  var b=bounds(i);int a=widths[i],l=heights[i],bg=base|(val("own"+i,val("alpha",88))*255/100<<24);
  push(b[0],b[1],ratio(i));try{
- if(edit){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,new int[]{8,3,1,6,2,16,21,5,16}[i],5,5,M);t((val("off"+i,0)>0?"× ":"◆ ")+parts[i]+"  "+val("s"+i,i==2?90:100)+"%",18,6,val("off"+i,0)>0?R:A,a-22);
- if(l>=25){String value=switch(i){
- case 0->"HP   •   MP   •   XP";case 1->"Nhiệm vụ đang theo dõi";case 2->"Phím và hồi chiêu";
- case 3->"Máu   •   Giáp   •   Khoảng cách";case 4->"Thành viên ở gần";case 5->"Trạng thái và thời gian";
- case 6->"Vật phẩm và phần thưởng";case 7->"Thanh máu trùm";default->"Vũ khí   •   Giáp";};
- push(6,16,.78f);t(value,0,0,D,(a-10)*100/78);pop();}
- if(l>=38){int x0=6;for(int band=0;band<3;band++){int length=(a-16)/3;box(x0,30,length,2,band==0?M:band==1?0xff669edf:A);x0+=length+2;}}
- if(l>=50)t("X "+b[0]+"   Y "+b[1]+"   •   "+b[2]+" × "+b[3],6,38,W,a-10);
- if(val("lock"+i,0)>0)t("L",a-11,6,M,10);
- continue;}
+ if(edit){
+  boolean selected=mc().f_91080_ instanceof Studio32 editor&&editor.sel==i;
+  boolean hidden=val("off"+i,0)>0,locked=val("lock"+i,0)>0;
+  int tint=hidden?R:selected?M:locked?A:0xff92bce5;
+  box(0,0,a,l,selected?0xf2143545:0xe60c1c30);
+  box(0,0,2,l,tint);box(2,0,a-2,1,selected?M:0xff334b63);
+  box(5,3,13,12,selected?0xff215866:0xff1d344d);
+  Trim33.icon(this,editorIcons[i],8,5,tint);
+  String hint=hidden?"Ẩn":locked?"Khóa":val("s"+i,i==2?90:100)+"%";
+  int tw=font.m_92895_(hint);
+  t(parts[i],22,5,selected?M:W,a-32-tw);
+  t(hint,a-tw-6,5,tint,tw);
+  if(l>=27)t(editorText[i],7,16,D,a-12);
+  if(l>=39){
+   if(i==2){for(int j=0;j<5;j++)box(7+j*34,31,31,3,j==0?A:M);}
+   else if(i==0){box(7,30,53,3,R);box(63,30,53,3,0xff77befe);box(119,30,56,3,M);}
+   else box(7,30,a-14,1,0xff34465a);
+  }
+  if(l>=50)t("X "+b[0]+"   Y "+b[1]+"   ·   "+b[2]+" × "+b[3],7,39,D,a-13);
+  continue;}
  switch(i){
  case 0->Profile34.draw(this);
  case 8->Rows35.wear(this,bg);

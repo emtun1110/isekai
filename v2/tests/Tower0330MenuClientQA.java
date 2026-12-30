@@ -48,7 +48,7 @@ public final class Tower0330MenuClientQA {
    need(y>=23&&end<=h-5&&rowH>=9&&end-y-rowH>=2,"legible row and separated backgrounds");
    for(int pixel=y;pixel<end;pixel++)need(PactAtlas.railRowAt(h,pixel)==index,"no overlap or dead hit target");
    need(PactAtlas.railRowAt(h,22)<0&&PactAtlas.railRowAt(h,h-5)<0,"header/footer not routes");
-   for(int width=81;width<=105;width++){
+   for(int width=78;width<=105;width++){
     String full=PactIndex.tabs[PactAtlas.shortcuts[index]];
     var label=PactAtlas.railLabel(font,full,width-21);
     need(label.scale()>=.80f&&label.scale()<=1f&&font.m_92895_(label.text())*label.scale()<=width-21+.01f,"sidebar label fits at readable scale");
@@ -161,13 +161,22 @@ public final class Tower0330MenuClientQA {
      boolean safe=before.equals(Royal.cfg);
      float z=new Desk(atlas,null,0,0).z;
      System.out.println("STUDIO REVIEW scrollSafe="+safe+" zoom="+z);
-     need(safe && z==1f,"Unexpected resize from plain wheel or shrunken home");
+     System.out.println("STUDIO REVIEW viewport "+atlas.screenW+" x "+atlas.screenH);
+     need(safe && z<=1f && (atlas.screenW<548||atlas.screenH<308||z==1f),"Unexpected resize from plain wheel or shrunken home");
      var bar=MenuFrame.toolbar(editor.ui().w,editor.ui().h,false);
      for(int k:new int[]{17,8,18,17,18,11,17,11}){
-      var c=bar.cell(k);editor.m_6375_(c.x()+2,c.y()+2,0);
+      var c=bar.cell(k);if(k==11&&editor.preview)editor.m_6375_(9,editor.ui().h-14,0);else editor.m_6375_(c.x()+2,c.y()+2,0);
       if(k==17&&!editor.preview&&Royal.val("lock0",0)==0)need(Royal.val("s0",100)==105,"explicit resize");
       else need(Royal.val("s0",100)==100,"undo, lock and preview protect scale");
      }
+     var tree=new PactTreeScreen(atlas);
+     tree.geometry(640,360);tree.view.zoomAt(tree.centerX(),tree.centerY(),2);
+     tree.view.pan(12,10);tree.offset=3;tree.modalOffset=4;
+     var origin=tree.view.screen(0,0);tree.m_6050_(tree.centerX(),tree.centerY(),1);
+     tree.geometry(320,240);tree.geometry(640,360);
+     var now=tree.view.screen(0,0);
+     need(Math.abs(tree.view.scale()/tree.view.fit()-2)<.001&&tree.offset==3&&tree.modalOffset==4&&Math.hypot(origin.x()-now.x(),origin.y()-now.y())<.001,"tree zoom and scroll on resize");
+     System.out.println("STUDIO REVIEW zoom, lock, undo, tree resize PASS");
      editor.action(14);stage=43;rendered=false;
     }else if(stage==43&&rendered&&mc.f_91080_ instanceof Studio32 editor){
      editor.detail.action(2,0);stage=44;rendered=false;

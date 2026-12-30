@@ -23,10 +23,10 @@ class Desk extends Royal{
  a.paintChrome(overlay);
  push((w-540*z)/2,(h-300*z)/2,z);
  }
- button(43,"Vân Mây",121,25,75,13,M);
- button(90,a.tab==8?"Hồ sơ • Thao tác":"Tất cả / Tìm",200,25,125,13,D);
- button(23,"★ Yêu thích",329,25,100,13,A);
- button(24,"Gần đây",433,25,98,13,D);
+ button(43,"Vân Mây",121,27,75,12,M);
+ button(90,a.tab==8?"Hồ sơ • Thao tác":"Tất cả / Tìm",200,27,125,12,D);
+ button(23,"★ Yêu thích",329,27,100,12,A);
+ button(24,"Gần đây",433,27,98,12,D);
  var p=mc().f_91074_;String[] wealth=at(PactWire.profile,1).split(" • ");int sp=num(field(5)),mail=num(at(wealth,3));
  boolean daily=a.days()[9]==1;
  int next=free()||sp>0?1:mail>0?21:daily?38:3;
@@ -50,8 +50,8 @@ class Desk extends Royal{
  var it=p.m_6844_(Profile34.slots[i]);hoverGear=Rows35.names[i]+(it.m_41763_()?"  "+(it.m_41776_()-it.m_41773_())+"/"+it.m_41776_():"");}}
  if(!hoverGear.isBlank()){box(127,77,166,13,0xf809162b);t(hoverGear,130,80,W,158);}
  else if(x>121&&x<299&&y>80&&y<204)t("Kéo xoay",130,78,D,64);t("XP   "+(int)xp+" / "+(int)xpNeeded,131,215,D,155);bar(131,228,157,3,xp,xpNeeded,M);
- t("HP "+(int)p.m_21223_()+"/"+(int)p.m_21233_(),131,237,W,74);t("MP "+mp(),213,237,W,77);
- bar(131,247,74,2,p.m_21223_(),p.m_21233_(),R);String[] mana=mp().split("/");bar(213,247,75,2,num(at(mana,0)),num(at(mana,1)),0xff65bcff);
+ t("HP "+(int)Math.ceil(p.m_21223_())+"/"+(int)p.m_21233_(),131,237,W,74);t(stale()?"MP ···":"MP "+mp(),213,237,W,77);
+ bar(131,247,74,2,p.m_21223_(),p.m_21233_(),R);String[] mana=(stale()?"":mp()).split("/");bar(213,247,75,2,num(at(mana,0)),num(at(mana,1)),0xff65bcff);
  if(a.tab==8){
  card(306,41,225,169,0xff132840);t("NHÂN VẬT • CHỈ SỐ",316,48,A,207);
  int yy=63;

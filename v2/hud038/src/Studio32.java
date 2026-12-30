@@ -42,6 +42,11 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
  try{Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}catch(AtomicMoveNotSupportedException ex){Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING);}mc().m_91152_(parent);}catch(Exception ex){error=true;}}
  int panel(Royal u,int x,int y){
   var bar=MenuFrame.toolbar(f_96543_,f_96544_,top);
+  if(preview){
+   int l=5,t=top?5:f_96544_-23;
+   if(u.g!=null){u.box(l,t,98,18,0xf20e2939);u.t("‹ Chỉnh HUD · Esc",l+5,t+5,M,89);}
+   return x>=l&&x<l+98&&y>=t&&y<t+18?11:-2;
+  }
   int hover=bar.hit(x,y);
   if(u.g==null)return hover;
   boolean locked=val("lock"+sel,0)>0;
@@ -93,9 +98,9 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
  case 3,4,5,6->{String key=new String[]{"grid","avoid","auto","cb"}[k-3];put(key,1-val(key,k==6?0:1));}
  case 10->cfg.keySet().removeIf(o->o.toString().startsWith(get("slot",0)+"."));}}
  public void m_88315_(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float partial){
- Royal u=new Royal(g);if(detail!=null){detail.layout(u,mx,my);return;}if(!preview){u.box(0,0,u.w,u.h,0x94051526);
- if(val("grid",1)>0){for(int x=0;x<u.w;x+=16)u.box(x,0,1,u.h,0x19ffffff);for(int y=0;y<u.h;y+=16)u.box(0,y,u.w,1,0x19ffffff);}
- u.box(u.w/2,0,1,u.h,0x42ffffff);u.box(0,u.h/2,u.w,1,0x42ffffff);}
+ Royal u=new Royal(g);if(detail!=null){detail.layout(u,mx,my);return;}if(!preview){u.box(0,0,u.w,u.h,0xbc081423);
+ if(val("grid",1)>0){for(int x=0;x<u.w;x+=16)u.box(x,0,1,u.h,0x10a0cce5);for(int y=0;y<u.h;y+=16)u.box(0,y,u.w,1,0x10a0cce5);}
+ u.box(u.w/2,0,1,u.h,0x3875dfd3);u.box(0,u.h/2,u.w,1,0x3875dfd3);}
  u.hud(!preview);if(!preview){int[] b=u.bounds(sel);Trim33.rim(g,b[0],b[1],b[2],b[3],M);
  if(!drag&&System.nanoTime()<until){int tw=Math.min(200,u.w-6);var bar=MenuFrame.toolbar(u.w,u.h,top);int ty=top?bar.y()+bar.h()+3:bar.y()-18;
  Trim33.glass(u,(u.w-tw)/2,ty,tw,14,0xfc0b192e);u.t(note,(u.w-tw)/2+5,ty+3,M,tw-10);}}
@@ -119,9 +124,10 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
  }
  public boolean m_7933_(int k,int scan,int mods){
  if((k<262||k>265)&&!heldKeys.add(k))return true;
- if(help){if(k==293||k==256)help=false;return true;}if(k==293&&detail==null){help=true;drag=false;return true;}if(detail!=null){if(k==256||k==257)detail=null;return true;}
+ if(help){if(k==293||k==256)help=false;return true;}if(k==293&&detail==null&&!preview){help=true;drag=false;return true;}if(detail!=null){if(k==256||k==257)detail=null;return true;}
+ if(preview){if(k==256)preview=false;return true;}
  if((mods&2)!=0&&(k==69||k==73)){preset(k==69);return true;}
- if(preview&&k!=256)return true;
+
  if(k==76){mark();put("lock"+sel,1-val("lock"+sel,0));return true;}
  if(k==82&&(mods&2)!=0){mark();for(var name:new String[]{"x","y","s","off","own","lock"})cfg.remove(get("slot",0)+"."+name+sel);return true;}
  if((mods&2)!=0&&(k==67||k==86)){
@@ -132,7 +138,7 @@ class Studio32 extends net.minecraft.client.gui.screens.Screen{
  until=System.nanoTime()+1600000000L;return true;}
  if(val("lock"+sel,0)>0&&k>=262&&k<=265)return true;
  if(k==68||k==74){action(k==68?14:15);return true;}
- if(k==258){sel=Math.floorMod(sel+((mods&1)>0?-1:1),parts.length);return true;}
+ if(k==258){drag=false;sel=Math.floorMod(sel+((mods&1)>0?-1:1),parts.length);return true;}
  if(k==90&&(mods&2)!=0){action(8);return true;}if(k==89&&(mods&2)!=0){action(9);return true;}
  if(k==72){mark();put("rim",1-val("rim",1));return true;}if(k==77){mark();put("still",1-val("still",0));return true;}
  if(k==80){mark();put("off"+sel,1-val("off"+sel,0));return true;}

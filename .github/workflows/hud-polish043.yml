@@ -41,7 +41,7 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      matrix: {mode: [tower-ui, client]}
+      matrix: {mode: [tower-ui, client, scale1, scale3]}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -66,7 +66,12 @@ jobs:
           curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
           echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
           sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
-          if [[ "${{ matrix.mode }}" == tower-ui ]]; then script=tower_ui_qa; else script=client_qa; fi
+          script=tower_ui_qa
+          case "${{ matrix.mode }}" in
+            client) script=client_qa ;;
+            scale1) sed -i "s/guiScale:2/guiScale:1/; s/'small',960,540/'small',480,270/" v2/visual0331/tower_ui_qa.py ;;
+            scale3) sed -i 's/guiScale:2/guiScale:3/' v2/visual0331/tower_ui_qa.py ;;
+          esac
           python -u v2/visual0331/$script.py candidate/candidate.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps || { tail -80 work/evidence/client.log | cut -c1-200; exit 1; }
           grep -E 'STUDIO REVIEW|SIDEBAR LAYOUT|EQUIPMENT TOOLTIP' work/evidence/client.log || true
       - uses: actions/upload-artifact@v4

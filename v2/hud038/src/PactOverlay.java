@@ -214,8 +214,7 @@ public final class PactOverlay {
   }
  }
  // At a narrow center lane retain the complete status, split into two
- // balanced rows at word boundaries. Horizontal fitting is only needed
- // for exceptional long labels; the original text and percent remain.
+ // balanced rows at word boundaries. Keep glyph proportions for long labels.
  static String[] bossLines(String text,int firstWidth,int secondWidth,java.util.function.ToIntFunction<String> measure){
   if(measure.applyAsInt(text)<=firstWidth)return new String[]{text,""};
   int best=-1;double score=Double.POSITIVE_INFINITY;

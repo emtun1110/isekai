@@ -9,7 +9,7 @@ final class MenuFrame {
  static Bounds bounds(int sw,int sh){
   double z=Math.max(.01,Math.min(1.0,Math.min((sw-8.)/540,(sh-8.)/300)));
   int w=Math.max(1,(int)Math.floor(540*z)),h=Math.max(1,(int)Math.floor(300*z));
-  int rail=w>=420&&h>=220?Math.round(w*105f/540):0;
+  int rail=w>=400&&h>=220?Math.round(w*105f/540):0;
   return new Bounds((sw-w)/2,(sh-h)/2,w,h,rail);
  }
  // Screen-space rectangles shared by keyboard, pointer and renderer.
