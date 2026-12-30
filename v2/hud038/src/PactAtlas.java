@@ -13,7 +13,7 @@ final class PactAtlas extends Screen {
  static String versionTitle(){
   return "ISEKAI "+net.minecraftforge.fml.ModList.get().getModContainerById("isekai").map(c->c.getModInfo().getVersion().toString()).orElse("0.3.29");
  }
- static final int ink=0xff0b192e,edge=0xffcba772,glow=0xff213e5b;
+ static final int ink=0xff0a182a,edge=0xff45627a,glow=0xff203b54;
  static final String[] widths={"230","290","350"};
  final List<Entry> live=new ArrayList<>(),shownRows=new ArrayList<>();
  final Map<Integer,PactSkillInfo.Detail> skillInfo=new HashMap<>();
@@ -33,7 +33,7 @@ final class PactAtlas extends Screen {
  int skillScroll,skillScrollMax;
  Entry readingDetail;
  int screenW,screenH,rail,detail,cursor=-1;
- static final int ROW_STEP=30, CARD_HEIGHT=22, GRID_TOP=45, COLUMN_GAP=7;
+ static final int ROW_STEP=32, CARD_HEIGHT=24, GRID_TOP=45, COLUMN_GAP=7;
  private static final String DIRECTORY="@directory";
  private static final int[] HOME={38,3,8,1,16,18,20};
  int carry=-1,downX,downY;float spin;boolean directory;
@@ -559,6 +559,7 @@ final class PactAtlas extends Screen {
   screenW=w;screenH=h;
   var bounds=MenuFrame.bounds(w,h);rail=bounds.rail();detail=0;
   width=bounds.content();height=bounds.h();left=bounds.x()+rail;top=bounds.y();
+  railOffset=Math.min(railOffset,shortcuts.length-railCount(height));
   int oldCapacity=capacity,oldFirst=firstCount;
   cols=tab==1&&width>=420?3:2;cw=(width-12)/cols;capacity=cols*Math.max(1,(height-(gridTop()+48))/ROW_STEP);
   firstCount=deckContext()?(height>=294?16:10):capacity;
@@ -635,7 +636,7 @@ final class PactAtlas extends Screen {
   }
  }
  static void centerDeck(PactOverlay p,String s,int mid,int y,int w,int color){
-  int span=Math.min(w,Math.round(.92f*p.font.m_92895_(s))+1);
+  int span=Math.min(w,p.font.m_92895_(s));
   fitted(p,s,mid-span/2,y,span,color);
  }
  int hit(int x,int y){
@@ -649,7 +650,7 @@ final class PactAtlas extends Screen {
  }
  static void frame(PactOverlay p,int x,int y,int w,int h,int color){
   p.rect(x,y,w,h,edge);p.rect(x+1,y+1,w-2,h-2,color);
-  for(int a:new int[]{x,x+w-4})for(int b:new int[]{y,y+h-2})p.rect(a,b,4,2,gold);
+  if(w>60&&h>=40){p.rect(x,y,16,1,gold);p.rect(x+w-16,y+h-1,16,1,gold);}
  }
  String label(Entry e){
   if(e.cmd().startsWith("@info"))return e.label();
@@ -803,20 +804,32 @@ final class PactAtlas extends Screen {
  void paintChrome(PactOverlay p){
   int x=left,y=top,r=x+width;
   boolean fixed=Trim33.keep(this);
-  frame(p,x-rail,y,width+rail,height,ink);
+  p.rect(x-rail+2,y+3,width+rail,height,0x58020710);
+  p.rect(x-rail,y,width+rail,height,ink);
   if(rail>0)shortcutRail(p);
   
   frame(p,x,y,width,height,ink);
-  if(!fixed){p.rect(x+2,y+2,width-4,17,0xff132840);p.rect(x+6,y+19,width-12,1,0xff344861);}
+  if(!fixed){
+   p.rect(x+1,y+1,width-2,18,0xff152c45);p.rect(x+1,y+19,width-2,1,0xff355574);
+   p.rect(x+1,y+1,2,18,gold);
+   boolean over=p.mouseY>=y&&p.mouseY<y+20&&p.mouseX<r;
+   p.rect(r-46,y+2,21,16,over&&p.mouseX>=r-46&&p.mouseX<r-24?0xff285777:0xff203b54);
+   p.rect(r-23,y+2,21,16,over&&p.mouseX>=r-24?0xff85384a:0xff263850);
+  }
   boolean feedback=!result.isEmpty()&&System.nanoTime()<noticeUntil;
   if(feedback)p.label(result,x+8,y+7,width-58,result.startsWith("Đã")?ice:gold);
-  else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"✦ SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
+  else p.label(featureGroup>=0?PactFeature.GROUPS[featureGroup]:tab==0?(directory?"TẤT CẢ":"SỔ DỊ GIỚI"):tab==1&&bindingSkills?(bindingChoice==0?"Gán chiêu":"Chọn phím"):tabs[tab],x+8,y+7,98,gold);
   var info=PactWire.profile;
   String headline=System.nanoTime()<noticeUntil?status:info.length<4?(status.isEmpty()?versionTitle():status):switch(tab){
    case 25,26,27,28,21,29,30,31,32,33,34,35,36,37,39,40,42->profileField(info,1);case 22,20->info[2];case 19->profileField(info,4).isEmpty()?info[2]:info[4];default->info[0];};
   if(tab==29&&clock36()>0){
    int time=clock36(),left36=PactOrbit.left(time);
    headline=(PactOrbit.event(time)>0?"Còn ":"Mở sau ")+left36/3600+"h "+left36/60%60+"m "+left36%60+"s";
+  }
+  // Avoid showing old HP/MP from the profile next to the faster HUD snapshot.
+  if(info.length>=4&&headline.equals(info[0])){
+   int stats=headline.indexOf(" • HP ");
+   if(stats>=0)headline=headline.substring(0,stats);
   }
   if(tab==38)headline="Tổng "+days()[2]+" ngày";
   if(tab==PactTravel.CLOUD_TAB)headline=travelInCloud()?"Bạn đang ở Vân Mây":"Cổng đến Vân Mây";
@@ -1031,7 +1044,7 @@ final class PactAtlas extends Screen {
      split=true;int max=stack.m_41776_(),cur=Math.max(0,max-stack.m_41773_()),pct=(int)(100L*cur/max);
      int tint=pct<=Royal.val("wear.red",10)?0xffff737d:pct<=Royal.val("wear.yellow",20)?gold:ice;
      String item=title,stat=cur+"/"+max+"  "+pct+"%";
-     int space=Math.min(tw-21,(int)(p.font.m_92895_(stat)*.82)+5);
+     int space=Math.min(tw-21,p.font.m_92895_(stat)+3);
      fitted(p,item,a+labelInset,t+3,tw,focus?gold:paper);
      fitted(p,stat,a+labelInset,t+12,space,tint);
      int length=tw-space-3,start=a+labelInset+space+3;
@@ -1061,6 +1074,11 @@ final class PactAtlas extends Screen {
    if(!split)fitted(p,title,a+labelInset,t+7,tw,ink);
    if(tab==30&&badgeWidth==0&&tw>95)fitted(p,"›",a+cardW-10,t+7,8,focus?gold:ice);
    if(badgeWidth>0)p.label(badge,a+cardW-badgeWidth-3,t+7,badgeWidth-4,focus?ice:gold);
+  }
+  if(!deck()&&!bindingSkills&&query.isBlank()&&page==0&&last()==0&&width>=326&&
+     (tab==1&&shownRows.size()<=2||gearGroups()&&gearGroup==0&&shownRows.size()==6)){
+   int rowEnd=y+gridTop()+((shownRows.size()+cols-1)/cols)*ROW_STEP;
+   if(b-54-rowEnd>=62)summaryStrip(p,x+6,rowEnd+3,width-12,tab==1);
   }
   if(shownRows.isEmpty())p.label(tab==23?"Bấm giữa trên một mục để ghim":tab==24?"Chưa dùng thao tác nào":gearGroups()&&gearGroup==0?"Chưa có trang bị • Đợi đồng bộ hoặc mặc đồ":"Không tìm thấy • Esc xóa",x+10,y+gridTop(),width-20,gold);
   if(detail==0&&height>215&&b-47>=y+gridTop()+Math.min(capacity/cols,(Math.max(0,shownRows.size()-startIndex())+cols-1)/cols)*ROW_STEP-5){
@@ -1112,10 +1130,51 @@ final class PactAtlas extends Screen {
    }
    }
   }
-  p.rect(x+6,b-19,width-12,15,glow);p.rect(x+6,b-19,2,15,gold);
+  p.rect(x+6,b-19,width-12,15,0xff162e47);
+  p.rect(x+6,b-19,2,15,ice);
+  if(my>=b-20&&my<b&&mx>=x&&mx<r){
+   if(mx<r-103)p.rect(x+8,b-19,width-111,15,glow);
+   else if(mx<r-55&&page>0)p.rect(r-102,b-19,47,15,glow);
+   else if(mx>=r-55&&page<last())p.rect(r-55,b-19,49,15,glow);
+  }
   p.rect(r-103,b-19,1,15,edge);
   p.label("‹ Trang chính",x+10,b-16,width/2-14,paper);
-  p.label("<",r-95,b-16,14,gold);p.label((page+1)+" / "+(last()+1),r-77,b-16,50,paper);p.label(">",r-21,b-16,14,gold);
+  p.label("‹",r-95,b-16,14,page>0?gold:Royal.D);p.label((page+1)+" / "+(last()+1),r-77,b-16,50,paper);p.label("›",r-21,b-16,14,page<last()?gold:Royal.D);
+ }
+ // Read-only summary uses free space only; never covers a grid entry or the footer.
+ void summaryStrip(PactOverlay p,int x,int y,int w,boolean skills){
+  var player=Minecraft.m_91087_().f_91074_;if(player==null)return;
+  var u=new Royal(p.g);
+  int count=skills?5:6,used=0;
+  String[] data=Royal.wire();
+  p.rect(x,y,w,57,0xff0e2137);
+  p.rect(x,y,w,1,0xff335068);
+  p.label(skills?"PHÍM KỸ NĂNG":"ĐỘ BỀN TRANG BỊ",x+7,y+5,w-114,gold);
+  for(int i=0;i<count;i++){
+   int left=x+5+(w-10)*i/count,right=x+5+(w-10)*(i+1)/count,cell=right-left-3;
+   p.rect(left,y+18,cell,34,0xff172f48);
+   if(skills){
+    String key=PactKeys.binding(i),name=Royal.at(data,3+i*2);
+    boolean assigned=data.length>=16&&Pact.num(data[4+i*2])>=0&&!name.isBlank()&&!name.equals("—");
+    p.label(key,left+5,y+23,cell-10,ice);
+    p.label(assigned?name:data.length<16?"Đồng bộ…":"Chưa gán",left+5,y+37,cell-10,assigned?paper:Royal.D);
+    if(assigned)used++;
+   }else{
+    var item=player.m_6844_(Profile34.slots[i]);
+    p.label(Rows35.names[i],left+4,y+22,cell-7,Royal.D);
+    if(item.m_41619_()){p.label("—",left+5,y+36,cell-9,0xff869bb2);continue;}
+    used++;
+    p.g.m_280480_(item,left+2,y+32);
+    if(item.m_41763_()&&item.m_41776_()>0){
+     int max=item.m_41776_(),v=(int)(100L*(max-item.m_41773_())/max);
+     int color=v<=Royal.val("wear.red",10)?Royal.R:v<=Royal.val("wear.yellow",20)?gold:ice;
+     p.label(v+"%",left+20,y+35,cell-21,color);
+     u.bar(left+3,y+48,cell-6,2,v,100,color);
+    }
+   }
+  }
+  String total=skills&&data.length<16?"Đang đồng bộ":used+" / "+count;
+  p.label(total,x+w-7-p.font.m_92895_(total),y+5,99,ice);
  }
  void pick(Entry e){
   if(tab==PactMenuHub.TAB&&e.cmd().startsWith("@maya: ")){
@@ -1406,8 +1465,10 @@ final class PactAtlas extends Screen {
   if(button==0&&TradePanel32.buttons(this,null,(int)ax,(int)ay))return true;
   int x=(int)ax,y=(int)ay;cursor=-1;
   if(button==0&&rail>0&&!moving&&x>=left-rail&&x<left&&y>=top&&y<top+height){
-   int index=railRowAt(height,y-top);
-   if(index>=0)switchTab(shortcuts[index]);return true;
+   int row=railRowAt(height,y-top);
+   if(row>=0&&x>=left-rail+4&&x<left-7)switchTab(shortcuts[railOffset+row]);
+   else if(railCount(height)<shortcuts.length&&y>=top+height-21&&y<top+height-3)scrollRail(x<left-rail/2?-1:1);
+   return true;
   }
   if(Desk.home(this)){
    if(button==0&&x>=left&&x<left+width&&y>=top&&y<top+20&&x>=left+width-46){
@@ -1532,6 +1593,9 @@ final class PactAtlas extends Screen {
  }
  void aSpin(double dx){spin=(float)Math.max(-4,Math.min(4,spin-dx/80));}
  public boolean m_6050_(double x,double y,double d){
+  if(d==0)return true;
+  if(!moving&&rail>0&&x>=left-rail&&x<left&&y>=top&&y<top+height){scrollRail(d>0?-1:1);return true;}
+  if(Desk.home(this))return true;
   if(oddsView>=0){if(d!=0)orbitBrowse(d>0?-1:1);return true;}
   if(readingDetail!=null){if(d!=0)skillScroll=clamp(skillScroll+(d>0?-2:2),skillScrollMax);return true;}
   if(choice!=null&&skillId(choice)>0){if(d!=0)skillScroll=clamp(skillScroll+(d>0?-2:2),skillScrollMax);return true;}
@@ -1592,15 +1656,24 @@ final class PactAtlas extends Screen {
  }
  // Fifteen bands share the available height, including the two-pixel visual gap.
  // Clicks use the entire band so spacing never removes a route or shrinks its target.
- static int railRowStart(int h,int index){return 23+(h-28)*index/shortcuts.length;}
- static int railRowHeight(int h,int index){return Math.max(1,railRowStart(h,index+1)-railRowStart(h,index)-2);}
- static int railRowAt(int h,int relativeY){
-  for(int i=0;i<shortcuts.length;i++)if(relativeY>=railRowStart(h,i)&&relativeY<railRowStart(h,i+1))return i;
+ int railOffset,railTab=-1,railHeight;
+ static int railCount(int h){return h>=343?shortcuts.length:Math.max(1,Math.min(shortcuts.length,(h-48)/21));}
+ static int railRowStart(int h,int row){
+  int n=railCount(h);
+  return 25+(h-(n==shortcuts.length?30:47))*row/n;
+ }
+ static int railRowHeight(int h,int row){return railRowStart(h,row+1)-railRowStart(h,row)-(h>=400?6:4);}
+ static int railRowAt(int h,int y){
+  for(int i=0;i<railCount(h);i++){
+   int start=railRowStart(h,i);
+   if(y>=start&&y<start+railRowHeight(h,i))return i;
+  }
   return -1;
  }
+ void scrollRail(int amount){railOffset=Math.max(0,Math.min(shortcuts.length-railCount(height),railOffset+amount));}
  record RailLabel(String text,float scale){}
  static RailLabel railLabel(net.minecraft.client.gui.Font font,String title,int available){
-  float size=Math.max(.80f,Math.min(1f,(float)available/Math.max(1,font.m_92895_(title))));
+  float size=available>=120?1.16f:available>=75?1f:.90f;
   String shown=title;
   if(font.m_92895_(title)*size>available+.001f){
    int end=title.length();
@@ -1612,21 +1685,37 @@ final class PactAtlas extends Screen {
  void shortcutRail(PactOverlay p){
   int x=left-rail,t=top;
   frame(p,x,t,rail-3,height,ink);
-  p.label(versionTitle(),x+10,t+8,rail-14,gold);
-  int hovered=p.mouseX>=x&&p.mouseX<left?railRowAt(height,p.mouseY-t):-1;
-  for(int i=0;i<shortcuts.length;i++){
-   int a=shortcuts[i],y=t+railRowStart(height,i),rowH=railRowHeight(height,i);
+  p.rect(x+1,t+1,rail-5,18,0xff172f47);p.label(versionTitle(),x+7,t+6,rail-12,gold);
+  int count=railCount(height);
+  if(railTab!=tab||railHeight!=height){
+   railTab=tab;railHeight=height;
+   for(int k=0;k<shortcuts.length;k++)if(shortcuts[k]==tab){
+    if(k<railOffset)railOffset=k;
+    if(k>=railOffset+count)railOffset=k-count+1;
+   }
+  }
+  if(count<shortcuts.length){
+   int mid=x+rail/2;
+   p.rect(x+4,t+height-21,rail-11,18,0xff142d43);
+   p.label("▲",x+8,t+height-16,12,railOffset==0?Royal.D:ice);
+   p.label("▼",left-20,t+height-16,12,railOffset+count==shortcuts.length?Royal.D:ice);
+   String range=(railOffset+1)+"–"+(railOffset+count);
+   p.label(range,mid-p.font.m_92895_(range)/2-2,t+height-16,rail-39,paper);
+  }
+  int hovered=p.mouseX>=x+4&&p.mouseX<left-7?railRowAt(height,p.mouseY-t):-1;
+  for(int i=0;i<count;i++){
+   int a=shortcuts[railOffset+i],y=t+railRowStart(height,i),rowH=railRowHeight(height,i);
    boolean active=a==tab,hot=hovered==i;
-   p.rect(x+3,y,rail-8,rowH,active?glow:hot?0xff29445d:0xff18283d);
-   p.rect(x+3,y,2,rowH,active?ice:edge);
-   PactGlyph.drawThin(p,a,x+6,y+(rowH-9)/2,active?gold:ice);
+   p.rect(x+4,y,rail-11,rowH,active?0xff1c464c:hot?0xff28455f:(i%2==0?0xff12273d:0xff102238));
+   p.rect(x+4,y,2,rowH,active?ice:hot?gold:0xff233950);
+   PactGlyph.drawThin(p,a,x+10,y+(rowH-9)/2,active?gold:ice);
    String full=tabs[a];
-   var label=railLabel(p.font,full,rail-21);
+   var label=railLabel(p.font,full,rail-33);
    var pose=p.g.m_280168_();pose.m_85836_();
    try{
-    pose.m_85837_(x+16,y+Math.max(0,(rowH-9*label.scale())/2),0);
+    pose.m_85837_(x+24,y+Math.max(0,(rowH-9*label.scale())/2),0);
     pose.m_85841_(label.scale(),label.scale(),1);
-    p.g.m_280056_(p.font,label.text(),0,0,active?gold:0xfff7f9ff,true);
+    p.g.m_280056_(p.font,label.text(),0,0,active?0xffbcfff0:hot?gold:0xffd6e5f3,true);
    }finally{pose.m_85849_();}
    if(hot&&(!label.text().equals(full)||label.scale()<.90f))p.hint=full;
   }
@@ -1816,18 +1905,10 @@ final class PactAtlas extends Screen {
  }
  static void fitted(PactOverlay p,String s,int x,int y,int w,int color){
  if(w<5)return;
- float size=Math.max(.74f,Math.min(.92f,(float)w/Math.max(1,p.font.m_92895_(s))));
- var pose=p.g.m_280168_();pose.m_85836_();
- try{pose.m_85837_(x,y,0);pose.m_85841_(size,size,1);
- String label=s;int max=(int)(w/size);
- if(p.font.m_92895_(s)>max){
- int i=s.length();while(i>0&&p.font.m_92895_(s.substring(0,i)+"…")>max)i=s.offsetByCodePoints(i,-1);
- label=s.substring(0,i).stripTrailing()+"…";}
- p.g.m_280056_(p.font,label,0,0,color,false);
- }finally{pose.m_85849_();}
+ p.label(s,x,y,w,color);
  }
  static void smallLabel(PactOverlay p,String text,int x,int y,int width,int color){
-  final float scale=0.92f;
+  final float scale=1f;
   String normalized=java.text.Normalizer.normalize(text,java.text.Normalizer.Form.NFC);
   String visible=normalized;
   int available=(int)(width/scale);

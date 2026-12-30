@@ -16,7 +16,7 @@ public final class Tower0330MenuClientQA {
  static String step="";
  static PactAtlas atlas;
  static int stage,ticks,auditStart,auditIndex,auditRefresh,chatSpam;
- static boolean rendered,ready;static int fx,fy,fw,fh;
+ static boolean rendered,ready;static int fx,fy,fw,fh,initialWidth,initialHeight;
  static void need(boolean b,String s){if(!b)throw new AssertionError(s);}
  static void fail(Throwable ex){ex.printStackTrace();try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("FAILED.txt"),ex.toString());}catch(Exception ignored){}stage=99;}
  static void picture(String name)throws Exception{
@@ -36,22 +36,25 @@ public final class Tower0330MenuClientQA {
  }
  static void railClick(PactAtlas a,int index){
   need(a.rail>0,"shared navigation rail");
-  int rowY=PactAtlas.railRowStart(a.height,index),rowH=PactAtlas.railRowHeight(a.height,index);
-  need(PactAtlas.railRowAt(a.height,rowY+rowH/2)==index,"render and hit use same row");
+  for(int i=0;i<15&&(index<a.railOffset||index>=a.railOffset+PactAtlas.railCount(a.height));i++)
+   a.m_6050_(a.left-12,a.top+35,index<a.railOffset?1:-1);
+  int row=index-a.railOffset;
+  int rowY=PactAtlas.railRowStart(a.height,row),rowH=PactAtlas.railRowHeight(a.height,row);
+  need(PactAtlas.railRowAt(a.height,rowY+rowH/2)==row,"render and hit use same row");
   need(a.m_6375_(a.left-a.rail/2,a.top+rowY+rowH/2,0),"native rail click");
   need(a.tab==PactAtlas.shortcuts[index],"correct navigation destination");
  }
  static void railLayoutCheck(PactAtlas a){
   var font=Minecraft.m_91087_().f_91062_;int samples=0;
-  for(int h=220;h<=250;h++)for(int index=0;index<PactAtlas.shortcuts.length;index++){
+  for(int h=220;h<=450;h++)for(int index=0;index<PactAtlas.railCount(h);index++){
    int y=PactAtlas.railRowStart(h,index),end=PactAtlas.railRowStart(h,index+1),rowH=PactAtlas.railRowHeight(h,index);
-   need(y>=23&&end<=h-5&&rowH>=9&&end-y-rowH>=2,"legible row and separated backgrounds");
-   for(int pixel=y;pixel<end;pixel++)need(PactAtlas.railRowAt(h,pixel)==index,"no overlap or dead hit target");
+   need(y>=23&&end<=h-5&&rowH>=16&&end-y-rowH>=4,"legible row and separated backgrounds");
+   for(int pixel=y;pixel<end;pixel++)need(PactAtlas.railRowAt(h,pixel)==(pixel<y+rowH?index:-1),"gaps do not activate routes");
    need(PactAtlas.railRowAt(h,22)<0&&PactAtlas.railRowAt(h,h-5)<0,"header/footer not routes");
-   for(int width=81;width<=88;width++){
+   for(int width=86;width<=175;width+=5){
     String full=PactIndex.tabs[PactAtlas.shortcuts[index]];
-    var label=PactAtlas.railLabel(font,full,width-21);
-    need(label.scale()>=.80f&&label.scale()<=1f&&font.m_92895_(label.text())*label.scale()<=width-21+.01f,"sidebar label fits at readable scale");
+    var label=PactAtlas.railLabel(font,full,width-33);
+    need(label.scale()>=.80f&&label.scale()<=1.16f&&font.m_92895_(label.text())*label.scale()<=width-33+.01f,"sidebar label fits at readable scale");
     need(label.text().equals(full)||label.text().endsWith("…"),"full or clearly shortened label");
    }
    samples++;
@@ -93,7 +96,7 @@ public final class Tower0330MenuClientQA {
    if(++ticks>1500)throw new AssertionError("timeout "+step+" "+stage);
    if(step.equals("wide")){
     if(stage==0&&rendered){
-     fx=atlas.left-atlas.rail;fy=atlas.top;fw=atlas.width+atlas.rail+atlas.detail;fh=atlas.height;railLayoutCheck(atlas);
+     initialWidth=atlas.screenW;initialHeight=atlas.screenH;fx=atlas.left-atlas.rail;fy=atlas.top;fw=atlas.width+atlas.rail+atlas.detail;fh=atlas.height;railLayoutCheck(atlas);
      need(atlas.shownRows.stream().noneMatch(v->v.cmd().equals(PactMenuHub.ENTRY)),"no old Alt+V route");
      for(String action:new String[]{"nhanh","hai","ba","bon","nam","vao"})need(atlas.shownRows.stream().anyMatch(v->v.cmd().equals("@tower: "+action)),"dedicated tower action "+action);
      clickRow(atlas,"@tower: nhanh");need(atlas.choice!=null&&atlas.pending.equals("hoi nhanh"),"real solo command");clickFooter(atlas,false);
@@ -150,7 +153,54 @@ public final class Tower0330MenuClientQA {
      if(auditRefresh++<2){atlas.refresh();auditStart=ticks;rendered=false;}
      else if(++auditIndex<PactAtlas.shortcuts.length){railClick(atlas,auditIndex);auditRefresh=0;auditStart=ticks;rendered=false;}
      else{railClick(atlas,0);stage=41;rendered=false;}
-    }else if(stage==41&&rendered){deskClick(atlas,460,251);need(mc.f_91080_ instanceof Guide32,"real encyclopedia open");stage=12;rendered=false;}
+    }else if(stage==41&&rendered){
+     deskClick(atlas,164,271);need(mc.f_91080_ instanceof Studio32,"open editor via dashboard");
+     stage=42;rendered=false;
+    }else if(stage==42&&rendered&&mc.f_91080_ instanceof Studio32 editor){
+     var before=Studio32.copy();
+     var rect=editor.ui().bounds(0);
+     int x=rect[0]+rect[2]/2,y=rect[1]+rect[3]/2;
+     editor.m_6050_(x,y,1);
+     boolean safe=before.equals(Royal.cfg);
+     float z=new Desk(atlas,null,0,0).z;
+     System.out.println("STUDIO REVIEW scrollSafe="+safe+" zoom="+z);
+     System.out.println("STUDIO REVIEW viewport "+atlas.screenW+" x "+atlas.screenH);
+     need(safe && z<=1.5f && (atlas.screenW<640||atlas.screenH<360||z>=1.12f),"Unexpected resize from plain wheel or shrunken home");
+     if(MenuFrame.compact(editor.ui().w,editor.ui().h)){
+      var ui=editor.ui();
+      for(int i=0;i<9;i++){
+       var r=ui.bounds(i);
+       need(r[1]+r[3]<=ui.h-24,"compact toolbar overlaps "+i);
+       for(int j=0;j<i;j++){
+        var q=ui.bounds(j);
+        need(q[0]+q[2]<=r[0]||q[1]+q[3]<=r[1]||r[0]+r[2]<=q[0]||r[1]+r[3]<=q[1],"overlap "+i+" and "+j);
+       }
+      }
+      var more=MenuFrame.quickCell(ui.w,ui.h,false,5);
+      editor.m_6375_(more.x()+1,more.y()+1,0);need(editor.expanded,"more controls");
+      editor.action(20);need(!editor.expanded,"collapse");
+     }
+     var bar=MenuFrame.toolbar(editor.ui().w,editor.ui().h,false);
+     for(int k:new int[]{17,8,18,17,18,11,17,11}){
+      var c=bar.cell(k);if(MenuFrame.compact(editor.ui().w,editor.ui().h))for(int j=0;j<8;j++)if(MenuFrame.quick[j]==k)c=MenuFrame.quickCell(editor.ui().w,editor.ui().h,false,j);if(k==11&&editor.preview)editor.m_6375_(9,editor.ui().h-14,0);else editor.m_6375_(c.x()+2,c.y()+2,0);
+      if(k==17&&!editor.preview&&Royal.val("lock0",0)==0)need(Royal.val("s0",100)==105,"explicit resize");
+      else need(Royal.val("s0",100)==100,"undo, lock and preview protect scale");
+     }
+     var tree=new PactTreeScreen(atlas);
+     tree.geometry(640,360);tree.view.zoomAt(tree.centerX(),tree.centerY(),2);
+     tree.view.pan(12,10);tree.offset=3;tree.modalOffset=4;
+     var origin=tree.view.screen(0,0);tree.m_6050_(tree.centerX(),tree.centerY(),1);
+     tree.geometry(320,240);tree.geometry(640,360);
+     var now=tree.view.screen(0,0);
+     need(Math.abs(tree.view.scale()/tree.view.fit()-2)<.001&&tree.offset==3&&tree.modalOffset==4&&Math.hypot(origin.x()-now.x(),origin.y()-now.y())<.001,"tree zoom and scroll on resize");
+     System.out.println("STUDIO REVIEW zoom, lock, undo, tree resize PASS");
+     editor.action(14);stage=43;rendered=false;
+    }else if(stage==43&&rendered&&mc.f_91080_ instanceof Studio32 editor){
+     editor.detail.action(2,0);stage=44;rendered=false;
+    }else if(stage==44&&rendered&&mc.f_91080_ instanceof Studio32 editor){
+     editor.detail.action(19,0);editor.action(12);
+     need(mc.f_91080_==atlas,"restore previous screen");stage=45;rendered=false;
+    }else if(stage==45&&rendered){deskClick(atlas,460,251);need(mc.f_91080_ instanceof Guide32,"real encyclopedia open");stage=12;rendered=false;}
     else if(stage==12&&rendered&&mc.f_91080_ instanceof Guide32 guide){
      need(guide.mode==10&&guide.shown.size()==8,"eight visual category cards");
      guideRow(guide,"category:5");need(guide.mode==3&&guide.shown.size()==160,"160 actual profession skills");
@@ -207,7 +257,8 @@ public final class Tower0330MenuClientQA {
     if(stage==20&&e.getScreen()==atlas&&HudLink.current.group().waiting()>0&&atlas.shownRows.stream().anyMatch(v->v.cmd().equals("@tower: huy"))){picture("tower-queue-live");rendered=true;return;}
     if(stage==21&&e.getScreen()==atlas&&HudLink.current.group().waiting()==0){picture("tower-queue-cancelled");rendered=true;return;}
     if(stage==40&&e.getScreen()==atlas){sameFrame(atlas);if(auditRefresh==0)picture("shared-page-"+atlas.tab);rendered=true;return;}
-    if(stage==41&&e.getScreen()==atlas){need(Desk.home(atlas),"back to dashboard");rendered=true;return;}
+    if(stage>=42&&stage<=44&&e.getScreen() instanceof Studio32){picture("studio-"+stage);rendered=true;return;}
+    if((stage==41||stage==45)&&e.getScreen()==atlas){need(Desk.home(atlas),"back to dashboard");rendered=true;return;}
     if((stage==10||stage==11)&&e.getScreen()==atlas){need(Desk.home(atlas),"new dashboard layout");picture(stage==10?"unified-home":"unified-character");rendered=true;return;}
     if((stage==12||stage==13||stage==30||stage==31||stage==32)&&e.getScreen() instanceof Guide32){
      picture(switch(stage){case 12->"encyclopedia-home";case 13->"encyclopedia-skill-detail";case 30->"encyclopedia-mob-detail";case 31->"encyclopedia-boss-detail";default->"encyclopedia-gear-detail";});rendered=true;return;
@@ -230,7 +281,7 @@ public final class Tower0330MenuClientQA {
     int max=step.equals("small")?500:340;if(w>max||h>max)return;
     System.out.println("TOWER0330 VIEWPORT "+step+" "+w+"x"+h);picture(step+(stage==0?"-preview":"-schedule"));rendered=true;
    }else if(step.equals("cancel")&&stage<=2){
-    if(a!=atlas||a.screenW<480)return;
+    if(a!=atlas||a.screenW!=initialWidth||a.screenH!=initialHeight)return;
     if(stage==1)picture("risk-confirmation");else if(stage==2)picture("risk-cancelled");
     rendered=true;
    }else if(step.equals("enter")&&stage<=1){rendered=true;}

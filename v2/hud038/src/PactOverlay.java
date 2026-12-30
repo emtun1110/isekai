@@ -34,6 +34,7 @@ public final class PactOverlay {
  if(themed&&w>85&&h>=18&&h<=52&&(c==Trim33.slate||c==Trim33.hover)){g.m_280509_(x,y,x+1,y+h,Trim33.edge);g.m_280509_(x+1,y,x+w,y+1,c==Trim33.hover?ice:0xff344861);
  if(c==Trim33.hover){g.m_280509_(x,y,x+2,y+h,ice);g.m_280509_(x+w-4,y+h-1,x+w,y+h,gold);}}}
  void label(String s,int x,int y,int w,int color){
+  if(w<=0||s==null||s.isEmpty())return;
   if(previousFont!=font||clipped.size()>600){clipped.clear();previousFont=font;}
   String key=w+"|"+s;
   String cached=clipped.get(key);
@@ -42,7 +43,8 @@ public final class PactOverlay {
    if(font.m_92895_(s)>w){
     int l=0,r=s.length();
     while(l<r){int mid=(l+r+1)/2;if(font.m_92895_(s.substring(0,mid)+"…")>w)r=mid-1;else l=mid;}
-    cached=s.substring(0,l)+"…";
+    if(l>0&&Character.isHighSurrogate(s.charAt(l-1)))l--;
+    cached=w<font.m_92895_("…")?"":s.substring(0,l).stripTrailing()+"…";
    }
    clipped.put(key,cached);
   }
@@ -212,8 +214,7 @@ public final class PactOverlay {
   }
  }
  // At a narrow center lane retain the complete status, split into two
- // balanced rows at word boundaries. Horizontal fitting is only needed
- // for exceptional long labels; the original text and percent remain.
+ // balanced rows at word boundaries. Keep glyph proportions for long labels.
  static String[] bossLines(String text,int firstWidth,int secondWidth,java.util.function.ToIntFunction<String> measure){
   if(measure.applyAsInt(text)<=firstWidth)return new String[]{text,""};
   int best=-1;double score=Double.POSITIVE_INFINITY;
@@ -229,9 +230,7 @@ public final class PactOverlay {
  }
  void fitBossLabel(String text,int x,int y,int width,int color){
   if(text.isEmpty()||width<1)return;
-  int got=font.m_92895_(text);if(got<=width){label(text,x,y,width,color);return;}
-  var transform=g.m_280168_();transform.m_85836_();
-  try{transform.m_85837_(x,y,0);transform.m_85841_(width/(float)got,1,1);g.m_280056_(font,text,0,0,color,true);}finally{transform.m_85849_();}
+  label(text,x,y,width,color);
  }
  void bossText(String text,String percent,int x,int y,int width,int height,int color){
   int reserve=percent.isEmpty()?8:35;

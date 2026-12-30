@@ -33,6 +33,8 @@ class Royal{
  static String[] themes={"ISEKAI","Sakura","Abyss","Frost","Minimal","Classic"};
  static String[] parts={"Nhân vật","Hành trình","Kỹ năng","Mục tiêu","Tổ đội","Hiệu ứng","Thông báo","Boss","Độ bền"};
  static int[] widths={182,182,182,152,138,182,178,200,182},heights={54,30,42,31,66,41,27,27,31};
+ static final int[] editorIcons={8,3,1,6,2,16,21,5,16};
+ static final String[] editorText={"Máu, mana và kinh nghiệm","Mục tiêu và chỉ đường","Phím tắt và hồi chiêu","Máu, giáp và khoảng cách","Thành viên ở gần","Trạng thái và thời gian","Đồ và phần thưởng","Thanh máu trùm","Vũ khí và giáp"};
  static int W=0xfff4f7ff,D=0xffb0c6df,M=0xff76e0cd,R=0xffff7982;
  int A=new int[]{0xffffd38b,0xffffadd0,0xffc8adff,0xff88e4ff,0xffeeeeee,0xffffd38b}[Math.floorMod(val("theme",0),6)];
  int base=new int[]{0x0a172c,0x301c32,0x17112d,0x0a273c,0x101416,0x101830}[Math.floorMod(val("theme",0),6)];
@@ -41,9 +43,25 @@ class Royal{
  void push(float x,float y,float z){var p=g.m_280168_();p.m_85836_();p.m_252880_(x,y,0);p.m_85841_(z,z,1);}
  void pop(){g.m_280168_().m_85849_();}
  void box(int x,int y,int a,int b,int c){if(a>0&&b>0)g.m_280509_(x,y,x+a,y+b,c);}
- void card(int x,int y,int a,int b,int c){box(x,y+1,a,b-2,c);box(x+1,y,a-2,1,c);box(x+1,y+b-1,a-2,1,c);box(x+1,y,a-2,1,0x55ffffff&A);box(x,y+2,1,b-4,A);}
- void t(String s,int x,int y,int c,int max){if(g==null||s==null||s.isEmpty())return;if(font.m_92895_(s)>max){while(s.length()>0&&font.m_92895_(s)>max-7)s=s.substring(0,s.length()-1);s+="…";}g.m_280056_(font,s,x,y,c,true);}
- void bar(int x,int y,int a,int b,double n,double total,int c){box(x,y,a,b,0xff304059);int l=(int)(a*Math.max(0,Math.min(1,n/Math.max(1,total))));box(x,y,l,b,c);box(x,y,l,1,0x50ffffff);}
+ void card(int x,int y,int a,int b,int c){
+  box(x+1,y+2,a,b,0x46020813);
+  box(x,y+1,a,b-2,c);box(x+1,y,a-2,1,0xff39536d);box(x+1,y+b-1,a-2,1,0xff213750);
+  box(x+1,y,15,1,A);
+ }
+ void t(String s,int x,int y,int c,int max){
+  if(g==null||s==null||s.isEmpty()||max<1)return;
+  if(font.m_92895_(s)>max){
+   int room=max-font.m_92895_("…");if(room<0)return;
+   int end=0,used=0;
+   while(end<s.length()){
+    int next=s.offsetByCodePoints(end,1);used+=font.m_92895_(s.substring(end,next));
+    if(used>room)break;end=next;
+   }
+   s=s.substring(0,end).stripTrailing()+"…";
+  }
+  g.m_280056_(font,s,x,y,c,true);
+ }
+ void bar(int x,int y,int a,int b,double n,double total,int c){box(x,y,a,b,0xff273d56);int l=(int)(a*Math.max(0,Math.min(1,n/Math.max(1,total))));box(x,y,l,b,c);box(x,y,l,1,0x50ffffff);}
  static String at(String[] f,int i){return f.length>i?f[i]:"";}
  // Client thread only. The wire replaces snapshots atomically.
  private static String header;
@@ -70,7 +88,7 @@ class Royal{
  static boolean draw(RenderGuiEvent.Post e){
  if(!on())return false;var m=mc();if(!ClientHud.visible(m)||m.f_91080_!=null)return true;
  try{var u=new Royal(e.getGuiGraphics());u.hud(false);}catch(RuntimeException|LinkageError x){fail=true;x.printStackTrace();return false;}return true;}
- float ratio(int i){return Math.min(Math.min((w-4f)/widths[i],(h-4f)/heights[i]),Math.max(.45f,Math.min(1.7f,val("s"+i,i==2?90:100)/100f))*Math.min(1f,w/500f));}
+ float ratio(int i){return Math.min(Math.min((w-4f)/widths[i],(h-4f)/heights[i]),Math.max(.45f,Math.min(1.7f,val("s"+i,i==2?90:100)/100f))*Math.min(1f,w/440f));}
  static boolean learned(){var w=PactWire.lines;if(w.length<16||free())return false;for(int j=0;j<5;j++)if(Pact.num(w[4+2*j])>=0&&!w[3+2*j].isBlank()&&!w[3+2*j].equals("—"))return true;return false;}
  void sizeRows(){
  widths[8]=Rows35.gw();heights[8]=Rows35.gh();heights[1]=Rows35.jh();}
@@ -80,16 +98,21 @@ class Royal{
  int x=Math.round((w-a)*val("x"+i,xs[i])/1000f),y=Math.round((h-b)*val("y"+i,ys[i])/1000f);
  if(i==2&&val("y2",-1)<0){
  y=h-b-30;
- if(mc().f_91080_ instanceof Studio32 st&&!st.top)y=Math.min(y,h-b-66);
- if(mc().f_91080_==null&&val("auto",1)>0&&x<330&&System.nanoTime()<PactBattleHud.chatUntil)y-=4;}
+ if(mc().f_91080_ instanceof Studio32 st&&!st.top&&!st.preview&&!MenuFrame.compact(w,h))y=Math.min(y,MenuFrame.toolbar(w,h,false).y()-b-3);
+ }
  if(right(i)&&val("y"+i,-1)<0){
  y=4;
  boolean editing=mc().f_91080_ instanceof Studio32 st&&!st.preview;
  for(int row:new int[]{0,8,1,5}){
  if(row==i)break;
- if(!editing&&(row!=1&&val("off"+row,0)>0||row==2&&!learned()||row==8&&Rows35.total()==0||row==1&&Rows35.hidden()))continue;
+ if(!editing&&val("off"+row,0)>0&&(row!=1||Rows35.hidden()))continue;
  y+=Math.round(heights[row]*ratio(row))+3;
  }}
+ if((w<520||MenuFrame.compact(w,h))&&i==7&&val("y7",-1)<0)y=4;
+ // In short viewports use a single left lane outside the fixed status column.
+ if((w<520||MenuFrame.compact(w,h))&&i==4&&val("y4",-1)<0)y=Math.round(heights[7]*ratio(7))+Math.round(heights[3]*ratio(3))+12;
+ if((w<520||MenuFrame.compact(w,h))&&i==3&&val("y3",-1)<0)y=Math.round(heights[7]*ratio(7))+9;
+ if((w<520||MenuFrame.compact(w,h))&&i==2&&val("x2",-1)<0)x=Math.min(x,w-9-Math.round(widths[0]*ratio(0))-a);
  if(i==6&&val("y6",-1)<0&&val("off2",0)==0){int[] skills=bounds(2);if(x<skills[0]+skills[2]&&x+a>skills[0]&&y+b+3>skills[1]&&y<skills[1]+skills[3])y=skills[1]-b-3;}
  if((i==7||i==3)&&val("x"+i,-1)<0)x=Math.min(x,w-9-Math.round(widths[0]*ratio(0))-a);
  if(val("avoid",1)>0&&x<w/2+14&&x+a>w/2-14&&y<h/2+12&&y+b>h/2-12)y=h/2-b-13;
@@ -102,16 +125,26 @@ class Royal{
  if(!edit&&(i==1?Rows35.hidden():val("off"+i,0)>0))continue;
  var b=bounds(i);int a=widths[i],l=heights[i],bg=base|(val("own"+i,val("alpha",88))*255/100<<24);
  push(b[0],b[1],ratio(i));try{
- if(edit){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,new int[]{8,3,1,6,2,16,21,5,16}[i],5,5,M);t((val("off"+i,0)>0?"× ":"◆ ")+parts[i]+"  "+Math.round(ratio(i)*100)+"%",18,6,val("off"+i,0)>0?R:A,a-22);
- if(l>=25){String value=switch(i){
- case 0->"HP   •   MP   •   XP";case 1->"Nhiệm vụ đang theo dõi";case 2->"Phím và hồi chiêu";
- case 3->"Máu   •   Giáp   •   Khoảng cách";case 4->"Thành viên ở gần";case 5->"Trạng thái và thời gian";
- case 6->"Vật phẩm và phần thưởng";case 7->"Thanh máu trùm";default->"Vũ khí   •   Giáp";};
- push(6,16,.78f);t(value,0,0,D,(a-10)*100/78);pop();}
- if(l>=38){int x0=6;for(int band=0;band<3;band++){int length=(a-16)/3;box(x0,30,length,2,band==0?M:band==1?0xff669edf:A);x0+=length+2;}}
- if(l>=50)t("X "+b[0]+"   Y "+b[1]+"   •   "+b[2]+" × "+b[3],6,38,W,a-10);
- if(val("lock"+i,0)>0)t("L",a-11,6,M,10);
- continue;}
+ if(edit){
+  boolean selected=mc().f_91080_ instanceof Studio32 editor&&editor.sel==i;
+  boolean hidden=val("off"+i,0)>0,locked=val("lock"+i,0)>0;
+  int tint=hidden?R:selected?M:locked?A:0xff92bce5;
+  box(0,0,a,l,selected?0xf2143545:0xe60c1c30);
+  box(0,0,2,l,tint);box(2,0,a-2,1,selected?M:0xff334b63);
+  box(5,3,13,12,selected?0xff215866:0xff1d344d);
+  Trim33.icon(this,editorIcons[i],8,5,tint);
+  String hint=hidden?"Ẩn":locked?"Khóa":val("s"+i,i==2?90:100)+"%";
+  int tw=font.m_92895_(hint);
+  t(parts[i],22,5,selected?M:W,a-32-tw);
+  t(hint,a-tw-6,5,tint,tw);
+  if(l>=27)t(editorText[i],7,16,D,a-12);
+  if(l>=39){
+   if(i==2){for(int j=0;j<5;j++)box(7+j*34,31,31,3,j==0?A:M);}
+   else if(i==0){box(7,30,53,3,R);box(63,30,53,3,0xff77befe);box(119,30,56,3,M);}
+   else box(7,30,a-14,1,0xff34465a);
+  }
+  if(l>=50)t(b[0]+", "+b[1]+"  ·  "+b[2]+"×"+b[3],7,39,D,a-13);
+  continue;}
  switch(i){
  case 0->Profile34.draw(this);
  case 8->Rows35.wear(this,bg);
@@ -135,7 +168,7 @@ class Royal{
  int icon=info.length>=5?Math.min(4,num(info[0])):j;
  Badge.render(this,x,icon,j,cost,available,active,cd,info.length>=5?num(info[3]):0,bg);
  }}
- case 3->{if(mc().f_91076_ instanceof LivingEntity e){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,6,4,3,A);t(e.m_7755_().getString(),16,4,e.m_21233_()>p.m_21233_()*2?R:A,100);t((int)p.m_20270_(e)+" m",120,4,W,30);if(e.m_21230_()>0)t("Giáp "+e.m_21230_(),96,17,A,49);bar(5,16,142,10,e.m_21223_(),e.m_21233_(),0xffae3655);t("HP  "+(int)Math.ceil(e.m_21223_())+" / "+(int)e.m_21233_(),9,17,W,e.m_21230_()>0?84:135);}}
+ case 3->{if(mc().f_91076_ instanceof LivingEntity e){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,6,4,3,A);t(e.m_7755_().getString(),16,4,e.m_21233_()>p.m_21233_()*2?R:A,100);t((int)p.m_20270_(e)+" m",120,4,W,30);bar(5,16,142,10,e.m_21223_(),e.m_21233_(),0xffae3655);if(e.m_21230_()>0)t("Giáp "+e.m_21230_(),96,17,A,49);t("HP  "+(int)Math.ceil(e.m_21223_())+" / "+(int)e.m_21233_(),9,17,W,e.m_21230_()>0?84:135);}}
  case 4->{if(f.length>=18){
  for(int j=16;j+1<f.length&&j<24;j+=2){int y=(j-16)/2*17;int hp=Pact.num(f[j+1]);String name=f[j];String distance="";
  for(var v:mc().f_91073_.m_6907_())if(v!=p&&name.contains(v.m_7755_().getString())){distance=(int)p.m_20270_(v)+"m";break;}
