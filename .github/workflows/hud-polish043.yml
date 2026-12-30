@@ -1,0 +1,82 @@
+name: ISEKAI - HUD stability 043 (no release)
+on:
+  push:
+    branches: [qa/hud-polish-043]
+permissions:
+  contents: read
+concurrency:
+  group: hud-polish-043
+  cancel-in-progress: false
+env:
+  ISEKAI_QA_BASE: "0.3.43"
+  MANIFEST: 782bb0b7d03aa9739b5cc3b9a2201c357e05628c1a990c5c18c068538c7595a3
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Compile HUD from exact 0.3.43
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p work/server
+          gh release download v0.3.43 -p Isekai-0.3.43-Server.zip -p ISEKAI-0.3.43-Client.mrpack -p SHA256.txt -D baseline
+          echo "$MANIFEST  baseline/SHA256.txt" | sha256sum -c -
+          (cd baseline; grep -E ' (ISEKAI-0.3.43-Client.mrpack|Isekai-0.3.43-Server.zip)$' SHA256.txt | sha256sum -c -)
+          unzip -q baseline/ISEKAI-0.3.43-Client.mrpack "overrides/mods/*" -d work/rpg
+          unzip -p baseline/Isekai-0.3.43-Server.zip Server/mods/Isekai-0.3.43.jar > work/released.jar
+          unzip -q baseline/Isekai-0.3.43-Server.zip 'Server/forge-1.20.1-47.4.28-installer.jar' -d work/server
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
+          mkdir -p work/candidate; cp work/released.jar work/candidate/candidate.jar
+          sha256sum work/candidate/candidate.jar
+      - uses: actions/upload-artifact@v4
+        with: {name: menu-review-candidate, path: work/candidate/candidate.jar, retention-days: 3, compression-level: 0}
+  native:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: {mode: [tower-ui]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: menu-review-candidate, path: candidate}
+      - name: Native render and repeat menu refresh, click every page
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p work/qa work/client
+          gh release download v0.3.43 -p Isekai-0.3.43-Server.zip -p ISEKAI-0.3.43-Client.mrpack -p SHA256.txt -D baseline
+          echo "$MANIFEST  baseline/SHA256.txt" | sha256sum -c -
+          (cd baseline; grep -E ' (ISEKAI-0.3.43-Client.mrpack|Isekai-0.3.43-Server.zip)$' SHA256.txt | sha256sum -c -)
+          unzip -q baseline/Isekai-0.3.43-Server.zip 'Server/*' -d work/qa
+          unzip -q baseline/ISEKAI-0.3.43-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          if [[ "${{ matrix.mode }}" == tower-ui ]]; then script=tower_ui_qa; else script=client_qa; fi
+          python -u v2/visual0331/$script.py candidate/candidate.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: menu-review-${{ matrix.mode }}
+          path: |
+            work/evidence/**/tower0330-menu-shots/*.png
+            work/evidence/**/*.log
+            work/evidence/**/*.png
+            work/evidence/**/*.txt
+            work/evidence/**/*.ok
+            !work/evidence/client/mods/**
+            !work/evidence/client/saves/**
+            !work/evidence/client/config/**
+            !work/evidence/client/defaultconfigs/**

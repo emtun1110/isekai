@@ -150,7 +150,25 @@ public final class Tower0330MenuClientQA {
      if(auditRefresh++<2){atlas.refresh();auditStart=ticks;rendered=false;}
      else if(++auditIndex<PactAtlas.shortcuts.length){railClick(atlas,auditIndex);auditRefresh=0;auditStart=ticks;rendered=false;}
      else{railClick(atlas,0);stage=41;rendered=false;}
-    }else if(stage==41&&rendered){deskClick(atlas,460,251);need(mc.f_91080_ instanceof Guide32,"real encyclopedia open");stage=12;rendered=false;}
+    }else if(stage==41&&rendered){
+     deskClick(atlas,164,271);need(mc.f_91080_ instanceof Studio32,"open editor via dashboard");
+     stage=42;rendered=false;
+    }else if(stage==42&&rendered&&mc.f_91080_ instanceof Studio32 editor){
+     var before=Studio32.copy();
+     var rect=editor.ui().bounds(0);
+     int x=rect[0]+rect[2]/2,y=rect[1]+rect[3]/2;
+     editor.m_6050_(x,y,1);
+     boolean safe=before.equals(Royal.cfg);
+     float z=new Desk(atlas,null,0,0).z;
+     System.out.println("STUDIO REVIEW scrollSafe="+safe+" zoom="+z);
+     need(safe && z==1f,"Unexpected resize from plain wheel or shrunken home");
+     editor.action(14);stage=43;rendered=false;
+    }else if(stage==43&&rendered&&mc.f_91080_ instanceof Studio32 editor){
+     editor.detail.action(2,0);stage=44;rendered=false;
+    }else if(stage==44&&rendered&&mc.f_91080_ instanceof Studio32 editor){
+     editor.detail.action(19,0);editor.action(12);
+     need(mc.f_91080_==atlas,"restore previous screen");stage=45;rendered=false;
+    }else if(stage==45&&rendered){deskClick(atlas,460,251);need(mc.f_91080_ instanceof Guide32,"real encyclopedia open");stage=12;rendered=false;}
     else if(stage==12&&rendered&&mc.f_91080_ instanceof Guide32 guide){
      need(guide.mode==10&&guide.shown.size()==8,"eight visual category cards");
      guideRow(guide,"category:5");need(guide.mode==3&&guide.shown.size()==160,"160 actual profession skills");
@@ -207,7 +225,8 @@ public final class Tower0330MenuClientQA {
     if(stage==20&&e.getScreen()==atlas&&HudLink.current.group().waiting()>0&&atlas.shownRows.stream().anyMatch(v->v.cmd().equals("@tower: huy"))){picture("tower-queue-live");rendered=true;return;}
     if(stage==21&&e.getScreen()==atlas&&HudLink.current.group().waiting()==0){picture("tower-queue-cancelled");rendered=true;return;}
     if(stage==40&&e.getScreen()==atlas){sameFrame(atlas);if(auditRefresh==0)picture("shared-page-"+atlas.tab);rendered=true;return;}
-    if(stage==41&&e.getScreen()==atlas){need(Desk.home(atlas),"back to dashboard");rendered=true;return;}
+    if(stage>=42&&stage<=44&&e.getScreen() instanceof Studio32){picture("studio-"+stage);rendered=true;return;}
+    if((stage==41||stage==45)&&e.getScreen()==atlas){need(Desk.home(atlas),"back to dashboard");rendered=true;return;}
     if((stage==10||stage==11)&&e.getScreen()==atlas){need(Desk.home(atlas),"new dashboard layout");picture(stage==10?"unified-home":"unified-character");rendered=true;return;}
     if((stage==12||stage==13||stage==30||stage==31||stage==32)&&e.getScreen() instanceof Guide32){
      picture(switch(stage){case 12->"encyclopedia-home";case 13->"encyclopedia-skill-detail";case 30->"encyclopedia-mob-detail";case 31->"encyclopedia-boss-detail";default->"encyclopedia-gear-detail";});rendered=true;return;
