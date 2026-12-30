@@ -1,0 +1,102 @@
+package vn.isekai;
+import java.math.BigInteger;
+import java.util.*;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.PacketSendListener;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.*;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Synthetic players and official bundled YSM fixture only, never private user models. */
+@Mod.EventBusSubscriber(modid="isekai")
+public final class NativeQueueProbe {
+ static final List<ServerPlayer> actors=new ArrayList<>();
+ static List<ServerPlayer> players;
+ static Map<UUID,ServerPlayer> lookup;
+ static int ticks,completed;
+ static boolean done;
+ static void need(boolean b,String s){if(!b)throw new AssertionError(s);}
+ @SuppressWarnings("unchecked") static void setup(MinecraftServer s)throws Exception{
+  var f=PlayerList.class.getDeclaredField("f_11196_");f.setAccessible(true);
+  var g=PlayerList.class.getDeclaredField("f_11197_");g.setAccessible(true);
+  players=(List<ServerPlayer>)f.get(s.m_6846_());lookup=(Map<UUID,ServerPlayer>)g.get(s.m_6846_());
+  for(int i=0;i<5;i++){
+   var p=new ServerPlayer(s,s.m_129783_(),new GameProfile(new UUID(42,100+i),"QueueQA"+i)){
+    @Override public void m_213846_(Component x){}
+    @Override public void m_5661_(Component x,boolean overlay){}
+   };
+   p.f_8906_=new ServerGamePacketListenerImpl(s,new Connection(PacketFlow.SERVERBOUND){
+    @Override public void m_129512_(Packet<?> p){}
+    @Override public void m_243124_(Packet<?> p,PacketSendListener c){}
+   },p);
+   p.m_143403_(net.minecraft.world.level.GameType.SURVIVAL);
+   players.add(p);lookup.put(p.m_20148_(),p);actors.add(p);
+   var wallet=PactGift3.wallet(p);new Journey(wallet).save("coin",BigInteger.valueOf(100000));PactGift3.save(p,wallet);
+   need(PactCosmeticServer.ysm(p)&&(PactCosmeticServer.availableMask(p)&1L)==1L,"authorized fixture available");
+   need("UNAVAILABLE".equals(PactCosmeticServer.equip(p,0)),"unowned cannot equip");
+  }
+  long now=System.nanoTime();
+  for(int i=0;i<actors.size();i++){
+   var p=actors.get(i);long nonce=1000+i;
+   PactCosmeticNet.quotes.put(p.f_8906_,new PactCosmeticNet.Quote(0,nonce,now+15_000_000_000L));
+   var req=new PactCosmeticNet.Request(2,0,i+1,nonce);
+   need("PENDING".equals(PactCosmeticNet.submitPurchase(p,p.f_8906_,req,now)),"queued without BUSY");
+   need("PENDING".equals(PactCosmeticNet.submitPurchase(p,p.f_8906_,req,now)),"duplicate pending idempotent");
+   need(new Journey(PactGift3.wallet(p)).coin().equals(BigInteger.valueOf(100000)),"not debited on enqueue");
+  }
+  // An authorized request that leaves before execution must not charge.
+  PactCosmeticNet.disconnected(actors.get(4));
+  need(PactCosmeticNet.purchases.size()==4,"four remain queued");
+ }
+ static CompoundTag saved(MinecraftServer s,UUID id)throws Exception{
+  var path=s.m_129843_(LevelResource.f_78182_).resolve("playerdata").resolve(id+".dat");
+  return NbtIo.m_128937_(path.toFile()).m_128469_("ForgeData").m_128469_("PlayerPersisted").m_128469_("isekai");
+ }
+ static void inspect(MinecraftServer s)throws Exception{
+  PactCosmeticNet.drain(s);
+  int bought=0;boolean gap=false;
+  for(int i=0;i<4;i++){
+   var p=actors.get(i);var result=PactCosmeticNet.purchases.lookup(p.m_20148_(),0,1000+i);
+   if("PENDING".equals(result)){gap=true;continue;}
+   need(!gap&&"PURCHASED".equals(result),"FIFO result "+i+" "+result);
+   need(new Journey(PactGift3.wallet(p)).coin().equals(BigInteger.valueOf(50000))&&PactCosmeticServer.ownedMask(p)==1L,"charged once");
+   var disk=saved(s,p.m_20148_());
+   need(new Journey(disk).coin().equals(BigInteger.valueOf(50000))&&PactCosmeticServer.owned(disk,PactCosmeticCatalog.models().get(0).code()),"actual player.dat saved");
+   bought++;
+  }
+  if(bought!=completed){System.out.println("NATIVE PURCHASE QUEUE completed="+bought);completed=bought;}
+  if(bought!=4)return;
+  for(int i=0;i<4;i++){
+   var p=actors.get(i);var req=new PactCosmeticNet.Request(2,0,90+i,1000+i);
+   need("PURCHASED".equals(PactCosmeticNet.submitPurchase(p,p.f_8906_,req,System.nanoTime())),"replayed receipt");
+   need(new Journey(PactGift3.wallet(p)).coin().equals(BigInteger.valueOf(50000)),"no second debit");
+   need("EQUIPPED".equals(PactCosmeticServer.equip(p,0)),"owned can wear");
+   need("RESET".equals(PactCosmeticServer.reset(p)),"reset");
+  }
+  var cancelled=actors.get(4);
+  need("CANCELLED".equals(PactCosmeticNet.purchases.lookup(cancelled.m_20148_(),0,1004))&&new Journey(PactGift3.wallet(cancelled)).coin().equals(BigInteger.valueOf(100000))&&PactCosmeticServer.ownedMask(cancelled)==0,"logout cancelled without charge");
+  need("UNAVAILABLE".equals(PactCosmeticServer.equip(cancelled,0)),"cancelled and unowned denied");
+  done=true;System.out.println("NATIVE PURCHASE QUEUE PASS (four synthetic users, real YSM bundled fixture)");
+  cleanup();
+ }
+ static void cleanup(){if(players!=null)players.removeAll(actors);if(lookup!=null)for(var p:actors)lookup.remove(p.m_20148_());}
+ @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e){
+  if(e.phase!=TickEvent.Phase.END||done||!Boolean.getBoolean("isekai.ultimatePurchaseQA"))return;
+  ++ticks;
+  try{
+   if(ticks==100)setup(e.getServer());
+   else if(ticks>100&&!actors.isEmpty())inspect(e.getServer());
+   if(ticks>1000&&!done)throw new AssertionError("queue not drained");
+  }catch(Throwable ex){done=true;System.out.println("NATIVE PURCHASE QUEUE FAIL");ex.printStackTrace();cleanup();}
+ }
+}

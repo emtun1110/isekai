@@ -48,11 +48,36 @@ final class PactCosmeticScreen extends Screen {
  }
  static void receive(PactCosmeticNet.State state){
   if(!(Minecraft.m_91087_().f_91080_ instanceof PactCosmeticScreen s)||state.serial()!=s.waiting||state.index()!=s.waitingIndex)return;
-  s.waiting=0;s.available=state.available();s.owned=state.owned();
+  s.available=state.available();s.owned=state.owned();
+  if("PENDING".equals(state.result())){
+   s.deadline=System.nanoTime()+50_000_000_000L;
+   s.notice="Đang xếp lượt mua • chờ kết quả";return;
+  }
+  s.waiting=0;
+  if(state.result().matches("WAIT:[0-9]{1,2}")){
+   int at=Integer.parseInt(state.result().substring(5));
+   if(at<PactCosmeticCatalog.models().size()){s.notice="Đang xử lý: "+PactCosmeticCatalog.models().get(at).name()+" • mở lại để kiểm tra";return;}
+  }
+  if(state.result().startsWith("LAST:")){
+   String[] fields=state.result().split(":",3);
+   if(fields.length==3&&fields[2].matches("[0-9]{1,2}")){
+    int at=Integer.parseInt(fields[2]);
+    if(at<PactCosmeticCatalog.models().size()){
+     String label=PactCosmeticCatalog.models().get(at).name();
+     s.notice="Giao dịch gần nhất: "+label+" • "+switch(fields[1]){
+      case "PURCHASED","OWNED"->"Đã sở hữu";
+      case "INSUFFICIENT"->"Không đủ xu";
+      case "CANCELLED","EXPIRED"->"Chưa mua";
+      default->"Kiểm tra lại";
+     };
+     return;
+    }
+   }
+  }
   s.notice=switch(state.result()){
    case "STATUS"->"";case "PURCHASED"->"Đã mở khóa ngoại trang";case "OWNED"->"Bạn đã sở hữu";
    case "INSUFFICIENT"->"Không đủ xu";case "EQUIPPED"->"Đã mặc ngoại trang";case "RESET"->"Đã về skin Minecraft";
-   case "BUSY"->"Chờ một chút rồi thử lại";case "QUOTE"->"Xác nhận giá";case "EXPIRED"->"Báo giá hết hạn · chọn lại";default->"Chưa thể giao dịch";
+   case "BUSY"->"Đang có lượt mua • thử lại sau";case "CANCELLED"->"Lượt mua đã hủy • chưa trừ xu";case "QUOTE"->"Xác nhận giá";case "EXPIRED"->"Báo giá hết hạn · chọn lại";default->"Chưa thể giao dịch";
   };
   if("QUOTE".equals(state.result())&&state.nonce()>0&&state.index()==s.index()&&s.canBuy()&&!s.hasOwned()){s.quoteNonce=state.nonce();s.confirmPurchase=true;}
   if("PURCHASED".equals(state.result())&&state.index()>=0&&state.index()<PactCosmeticCatalog.models().size()&&(s.owned&(1L<<state.index()))!=0){
@@ -262,7 +287,8 @@ final class PactCosmeticScreen extends Screen {
  }
  public boolean m_6050_(double x,double y,double d){if(!revealing()&&!zoom&&!confirmPurchase&&waiting==0&&d!=0)page=Math.max(0,Math.min(last(),page+(d>0?-1:1)));return true;}
  public boolean m_7933_(int key,int scan,int mods){
-  if(revealing()||waiting!=0)return true;
+  if(revealing())return true;
+  if(waiting!=0){if(key==256)m_7379_();return true;}
   if(confirmPurchase){if(key==256)confirmPurchase=false;return true;}
   if(key==256){if(zoom){zoom=false;return true;}m_7379_();return true;}
   if(typing&&key==259&&!query.isEmpty()){query=query.substring(0,query.length()-1);refilter();return true;}

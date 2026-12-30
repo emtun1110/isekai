@@ -18,7 +18,7 @@ public final class PactCosmeticServer {
  static final Path PRIVATE=Path.of("config","isekai-cosmetics-private.tsv");
  static long lastSave; static boolean saved;
  @SubscribeEvent public static void start(ServerStartingEvent e){
-  restoreTicks.clear();
+  restoreTicks.clear();saved=false;lastSave=0;PactCosmeticNet.resetPurchases();
   allowed=Map.of();personal=Map.of();
   try{
    if(!Files.isRegularFile(FILE)){
@@ -136,6 +136,13 @@ public final class PactCosmeticServer {
   public boolean owned(String key){return j.read(key).signum()>0;}
   public void setBalance(BigInteger b){j.save("coin",b);}
   public void setOwned(String key,boolean value){j.save(key,value?BigInteger.ONE:BigInteger.ZERO);}
+ }
+ static boolean purchaseReady(){return !saved||System.nanoTime()-lastSave>=2_000_000_000L;}
+ @SubscribeEvent public static void purchaseTick(net.minecraftforge.event.TickEvent.ServerTickEvent e){
+  if(e.phase==net.minecraftforge.event.TickEvent.Phase.END)PactCosmeticNet.drain(e.getServer());
+ }
+ @SubscribeEvent public static void purchaseLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e){
+  if(e.getEntity() instanceof ServerPlayer p)PactCosmeticNet.disconnected(p);
  }
  static String buy(ServerPlayer p,int index){
   if(!safe(p)||index<0||index>=PactCosmeticCatalog.models().size())return "UNAVAILABLE";
