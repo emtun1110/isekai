@@ -43,7 +43,7 @@ def start(argv,d,name,env=None):
 def log(n):return P('work/'+n).read_text(errors='replace')
 def cmd(c):sv.stdin.write(c+'\n');sv.stdin.flush()
 def boot(name):
- p=start(['java','-Dcheck.players='+str(count),'-Xmx3G','-XX:ActiveProcessorCount=3',f'@libraries/net/minecraftforge/forge/{FORGE}/unix_args.txt','nogui'],server,name)
+ p=start(['java','-Dcheck.players='+str(count),('-Xmx2G' if count==5 else '-Xmx3G'),'-XX:ActiveProcessorCount=3',f'@libraries/net/minecraftforge/forge/{FORGE}/unix_args.txt','nogui'],server,name)
  waitfor(lambda:'Done (' in log(name),450,'world boot',(p,));return p
 def stop():
  cmd('stop');assert sv.wait(timeout=150)==0
@@ -57,7 +57,12 @@ def connect(i,name):
  if solo:
   j=args.index('--quickPlayMultiplayer');args[j:j+2]=['--quickPlaySingleplayer','Sample']
  if mode=='delay':args=[x.replace('127.0.0.1:29649','127.0.0.1:29679') for x in args]
- if count==5:args[1:1]=['-XX:+UseStringDeduplication','-XX:MinHeapFreeRatio=10','-XX:MaxHeapFreeRatio=20','-XX:G1PeriodicGCInterval=5000']
+ if count==5:
+  # Fit five actual graphical clients + dedicated server on the hosted runner.
+  # This is a connection/sync workload, not a client FPS benchmark.
+  args=[{'-Xms768M':'-Xms512M','-Xmx3G':'-Xmx2304M','-XX:ActiveProcessorCount=3':'-XX:ActiveProcessorCount=2'}.get(x,x) for x in args]
+  args[1:1]=['-XX:+UseStringDeduplication','-XX:MinHeapFreeRatio=10','-XX:MaxHeapFreeRatio=20','-XX:G1PeriodicGCInterval=5000']
+  print('FIVE memory before',name, P('/proc/meminfo').read_text().splitlines()[1:3],flush=True)
  cl=start(args,d,name,env)
  def ui(*a):return sp.check_output(['xdotool',*a],env=env,text=True,timeout=20)
  def key(k):ui('keydown',k);time.sleep(.88);ui('keyup',k)
@@ -106,6 +111,8 @@ try:
   if mode=='delay':
    proxy=start(['python','netqa/latency.py'],'.','latency')
    waitfor(lambda:'READY' in log('latency'),10,'loopback delay',(proxy,))
+  if count==5:
+   p=game/'options.txt';p.write_text(p.read_text().replace('maxFps:40','maxFps:20'))
   for i in range(1,count):shutil.copytree(game,root/('secondary'+str(i)))
   players=[]
   for i in range(count):
