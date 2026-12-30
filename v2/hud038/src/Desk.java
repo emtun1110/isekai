@@ -3,14 +3,34 @@ import static com.rpgleveling.client.ClientLevelData.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 class Desk extends Royal{
+ private static final int[] ORB=new int[180];
+ static{for(int i=0;i<90;i++){double angle=i*Math.PI/45;ORB[2*i]=210+(int)(62*Math.sin(angle));ORB[2*i+1]=143+(int)(62*Math.cos(angle));}}
  int x,y,mouseX,mouseY,hit=-1;float z;PactAtlas a;
+ // Both sides of the dashboard use the same live snapshot, not old atlas stats.
+ record Status(String hp,String xp,PactEnergyWire.Pair mana,PactEnergyWire.Pair profession){
+  String mp(){return "MP nghề "+profession.display();}
+  String manaLabel(){return "Mana "+mana.display();}
+  String row(String value){return value.startsWith("HP ")?hp:value.startsWith("MP ")?mp():value.startsWith("Mana ")?manaLabel():value.startsWith("XP ")?xp:value;}
+  static boolean resource(String value){return value.startsWith("HP ")||value.startsWith("Mana ")||value.startsWith("MP ")||value.startsWith("XP ");}
+ }
+ static Status stats(){
+  var p=mc().f_91074_;
+  return new Status("HP "+(int)Math.ceil(p.m_21223_())+"/"+(int)p.m_21233_(),"XP "+(int)xp+" / "+(int)xpNeeded,characterEnergy(),mpEnergy());
+ }
+ void statusRows(Status status,int y){
+  t(status.hp(),316,y,W,97);t(status.manaLabel(),419,y,PactAurora.BLUE,106);
+  t(status.mp(),316,y+11,PactAurora.PURPLE,101);t(status.xp(),419,y+11,W,106);
+ }
  static boolean home(PactAtlas a){return mc().f_91074_!=null&&MenuFrame.bounds(a.f_96543_,a.f_96544_).rail()>0&&(a.tab==0||a.tab==8)&&!a.directory&&a.query.isEmpty()&&a.choice==null&&!a.moving&&a.featureGroup<0&&a.gearSlot<0&&a.readingDetail==null&&!a.showingResult();}
- Desk(PactAtlas menu,GuiGraphics g,int mx,int my){super(g);a=menu;mouseX=mx;mouseY=my;w=a.f_96543_;h=a.f_96544_;var f=MenuFrame.bounds(w,h);z=Math.min(f.w()/540f,f.h()/300f);x=(int)((mx-w*.5f)/z+270);y=(int)((my-h*.5f)/z+150);}
+ Desk(PactAtlas menu,GuiGraphics g,int mx,int my){super(g);a=menu;mouseX=mx;mouseY=my;w=a.f_96543_;h=a.f_96544_;var f=MenuFrame.bounds(w,h);z=Math.min(f.w()/540f,f.h()/300f);x=(int)Math.floor((mx-(w-540*z)/2)/z);y=(int)Math.floor((my-(h-300*z)/2)/z);}
  boolean button(int id,String s,int left,int top,int width,int height,int color){
  boolean hover=x>=left&&x<left+width&&y>=top&&y<top+height;if(hover)hit=id;
- if(g!=null){box(left,top,width,height,hover?0xff39546c:0x991c314c);box(left,top,hover?2:1,height,hover?A:0xff2f5064);if(hover)box(left+2,top,width-2,1,M);boolean quick=left>=307&&top>=214;
+ if(g!=null){boolean primary=id==94||id==98;
+ box(left,top,width,height,hover?0xff304f67:primary?0xff164544:0xff1a314a);
+ box(left,top,width,1,hover?M:primary?0xff367169:0xff304a64);
+ if(hover||primary)box(left,top+1,2,height-1,hover?A:M);boolean quick=left>=307&&top>=214;
  if(quick)Trim33.icon(this,switch(id){case 92->30;case 93->3;case 95->1;case 96->18;default->id;},left+5,top+(height-8)/2,hover?A:M);
- t(s,left+(quick?18:6),top+(height-8)/2,hover?W:color,width-(quick?21:10));}return hover;}
+ int pad=quick?18:Math.max(5,(width-font.m_92895_(s))/2);t(s,left+pad,top+(height-8)/2,hover?W:color,width-pad-4);}return hover;}
  void layout(){
  PactOverlay overlay=null;
  if(g!=null){
@@ -18,24 +38,24 @@ class Desk extends Royal{
  a.paintChrome(overlay);
  push((w-540*z)/2,(h-300*z)/2,z);
  }
- button(43,"Vân Mây",121,25,75,13,M);
- button(90,a.tab==8?"Hồ sơ • Thao tác":"Tất cả / Tìm",200,25,125,13,D);
- button(23,"★ Yêu thích",329,25,100,13,A);
- button(24,"Gần đây",433,25,98,13,D);
+ button(43,"Vân Mây",121,27,75,12,M);
+ button(90,a.tab==8?"Hồ sơ • Thao tác":"Tất cả / Tìm",200,27,125,12,D);
+ button(23,"★ Yêu thích",329,27,100,12,A);
+ button(24,"Gần đây",433,27,98,12,D);
  var p=mc().f_91074_;String[] wealth=at(PactWire.profile,1).split(" • ");int sp=num(field(5)),mail=num(at(wealth,3));
  boolean daily=a.days()[9]==1;
  int next=free()||sp>0?1:mail>0?21:daily?38:3;
  String[] frame=PactWire.lines;boolean learned=false;for(int j=0;j<5;j++)if(frame.length>=16&&Pact.num(frame[4+j*2])>=0&&!frame[3+j*2].equals("—"))learned=true;
  if(g!=null){
- card(121,39,178,213,0xff10233c);t(p.m_7755_().getString(),131,48,W,110);t("Lv "+level,251,48,A,44);
+ card(121,41,178,211,0xff10233c);box(127,74,166,1,0xff27445b);box(127,211,166,1,0xff27445b);t(p.m_7755_().getString(),131,48,W,110);t("Lv "+level,251,48,A,44);
  t(field(0)+"  •  "+job(),131,62,M,162);
  for(int i=0;i<6;i++){
  var stack=p.m_6844_(Profile34.slots[i]);int sx=i<3?126:274,sy=101+30*(i%3);
  box(sx,sy,20,22,0xff0a192c);if(stack.m_41619_())continue;g.m_280480_(stack,sx+2,sy+2);
  if(stack.m_41763_()){int cap=stack.m_41776_(),dur=cap-stack.m_41773_();bar(sx+1,sy+19,18,2,dur,cap,dur<=cap*.1?R:dur<=cap*.2?A:M);}}
- for(int i=0;i<90;i++){double v=i*Math.PI/45;box(210+(int)(66*Math.sin(v)),143+(int)(66*Math.cos(v)),1,1,0x908da3bc);}
+ for(int i=0;i<ORB.length;i+=2)box(ORB[i],ORB[i+1],1,1,0x90678daf);
  for(int j=0;j<4;j++){
- int cx=210+(j==0?66:j==2?-66:0),cy=143+(j==1?66:j==3?-66:0);
+ int cx=210+(j==0?62:j==2?-62:0),cy=143+(j==1?62:j==3?-62:0);
  for(int q=-2;q<=2;q++)box(cx-2+Math.abs(q),cy+q,5-2*Math.abs(q),1,A);}
  box(164,202,92,1,A);
  if(a.spin==0&&val("still",0)==0)InventoryScreen.m_274545_(g,210,201,61,210-x,127-y,p);
@@ -44,25 +64,29 @@ class Desk extends Royal{
  for(int i=0;i<6;i++){int sx=i<3?126:274,sy=101+30*(i%3);if(x>=sx&&x<sx+20&&y>=sy&&y<sy+22){
  var it=p.m_6844_(Profile34.slots[i]);hoverGear=Rows35.names[i]+(it.m_41763_()?"  "+(it.m_41776_()-it.m_41773_())+"/"+it.m_41776_():"");}}
  if(!hoverGear.isBlank()){box(127,77,166,13,0xf809162b);t(hoverGear,130,80,W,158);}
- else if(x>121&&x<299&&y>80&&y<204)t("Kéo xoay",130,78,D,64);t("XP   "+(int)xp+" / "+(int)xpNeeded,131,209,D,155);bar(131,220,157,3,xp,xpNeeded,M);
- var mana=characterEnergy();var profession=mpEnergy();
+ else if(x>121&&x<299&&y>80&&y<204)t("Kéo xoay",130,78,D,64);
+ Status status=stats();t(status.xp(),131,209,D,155);bar(131,220,157,3,xp,xpNeeded,M);
  t("HP",131,227,R,50);t("Mana",184,227,PactAurora.BLUE,50);t("MP nghề",237,227,PactAurora.PURPLE,50);
- t((int)p.m_21223_()+"/"+(int)p.m_21233_(),131,237,W,49);
- t(mana.display(),184,237,W,49);t(profession.display(),237,237,W,49);
- bar(131,247,49,2,p.m_21223_(),p.m_21233_(),R);bar(184,247,49,2,mana.current(),mana.cap(),PactAurora.BLUE);
- bar(237,247,49,2,profession.current(),profession.cap(),PactAurora.PURPLE);
+ t(status.hp().substring(3),131,237,W,49);t(status.mana().display(),184,237,W,49);t(status.profession().display(),237,237,W,49);
+ bar(131,247,49,2,p.m_21223_(),p.m_21233_(),R);bar(184,247,49,2,status.mana().known()?status.mana().current():0,status.mana().cap(),PactAurora.BLUE);
+ bar(237,247,49,2,status.profession().known()?status.profession().current():0,status.profession().cap(),PactAurora.PURPLE);
  if(a.tab==8){
- card(306,39,225,171,0xff132840);t("NHÂN VẬT • CHỈ SỐ",316,48,A,207);
- int yy=63;
+ card(306,41,225,169,0xff132840);t("NHÂN VẬT • CHỈ SỐ",316,48,A,207);
+ int yy=63;boolean drawn=false;
  for(int j:new int[]{0,1,7,3,2})for(String value:PactAtlas.profileField(PactWire.profile,j).split(" • ")){
-  if(!value.isBlank()&&!value.startsWith("Mana ")&&yy<199){t(value,316,yy,j==0?W:j==1?A:M,205);yy+=11;}
+  if(j==0&&Status.resource(value)){
+   if(!drawn){statusRows(status,yy);yy+=22;drawn=true;}
+   continue;
+  }
+  if(!value.isBlank()&&yy<199){t(value,316,yy,j==0?W:j==1?A:M,205);yy+=11;}
  }
+ if(!drawn)statusRows(status,Math.min(yy,177));
  if(Royal.profileStale())t("Đang đồng bộ dữ liệu",316,199,D,206);
  }else{
- card(306,39,225,50,0xff132840);t(profileStale()?"Dữ liệu cũ":"TÀI SẢN",316,47,A,92);t("SP  "+sp,470,47,M,54);for(int j=0;j<3;j++){int px=315+j*71;box(px,61,67,20,0xff0b1a30);box(px,79,67,2,j==0?M:j==1?0xffb5a3ff:A);t(at(wealth,j),px+4,67,W,61);}
+ card(306,41,225,48,0xff132840);t(PactWire.profile.length==0?"Đang tải…":profileStale()?"Dữ liệu cũ":"TÀI SẢN",316,47,A,92);t(PactWire.profile.length==0?"SP —":"SP  "+sp,470,47,M,54);for(int j=0;j<3;j++){int px=315+j*71;box(px,61,67,20,0xff0b1a30);box(px,79,67,2,j==0?M:j==1?0xffb5a3ff:A);t(at(wealth,j),px+4,67,W,61);}
  card(306,96,225,92,0xff132840);
  if(!free()&&learned){
- t(stale()?"Dữ liệu cũ":"BỘ KỸ NĂNG",316,105,A,142);t(stale()?"MP —":"MP "+mp(),450,105,M,77);
+ t(stale()?"Dữ liệu cũ":"BỘ KỸ NĂNG",316,105,A,101);t(status.mp(),420,105,PactAurora.PURPLE,107);
  String hint="Chọn kỹ năng để xem chi tiết";
  for(int j=0;j<5;j++){
  int bx=318+j*42;String name=frame[3+2*j];if(Pact.num(frame[4+2*j])<0||name.equals("—")||name.isBlank())continue;
@@ -72,12 +96,12 @@ class Desk extends Royal{
  box(bx-2,149,37,1,Badge.colors[id]);
  if(info.length==5){
  String cost=info[2]+" MP";
- float scale=Math.min(.83f,35f/Math.max(1,font.m_92895_(cost)));
- push(bx+16.5f,154,scale);t(cost,-font.m_92895_(cost)/2,0,hot?M:0xff94cdff,100);pop();}
+ if(font.m_92895_(cost)>41)cost=info[2];float scale=.86f;
+ push(bx+16.5f,154,scale);t(cost,-Math.min(20,font.m_92895_(cost)/2),0,hot?M:0xff94cdff,41);pop();}
  if(hot)hint=name+(info.length==5?"  •  Bậc "+info[1]+"  •  Hồi "+info[3]+"s":"");}
  t(hint,316,170,W,207);
  }else{t("BƯỚC TIẾP THEO",316,105,A,158);t(free()?"Mở khóa kỹ năng theo nghề":sp>0?"Có điểm kỹ năng chưa dùng":mail>0?"Bạn có thư trong hộp thư":daily?"Có thể điểm danh hôm nay":"Theo dõi hành trình của bạn",316,122,W,207);}
- t(field(6),402,199,M,122);t("TRUY CẬP NHANH",309,199,A,178);}}
+ t(field(6),415,198,M,113);t("TRUY CẬP NHANH",309,198,A,101);}}
  if(a.tab==8){button(98,"Chi tiết • Thao tác nhân vật",307,214,224,22,A);button(16,"Trang bị",307,240,109,22,M);button(1,"Kỹ năng",421,240,110,22,M);button(90,"Tất cả thao tác",307,266,224,19,W);}
  else {if(!free()&&learned){if(x>=306&&x<531&&y>=96&&y<188)hit=1;}
  else button(next,free()?"Chọn nghề   ›":sp>0?"Xem kỹ năng   ›":mail>0?"Đọc thư   ›":daily?"Điểm danh   ›":"Xem nhiệm vụ   ›",315,144,207,31,M);

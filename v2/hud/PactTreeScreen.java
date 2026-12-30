@@ -142,9 +142,17 @@ final class PactTreeScreen extends Screen {
  public boolean m_7043_(){return false;}
  void geometry(int w,int h){
   if(layout!=null&&screenW==w&&screenH==h)return;
+  double zoom=1,ux=0,uy=0;
+  if(view!=null){
+   var origin=view.screen(0,0);
+   zoom=view.scale()/view.fit();
+   ux=(origin.x()-centerX())/view.scale();uy=(origin.y()-centerY())/view.scale();
+  }
   screenW=w;screenH=h;layout=Layout.of(w,h);
   Box a=layout.view();view=new PactTreeMap.View(a.x,a.y,a.w,a.h);view.focus(focusBranch);
-  dragging=false;offset=modalOffset=0;
+  view.zoomAt(centerX(),centerY(),zoom);
+  view.pan(ux*view.scale(),uy*view.scale());
+  dragging=dragMoved=false;
  }
  void request(int op,int node,int revision,int quote){
   if(waiting!=0)return;
@@ -364,7 +372,7 @@ final class PactTreeScreen extends Screen {
   if(minus!=null){button(p,minus,"−",true,mx,my);button(p,plus,"+",true,mx,my);}
   Box ready=readyBox();
   if(ready!=null&&focusBranch>=0)button(p,ready,readyOnly?"✓ Nâng được":"Nâng được",true,mx,my);
-  if(a.h>=68&&a.w>=244)p.label("Kéo / Cuộn để thu phóng",a.x+42,a.bottom()-12,a.w-118,MUTED);
+  if(a.h>=68&&a.w>=244)p.label("Kéo · Ctrl + cuộn",a.x+42,a.bottom()-12,a.w-118,MUTED);
  }
  Box readyBox(){
   if(focusBranch<0)return null;
@@ -647,7 +655,7 @@ final class PactTreeScreen extends Screen {
   if(layout==null||!Double.isFinite(amount)||amount==0)return false;
   if(modal!=Modal.NONE){modalOffset=Math.max(0,modalOffset+(amount>0?-2:2));return true;}
   if(layout.detail().hit(x,y)){offset=Math.max(0,offset+(amount>0?-2:2));return true;}
-  if(view.inside(x,y)){view.zoomAt(x,y,Math.pow(1.20,Math.max(-4,Math.min(4,amount))));return true;}
+  if(view.inside(x,y)){if(Screen.m_96637_())view.zoomAt(x,y,Math.pow(1.12,Math.max(-1,Math.min(1,amount))));return true;}
   return false;
  }
  public boolean m_7933_(int key,int scan,int mods){

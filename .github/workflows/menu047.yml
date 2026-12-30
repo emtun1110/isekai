@@ -1,0 +1,222 @@
+name: ISEKAI 0.3.47 - Menu N release gate
+on:
+  push:
+    branches: [release/menu-047]
+permissions:
+  contents: read
+concurrency:
+  group: menu-047-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  BASE: c512aac0510feb1484021aa9fe412cc252b4161f
+  MANIFEST: 76c38f09cf711e5e18f016894ef0e1143cd29500c7f64498eeda72e517edc407
+  ISEKAI_QA_BASE: "0.3.46"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Build and verify narrow menu overlay and ten packages
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$BASE"
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.46 --jq .object.sha)" = "$BASE"
+          mkdir -p work/logic
+          javac --release 17 -encoding UTF-8 -d work/logic v2/hud/Pact{CareerCatalog,ShadowCatalog,JobSkills,UiInput,MenuFlow,SkillPulse,TreeBalance,TreeTxn,Travel,TreeReset,CareerCooldown,CareerLedger}.java v2/tests/{transport/UiInputCheck,menuflow/MenuFlowCheck,hotbar/SkillPulseCheck,tree/SkillTreeServerTxnCheck,JobSkillsRankCheck,JobSkillsCooldownCheck,PactJobSkillsCheck,CareerCatalogTenCheck,CareerLedgerTenCheck,CareerCooldownTenCheck,ShadowCatalogCheck}.java
+          for t in UiInputCheck MenuFlowCheck SkillPulseCheck JobSkillsRankCheck JobSkillsCooldownCheck PactJobSkillsCheck SkillTreeServerTxnCheck; do java -ea -cp work/logic vn.isekai.$t; done
+          for script in check targets held escape regression profile; do python v2/stability/$script.py; done
+          gh release download v0.3.46 -D baseline
+          echo "$MANIFEST  baseline/SHA256.txt" | sha256sum -c -
+          (cd baseline; sha256sum -c SHA256.txt)
+          mkdir -p work/server
+          unzip -q baseline/ISEKAI-0.3.46-Client.mrpack 'overrides/mods/*' -d work/rpg
+          unzip -p baseline/Isekai-0.3.46-Server.zip Server/mods/Isekai-0.3.46.jar >work/released.jar
+          unzip -q baseline/Isekai-0.3.46-Server.zip 'Server/forge-1.20.1-47.4.28-installer.jar' -d work/server
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/menu047/build.py work/released.jar work/client/libraries work/ecj.jar work/rpg work/combined
+          python v2/menu047/pack.py baseline work/combined/candidate.jar staging work/ecj.jar baseline
+          (cd staging; sha256sum -c SHA256.txt)
+          for side in CLIENT SERVER BOTH; do cmp "baseline/CAP-NHAT-$side.bat" "staging/CAP-NHAT-$side.bat"; done
+          unzip -p staging/Isekai-0.3.47-Server.zip Server/mods/Isekai-0.3.47.jar >work/exact.jar
+          python v2/combined043/test_qa_overlay.py
+          for kind in xp energy; do python v2/combined043/qa_overlay.py work/exact.jar work/combined/candidate.jar work/combined/$kind-qa.jar work/$kind-qa.jar; done
+      - uses: actions/upload-artifact@v4
+        with: {name: menu-047-candidate, path: staging/, retention-days: 7, compression-level: 0}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: menu-047-native-qa
+          path: |
+            work/xp-qa.jar
+            work/energy-qa.jar
+          retention-days: 7
+          compression-level: 0
+  native:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: {mode: [xp, energy, energy-client, server, tower-ui, scale1, scale3, scale4, client, icons, solo, delay, gallery, target]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: menu-047-candidate, path: staging}
+      - uses: actions/download-artifact@v4
+        if: matrix.mode == 'xp' || matrix.mode == 'energy'
+        with: {name: menu-047-native-qa, path: native-qa}
+      - name: Native Forge regression on the exact packaged candidate
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          export ISEKAI_COSMETIC_QA=1
+          export ISEKAI_QA_WEAPON045=1
+          (cd staging; sha256sum -c SHA256.txt)
+          gh release download v0.3.46 -p Isekai-0.3.46-Server.zip -p ISEKAI-0.3.46-Client.mrpack -p SHA256.txt -D baseline
+          echo "$MANIFEST  baseline/SHA256.txt" | sha256sum -c -
+          (cd baseline; grep -E ' (ISEKAI-0.3.46-Client.mrpack|Isekai-0.3.46-Server.zip)$' SHA256.txt | sha256sum -c -)
+          mkdir -p work/qa work/client
+          unzip -q baseline/Isekai-0.3.46-Server.zip 'Server/*' -d work/qa
+          unzip -q baseline/ISEKAI-0.3.46-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          unzip -p staging/Isekai-0.3.47-Server.zip Server/mods/Isekai-0.3.47.jar >work/exact.jar
+          if [[ "${{ matrix.mode }}" != xp && "${{ matrix.mode }}" != energy && "${{ matrix.mode }}" != server && "${{ matrix.mode }}" != target ]]; then
+            sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          fi
+          if [[ "${{ matrix.mode }}" == solo || "${{ matrix.mode }}" == delay || "${{ matrix.mode }}" == gallery || "${{ matrix.mode }}" == target ]]; then
+            for side in work/qa/Server/mods work/client/overrides/mods; do
+              rm "$side/Isekai-0.3.46.jar"
+              cp work/exact.jar "$side/Isekai-0.3.47.jar"
+            done
+          fi
+          case "${{ matrix.mode }}" in
+            xp) sed -i "s/0.3.42/0.3.46/g" v2/mobxp043/run.py; python v2/mobxp043/run.py work/qa/Server native-qa/xp-qa.jar work/evidence;;
+            energy) sed -i 's/0.3.44/0.3.46/g' v2/energy045/run.py; python v2/energy045/run.py work/qa/Server native-qa/energy-qa.jar work/evidence;;
+            energy-client) sed -i 's/0.3.44/0.3.46/g' v2/energy045/client_qa.py; python v2/energy045/client_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            server) python v2/visual0331/forge_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            tower-ui) python v2/visual0331/tower_ui_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            scale1) sed -i "s/guiScale:2/guiScale:1/; s/'small',960,540/'small',480,270/" v2/visual0331/tower_ui_qa.py; python v2/visual0331/tower_ui_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            scale3) sed -i 's/guiScale:2/guiScale:3/' v2/visual0331/tower_ui_qa.py; python v2/visual0331/tower_ui_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps; grep -q "STUDIO REVIEW viewport 427 x 240" work/evidence/client.log;;
+            scale4) sed -i "s/guiScale:2/guiScale:4/; s/1280/1920/g; s/720/1080/g" v2/visual0331/tower_ui_qa.py; python v2/visual0331/tower_ui_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            client) python v2/visual0331/client_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            icons) sed -i 's/Isekai-0.3.44.jar/Isekai-0.3.47.jar/g' v2/professionicons045/native.py; xvfb-run -a -s "-screen 0 1672x940x24" python v2/professionicons045/native.py work/exact.jar work/client work/ecj.jar work/evidence work/deps;;
+            gallery) sed -i "s/Isekai-0.3.45.jar/Isekai-0.3.47.jar/g" qaGallery045/test.py; python -u qaGallery045/test.py delay;;
+            target) cp work/deps/*.jar work/qa/Server/mods/; sed -i 's/Isekai-0.3.45.jar/Isekai-0.3.47.jar/g' v2/target045/native.py; python v2/target045/native.py;;
+            solo) sed -i 's/0.3.41/0.3.47/g' checks/live.py; python -u checks/live.py solo;;
+            delay) sed -i 's/0.3.41/0.3.47/g' netqa/delay.py; python -u netqa/delay.py delay;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: menu047-native-${{ matrix.mode }}
+          path: |
+            work/evidence/**/*.log
+            work/evidence/**/*.png
+            work/evidence/**/*.txt
+            work/evidence/**/*.json
+            work/evidence/**/*.ok
+            work/evidence/**/*.csv
+            !work/evidence/client/mods/**
+            !work/evidence/client/resourcepacks/**
+            !work/evidence/client/saves/**
+            !work/evidence/client/config/**
+            !work/evidence/client/defaultconfigs/**
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: menu-047-candidate, path: staging}
+      - name: BAT 8.1 and local Windows full/Smart update with preserved data
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.46 -D old
+          echo "$MANIFEST  old/SHA256.txt" | sha256sum -c -
+          (cd old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/upgrade
+          python v2/gear0328/fetch_deps.py work/deps
+          python v2/world0334/fetch_ysm.py work/deps
+          javac --release 17 -encoding UTF-8 -d work/upgrade v2/Update.java v2/Pair.java v2/Launcher.java v2/Sky.java v2/PrivateAssetSync.java v2/private037/OfflineAccess.java v2/private037/PrivateTunnel.java v2/private037/PrivateAccessConfig.java v2/private037/OfflineSetup.java v2/menu047/UpdateMenu047Check.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          cp v2/client-defaults/isekai-*.properties work/upgrade/
+          cp v2/private035/catalog.tsv work/upgrade/private-model-catalog.tsv
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/upgrade "$t" work/deps; done
+          java -Djava.awt.headless=true -cp work/upgrade UpdateMenu047Check old staging work/deps
+          python v2/tests/offline-rpg.py staging 0.3.47
+          python v2/tests/gift-backup.py staging/Isekai-0.3.47-Server.zip
+      - name: Exercise all three actual BAT entrypoints
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          foreach ($side in @("CLIENT", "SERVER", "BOTH")) {
+            $bat="./staging/CAP-NHAT-$side.bat"
+            & $bat /preview
+            if ($LASTEXITCODE -ne 0) {exit 1}
+            & $bat /check
+            if ($LASTEXITCODE -ne 0) {exit 1}
+          }
+
+  publish:
+    if: github.ref == 'refs/heads/release/menu-047'
+    needs: [build, windows, native]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: menu-047-candidate, path: staging}
+      - name: Publish verified assets only on exact prior main
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          main_sha(){ gh api "$api/git/ref/heads/main" --jq .object.sha; }
+          latest(){ gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName; }
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(main_sha)" = "$BASE"
+          test "$(latest)" = v0.3.46
+          test "$(gh api "$api/git/ref/tags/v0.3.46" --jq .object.sha)" = "$BASE"
+          test "$(gh api "$api/git/ref/heads/release/menu-047" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release download v0.3.46 -p SHA256.txt -D guard
+          echo "$MANIFEST  guard/SHA256.txt" | sha256sum -c -
+          python -c "from pathlib import Path;from v2.release_assets import verify;assert len(verify(Path('staging'),'0.3.47'))==10"
+          (cd staging; sha256sum -c SHA256.txt)
+          unzip -p staging/Isekai-0.3.47-Server.zip Server/mods/Isekai-0.3.47.jar > exact-server.jar
+          unzip -p staging/ISEKAI-0.3.47-Client.mrpack overrides/mods/Isekai-0.3.47.jar > exact-client.jar
+          cmp exact-server.jar exact-client.jar
+          test "$(find staging -maxdepth 1 -type f | wc -l)" -eq 10
+          if gh release view v0.3.47 --json tagName >/dev/null 2>&1; then echo 'Release exists; refusing overwrite'; exit 1; fi
+          gh release create v0.3.47 staging/* --target "$GITHUB_SHA" --draft --title "ISEKAI 0.3.47 • Menu N rộng thoáng, HUD đồng bộ" --notes-file v2/menu047/RELEASE.md
+          gh release download v0.3.47 -D checked
+          diff -rq staging checked
+          (cd checked; sha256sum -c SHA256.txt)
+          test "$(main_sha)" = "$BASE"
+          test "$(latest)" = v0.3.46
+          test "$(gh api "$api/git/ref/heads/release/menu-047" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "$api/git/refs/heads/main" -X PATCH -f sha="$GITHUB_SHA" -F force=false --jq .object.sha
+          test "$(main_sha)" = "$GITHUB_SHA"
+          gh release edit v0.3.47 --draft=false --latest
+          test "$(latest)" = v0.3.47
+          test "$(gh api "$api/git/ref/tags/v0.3.47" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh release view v0.3.47 --json isDraft,assets --jq '(.isDraft==false) and ((.assets|length)==10)')" = true
+          gh release view v0.3.47 --json url,tagName,assets --jq '{url,tagName,assets:[.assets[].name]}'
+          echo "PUBLISH VERIFIED 0.3.47: main and tag exact, all 10 assets SHA verified."

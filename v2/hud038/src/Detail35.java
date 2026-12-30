@@ -6,11 +6,11 @@ class Detail35 {
  Detail35(Studio32 parent,int row){s=parent;gear=row==8;}
  void button(int id,int x,int y,int w,String title,int c){
  boolean over=mx>=x&&mx<x+w&&my>=y&&my<y+19;if(over)hit=id;
- if(u.g!=null){u.box(x,y,w,19,over?0xff345575:0xff1a314d);u.box(x,y,1,19,over?u.A:0xff73654f);u.t(title,x+5,y+5,over?W:c,w-8);}}
+ if(u.g!=null){u.box(x,y,w,19,over?0xff345575:0xff1a314d);u.box(x,y,2,19,over?u.A:c==M?M:0xff48627a);u.t(title,x+5,y+5,over?W:c,w-8);}}
  void opt(int id,int y,String text,String key,int def){boolean en=yes(key,def);button(id,205,y,193,text+"   "+(en?"Bật":"Tắt"),en?M:D);}
  int layout(Royal screen,int x,int y){
- u=screen;hit=-1;int id=gear?8:1;float z=Math.min(1.25f,Math.min((u.w-8)/408f,(u.h-8)/248f));float l=(u.w-408*z)/2,t=(u.h-248*z)/2;
- mx=(int)((x-l)/z);my=(int)((y-t)/z);
+ u=screen;hit=-1;int id=gear?8:1;float z=Math.min(1f,Math.min((u.w-8)/408f,(u.h-8)/248f));float l=(u.w-408*z)/2,t=(u.h-248*z)/2;
+ mx=(int)Math.floor((x-l)/z);my=(int)Math.floor((y-t)/z);
  if(u.g!=null){u.box(0,0,u.w,u.h,0xe5050e1f);u.push(l,t,z);u.box(0,0,408,248,0xff0b192e);Trim33.rim(u.g,0,0,408,248,Trim33.edge);}
  button(1,10,9,92,"Độ bền",gear?u.A:D);button(2,105,9,93,"Hành trình",gear?D:u.A);
  button(3,205,9,93,val("off"+id,0)==0?"Đang hiện":"Đang ẩn",val("off"+id,0)==0?M:R);
@@ -37,7 +37,7 @@ class Detail35 {
  opt(55,169,"Tọa độ","jour.xyz",0);
  opt(56,191,"Mốc Xaero","jour.map",1);
   opt(10,36,"Tên nhiệm vụ","jour.task",1);opt(11,58,"Tiến độ","jour.progress",1);opt(12,80,"Khoảng cách","jour.dist",1);opt(13,102,"Hướng đi","jour.dir",1);opt(14,124,"Thu gọn","jour.small",0);
- button(15,205,146,193,"Giao chiến   "+new String[]{"Giữ nguyên","Thu gọn","Tự ẩn"}[battle()],u.A);}
+ button(15,205,146,193,"Giao chiến   "+new String[]{"Giữ nguyên","Thu gọn","Tự ẩn"}[Math.floorMod(battle(),3)],u.A);}
  if(gear&&u.g!=null){u.t("Bấm Xong rồi Lưu trong Chỉnh HUD để giữ thay đổi.",11,194,D,385);}
  button(17,10,218,119,"Đặt lại mục này",u.A);button(18,132,218,110,"Hoàn tác",D);button(19,245,218,153,"Xong",M);
  if(u.g!=null)u.pop();return hit;}
