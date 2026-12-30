@@ -64,7 +64,21 @@ class Royal{
  static boolean profileStale(){return PactWire.profile.length>0&&System.nanoTime()-PactWire.updated>11000000000L;}
  static boolean stale(){return PactWire.lines.length>=16&&System.nanoTime()-PactWire.received>=7000000000L;}
  static String[] wire(){return stale()?EMPTY:PactWire.lines;}
- static String mp(){String v=at(wire(),1);return !v.contains("/")?field(3).replace("MP ",""):v;}
+ static PactEnergyWire.Pair mpEnergy(){
+  String[] f=wire();return PactEnergyWire.mp(f,f.length>=16,PactWire.profile,PactWire.profile.length>0&&!profileStale());
+ }
+ static PactEnergyWire.Pair characterEnergy(){
+  var fallback=PactEnergyWire.mana(PactWire.profile,PactWire.profile.length>0&&!profileStale());
+  var me=mc().f_91074_;
+  if(me==null||!net.minecraftforge.fml.ModList.get().isLoaded("irons_spellbooks"))return fallback;
+  var attr=me.m_21204_().m_22146_(io.redspace.ironsspellbooks.api.registry.AttributeRegistry.MAX_MANA.get());
+  if(attr==null||!Double.isFinite(attr.m_22135_())||attr.m_22135_()<=0)return fallback;
+  // Iron's SyncManaPacket updates ClientMagicData, not the local entity MagicData.
+  return new PactEnergyWire.Pair(Math.max(0,io.redspace.ironsspellbooks.player.ClientMagicData.getPlayerMana()),
+      (int)Math.min(Integer.MAX_VALUE,attr.m_22135_()));
+ }
+ static String mp(){return mpEnergy().display();}
+ static String mana(){return characterEnergy().display();}
  static boolean free(){return job().equals("Tự do")||job().equals("—");}
  void face(int x,int y,int z){net.minecraft.client.gui.components.PlayerFaceRenderer.m_280354_(g,mc().f_91074_.m_108560_(),x,y,z);}
  static boolean draw(RenderGuiEvent.Post e){
@@ -104,7 +118,7 @@ class Royal{
  push(b[0],b[1],ratio(i));try{
  if(edit){Trim33.glass(this,0,0,a,l,bg);Trim33.icon(this,new int[]{8,3,1,6,2,16,21,5,16}[i],5,5,M);t((val("off"+i,0)>0?"× ":"◆ ")+parts[i]+"  "+Math.round(ratio(i)*100)+"%",18,6,val("off"+i,0)>0?R:A,a-22);
  if(l>=25){String value=switch(i){
- case 0->"HP   •   MP   •   XP";case 1->"Nhiệm vụ đang theo dõi";case 2->"Phím và hồi chiêu";
+ case 0->"HP   •   Mana   •   MP   •   XP";case 1->"Nhiệm vụ đang theo dõi";case 2->"Phím và hồi chiêu";
  case 3->"Máu   •   Giáp   •   Khoảng cách";case 4->"Thành viên ở gần";case 5->"Trạng thái và thời gian";
  case 6->"Vật phẩm và phần thưởng";case 7->"Thanh máu trùm";default->"Vũ khí   •   Giáp";};
  push(6,16,.78f);t(value,0,0,D,(a-10)*100/78);pop();}

@@ -10,7 +10,7 @@ public final class GearSkill0328Check {
    int hits=PactGearCatalog.hits(f,g);float sum=0;for(int i=0;i<hits;i++)sum+=PactGearCatalog.chainWeight(f,hits,i);
    check(Math.abs(sum-1)<.001,"chain budget");
   }
-  check(total==136,"passive/active catalog unchanged");
+  check(total==240,"30 weapon families × 8 G grades");
   check(PactGearCatalog.castLineWidth(5)<PactGearCatalog.castLineWidth(29)&&PactGearCatalog.castLineWidth(29)<PactGearCatalog.castLineWidth(41),"three distinct corridor widths");
   check(PactGearCatalog.castAimDot(42)>PactGearCatalog.castAimDot(7)&&PactGearCatalog.castAimDot(7)>PactGearCatalog.castAimDot(9),"different focus precision");
   check(PactGearCatalog.chainTicks(2)>PactGearCatalog.chainTicks(32)&&PactGearCatalog.chainWeight(32,3,2)>PactGearCatalog.chainWeight(32,3,0),"two different chain mechanics");

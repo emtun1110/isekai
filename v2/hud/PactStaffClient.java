@@ -65,8 +65,8 @@ public final class PactStaffClient {
   var horizontal=new Vec3(1,0,0);var across=new Vec3(0,0,1);
   if(selecting&&preview!=null&&mc.f_91073_==world){var p=PactStaffSpell.profile(family);if(p!=null){
    Vec3 at=relative(preview.m_82520_(0,.035,0),cam);
-   ring(v,m,at,horizontal,across,3,.07,32,0,p.color(),p.core(),205,0,1);
-   ring(v,m,at.m_82520_(0,.005,0),horizontal,across,1.5,.035,32,0,p.color(),p.core(),95,0,1);
+   var u=PactStaffSpell.ultimate(family);ring(v,m,at,horizontal,across,u.radius(),.07,32,0,p.color(),p.core(),205,u.polygon(),1);
+   ring(v,m,at.m_82520_(0,.005,0),horizontal,across,u.radius()*.5,.035,32,0,p.color(),p.core(),95,u.polygon(),1);
   }}
   long now=mc.f_91073_.m_46467_();int rendered=0;
   for(var entry:poses.entrySet()){
@@ -89,11 +89,11 @@ public final class PactStaffClient {
    var feet=relative(player.m_20182_().m_82520_(0,.06,0),cam);
    chargeQuads+=ring(v,m,feet,horizontal,across,.85+.35*age,.04,24,spin,c,core,alpha,0,1);
    if(pose.kind==3&&player==mc.f_91074_&&lockedWorld==mc.f_91073_&&lockedItem==player.m_21205_()&&lockedGround!=null){
-    var point=relative(lockedGround.m_82520_(0,.045,0),cam);
-    lockedQuads+=ring(v,m,point,horizontal,across,3,.08,36,spin,c,core,200,0,1);
-    lockedQuads+=ring(v,m,point.m_82520_(0,.009,0),horizontal,across,2.0,.055,36,-spin,core,c,alpha,6,1);
-    lockedQuads+=ring(v,m,point.m_82520_(0,.018,0),horizontal,across,1.15+.60*age,.06,24,spin,c,core,alpha,3,1);
-    lockedQuads+=ring(v,m,point.m_82520_(0,.025,0),horizontal,across,2.75,.025,36,-Math.PI/2,core,c,235,0,Math.max(.03,age));
+    var point=relative(lockedGround.m_82520_(0,.045,0),cam);var u=PactStaffSpell.ultimate(PactGearAffixes.family(player.m_21205_()));
+    lockedQuads+=ring(v,m,point,horizontal,across,u.radius(),.08,36,spin,c,core,200,u.polygon(),1);
+    lockedQuads+=ring(v,m,point.m_82520_(0,.009,0),horizontal,across,u.radius()*.67,.055,36,-spin,core,c,alpha,u.polygon(),1);
+    lockedQuads+=ring(v,m,point.m_82520_(0,.018,0),horizontal,across,u.radius()*(.38+.20*age),.06,24,spin,c,core,alpha,3,1);
+    lockedQuads+=ring(v,m,point.m_82520_(0,.025,0),horizontal,across,u.radius()*.92,.025,36,-Math.PI/2,core,c,235,u.polygon(),Math.max(.03,age));
    }
   }
   buf.m_109912_(type);

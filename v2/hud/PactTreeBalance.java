@@ -49,8 +49,8 @@ final class PactTreeBalance {
  private static final String[][] PATHS={
   {"Cận chiến","Tầm xa","Đấu boss","Tỷ lệ chí mạng","Sát thương chí mạng","Tốc đánh","Phản kích"},
   {"Chống cận chiến","Chặn đạn","Chống boss","Thể lực","Vững chân","Tiếp đất","Chống hiểm họa"},
-  {"Hồi chiêu","Tầm kỹ năng","Hồi mana","Dự trữ mana","Tiết kiệm mana","Duy trì hiệu ứng","Tốc thi triển"},
-  {"Hồi máu","Kết giới đồng đội","Hỗ trợ từ xa","Duy trì khiên","Truyền mana","Cứu đồng đội","Thanh tẩy"}
+  {"Hồi chiêu","Tầm kỹ năng","Hồi MP","Dự trữ MP","Tiết kiệm MP","Duy trì hiệu ứng","Tốc thi triển"},
+  {"Hồi máu","Kết giới đồng đội","Hỗ trợ từ xa","Duy trì khiên","Truyền MP","Cứu đồng đội","Thanh tẩy"}
  };
  private static final String[] STEPS={"Nền tảng","Thói quen","Tập trung","Chuyên sâu","Dấu ấn","Tinh thông"};
  private static final int[] PRICES={1,3,3,5,6,6};

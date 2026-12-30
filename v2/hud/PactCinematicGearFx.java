@@ -304,6 +304,59 @@ final class PactCinematicGearFx {
     }
     if(toward.len()>1.3)spark(p,end,aim,4,.60,rgb,WHITE,4.2,duration);
    }
+   case 3->{ // Bright armor-piercing narrow double thrust.
+    p.add(line(24,source,end,aim,0,0,w*.33,0x9cfbff,WHITE,.99,0,2.2,duration,.75));
+    p.add(polygon(end,aim,.44,3,1,0,false,.09,rgb,WHITE,.86,2,2.2,duration));
+   }
+   case 4->{ // Meteor hammer shockwave: staggered rings and stone spikes.
+    V floor=UP.mul(.13);p.add(ring(28,floor,yaw,2.85,0,0,true,w*.44,0xffad61,WHITE,.92,0,4,duration));
+    p.add(polygon(floor.add(UP.mul(.12)),yaw,1.9,6,1,.4,true,.13,rgb,WHITE,.87,1,3,duration));
+    for(int i=0;i<5;i++){double a=yaw+i*2*Math.PI/5;p.add(crystal(floor.add(fwd(a).mul(2)),a,.65,.24,rgb,0xffd79d,1.5+i*.16,duration));}
+   }
+   case 6->{ // Scythe crescent with an inward soul ribbon.
+    p.add(arc(26,source,yaw,r*1.14,3.0,.7,w*.85,0xc267ff,WHITE,.96,0,3.2,duration,.8));
+    p.add(drain(end,source,aim,.7,.8,1.1,w*.33,0x7d37a8,0xeec7ff,1.4,4,duration));
+   }
+   case 10->{ // Minimal and swift precise blade slash.
+    p.add(line(17,source,end,yaw,0,0,.075,0xf3f6ff,WHITE,.95,0,2,duration,.65));
+    p.add(arc(16,end,aim,.60,.94,1.25,w*.35,rgb,WHITE,.88,1.1,2.1,duration,.8));
+   }
+   case 11->{ // Heavy cleaver with a broad downward edge.
+    p.add(arc(24,source.add(UP.mul(.5)),yaw,r*.88,1.18,-2.0,w*1.25,0xffbb72,WHITE,.98,0,3.5,duration,.92));
+    p.add(ring(20,new V(c.dx(),c.dy()+.12,c.dz()),aim,.88,4,.2,true,.13,rgb,WHITE,.84,2.2,3,duration));
+   }
+   case 18->{ // Two parallel arrow streaks converge on the target.
+    for(double sideSign:new double[]{-1,1})p.add(line(22,source.add(side(aim).mul(sideSign*.20)),end,aim,.04,0,.075,rgb,WHITE,.95,sideSign>0?.4:0,2.5,duration,.65));
+   }
+   case 27->{ // Lateral wind blades, three offset wakes.
+    for(int i=0;i<3;i++)p.add(arc(18,source.add(UP.mul(.21*i)),yaw+(i-1)*.27,r*(.8+i*.10),2.30,.34,w*.36,0xb0eee9,WHITE,.86,i*.6,2.4,duration,.76));
+   }
+   case 28->{ // Single massive axe strike, crack at the target.
+    p.add(arc(20,end.add(UP.mul(.55)),aim,1.40,1.4,-2.4,w*1.35,0xcf9864,WHITE,.99,0,3.8,duration,.82));
+    p.add(polygon(new V(c.dx(),c.dy()+.16,c.dz()),aim,1.1,4,1,.65,true,.16,0xf0bc8c,WHITE,.88,2,3.0,duration));
+   }
+   case 30->{ // Lotus petals and sequential inward petal slash.
+    for(int i=0;i<3;i++)p.add(crescent(end,aim+i*2*Math.PI/3,1,.8+i*.08,w*.65,0xff83bd,WHITE,.95,i*1.1,2.8,duration,.86));
+    p.add(polygon(new V(c.dx(),c.dy()+.14,c.dz()),aim,1.0,5,2,0,true,.09,rgb,WHITE,.8,1,3,duration));
+   }
+   case 31->{ // Twin lunar rings in opposite rotation.
+    p.add(ring(27,UP.mul(.75),yaw,r*.86,0,0,true,w*.53,0xa99dff,WHITE,.92,0,3,duration));
+    p.add(arc(26,source,yaw+Math.PI,r*.75,3.1,-.8,w*.37,0xf1c9ff,WHITE,.88,.6,2.7,duration,.8));
+   }
+   case 35->{ // Frost arrow plus distinct six-point ice shard at impact.
+    p.add(line(25,source,end,aim,0,0,.085,0x75e6ff,WHITE,1,0,3,duration,.65));
+    p.add(polygon(end,aim,.71,6,2,.2,false,.10,0x55baff,WHITE,.92,1.7,3,duration));
+    p.add(crystal(end.add(UP.mul(-.75)),aim,.80,.21,rgb,WHITE,2.2,duration));
+   }
+   case 37->{ // Shadow arrow taper and a serrated dark eye.
+    p.add(line(25,source,end,aim,.085,Math.PI,.115,0x554178,0xe3b8ff,.98,0,2.8,duration,.62));
+    p.add(polygon(end,aim,.62,7,3,.15,false,.13,rgb,WHITE,.86,2.1,2.1,duration));
+   }
+   case 39->{ // Galactic sword: short piercing stellar trail and two spark nodes.
+    p.add(helix(source,end,aim,.25,1.3,0,.12,rgb,WHITE,0,2.8,duration));
+    p.add(line(22,source,end,aim,0,0,.095,0x879cff,WHITE,.96,0,2.4,duration,.68));
+    p.add(polygon(end,aim,.55,5,2,0,false,.07,0xaef3ff,WHITE,.90,2,2.2,duration));
+   }
    case 5->{ // sharp tapered lance, authoritative endpoint
     p.add(line(24,source,end,yaw,0,0,w*.54,rgb,WHITE,1,0,3,duration,.70));
     p.add(line(18,source,end,yaw,.18,Math.PI,w*.31,GOLD,light,.76,.8,3.3,duration,.6));
@@ -316,7 +369,7 @@ final class PactCinematicGearFx {
     if(c.charged())for(int i=0;i<3;i++){double a=i*2*Math.PI/3;V e=end.add(new V(.43*Math.cos(a),0,.43*Math.sin(a)));p.add(line(14,e.add(UP.mul(2.1)),e,yaw,0,0,.075,rgb,WHITE,.75,3.5+i*.7,3,duration,.5));}
    }
    case 8->{ // Layered icy sigil, six faceted spires and radial frost emblems.
-    V floor=UP.mul(.19);double radius=Math.min(3.0,PactGearCatalog.range(f,g)*.43);
+    V floor=new V(c.dx(),c.dy()+.19,c.dz());double radius=PactStaffSpell.ultimate(f).radius();
     p.add(ring(28,floor,yaw,radius,0,0,true,.23,0x3c8fff,0xa4edff,.96,0,3.8,duration));
     p.add(ring(24,floor.add(UP.mul(.045)),yaw,radius*.82,0,.2,true,.11,0x87e8ff,WHITE,.94,.7,3.5,duration));
     p.add(polygon(floor.add(UP.mul(.085)),yaw,radius*.74,6,2,0,true,.13,rgb,0xc6f9ff,.93,.5,3.8,duration));
@@ -345,10 +398,10 @@ final class PactCinematicGearFx {
     p.add(ring(24,floor,aim,.95,0,0,true,.18,0xce1845,0xffa0a1,.90,1.2,3.7,duration));
     p.add(polygon(floor.add(UP.mul(.04)),aim,.65,6,2,.4,true,.095,0xd91541,0xff9f9f,.86,1.9,3.0,duration));
    }
-   case 19->{V floor=UP.mul(.12);double radius=Math.min(3.0,PactGearCatalog.range(f,g)*.43);
+   case 19->{V floor=new V(c.dx(),c.dy()+.12,c.dz());double radius=PactStaffSpell.ultimate(f).radius();
     p.add(ring(28,floor,yaw,radius,5,.3,true,.12,rgb,WHITE,.8,0,4,duration));
     p.add(polygon(floor.add(UP.mul(.03)),yaw,radius*.77,5,2,.3,true,.075,GOLD,light,.84,.7,4.4,duration));
-    p.add(ring(22,UP.mul(.63),yaw,radius*.48,0,.4,true,.10,rgb,light,.61,2,4,duration));
+    p.add(ring(22,floor.add(UP.mul(.51)),yaw,radius*.48,0,.4,true,.10,rgb,light,.61,2,4,duration));
    }
    case 26->{p.add(arc(26,source,yaw,r*1.09,2.5,-1.62,w*1.18,rgb,light,.94,0,3.3,duration,.80));
     p.add(arc(22,source.add(UP.mul(-.63)),yaw-.15,r*.89,2.18,-.45,w*.45,GOLD,WHITE,.86,1.0,3.8,duration,.72));
@@ -377,7 +430,7 @@ final class PactCinematicGearFx {
     p.add(arc(22,source.add(UP.mul(.20)),yaw-.08,r*.82,2.54,-.72,w*.43,0x9851dc,WHITE,.80,1.0,3.1,duration,.72));
     p.add(arc(18,source.add(UP.mul(.45)),yaw+.2,r*.61,1.98,.37,w*.20,GOLD,WHITE,.64,2.1,2.8,duration,.71));}
    case 40->{p.add(line(26,source,end,yaw,.25,Math.PI*3,.23,rgb,GOLD,.91,0,3.1,duration,.59));
-    V floor=new V(c.dx(),c.dy()+.16,c.dz());p.add(ring(24,floor,yaw,.78,3,.2,true,.14,rgb,WHITE,.82,2.4,3.5,duration));
+    V floor=new V(c.dx(),c.dy()+.16,c.dz());p.add(ring(24,floor,yaw,PactStaffSpell.ultimate(f).radius(),8,.2,true,.14,rgb,WHITE,.82,2.4,3.5,duration));
     int n=high?4:3;for(int i=0;i<n;i++){double a=i*2*Math.PI/n;V base=floor.add(new V(.51*Math.cos(a),0,.51*Math.sin(a)));p.add(line(16,base,base.add(UP.mul(1.7+g*.045)),yaw+a,.25,Math.PI*3,.15,rgb,GOLD,.78,3+i*.35,3.5,duration,.69));}}
    case 41->{ // branching lightning lane, visually flanks the actual strike without inventing hits
     V a=source.add(UP.mul(.38)),b=end.add(UP.mul(.48));

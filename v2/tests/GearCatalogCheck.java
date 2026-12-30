@@ -8,8 +8,8 @@ public final class GearCatalogCheck {
   for(int f=43;f<=46;f++){require(!PactGearCatalog.weapon(f)&&PactGearCatalog.supportSignature(f,10)!=null,"new armor passive "+f);}
   for(int g=1;g<=12;g++)require(PactGearCatalog.power(12,g,20)==0,"shield may never have G");
   for(int f=1;f<=PactGearCatalog.FAMILIES;f++)for(int g=1;g<=4;g++)require(PactGearCatalog.power(f,g,0)==0,"low grade has no G");
-  require(PactGearCatalog.power(3,12,20)==0,"single passive weapon may never cast");
-  require(PactGearCatalog.power(4,12,20)==0,"dual passive weapon may never cast");
+  require(PactGearCatalog.power(3,12,20)>0,"Lưu Quang has its own high-grade G");
+  require(PactGearCatalog.power(4,12,20)>0,"Thiên Thạch has its own high-grade G");
   require(PactGearCatalog.power(7,7,0)>0,"Sao Băng active at grade 7");
   Set<Integer> names=new HashSet<>(),backgrounds=new HashSet<>();
   for(int g=1;g<=12;g++){
@@ -23,7 +23,7 @@ public final class GearCatalogCheck {
   for(int f=1;f<=PactGearCatalog.FAMILIES;f++){
    var family=PactGearCatalog.family(f);require(family!=null,"family");
    if(PactGearCatalog.hasG(f,12))actives++;
-   else if(PactGearCatalog.passives(f,12).size()==1)single++;
+   if(PactGearCatalog.passives(f,12).size()==1)single++;
    else if(PactGearCatalog.passives(f,12).size()==2)dual++;
    StringBuilder motif=new StringBuilder();
    for(int i=0;i<12;i++){var p=PactGearCatalog.signaturePoint(f,12,i,12,.5);motif.append(String.format(Locale.ROOT,"%.4f/%.4f/%.4f;",p.x(),p.y(),p.z()));}
@@ -80,7 +80,7 @@ public final class GearCatalogCheck {
   require(PactGearCatalog.synergy(8,7,21,7,List.of())==3,"staff and mana ring optional synergy");
   require(PactGearCatalog.synergy(7,4,16,7,List.of())==0&&PactGearCatalog.synergy(7,7,16,4,List.of())==0,"low grades do not resonate");
   require(PactGearCatalog.synergy(7,7,14,7,List.of())==0&&PactGearCatalog.synergy(7,7,7,7,List.of())==0,"no unrelated weapon or armor resonance");
-  require(actives==17&&single>=2&&dual>=3,"active/passive diversity");
+  require(actives==30&&single>=2&&dual>=3,"active/passive diversity");
   for(int f:new int[]{8,9,19,34,40,41})for(int g=1;g<=12;g++){
    require(PactGearCatalog.hasNormalLaunch(f)&&PactGearCatalog.normalPower(f,g,0)>0&&PactGearCatalog.normalRange(f,g)>=11,"normal ranged role");
    require(g==1||PactGearCatalog.normalPower(f,g,0)>PactGearCatalog.normalPower(f,g-1,0),"normal grade progression");

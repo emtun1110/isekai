@@ -1,0 +1,38 @@
+name: ISEKAI - Independent Mana and profession MP QA
+on:
+  push:
+    branches: [qa/energy-045]
+permissions: {contents: read}
+concurrency:
+  group: energy-045
+  cancel-in-progress: true
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Compile exact official base and verify actual Forge energy pools
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.44 --jq .object.sha)" = "07de8ae2a06c1c6b48af8b22d2d52bdccbe1b4a9"
+          mkdir -p work/qa work/client
+          gh release download v0.3.44 -p Isekai-0.3.44-Server.zip -p ISEKAI-0.3.44-Client.mrpack -p SHA256.txt -D baseline
+          echo 'a0905feb415fbc6e1bfd81cea0842b2831bfa8c39fd4cdf5aa2ea0a104bd0bf5  baseline/SHA256.txt' | sha256sum -c -
+          (cd baseline; grep -E ' (ISEKAI-0.3.44-Client.mrpack|Isekai-0.3.44-Server.zip)$' SHA256.txt | sha256sum -c -)
+          unzip -q baseline/Isekai-0.3.44-Server.zip 'Server/*' -d work/qa
+          echo '4a548f037483b48da89253472fae0ea9a13583d5d935fe91fdcf3ed9080646c4  work/qa/Server/mods/Isekai-0.3.44.jar' | sha256sum -c -
+          unzip -q baseline/ISEKAI-0.3.44-Client.mrpack 'overrides/mods/*' -d work/client
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/energy045/build.py work/qa/Server/mods/Isekai-0.3.44.jar work/client/libraries work/ecj.jar work/client/overrides/mods work/energy
+          python v2/energy045/run.py work/qa/Server work/energy/qa.jar work/evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: energy-045-evidence, path: work/evidence/, retention-days: 3}
+      - uses: actions/upload-artifact@v4
+        with: {name: energy-045-candidate, path: work/energy/candidate.jar, retention-days: 3}

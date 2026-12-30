@@ -25,7 +25,7 @@ public final class CinematicGear0329Check{
     ck(!m.isEmpty()&&s.lifetime()<=12,"normal compact slash");safe(m,128);n++;
    }
   }
-  ck(total==136&&unique.size()==17,"actual active catalog "+total+" / "+unique.size());
+  ck(total==240&&unique.size()==30,"actual active catalog "+total+" / "+unique.size());
   var hit=PactCinematicGearFx.impact(1,12,0,false,2);safe(PactCinematicGearFx.frame(hit,2,0,64),64);
   ck(PactCinematicGearFx.frame(hit,2,0,64).stream().flatMap(q->java.util.stream.Stream.of(q.a(),q.b(),q.c(),q.d())).allMatch(v->Math.hypot(v.x(),v.z())<=1.5&&v.y()>=0&&v.y()<=2.25),"actual hit local sparks");
   var trail=PactCinematicGearFx.arrow(7,12,3,0,0,0);safe(trail,32);ck(!trail.isEmpty(),"moving thin trail");

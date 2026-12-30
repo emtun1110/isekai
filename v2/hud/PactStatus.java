@@ -1,7 +1,5 @@
 package vn.isekai;
 import java.util.*;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -54,16 +52,8 @@ final class PactStatus {
   }
   return (time<=15?"⚠ ":"")+time+"s • "+title+"\n"+pct;
  }
- static String mana(ServerPlayer p){
-  if(PactJobCombat.shadow(p))return n(p,"mana")+"/"+PactJobCombat.manaCap(p);
-  if(!net.minecraftforge.fml.ModList.get().isLoaded("irons_spellbooks"))return n(p,"mana")+"";
-  var data=MagicData.getPlayerMagicData(p);
-  if(data==null)return "—";
-  int now=(int)Math.max(0,data.getMana());
-  var attr=AttributeRegistry.MAX_MANA.get();
-  var capacity=p.m_21204_().m_22146_(attr);
-  return capacity==null?Integer.toString(now):now+"/"+(int)capacity.m_22135_();
- }
+ static String mana(ServerPlayer p){return PactCharacterMana.display(p);}
+ static String mp(ServerPlayer p){return Math.max(0,n(p,"mana"))+"/"+Math.max(1,PactJobCombat.manaCap(p));}
  static final EquipmentSlot[] EQUIPPED={EquipmentSlot.MAINHAND,EquipmentSlot.OFFHAND,
     EquipmentSlot.FEET,EquipmentSlot.LEGS,EquipmentSlot.CHEST,EquipmentSlot.HEAD};
  static String attributeName(String key){
@@ -127,10 +117,12 @@ final class PactStatus {
  static String summary(ServerPlayer p){
   String grade=profileRank(p);
   String who="Hạng "+grade+" • "+profileRole(p)+" Lv"+lv(p)+" • HP "+Math.round(p.m_21223_())+"/"+Math.round(p.m_21233_())+
-     " • MP "+mana(p)+" • XP "+p.f_36078_+" • SP "+PactJobCombat.spare(p);
+     " • MP "+mp(p)+" • XP "+p.f_36078_+" • SP "+PactJobCombat.spare(p);
   String money=personal(p,"coin")+" Tinh sa • "+Star.get(p,"star")+" ★ • "+Isekai.book(p).coin()+" xu • Thư "+(personal(p,"pending")+personal(p,"mail"));
   String market="Giá "+score(p,"#world","bid")+" • "+score(p,"#world","auction")+"s • Mảnh "+personal(p,"shard")+" • Tầng "+Journey.fmt(Isekai.book(p).depth());
-  if(!PactAttendance.title(p).isEmpty())who+=" • "+PactAttendance.title(p);
+  // Keep old header field 6 for attendance even when empty. Append Mana
+  // after it; all existing profile row indices remain exactly the same.
+  who+=" • "+PactAttendance.title(p)+" • Mana "+mana(p);
   var effects=new StringJoiner(" • ");
   for(var effect:p.m_21220_())if(effects.length()<120)effects.add(effect.m_19544_().m_19482_().getString()+" "+(effect.m_19557_()+1));
   String battle=combat(p);

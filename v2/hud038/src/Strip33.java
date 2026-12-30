@@ -13,8 +13,13 @@ class Strip33{
  u.face(x+5,y+4,19);line=pl.m_7755_().getString()+"   •   "+job()+"   •   Lv "+level;
  if(a.tab==8){
  sub="Giáp "+pl.m_21230_()+"   •   "+field(5)+"   •   XP "+(int)xp+" / "+(int)xpNeeded;limit=w-184;
- u.bar(x+w-145,y+5,137,7,pl.m_21223_(),pl.m_21233_(),0xffc24a61);
- var m=mp().split("/");u.bar(x+w-145,y+15,137,7,num(m[0]),num(at(m,1)),0xff318dd0);
+ var mana=characterEnergy();var profession=mpEnergy();int left=x+w-145;
+ u.t("HP",left,y+3,R,43);u.t("Mana",left+46,y+3,PactAurora.BLUE,43);u.t("MP",left+92,y+3,PactAurora.PURPLE,43);
+ u.t((int)pl.m_21223_()+"/"+(int)pl.m_21233_(),left,y+12,W,43);
+ u.t(mana.display(),left+46,y+12,W,43);u.t(profession.display(),left+92,y+12,W,43);
+ u.bar(left,y+22,43,3,pl.m_21223_(),pl.m_21233_(),R);
+ u.bar(left+46,y+22,43,3,mana.current(),mana.cap(),PactAurora.BLUE);
+ u.bar(left+92,y+22,43,3,profession.current(),profession.cap(),PactAurora.PURPLE);
  }else if(a.tab==16){
  sub="Giáp "+pl.m_21230_()+"   •   Chọn món để xem chi tiết";limit=w-169;
  int left=x+w-134;for(var slot:net.minecraft.world.entity.EquipmentSlot.values()){

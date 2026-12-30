@@ -48,7 +48,7 @@ class Guide32 extends net.minecraft.client.gui.screens.Screen{
  }
  if(m==9)for(int family=1;family<=PactGearCatalog.FAMILIES;family++){
   var active=PactGearCatalog.active(family,5);if(active==null)continue;
-  String name=PactStaffSpell.profile(family)!=null?"Thiên Tinh Giáng Thế":active.name();
+  String name=active.name();
   entries.add(new Row(name,"gear-skill:"+family,null,-1,PactIndex.fold(name+" "+PactGearCatalog.family(family).name()+" "+active.desc())));
  }
  if(m>0&&m!=10)entries.sort(Comparator.comparing(Row::match));filter();}
@@ -104,9 +104,9 @@ class Guide32 extends net.minecraft.client.gui.screens.Screen{
    int id=Integer.parseInt(row.source.substring(11));var f=PactGearCatalog.family(id);var active=PactGearCatalog.active(id,5);
    add(f.name(),"Kỹ năng G • từ bậc V",null,-1);
    if(PactStaffSpell.profile(id)!=null){
-    add("Thiên Tinh Giáng Thế","Giữ G chọn vùng • thả để tụ 2s",null,-1);
-    add("100 MP","Hồi 50s • hồi riêng món",null,-1);
-    add("Tầm và sát thương","Theo chỉ số món và cơ chế lan diện rộng",null,-1);
+    var u=PactStaffSpell.ultimate(id);add(u.name(),"Giữ G chọn vùng • thả để tụ "+u.cast()/20f+"s",null,-1);
+    add("Không tốn Mana/MP","Hồi "+u.cooldown()+"s • hồi riêng món",null,-1);
+    add("Tầm và sát thương",u.effect()+" • bán kính "+u.radius()+" ô",null,-1);
    }else if(active!=null){
     add(active.name(),active.desc(),null,-1);
     for(int grade=5;grade<=12;grade++)add(PactGearCatalog.rarity(grade),PactGearCatalog.cd(id,grade)+"s · "+PactGearCatalog.range(id,grade)+" ô · "+PactGearCatalog.power(id,grade,0)+" lực gốc",null,-1);
@@ -116,9 +116,10 @@ class Guide32 extends net.minecraft.client.gui.screens.Screen{
    add(f.name(),"Chỉ số gốc: "+f.base().vn,null,-1);
    add("Bị động • "+f.passive(),f.detail(),null,-1);
    if(PactStaffSpell.profile(id)!=null){
-    add("Linh Quang · LMB","10 MP · 0,8s",null,-1);
-    add("Ma Pháp Bạo Tinh · RMB","25 MP · tụ 3s · hồi 10s",null,-1);
-    add("Thiên Tinh Giáng Thế · G","Từ bậc V • 100 MP · tụ 2s · hồi 50s",null,-1);
+    var a=PactStaffSpell.primary(id);var b=PactStaffSpell.profile(id);var u=PactStaffSpell.ultimate(id);
+    add(a.name()+" · LMB",a.mana()+" Mana · "+a.ticks()/20f+"s",null,-1);
+    add(b.name()+" · RMB",b.mana()+" Mana · tụ "+PactStaffSpell.secondaryCast(id)/20f+"s · hồi "+b.ticks()/20f+"s",null,-1);
+    add(u.name()+" · G","Từ bậc V • miễn Mana/MP · tụ "+u.cast()/20f+"s · hồi "+u.cooldown()+"s",null,-1);
    }else if(f.active()!=null)add("G • "+f.active().name(),f.active().desc(),null,-1);
    for(int grade=1;grade<=12;grade++)add(PactGearCatalog.rarity(grade)+" • "+PactGearCatalog.count(grade)+" dòng","Chỉ số ngẫu nhiên theo bậc",null,-1);
   }else if(row.source.startsWith("boss:")&&!row.source.equals("boss:current")){

@@ -246,7 +246,7 @@ final class PactJobCombat {
   if(s.effect()==DETONATE||s.effect()==SHATTER||s.effect()==CORRODE||s.effect()==HUNT||s.effect()==AMBUSH||s.effect()==EXECUTE)
    rows.add("Đủ điều kiện: +25% lực; không tự cộng dồn.");
   if(s.effect()==VENOM)rows.add("Cấp Độc: "+preview(r,j->1+Math.min(2,(j-1)/4)));
-  rows.add("Mana: "+preview(r,j->s.stats(j).mana()));
+  rows.add("MP: "+preview(r,j->s.stats(j).mana()));
   rows.add("Hồi chiêu gốc: "+preview(r,j->s.stats(j).cooldown())+" giây");
   int recovery=shadowRecovery(p);
   if(recovery>0)rows.add(String.format(Locale.ROOT,"Cây kỹ năng: −%.2f%% hồi chiêu",recovery/100.0));
@@ -271,7 +271,7 @@ final class PactJobCombat {
   if(i>=1)rows.add("Cần cầm vũ khí hợp lệ.");
   if(i==0)rows.add("Thời gian ẩn: "+compare(rank,cap,q->s.stats(q).seconds())+" giây");
   else rows.add((i>=3?"Tổng lực: ":"Lực gốc: ")+compare(rank,cap,q->s.stats(q).power()));
-  rows.add("Mana: "+compare(rank,cap,q->s.stats(q).mana()));
+  rows.add("MP: "+compare(rank,cap,q->s.stats(q).mana()));
   rows.add("Hồi chiêu gốc: "+compare(rank,cap,q->s.stats(q).cooldown())+" giây");
   int recovery=shadowRecovery(p);
   if(recovery>0)rows.add(String.format(Locale.ROOT,"Cây kỹ năng: −%.2f%% hồi chiêu",recovery/100.0));
@@ -318,7 +318,7 @@ final class PactJobCombat {
   if(i==2&&cd>0&&PactEvolution.warming(p))return;
   boolean second=i==2&&cd>0&&PactEvolution.repeat(p);
   if(cd>0&&!second){PactWire.skillFailure(p,key,"Hồi chiêu còn "+((cd+19)/20)+" giây");return;}
-  if(Pact.n(p,"mana")<stats.mana()){PactWire.skillFailure(p,key,"Thiếu mana");return;}
+  if(Pact.n(p,"mana")<stats.mana()){PactWire.skillFailure(p,key,"Thiếu MP nghề");return;}
   switch(i){
    case 0 -> {
     Pact.inc(p,"mana",-stats.mana());Pact.set(p,"shade",1);
@@ -376,7 +376,7 @@ final class PactJobCombat {
   var technique=treeTarget?PactTreeTechnique.prepare(p,branch,s.ultimate(),mobs):null;
   var payment=technique==null?null:technique.plan(stats.mana());
   int mana=payment==null?stats.mana():payment.paid();
-  if(Pact.n(p,"mana")<mana){PactWire.skillFailure(p,key,"Thiếu mana");return;}
+  if(Pact.n(p,"mana")<mana){PactWire.skillFailure(p,key,"Thiếu MP nghề");return;}
   if(s.ultimate()&&!release){
    PactCareerRuntime.armCharge(p);
    if(k.id()>=6&&k.id()<24){PactFlow.charge(p);PactTreeCharge.begin(p,branch,mobs);}

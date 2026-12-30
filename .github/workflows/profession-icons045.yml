@@ -1,0 +1,91 @@
+name: ISEKAI - Profession icon art QA (no release)
+on:
+  push:
+    branches: [qa/profession-icons-045]
+permissions:
+  contents: read
+concurrency:
+  group: profession-icons-045
+  cancel-in-progress: false
+env:
+  ISEKAI_QA_BASE: "0.3.44"
+  BASE: 07de8ae2a06c1c6b48af8b22d2d52bdccbe1b4a9
+  MANIFEST: a0905feb415fbc6e1bfd81cea0842b2831bfa8c39fd4cdf5aa2ea0a104bd0bf5
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Verify authored data and build isolated icon overlay
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          python -c 'import PIL' || python -m pip install Pillow
+          python v2/professionicons045/design.py work-icon-grid.png
+          git diff --exit-code -- v2/hud038/src/SkillGlyphArt045.java
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.44 --jq .object.sha)" = "$BASE"
+          mkdir -p work/server
+          gh release download v0.3.44 -p Isekai-0.3.44-Server.zip -p ISEKAI-0.3.44-Client.mrpack -p SHA256.txt -D baseline
+          echo "$MANIFEST  baseline/SHA256.txt" | sha256sum -c -
+          (cd baseline; grep -E ' (ISEKAI-0.3.44-Client.mrpack|Isekai-0.3.44-Server.zip)$' SHA256.txt | sha256sum -c -)
+          unzip -q baseline/ISEKAI-0.3.44-Client.mrpack "overrides/mods/*" -d work/rpg
+          unzip -p baseline/Isekai-0.3.44-Server.zip Server/mods/Isekai-0.3.44.jar > work/released.jar
+          unzip -q baseline/Isekai-0.3.44-Server.zip 'Server/forge-1.20.1-47.4.28-installer.jar' -d work/server
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          python v2/celestial/setup_client.py work/client work/server/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/professionicons045/build.py work/released.jar work/client/libraries work/ecj.jar work/rpg work/candidate
+          sha256sum work/candidate/candidate.jar
+      - uses: actions/upload-artifact@v4
+        with: {name: profession-icon-candidate, path: work/candidate/candidate.jar, retention-days: 3, compression-level: 0}
+      - uses: actions/upload-artifact@v4
+        with: {name: profession-icon-design, path: work-icon-grid.png, retention-days: 3}
+  native:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: {mode: [icons, client]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: profession-icon-candidate, path: candidate}
+      - name: Real Forge UI render and regression
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p work/qa work/client
+          gh release download v0.3.44 -p Isekai-0.3.44-Server.zip -p ISEKAI-0.3.44-Client.mrpack -p SHA256.txt -D baseline
+          echo "$MANIFEST  baseline/SHA256.txt" | sha256sum -c -
+          (cd baseline; grep -E ' (ISEKAI-0.3.44-Client.mrpack|Isekai-0.3.44-Server.zip)$' SHA256.txt | sha256sum -c -)
+          unzip -q baseline/Isekai-0.3.44-Server.zip 'Server/*' -d work/qa
+          unzip -q baseline/ISEKAI-0.3.44-Client.mrpack 'overrides/mods/*' -d work/client
+          if [[ "${{ matrix.mode }}" == client ]]; then (cd work/qa/Server; java -jar forge-1.20.1-47.4.28-installer.jar --installServer); fi
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          if [[ "${{ matrix.mode }}" == icons ]]; then
+            xvfb-run -a -s "-screen 0 1920x1080x24" python v2/professionicons045/native.py candidate/candidate.jar work/client work/ecj.jar work/evidence work/deps
+          else
+            python v2/visual0331/client_qa.py candidate/candidate.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profession-icons-${{ matrix.mode }}
+          path: |
+            work/evidence/**/*.log
+            work/evidence/**/*.png
+            work/evidence/**/*.txt
+            work/evidence/**/*.ok
+            !work/evidence/client/mods/**
+            !work/evidence/client/saves/**
+            !work/evidence/client/config/**
+            !work/evidence/client/defaultconfigs/**

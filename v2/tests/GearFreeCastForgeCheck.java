@@ -65,7 +65,7 @@ public final class GearFreeCastForgeCheck {
   var m=new Zombie(w);m.m_7678_(x,y,z,180,0);check(w.m_7967_(m),"spawn fixture hostile");
   m.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22276_).m_22100_(5000);m.m_21153_(5000);return m;
  }
- static boolean lockOn(int f){return f==2||f==32;}
+ static boolean lockOn(int f){return f==2||f==30||f==32;}
  static int projectedEntities(ServerPlayer p){return p.m_284548_().m_6443_(Projectile.class,p.m_20191_().m_82400_(30),x->true).size();}
  static void bounds(Wire wire,ServerPlayer p,int range){
   check(wire.casts.size()==1,"one compact actual G FX payload per recipient "+wire.casts.size());
@@ -86,8 +86,8 @@ public final class GearFreeCastForgeCheck {
    int misses=0,locks=0,hits=0,profiles=0;
    for(int f=1;f<=PactGearCatalog.FAMILIES;f++)for(int g=1;g<=12;g++){
     if(!PactGearCatalog.hasG(f,g))continue;profiles++;check(PactGearCombat.requiresTarget(f,g)==lockOn(f),"catalog target rule "+f+"/"+g);
-    if(f==19)continue; // no valid actual tier-V+ generic staff exists
-    if(PactStaffSpell.available(f,g)){ready(p,wire,weapon(f,g));check(!PactGearCombat.cast(p)&&!PactStaffMagic.ultimate(p,f,g),"staff G requires mana and area selection");continue;}
+    if(f==10||f==11||f==18||f==19)continue; // ordinary generic families have no native tier V+ item
+    if(PactStaffSpell.available(f,g)){ready(p,wire,weapon(f,g));check(!PactGearCombat.cast(p)&&!PactStaffMagic.ultimate(p,f,g),"staff G requires valid ground selection, tested separately");continue;}
     var item=weapon(f,g);int range=PactGearCatalog.range(f,g);
     p.m_7678_(x,y,z,0,0);ready(p,wire,item);farWire.particles.clear();farWire.casts.clear();
     check(PactGearCombat.targets(p,f,g).isEmpty(),"empty target fixture "+f+"/"+g);
@@ -110,7 +110,7 @@ public final class GearFreeCastForgeCheck {
      hits++;
     }finally{PactGearCombat.CHAINS.remove(p);mob.m_146870_();}
    }
-   check(profiles==136&&misses==80&&locks==16&&hits==96,"all reachable profiles and theoretical generic staff catalog "+profiles+"/"+misses+"/"+locks+"/"+hits);
+   check(profiles==240&&misses==152&&locks==24&&hits==176,"all reachable profiles and theoretical generic staff catalog "+profiles+"/"+misses+"/"+locks+"/"+hits);
    // Charges require an actual matching target. Missing it must not consume the charge or create burst damage.
    for(int f:new int[]{7,26}){
     var item=weapon(f,5);var m=target(w,x,y,z+2.5);try{

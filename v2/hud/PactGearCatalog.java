@@ -28,23 +28,23 @@ final class PactGearCatalog{
  static final Family[] F={null,
  f("Trường kiếm Bình Minh","Nhật Ấn","Ba đòn liên tiếp vào mục tiêu tạo Nhật Ấn.",AT,100,a("Bình Minh Phá","Quét rộng trước mặt, chia đều lực kiếm cho nhóm địch.",Shape.ARC,5,3,0,0,100),AT,CR,CP,PI,HA,LE),
  f("Kiếm Vũ Nguyệt","Nguyệt Liên","Liên kích tăng sát thương khi đánh cùng mục tiêu.",AT,85,a("Nguyệt Ảnh Liên Trảm","Liên kích khóa cùng một địch, nhát cuối dồn lực; bậc X thêm một nhát.",Shape.FOCUS,5,1,0,-2,105),AT,CR,CP,PI,HA,LE),
- f("Kiếm Lưu Quang","Lưu Quang","Đòn thường xuyên giáp.",AT,90,null,AT,CR,CP,PI,HA,MV),
- f("Búa Thiên Thạch","Thạch Chấn","Định kỳ làm chậm quái thường.",AT,120,null,AT,PI,CP,ST,GU,HP),
+ f("Kiếm Lưu Quang","Lưu Quang","Đòn thường xuyên giáp.",AT,90,a("Lưu Quang Phá Giáp","Một đường kiếm hẹp xuyên giáp, dồn lực vào một mục tiêu.",Shape.LINE,6,1,0,-5,84),AT,CR,CP,PI,HA,MV),
+ f("Búa Thiên Thạch","Thạch Chấn","Định kỳ làm chậm quái thường.",AT,120,a("Thiên Thạch Chấn","Đập đất chấn động quanh người, làm chậm và đẩy lùi quái thường.",Shape.RING,4,3,0,5,109),AT,PI,CP,ST,GU,HP),
  f("Thương Vân Hải","Vân Hải","Đánh từ ít nhất ba ô tăng sát thương.",AT,105,a("Hải Long Xuyên","Đâm xuyên hành lang cực hẹp, dồn lực vào mục tiêu đầu.",Shape.LINE,8,2,0,1,100),AT,CR,PI,CP,HA,MV),
- f("Lưỡi hái Dạ Khúc","Thu Hồn","Hút máu có giới hạn.",AT,80,null,AT,LE,CR,CP,HA,PI),
+ f("Lưỡi hái Dạ Khúc","Thu Hồn","Hút máu có giới hạn.",AT,80,a("Dạ Khúc Đoạt Hồn","Vòng lưỡi hái hút sinh lực từ tối đa ba mục tiêu; hồi máu có trần.",Shape.ARC,5,3,0,2,97),AT,LE,CR,CP,HA,PI),
  f("Cung Sao Băng","Tinh Nhãn","Tăng sát thương mũi tên từ xa; 3 đòn tích Tinh Ấn.",RA,110,a("Tinh Tiễn","Tinh tiễn đơn mục tiêu; 3 Tinh Ấn đổi thành Mưa Sao Băng (tối đa 3 mục tiêu).",Shape.FOCUS,16,1,0,-1,105),RA,CR,CP,PI,HA,MV),
- f("Trượng Sương Lam","Băng Liên","Đánh quái mang hàn khí có thưởng.",MA,90,a("Lam Băng Ấn","Kết giới băng quanh người, chia lực đều và làm chậm quái thường lâu hơn.",Shape.RING,7,3,5,2,95),MA,SP,MP,RE,CR,GU),
- f("Trượng Hồng Nguyệt","Huyết Ấn","Hồi sức giới hạn khi đánh trúng.",MA,95,a("Huyết Nguyệt Hấp Linh","Hút sinh lực từ một mục tiêu, mạnh hơn khi bản thân yếu máu; hồi HP có trần.",Shape.FOCUS,11,1,0,1,96),MA,SP,MP,RE,LE,HE),
- f("Kiếm","Kiếm ý","Đòn chính xác.",AT,75,null,AT,CR,CP,PI,HA,LE),
- f("Rìu và vũ khí nặng","Trọng kích","Tăng sát thương khi tung đòn.",AT,100,null,AT,PI,CP,ST,GU,HP),
+ f("Trượng Sương Lam","Băng Liên","Đánh quái mang hàn khí có thưởng.",MA,90,a("Băng Liên Tuyệt Vực","Kết giới rộng làm chậm sâu tối đa bốn địch.",Shape.RING,9,4,0,2,95),MA,SP,MP,RE,CR,GU),
+ f("Trượng Hồng Nguyệt","Huyết Ấn","Hồi sức giới hạn khi đánh trúng.",MA,95,a("Huyết Nguyệt Hấp Linh","Dồn lực vào một địch gần tâm, hút sinh lực có trần.",Shape.FOCUS,11,1,0,1,96),MA,SP,MP,RE,LE,HE),
+ f("Kiếm","Kiếm ý","Đòn chính xác.",AT,75,a("Kiếm Ý Điểm Tâm","Một nhát kiếm chính xác, cận chiến đơn mục tiêu, hồi nhanh.",Shape.FOCUS,4,1,0,-7,79),AT,CR,CP,PI,HA,LE),
+ f("Rìu và vũ khí nặng","Trọng kích","Tăng sát thương khi tung đòn.",AT,100,a("Trọng Kích Phá Vệ","Bổ đôi giáp địch phía trước, đẩy lùi quái phụ.",Shape.ARC,4,2,0,3,101),AT,PI,CP,ST,GU,HP),
  f("Khiên","Hộ thân","Giảm sát thương khi đỡ đòn.",BL,65,null,BL,GU,ST,RF,HP,RS),
  f("Mũ","Tỉnh thức","Kháng phép và điều hòa mana.",RS,30,null,RS,MP,RE,HP,AR,GU),
  f("Áo giáp","Kiên định","Tăng phòng thủ.",AR,25,null,AR,GU,ST,HP,RS,RF),
  f("Quần giáp","Bền bỉ","Duy trì phòng thủ và sức bền.",GU,25,null,GU,HP,AR,RS,ST,MV),
  f("Giày","Linh hoạt","Tăng tốc chạy.",MV,20,null,MV,HP,GU,ST,AR,RS),
  f("Phụ kiện","Tinh ấn","Bổ trợ theo thuộc tính.",MP,24,null,MP,RE,HE,HP,CR,RS,GU),
- f("Cung và nỏ","Tầm xa","Thưởng chính xác từ xa.",RA,80,null,RA,CR,CP,PI,HA,MV),
- f("Trượng phép","Cộng minh","Công phép và mana.",MA,80,a("Tinh thuật","Pháp trận bùng quanh mình, suy yếu quái thường.",Shape.RING,6,2,5,3,90),MA,SP,MP,RE,HE,CR),
+ f("Cung và nỏ","Tầm xa","Thưởng chính xác từ xa.",RA,80,a("Liên Tiễn Xuyên Phong","Hai mũi xuyên tuyến hẹp, địch trước chịu phần lớn sát thương.",Shape.LINE,13,2,0,-2,91),RA,CR,CP,PI,HA,MV),
+ f("Trượng phép","Cộng minh","Công phép và mana.",MA,80,a("Tinh Môn Phá Giới","Hai địch gần tâm pháp trận chịu đòn xuyên phòng thủ.",Shape.LINE,11,2,0,3,90),MA,SP,MP,RE,HE,CR),
  f("Công cụ","Sức bền","Bổ trợ sức sống và công.",AT,25,null,AT,HP,AR,ST,MV,HA),
  f("Nhẫn Mạch Sao","Tinh mạch","Tăng mana và hồi phục năng lượng.",MP,30,null,MP,RE,MA,SP,HE,RS),
  f("Nhẫn Thời Vũ","Thời vũ","Tăng nhịp ra đòn và năng lượng.",HA,20,null,HA,RE,CR,MV,MP,AT),
@@ -52,21 +52,21 @@ final class PactGearCatalog{
  f("Dây chuyền Thiên Sơn","Sơn hộ","Tăng sinh lực và kháng đòn.",HP,35,null,HP,ST,GU,AR,RF,RS),
  f("Cánh Ngân Hà","Tinh vũ","Tăng linh hoạt và sinh lực.",MV,20,null,MV,HP,RS,ST,RA,GU),
  f("Đại kiếm Long Hỏa","Long lực","Tăng sát thương khi địch yếu máu; 3 đòn tích nhiệt.",AT,115,a("Long Hỏa Quét","Kiếm khí nặng đẩy lùi quái thường; 3 Nhiệt Ấn bùng lửa.",Shape.ARC,6,3,5,4,110),AT,CP,PI,GU,HP,ST),
- f("Đao Bạch Phong","Phong trảm","Thưởng khi đổi mục tiêu.",AT,95,null,AT,CR,CP,HA,MV,PI),
- f("Đại phủ Phá Sơn","Sơn Phá","Lực xuyên giáp bổ sung.",AT,125,null,AT,PI,CP,GU,ST,HP),
+ f("Đao Bạch Phong","Phong trảm","Thưởng khi đổi mục tiêu.",AT,95,a("Bạch Phong Hoàn Trảm","Quét nhanh nhiều mục tiêu trước mặt; hồi chiêu ngắn.",Shape.ARC,5,3,0,-5,82),AT,CR,CP,HA,MV,PI),
+ f("Đại phủ Phá Sơn","Sơn Phá","Lực xuyên giáp bổ sung.",AT,125,a("Phá Sơn Tuyệt Phủ","Cú bổ nặng đơn mục tiêu xuyên giáp mạnh; hồi lâu.",Shape.FOCUS,4,1,0,7,119),AT,PI,CP,GU,ST,HP),
  f("Kích Vân Long","Long tuyến","Tăng sát thương ở cự ly 3 ô trở lên.",AT,105,a("Long tuyến xuyên","Tuyến đâm dài và rộng hơn thương, đẩy lùi quái thứ cấp.",Shape.LINE,9,3,5,3,100),AT,PI,CR,CP,HA,MV),
- f("Đao Liên Hoa","Hoa ấn","Liên kích tích sát thương.",AT,95,null,AT,CR,HA,LE,MV,CP),
- f("Song nguyệt đao","Nguyệt vòng","Đòn liên tục tăng chí mạng.",AT,90,null,AT,CR,CP,HA,MV,LE),
+ f("Đao Liên Hoa","Hoa ấn","Liên kích tích sát thương.",AT,95,a("Liên Hoa Vũ","Liên trảm theo ba cánh hoa, hút sinh lực có giới hạn.",Shape.FOCUS,5,1,0,-1,97),AT,CR,HA,LE,MV,CP),
+ f("Song nguyệt đao","Nguyệt vòng","Đòn liên tục tăng chí mạng.",AT,90,a("Song Nguyệt Toàn Luân","Xoay hai lưỡi đao phủ vòng gần, chia lực cho ba mục tiêu.",Shape.RING,5,3,0,-1,91),AT,CR,CP,HA,MV,LE),
  f("Song đao Xích Ảnh","Xích liên","Đòn dồn liên tục.",AT,82,a("Xích Ảnh Liên Kích","Hai nhịp nhanh cách 11 tick, bậc cao ba nhịp; các nhát sau dồn lực.",Shape.FOCUS,5,1,-5,-3,95),AT,HA,CR,CP,LE,MV),
  f("Song sai Băng Tâm","Băng khóa","Định kỳ làm chậm quái thường.",AT,85,a("Băng Tâm Phong Tỏa","Khóa chậm mạnh và làm suy yếu hai địch gần nhất.",Shape.RING,4,2,0,0,82),AT,PI,CR,HA,GU,MV),
  f("Luân Tinh Vân","Tinh vòng","Đánh xa tăng sát thương.",RA,90,a("Tinh Vân Hồi Toàn","Luân đao bật tới địch gần nhất từ từng điểm chạm, tối đa ba địch, lực giảm dần.",Shape.BURST,12,3,5,3,90),RA,CR,CP,PI,MV,HA),
- f("Cung Tuyết Linh","Hàn Tiễn","Mỗi ba mũi tên khóa băng.",RA,98,null,RA,PI,MV,CR,HA,GU),
+ f("Cung Tuyết Linh","Hàn Tiễn","Mỗi ba mũi tên khóa băng.",RA,98,a("Tuyết Linh Hàn Tiễn","Mũi tên băng khóa chậm mục tiêu chính, lan hàn khí tới một địch gần.",Shape.BURST,14,2,0,1,90),RA,PI,MV,CR,HA,GU),
  f("Cung Lôi Vũ","Lôi Ảnh","Liên xạ tích điện.",RA,100,a("Thiên Lôi Tiễn","Sét phân nhánh xa quanh địch chính, lan tối đa ba địch và làm chậm.",Shape.BURST,15,3,0,2,96),RA,CR,CP,PI,HA,MV),
- f("Cung U Minh","Ảnh Săn","Đòn mở và kết liễu.",RA,105,null,RA,CR,CP,PI,MV,LE),
+ f("Cung U Minh","Ảnh Săn","Đòn mở và kết liễu.",RA,105,a("U Minh Liệp Sát","Mũi tên bóng tối dồn sát thương lên địch thấp máu.",Shape.FOCUS,16,1,0,3,100),RA,CR,CP,PI,MV,LE),
  f("Kiếm Nhật Thực","Hoàng Hôn","Đòn chí mạng khi địch yếu.",AT,110,a("Nhật Thực Trảm","Chém vòng nhật thực, ưu tiên mục tiêu yếu máu để kết liễu.",Shape.ARC,6,3,0,3,105),AT,CP,PI,GU,HP,CR),
- f("Kiếm Tinh Hà","Tinh Hạch","Nhịp chém xen phá giáp.",AT,94,null,AT,PI,HA,CP,CR,MV),
- f("Trượng Phượng Viêm","Hỏa Tâm","Liên phép dồn hỏa lực.",MA,105,a("Phượng Viêm","Bùng lửa tập trung trong cụm nhỏ; tâm trận cháy lâu hơn và chịu lực lớn nhất.",Shape.BURST,9,3,0,4,103),MA,SP,CR,MP,RE,HP),
- f("Trượng Lôi Vực","Lôi Ấn","Phép mở dồn lực và khóa chậm.",MA,96,a("Lôi Vực Thiên Dẫn","Luồng lôi phép xuyên tuyến rộng, địch đầu bị khóa chậm lâu hơn; xuyên một phần giáp.",Shape.LINE,13,2,0,2,88),MA,SP,MP,RE,CR,HE),
+ f("Kiếm Tinh Hà","Tinh Hạch","Nhịp chém xen phá giáp.",AT,94,a("Tinh Hà Phá Mạch","Đâm kiếm xuyên tuyến hẹp, phá giáp lên hai mục tiêu.",Shape.LINE,6,2,0,-3,89),AT,PI,HA,CP,CR,MV),
+ f("Trượng Phượng Viêm","Hỏa Tâm","Liên phép dồn hỏa lực.",MA,105,a("Phượng Viêm Thiên Hỏa","Hỏa ngục rộng, tâm trận cháy lâu hơn và chịu lực lớn nhất.",Shape.BURST,10,5,0,4,103),MA,SP,CR,MP,RE,HP),
+ f("Trượng Lôi Vực","Lôi Ấn","Phép mở dồn lực và khóa chậm.",MA,96,a("Lôi Vực Thiên Dẫn","Sét lan tới bốn địch, nhánh sau giảm lực và làm chậm.",Shape.BURST,13,4,0,2,88),MA,SP,MP,RE,CR,HE),
  f("Nỏ Hắc Tinh","Vực Tiễn","Xuyên giáp và hạ mục tiêu yếu.",RA,108,a("Hắc Tinh Phá Giáp","Một mũi năng lượng cần ngắm chuẩn, xuyên giáp và kết liễu địch yếu.",Shape.FOCUS,18,1,0,5,116),RA,PI,CP,CR,ST,LE),
  f("Mũ Tinh Vệ","Tinh Mạch","Tăng dự trữ mana nghề.",MP,30,null,MP,RE,RS,HP,GU,AR),
  f("Giáp Huyền Vũ","Bích Lũy","Tăng sinh lực bảo hộ.",HP,32,null,HP,AR,GU,RS,ST,RF),
@@ -126,14 +126,14 @@ final class PactGearCatalog{
  static boolean weapon(int f){return f>=1&&f<=11||f>=18&&f<=19||f>=26&&f<=42;}
  static boolean valid(int f,int g){return family(f)!=null&&g>=1&&g<=12;}
  static boolean hasG(int f,int g){
-  return valid(f,g)&&g>=5&&switch(f){case 1,2,5,7,8,9,19,26,29,32,33,34,36,38,40,41,42->true;default->false;};
+  return valid(f,g)&&g>=5&&weapon(f)&&family(f).active()!=null;
  }
  static Active active(int f,int g){return hasG(f,g)?family(f).active():null;}
  static int power(int f,int g,int u){var a=active(f,g);return a==null?0:enhanced(Math.round(POWER[g-1]*a.powerWeight()/100f),u);}
  static int mana(int f,int g){return 0;}
- static int cd(int f,int g){var a=active(f,g);return a==null?0:Math.max(10,CD[g-1]+a.cooldownOffset());}
+ static int cd(int f,int g){var a=active(f,g);if(a==null)return 0;var spell=PactStaffSpell.ultimate(f);return spell!=null?spell.cooldown():Math.max(10,CD[g-1]+a.cooldownOffset());}
  static int range(int f,int g){var a=active(f,g);return a==null?0:a.range()+(g>=7?1:0)+(g>=10?1:0);}
- static int hits(int f,int g){return !hasG(f,g)?0:f==2?(g>=10?4:3):f==32?(g>=7?3:2):1;}
+ static int hits(int f,int g){return !hasG(f,g)?0:f==2?(g>=10?4:3):f==32?(g>=7?3:2):f==30?3:1;}
 
  enum Trigger{THIRD,CHAIN,PIERCE,SLOW,LONG_MELEE,DRAIN,RANGED,FROST,OPEN,SECOND,EXECUTE,LOW_HP}
  record Passive(String name,Trigger trigger,int power){}
@@ -166,7 +166,7 @@ final class PactGearCatalog{
  // A separate, modest progression term avoids plateau when affix caps have been reached.
  // It affects only compatible ordinary weapon attacks, never profession or G casts.
  private static final int[] SIGNATURE={0,0,0,2,7,12,18,25,33,42,52,64};
- static boolean newActive(int f){return f==9||f==33||f==41||f==42;}
+ static boolean newActive(int f){return switch(f){case 3,4,6,9,10,11,18,27,28,30,31,33,35,37,39,41,42->true;default->false;};}
  static int normalBonus(int f,int g){
   if(!valid(f,g)||!weapon(f))return 0;
   int weight=switch(f){case 4,11,26,28->114;case 3,32,33->94;case 5,29->106;case 7,37,42->108;case 8,9,19,41->98;case 34->100;case 40->110;default->100;};
@@ -268,24 +268,24 @@ final class PactGearCatalog{
  // for multi-target casts; controls are bounded and excluded on scripted bosses.
  static float castWeight(int f,int count,int index){
   if(count<=1)return 1;
-  if(count==2)return switch(f){case 1,8->.5f;case 36->index==0?.55f:.45f;case 5,42->index==0?.82f:.18f;case 29,33,41->index==0?.65f:.35f;case 34->index==0?.58f:.42f;case 38->index==0?.78f:.22f;case 40->index==0?.84f:.16f;default->index==0?.70f:.30f;};
-  return switch(f){case 1,8->index==2?.34f:.33f;case 36->index==0?.44f:.28f;case 5->index==0?.75f:index==1?.17f:.08f;case 29->index==0?.52f:index==1?.30f:.18f;case 34->index==0?.48f:index==1?.32f:.20f;case 38->index==0?.68f:index==1?.22f:.10f;case 40->index==0?.74f:index==1?.18f:.08f;default->index==0?.60f:index==1?.25f:.15f;};
+  if(count==2)return switch(f){case 1,8,31->.5f;case 35->index==0?.68f:.32f;case 36->index==0?.55f:.45f;case 5,42->index==0?.82f:.18f;case 29,33,41->index==0?.65f:.35f;case 34->index==0?.58f:.42f;case 38->index==0?.78f:.22f;case 40->index==0?.84f:.16f;default->index==0?.70f:.30f;};
+  return switch(f){case 1,8,31->index==2?.34f:.33f;case 4->index==0?.46f:.27f;case 6,27->index==0?.40f:.30f;case 36->index==0?.44f:.28f;case 5->index==0?.75f:index==1?.17f:.08f;case 29->index==0?.52f:index==1?.30f:.18f;case 34->index==0?.48f:index==1?.32f:.20f;case 38->index==0?.68f:index==1?.22f:.10f;case 40->index==0?.74f:index==1?.18f:.08f;default->index==0?.60f:index==1?.25f:.15f;};
  }
- static int castPierce(int f,int g){return switch(f){case 5->Math.min(40,12+g*2);case 29->Math.min(28,8+g);case 41->Math.min(18,6+g);case 3,28,42->Math.min(45,10+g*2);default->0;};}
- static int castSlow(int f,int g){return switch(f){case 8->38+g*3;case 33->32+g*2;case 36->12+g;case 41->18+g*2;default->0;};}
+ static int castPierce(int f,int g){return switch(f){case 5->Math.min(40,12+g*2);case 29->Math.min(28,8+g);case 41->Math.min(18,6+g);case 3,28,42->Math.min(45,10+g*2);case 11,18,39->Math.min(32,8+g*2);default->0;};}
+ static int castSlow(int f,int g){return switch(f){case 8->38+g*3;case 33->32+g*2;case 36->12+g;case 4->24+g*2;case 35->40+g*2;case 41->18+g*2;default->0;};}
  static int castSlow(int f,int g,int index){int base=castSlow(f,g);return f==41&&index>0?Math.max(1,base/2):base;}
  static int castBurn(int f,boolean charged,int index){return f==40&&index>0?2:castBurn(f,charged);}
  static int castBurn(int f,boolean charged){return f==40?4:f==26&&charged?2:0;}
- static float castExecute(int f,double health){return (f==38||f==42)&&health<.35?(f==42?1.22f:1.16f):1f;}
+ static float castExecute(int f,double health){return (f==37||f==38||f==42)&&health<.35?(f==42?1.22f:f==37?1.20f:1.16f):1f;}
  static float castSelf(int f,double health){return f==9&&health<.5?1.10f:1f;}
- static float castLeech(int f,int g){return f==9?.05f+g*.004f:f==6?.03f+g*.003f:0;}
+ static float castLeech(int f,int g){return f==9?.05f+g*.004f:f==6?.03f+g*.003f:f==30?.025f+g*.002f:0;}
  static int castWeakness(int f,int g){return f==33?2+(g>=9?1:0):f==19?2:0;}
- static double castPush(int f,int index){return f==26?.35:f==29&&index>0?.22:0;}
- static int chainTicks(int f){return f==2?13:11;}
+ static double castPush(int f,int index){return f==26?.35:f==4?.29:(f==11||f==29)&&index>0?.22:0;}
+ static int chainTicks(int f){return f==2?13:f==30?15:11;}
  static float chainWeight(int f,int hits,int index){if(hits<=1)return 1;return f==32?(float)(2*(index+1))/(hits*(hits+1)):f==2?(index==hits-1?1.35f:.85f)/(1.35f+.85f*(hits-1)):1f/hits;}
- static double castCluster(int f){return switch(f){case 34->3.5;case 36->4;case 40->2.5;default->3;};}
- static double castAimDot(int f){return switch(f){case 1->.05;case 26->.12;case 38->.30;case 42->.89;case 7->.80;case 9->.65;default->.72;};}
- static double castLineWidth(int f){return switch(f){case 5->.72;case 29->1.35;case 41->1.62;default->1.15;};}
+ static double castCluster(int f){return switch(f){case 34->3.5;case 35->2.2;case 36->4;case 40->2.5;default->3;};}
+ static double castAimDot(int f){return switch(f){case 1->.05;case 6,27->.15;case 11->.30;case 28,37->.86;case 26->.12;case 38->.30;case 42->.89;case 7->.80;case 9->.65;default->.72;};}
+ static double castLineWidth(int f){return switch(f){case 5->.72;case 3,39->.65;case 18->.80;case 29->1.35;case 41->1.62;default->1.15;};}
  static int shieldGuard(int g){return g>=5&&g<=12?3+g-5:0;}
  static int shieldReflect(int g){return g>=9&&g<=12?3+g-9:0;}
  // Non-weapon signatures provide real, bounded equipment stats; these are derived,
