@@ -154,23 +154,58 @@ public final class TowerDiversityForgeCheck {
      var prior=foes(level,regular);
      for(var e:prior)e.m_146870_();
      check(Isekai.wave(level,regular),"ordinary second wave");
-     check(Isekai.at(level,regular,"execute if entity @e[tag=ik_mask_7,type=minecraft:item_display,limit=1]")>0,"mask mounted");
-     check(foes(level,regular).stream().filter(e->e.m_19880_().contains(PactTowerVariety.MARK)).count()==1,"exactly one common profile");
-     Isekai.set(other,"inside",1);
-     pos(solo,regular,0,0);pos(other,regular,0,0);
-     int soloEffects=solo.effects,outsideEffects=other.effects;
-     var common=PactTowerVariety.profile(regular,false,false,1);
-     boolean commonCue=false;
-     for(int i=0;i<=7;i++){
-       regular.seconds=30+i;PactTowerVariety.tick(level,regular,List.of(solo,other));
-       commonCue|=solo.bar.contains(common.name());
-     }
-     check(commonCue&&solo.effects>soloEffects&&other.effects==outsideEffects,"ordinary warning and scoped fallback-safe hit");
-     pos(solo,regular,14.3,0);
-     check(PactTowerVariety.participant(level,regular,solo),"edge floor is in arena");
-     pos(solo,regular,15.3,0);
-     check(!PactTowerVariety.participant(level,regular,solo),"beyond arena excluded");
+     check(Isekai.at(level,regular,"execute if entity @e[tag=ik_mask_7,type=minecraft:item_display,limit=1]")>0,"elite mask mounted");
+     // Wave 2 always has a real elite; floor36 also qualifies for a common
+     // profile by its parity. Only the elite can own the one cast/mask slot.
+     check(TowerProfiles.pick(regular.plan.depth,regular.phase,false,false,1)!=null&&regular.spire.elite>0,"overlapping elite/common eligibility");
+     var secondMarked=foes(level,regular).stream().filter(e->e.m_19880_().contains(PactTowerVariety.MARK)).toList();
+     check(secondMarked.size()==1&&secondMarked.get(0).m_19880_().contains("ik_elite")&&PactTowerVariety.profile(regular,false,false,1)==null,"elite owns sole cast slot, no misleading common mask");
+     Isekai.set(other,"inside",1);pos(solo,regular,0,0);pos(other,regular,0,0);
+     solo.bar="";other.bar="";
+     var phaseTwoElite=PactTowerVariety.profile(regular,false,true,0);
+     for(int i=0;i<=4;i++){regular.seconds=30+i;PactTowerVariety.tick(level,regular,List.of(solo,other));}
+     check(phaseTwoElite!=null&&solo.bar.contains(phaseTwoElite.name())&&other.bar.isEmpty(),"phase-two elite actual scoped cast");
      cleanup(level,game,regular);
+
+     // First and second rounds are legitimately elite. Find a nonboss floor
+     // with a third ordinary wave and an effect-bearing common profile, then
+     // enter all three waves through Isekai.wave (never force elite=0).
+     Isekai.Room commonRoom=null;
+     for(int floor=301;floor<500;floor+=2){
+       var depth=BigInteger.valueOf(floor);var plan=new Stage(depth,false,false);
+       var pick=TowerProfiles.pick(depth,3,false,false,1);
+       if(plan.boss||plan.waves<3||pick==null||pick.hit()==TowerProfiles.Hit.STRIKE||pick.hit()==TowerProfiles.Hit.HASTE||pick.hit()==TowerProfiles.Hit.FORTIFY)continue;
+       commonRoom=new Isekai.Room(7,plan,false);break;
+     }
+     check(commonRoom!=null,"real ordinary third wave candidate");
+     final var ordinary=commonRoom;
+     setup(level,game,ordinary,List.of(solo),false);
+     for(int wave=2;wave<=3;wave++){
+       for(var foe:foes(level,ordinary))foe.m_146870_();
+       check(Isekai.wave(level,ordinary),"actual ordinary-candidate wave "+wave);
+     }
+     check(ordinary.phase==3&&ordinary.spire.elite==0,"natural non-elite round");
+     var common=PactTowerVariety.profile(ordinary,false,false,1);
+     var commonMarked=foes(level,ordinary).stream().filter(e->e.m_19880_().contains(PactTowerVariety.MARK)).toList();
+     check(common!=null&&commonMarked.size()==1&&!commonMarked.get(0).m_19880_().contains("ik_elite"),"exactly one common profile");
+     check(Isekai.at(level,ordinary,"execute if entity @e[tag=ik_mask_7,type=minecraft:item_display,limit=1]")>0,"common mask mounted");
+     pos(solo,ordinary,0,0);pos(other,ordinary,0,0);solo.bar="";other.bar="";
+     int soloEffects=solo.effects,outsideEffects=other.effects;
+     boolean commonCue=false,placed=false;
+     for(int i=0;i<=7;i++){
+       ordinary.seconds=30+i;PactTowerVariety.tick(level,ordinary,List.of(solo,other));
+       if(solo.bar.contains(common.name())){
+         commonCue=true;
+         for(int x=-10;x<=10&&!placed;x++)for(int z=-10;z<=10&&!placed;z++)
+           if(TowerProfiles.danger(common,x,z,0,0,1,1)){pos(solo,ordinary,x,z);pos(other,ordinary,x,z);placed=true;}
+       }
+     }
+     check(commonCue&&placed&&solo.effects>soloEffects&&other.effects==outsideEffects&&other.bar.isEmpty(),"ordinary warning and scoped fallback-safe hit");
+     pos(solo,ordinary,14.3,0);
+     check(PactTowerVariety.participant(level,ordinary,solo),"edge floor is in arena");
+     pos(solo,ordinary,15.3,0);
+     check(!PactTowerVariety.participant(level,ordinary,solo),"beyond arena excluded");
+     cleanup(level,game,ordinary);
      var elite=new Isekai.Room(7,new Stage(BigInteger.valueOf(80),false,false),false);
      setup(level,game,elite,List.of(solo),false);
      var eliteFoe=foes(level,elite).stream().filter(e->e.m_19880_().contains(PactTowerVariety.MARK)).findFirst().orElseThrow();

@@ -1,0 +1,35 @@
+name: ISEKAI Tower caster and deep regression (NO RELEASE)
+on:
+  push:
+    branches: [qa/tower-caster-051]
+permissions:
+  contents: read
+concurrency:
+  group: tower-caster-051
+  cancel-in-progress: true
+env:
+  ISEKAI_QA_BASE: "0.3.50"
+  BASE_JAR: f912629872fecc45670e5a74219903230a0f80076aed341d03ad16ffc3d6c4af
+  MANIFEST: cb226d05ad501da7835618b734705860dc1da234dfab37e5224faffc8a89b4db
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Combined QA candidate and exact tower continuation
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          bash v2/boss051/setup_qa.sh
+          python -m pip install pillow
+          python v2/bossmodel051/generate_textures.py
+          python v2/boss051/build.py work/base.jar work/client/libraries work/ecj.jar work/deps work/integration "$BASE_JAR"
+          python v2/towercaster051/native.py work/integration/candidate.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tower-caster-native-evidence
+          path: work/evidence/*.log
