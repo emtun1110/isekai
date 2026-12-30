@@ -1,5 +1,6 @@
 """Check immutable historical evidence and exact current native-registry deltas."""
 import csv
+import os
 import sys
 from pathlib import Path
 
@@ -44,15 +45,23 @@ base_families=keyed(families)
 family_delta=keyed(read(root,'families-current-delta'))
 assert set(family_delta)=={'34'} and set(family_delta)<=set(base_families)
 current_families=base_families|family_delta
+weapon_delta=keyed(read(root,'families-weapon045-delta'))
+assert set(weapon_delta)=={'3','4','6','8','10','11','18','19','27','28','30','31','35','37','39','40'}
+for k,r in weapon_delta.items():
+    old=current_families[k]
+    assert r[:3]==old[:3] and r[4:]==old[4:] and r[3]!=old[3],k
+weapon_families=current_families|weapon_delta
+assert len(weapon_families)==46 and sum(r[3]!='-' for r in weapon_families.values())==30
 if len(sys.argv)>1:
     target=Path(sys.argv[1])
     actual=keyed(read(target,'registry'))
     # Accept only the complete historic, current sans optional mod, or
     # full current registry. No wildcard for additional foreign rows.
     if actual==base_registry:
+        assert os.environ.get("ISEKAI_QA_WEAPON045")!="1", "weapon QA requires current registry"
         expected_families=base_families
     elif actual in (current_registry,full_registry):
-        expected_families=current_families
+        expected_families=current_families if os.environ.get("ISEKAI_QA_WEAPON045")=="0" else weapon_families
     else:
         raise AssertionError('registry differs from pinned snapshots')
     assert keyed(read(target,'families'))==expected_families, 'families'

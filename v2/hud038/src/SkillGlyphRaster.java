@@ -1,11 +1,11 @@
 package vn.isekai;
 import java.util.*;
-/** One compact pixel-art glyph per canonical move. The central emblem is effect-specific;
- * the edge constellation and slot mark identify its individual profession/skill. */
+/** One hand-authored, canonical pixel-art silhouette per profession move.
+ * HUD names and menu IDs resolve to the same shape. Weapon glyphs are unchanged. */
 final class SkillGlyphRaster {
  static final Map<String,Integer> names=new HashMap<>();
  static final Map<String,Integer> qualified=new HashMap<>();
- static final int[][] all=new int[160][];
+ static final int[][] all=new int[160][],highlights=new int[160][],weaponArt=new int[64][],weaponLight=new int[64][];
  private static final String[][] motifs={
   {"..##....","..###...","...###..","....###.",".##..###","..#####.",".##.##..","##......"}, // sword HIT
   {"...###..",".##...##","##......","##...###",".##..###","..####..","....#...","...##..."}, // sweep
@@ -44,30 +44,31 @@ final class SkillGlyphRaster {
    var skill=PactCareerFxPlan.skill(k,s); int id=k*5+s;
    names.merge(skill.name(),id,(a,b)->-1);
    qualified.put(kitName(k)+"\u0000"+skill.name(),id);
-   int[] a=all[id]=new int[12]; String[] m=motifs[skill.effect().ordinal()];
-   // Special signature moves: Ảnh Bộ's vanish, rear strike, dash, five cuts and pentagram.
-   if(k==26)m=switch(s){
-    case 0->new String[]{"..####..",".######.","##....##","##.##.##",".######.","..####..",".#....#.","#......#"};
-    case 1->new String[]{"#.......",".##.....","..##...#","...##.##","....###.","...###..","..##.##.",".##....."};
-    case 2->new String[]{".....##.",".....###","#######.","....###.","######..","...###..","#####...","..###..."};
-    case 3->new String[]{"#.#.#.#.",".#.#.#.#","#.#.#.#.",".######.","..####..","..##.##.",".##..##.","##...#.."};
-    default->new String[]{"...##...","...##...","########",".######.","..#..#..",".##..##.","##....##","#......#"};};
-   // Ranged basic hits are visibly projectiles; magic basic hits use rune/orb.
-   else if(skill.effect()==PactJobSkills.Effect.HIT&&skill.range()>8)m=skill.range()>=15?motifs[2]:motifs[27];
-   // Multiple-target moves get a doubled arc rather than a flat recolor.
-   if(skill.targets()>1&&s!=4){a[2]|=0x002;a[3]|=0x004;a[4]|=0x002;}
-
-   for(int y=0;y<8;y++)for(int x=0;x<8;x++)if(m[y].charAt(x)=='#')a[y+2]|=1<<(9-x);
-   // Individual job constellation on a separate rim (never obscures silhouette).
-   for(int bit=0;bit<5;bit++)if((k&(1<<bit))!=0)a[bit+2]|=2048;
-   a[0]=1<<(10-2*s); a[11]=1<<(1+2*s);
-   if(s==4){a[1]|=0x042;a[10]|=0x084;}
+   if(!SkillGlyphArt045.NAMES[id].equals(skill.name()))throw new IllegalStateException("Profession icon catalogue mismatch "+k+":"+s);
+   all[id]=SkillGlyphArt045.mask(id,false);
+   highlights[id]=SkillGlyphArt045.mask(id,true);
   }
+  for(int f:SkillGlyphArt045.WEAPON_IDS){weaponArt[f]=SkillGlyphArt045.weaponMask(f,false);weaponLight[f]=SkillGlyphArt045.weaponMask(f,true);}
  }
  private static String kitName(int k){return (k<6?PactJobSkills.kit(k+1,-1):k<24?PactJobSkills.kit((k-6)/3+1,k-6):PactJobSkills.journey(k-23)).name();}
  static int[] pattern(int kit,int slot){return all[kit*5+slot].clone();}
+ static int[] highlight(int kit,int slot){return highlights[kit*5+slot].clone();}
+ static int resolve(String role,String name){
+  if(name==null||name.isBlank())return -1;
+  if(name.startsWith("Lướt lại •"))name="Lướt màn đêm";
+  Integer known=names.get(name);
+  if(known!=null&&known>=0)return known;
+  int suffix=name.indexOf(" • ");
+  if(suffix>=0){
+   name=name.substring(0,suffix);
+   known=names.get(name);
+   if(known!=null&&known>=0)return known;
+  }
+  return qualified.getOrDefault(role+"\u0000"+name,-1);
+ }
  static int[] weaponPattern(int family){
   var weapon=PactGearCatalog.family(family);if(weapon==null||weapon.active()==null)return null;
+  if(family>=0&&family<weaponArt.length&&weaponArt[family]!=null)return weaponArt[family].clone();
   int[] a=new int[12];String[] m=motifs[switch(weapon.active().shape()){case ARC->1;case FOCUS->24;case LINE->2;case RING->4;case SHIELD->12;case BURST->30;}];
   for(int r=0;r<8;r++)for(int c=0;c<8;c++)if(m[r].charAt(c)=='#')a[r+2]|=1<<(9-c);
   for(int bit=0;bit<6;bit++)if((family&(1<<bit))!=0)a[bit+2]|=2048;

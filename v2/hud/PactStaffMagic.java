@@ -70,11 +70,20 @@ public final class PactStaffMagic {
   if(impact||f.remaining<=length+.0001){
    FLIGHTS.remove(p);
    if(f.secondary&&impact)burst(p,f.item,f.f,f.g,at.m_82549_(f.direction.m_82490_(-.025)),first);
-   else if(first!=null)PactGearCombat.normalHit(p,f.item,f.f,f.g,List.of(first));
+   else if(first!=null)primaryHit(p,f,first,at);
    PactGearVisualFx.ordinary(p,f.f,f.g,at,true,false);
    f.item.m_41622_(1,p,player->{});return;
   }
   FLIGHTS.put(p,new Flight(f.item,f.f,f.g,f.secondary,at,f.direction,f.remaining-length,f.level,f.room,f.phase));
+ }
+ private static void primaryHit(ServerPlayer p,Flight flight,Mob first,Vec3 at){
+  var profile=PactStaffSpell.primary(flight.f);var targets=new ArrayList<Mob>();targets.add(first);
+  if(profile.targets()>1){
+   final double r=profile.splash();final Mob origin=first;
+   flight.level.m_6443_(Mob.class,origin.m_20191_().m_82400_(r),m->m!=origin&&PactGearAffixes.hostile(p,m)&&p.m_142582_(m)&&origin.m_142582_(m)&&m.m_20280_(origin)<=r*r)
+    .stream().sorted(Comparator.comparingDouble(origin::m_20280_)).limit(profile.targets()-1).forEach(targets::add);
+  }
+  PactGearCombat.normalHit(p,flight.item,flight.f,flight.g,targets);
  }
  static boolean cast(ServerPlayer p,int requestedFamily,int requestedGrade){return begin(p,requestedFamily,requestedGrade,false,null);}
  static boolean ultimate(ServerPlayer p,int requestedFamily,int requestedGrade){return begin(p,requestedFamily,requestedGrade,true,null);}
@@ -89,8 +98,7 @@ public final class PactStaffMagic {
   var profile=PactStaffSpell.profile(f);long now=System.nanoTime();long until=Pact.d(p).m_128454_(RMB_READY);
   if(ultimate?PactGearCombat.ready(p)>0:System.currentTimeMillis()<until)return PactGearCombat.fail(p,"Phép còn hồi chiêu.");
   if(!PactStaffSpell.ready(now,PactGearCombat.NORMAL_READY.get(p)))return false;
-  int mana=ultimate?PactStaffSpell.ULTIMATE_MANA:profile.mana();
-  if(Pact.n(p,"mana")<mana)return PactGearCombat.fail(p,"Thiếu mana để vận phép.");
+  if(!ultimate&&!PactCharacterMana.canSpend(p,profile.mana()))return PactGearCombat.fail(p,"Thiếu mana nhân vật để vận phép.");
   Vec3 point=null;
   if(ultimate){
    var eye=p.m_146892_();var end=eye.m_82549_(p.m_20154_().m_82541_().m_82490_(PactGearCatalog.range(f,g)));
@@ -101,10 +109,10 @@ public final class PactStaffMagic {
    // reject a stale/rotated aim, never as damage coordinates.
    if(expected!=null&&expected.m_82554_(point)>.75)return PactGearCombat.fail(p,"Vùng nhắm chưa đồng bộ, thử lại.");
   }
-  var room=PactEncounter.room(p);int duration=ultimate?PactStaffSpell.ULTIMATE_CAST:PactStaffSpell.SECONDARY_CAST;
+  var room=PactEncounter.room(p);int duration=ultimate?PactStaffSpell.ultimate(f).cast():PactStaffSpell.secondaryCast(f);
   PENDING.put(p,new Pending(item,f,g,PactGearAffixes.ticks(p)+duration,ultimate,point,p.m_284548_(),room,room==null?0:room.phase,p.m_21223_()));
   p.m_6674_(net.minecraft.world.InteractionHand.MAIN_HAND);Pact.combat(p);pose(p,ultimate?3:2,duration);
-  if(p.f_8906_!=null)Isekai.bar(p,ultimate?"§dThiên Tinh Giáng Thế • vận phép 2s":"§dMa Pháp Bạo Tinh • tụ lực 3s");
+  if(p.f_8906_!=null)Isekai.bar(p,ultimate?"§d"+PactStaffSpell.ultimate(f).name()+" • vận phép "+duration/20f+"s":"§d"+profile.name()+" • tụ lực "+duration/20f+"s");
   return true;
  }
  static void tick(ServerPlayer p){
@@ -118,11 +126,11 @@ public final class PactStaffMagic {
  }
  static boolean release(ServerPlayer p,Pending c){
   var item=c.item;int f=c.f,g=c.g;var profile=PactStaffSpell.profile(f);long now=System.nanoTime();
-  if(Pact.n(p,"mana")<profile.mana())return PactGearCombat.fail(p,"Thiếu mana cho phép phụ.");
+  if(!PactCharacterMana.spend(p,profile.mana()))return PactGearCombat.fail(p,"Thiếu mana nhân vật cho phép phụ.");
   p.m_6674_(net.minecraft.world.InteractionHand.MAIN_HAND);pose(p,5,10);
   Pact.d(p).m_128356_(RMB_READY,System.currentTimeMillis()+profile.ticks()*50L);
   PactGearCombat.NORMAL_READY.put(p,now+PactStaffSpell.recoveryTicks(f)*50_000_000L);
-  Pact.inc(p,"mana",-profile.mana());Pact.combat(p);
+  Pact.combat(p);
   if(p.f_8906_!=null)Isekai.bar(p,"§dChuột phải • "+profile.name()+" • "+profile.ticks()/20f+"s");
   launch(p,item,f,g,true);return true;
  }
@@ -156,26 +164,35 @@ public final class PactStaffMagic {
   if(drained>0)p.m_5634_(Math.min(p.m_21233_()*.025f,drained));
  }
  private static void releaseUltimate(ServerPlayer p,Pending c){
-  if(Pact.n(p,"mana")<PactStaffSpell.ULTIMATE_MANA||PactGearCombat.ready(p)>0||p.m_146892_().m_82554_(c.point)>PactGearCatalog.range(c.f,c.g)+1)return;
+  if(PactGearCombat.ready(p)>0||p.m_146892_().m_82554_(c.point)>PactGearCatalog.range(c.f,c.g)+1)return;
   var eye=p.m_146892_();var wall=p.m_284548_().m_45547_(new net.minecraft.world.level.ClipContext(eye,c.point,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p));
   if(wall.m_82450_().m_82554_(c.point)>.35)return;
   var ground=net.minecraft.core.BlockPos.m_274561_(c.point.f_82479_,c.point.f_82480_-.025,c.point.f_82481_);
   if(!p.m_284548_().m_46805_(ground)||p.m_284548_().m_8055_(ground).m_60795_())return;
-  PactGearCooldown.start(p,c.item,PactStaffSpell.ULTIMATE_CD);Pact.inc(p,"mana",-PactStaffSpell.ULTIMATE_MANA);Pact.combat(p);
-  PactGearCombat.NORMAL_READY.put(p,System.nanoTime()+PactStaffSpell.PRIMARY_TICKS*50_000_000L);
+  var u=PactStaffSpell.ultimate(c.f);PactGearCooldown.start(p,c.item,u.cooldown());Pact.combat(p);
+  PactGearCombat.NORMAL_READY.put(p,System.nanoTime()+PactStaffSpell.primary(c.f).ticks()*50_000_000L);
   p.m_6674_(net.minecraft.world.InteractionHand.MAIN_HAND);pose(p,6,14);PactGearCombat.effect(p,c.f,c.g,c.point);
   PactGearAffixes.ensure(c.item);var stats=PactGearAffixes.totals(p,c.item);
   float power=PactGearCatalog.power(c.f,c.g,PactAwake.tier(c.item))*(1+Math.min(20,PactGearAffixes.val(stats,Stat.MAGIC))/100f);
-  double r=3;var all=p.m_284548_().m_6443_(Mob.class,new net.minecraft.world.phys.AABB(c.point.f_82479_-r,c.point.f_82480_-r,c.point.f_82481_-r,c.point.f_82479_+r,c.point.f_82480_+r,c.point.f_82481_+r),m->{
+  double r=u.radius();var all=p.m_284548_().m_6443_(Mob.class,new net.minecraft.world.phys.AABB(c.point.f_82479_-r,c.point.f_82480_-r,c.point.f_82481_-r,c.point.f_82479_+r,c.point.f_82480_+r,c.point.f_82481_+r),m->{
     if(!PactGearAffixes.hostile(p,m)||!p.m_142582_(m)||m.m_20182_().m_82554_(c.point)>r)return false;
     var to=m.m_20182_().m_82520_(0,m.m_20206_()*.5,0);
     return p.m_284548_().m_45547_(new net.minecraft.world.level.ClipContext(c.point.m_82520_(0,.05,0),to,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p)).m_6662_()!=net.minecraft.world.phys.HitResult.Type.BLOCK;
    });
-  var targets=all.stream().sorted(Comparator.comparingDouble(m->m.m_20182_().m_82554_(c.point))).limit(5).toList();
-  for(int i=0;i<targets.size();i++){var m=targets.get(i);float hit=power*PactStaffSpell.ultimateWeight(i,m.m_20182_().m_82554_(c.point),r);
-   if(PactGearCombat.deal(p,m,hit)){PactGearCombat.castStatus(m,c.f,c.g,false,i);PactGearCombat.trace(p,c.f,c.g,m.m_20182_(),true);}
+  var ordered=all.stream().sorted(Comparator.comparingDouble(m->m.m_20182_().m_82554_(c.point))).toList();
+  var targets=c.f==41&&!ordered.isEmpty()?PactGearGTargets.secondary(41,ordered.get(0),ordered,u.targets(),3.1,Mob::m_20280_,Mob::m_142582_):ordered.stream().limit(u.targets()).toList();
+  float drained=0;
+  for(int i=0;i<targets.size();i++){
+   var m=targets.get(i);float hit=power*PactStaffSpell.ultimateWeight(c.f,i,m.m_20182_().m_82554_(c.point));
+   if(c.f==19)hit=PactJobCombat.piercing(hit,m.m_21230_(),(float)m.m_21133_(net.minecraft.world.entity.ai.attributes.Attributes.f_22285_),Math.min(38,18+c.g));
+   if(!PactGearCombat.deal(p,m,hit))continue;
+   if(c.f==9)drained+=hit*.10f;
+   if(c.f==8&&!Titan.alive.containsKey(m))m.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_,70+3*c.g,1));
+   else PactGearCombat.castStatus(m,c.f,c.g,false,i);
+   PactGearCombat.trace(p,c.f,c.g,m.m_20182_(),true);
   }
-  c.item.m_41622_(1,p,q->{});if(p.f_8906_!=null)Isekai.bar(p,"§dThiên Tinh Giáng Thế • 50s");
+  if(drained>0)p.m_5634_(Math.min(p.m_21233_()*.06f,drained));
+  c.item.m_41622_(1,p,q->{});if(p.f_8906_!=null)Isekai.bar(p,"§d"+u.name()+" • "+u.cooldown()+"s");
  }
  static void pose(ServerPlayer p,int kind,int ticks){
   if(PactWire.channel==null)return;

@@ -6,7 +6,7 @@ import java.util.function.*;
 /** Bounded recipient ordering. All candidates are already valid server-owned hostile targets. */
 final class PactGearGTargets {
  enum Pattern { RICOCHET, FORK, CLUSTER }
- static Pattern pattern(int family){return switch(family){case 34->Pattern.RICOCHET;case 36->Pattern.FORK;default->Pattern.CLUSTER;};}
+ static Pattern pattern(int family){return switch(family){case 34,41->Pattern.RICOCHET;case 36->Pattern.FORK;default->Pattern.CLUSTER;};}
  static <T> List<T> secondary(int family,T first,List<T> eligible,int limit,double radius,ToDoubleBiFunction<T,T> distSq,BiPredicate<T,T> visible){
   if(first==null||limit<=0)return List.of();
   var result=new ArrayList<T>();result.add(first);

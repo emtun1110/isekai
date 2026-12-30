@@ -489,10 +489,10 @@ public class Upgrade222 {
    int profileHp=Math.round(p.m_21223_()),profileXp=p.f_36078_;
    Isekai.set(p,"job",2);Isekai.set(p,"floor",10);
    var manaData=io.redspace.ironsspellbooks.api.magic.MagicData.getPlayerMagicData(p);
-   manaData.setMana(100);
+   manaData.setMana(100);Pact.set(p,"mana",43);
    String[] playerProfile=PactStatus.summary(p).split("\n",-1);
    if(!playerProfile[0].startsWith("!Hạng E • Pháp sư Lv")||!playerProfile[15].equals("E")||
-      !playerProfile[0].contains("HP "+profileHp+"/")||!playerProfile[0].contains("MP 100/")||!playerProfile[0].contains("XP "+profileXp+" •"))
+      !playerProfile[0].contains("HP "+profileHp+"/")||!playerProfile[0].contains("MP 43/")||!playerProfile[0].contains("Mana 100/")||!playerProfile[0].contains("XP "+profileXp+" •"))
     throw new AssertionError("Profile must show active journey profession and canonical rank: "+playerProfile[0]);
    Pact.set(p,"base",4);
    if(!PactStatus.summary(p).startsWith("!Hạng E • Pháp sư Lv"))throw new AssertionError("Pact branch overrides journey job");
@@ -501,7 +501,7 @@ public class Upgrade222 {
    Isekai.book(p).save("floor",java.math.BigInteger.valueOf(39));
    if(!PactStatus.summary(p).split("\n",-1)[2].contains("Tầng 39"))throw new AssertionError("Must show actual Journey tower progress");
    manaData.setMana(0);
-   if(!PactStatus.summary(p).split("\n",-1)[0].contains("MP 0/"))throw new AssertionError("Real depleted mana stays zero");
+   if(!PactStatus.summary(p).split("\n",-1)[0].contains("Mana 0/")||!PactStatus.summary(p).split("\n",-1)[0].contains("MP 43/"))throw new AssertionError("Real depleted Mana stays zero without touching profession MP");
    Pact.set(p,"base",0);Isekai.book(p).save("floor",java.math.BigInteger.ZERO);
    if(!PactStatus.summary(p).startsWith("!Hạng F • Tự do Lv"))throw new AssertionError("Missing default");
    System.out.println("PROFILE IDENTITY PASS");

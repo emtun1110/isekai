@@ -485,7 +485,7 @@ final class PactTreeScreen extends Screen {
    if(!reply.canUse(selected))d.add("Hiệu ứng chưa hỗ trợ · chỉ xem");
   }else d.add("Chưa có dữ liệu từ máy chủ.");
   if(n.stat()==PactTreeBalance.Stat.MANA_CAP||n.stat()==PactTreeBalance.Stat.MANA_COST||n.stat()==PactTreeBalance.Stat.REGEN_MANA)
-   d.add("Chỉ dùng cho chiêu Pact phù hợp khi đánh quái thường một mình; không đổi mana chung hoặc phép sách.");
+   d.add("Chỉ dùng cho chiêu Pact phù hợp khi đánh quái thường một mình; không đổi Mana nhân vật hoặc phép sách.");
   if(n.stat()==PactTreeBalance.Stat.EFFECT_DURATION)d.add("Chỉ kéo dài Chậm hoặc Độc vốn có trên quái thường.");
   if(n.stat()==PactTreeBalance.Stat.ATTACK_SPEED)d.add("Kiếm/rìu đánh quái thường, đứng mặt đất: tích từ đòn trúng gần đầy lực, dùng để bù lực cho đòn gần sẵn sàng. Không đổi tốc đánh PvP.");
   if(n.stat()==PactTreeBalance.Stat.MAP_PRESET)d.add(isFocusNode()?"Bấm Ghim để lưu vị trí và độ phóng; bấm tên nhánh để mở lại.":"Mở góc nhìn riêng cho nhánh; không cộng chỉ số.");
@@ -497,7 +497,7 @@ final class PactTreeScreen extends Screen {
     case MAX_HEALTH -> d.add("Chỉ khi giao chiến với quái thường; không tự hồi máu.");
     case KNOCKBACK_RESIST -> d.add("Chỉ cú đánh cận chiến của quái thường.");
     case AID_RANGE -> d.add("Chỉ chiêu hồi máu hệ Sáng cho đồng đội trong tầm nhìn.");
-    case CLEANSE_COOLDOWN -> d.add("Thanh tẩy độc sớm cho đồng đội, tốn mana và không hồi máu.");
+    case CLEANSE_COOLDOWN -> d.add("Thanh tẩy độc sớm cho đồng đội, tốn MP nghề và không hồi máu.");
     case RECOVERY -> {
      d.add("Mọi chiêu nghề: giảm hồi tối đa 15%; áp dụng một lần.");
      if(reply!=null)d.add(String.format(Locale.ROOT,"Tổng giảm hồi chiêu: %.2f%%",reply.state().careerRecovery()/100.0));
@@ -584,11 +584,11 @@ final class PactTreeScreen extends Screen {
   case MAX_HEALTH -> "Máu tối đa";case KNOCKBACK_RESIST -> "Kháng đẩy lùi";
   case FALL_GUARD -> "Sát thương rơi";case HAZARD_GUARD -> "Sát thương hiểm họa";
   case RECOVERY -> "Thời gian hồi chiêu";case SPELL_RANGE -> "Tầm kỹ năng";
-  case REGEN_MANA -> "Hồi mana PvE";case MANA_CAP -> "Mana dự trữ PvE";
-  case MANA_COST -> "Mana tiêu hao";case EFFECT_DURATION -> "Thời lượng hiệu ứng";
+  case REGEN_MANA -> "Hồi MP PvE";case MANA_CAP -> "MP dự trữ PvE";
+  case MANA_COST -> "MP tiêu hao";case EFFECT_DURATION -> "Thời lượng hiệu ứng";
   case CAST_SPEED -> "Tốc thi triển";case SUPPORT_HEAL -> "Hồi máu đồng đội";
   case SUPPORT_WARD -> "Lá chắn đồng đội";case AID_RANGE -> "Tầm hỗ trợ";
-  case WARD_DURATION -> "Thời lượng lá chắn";case ALLY_MANA -> "Mana truyền đồng đội";
+  case WARD_DURATION -> "Thời lượng lá chắn";case ALLY_MANA -> "MP truyền đồng đội";
   case RESCUE_SPEED -> "Tốc cứu đồng đội";case CLEANSE_COOLDOWN -> "Hồi thanh tẩy";
   default -> "Bản đồ";
  };}

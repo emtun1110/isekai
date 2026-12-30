@@ -56,7 +56,7 @@ final class PactIndex {
   add(16,"tinh33 34;Tái luyện ngẫu nhiên • 3 mảnh|tinh33 35;Đóng ấn bộ cầm tay • 5 mảnh|tinh33 39;Chế tác ba ngọc I • 6 mảnh");
   add(20,"tinh33 46;Nhật ký săn boss|tinh33 47;Nhận kiếm boss|tinh33 48;Xưởng thần khí|tinh33 49;Rèn kiếm đang cầm|tinh33 50;Hào quang Sáng Thế|tinh33 51;Cánh Thời Không|tinh33 52;Cánh Đa Vũ Trụ|tinh33 53;Ẩn trang sức");
   add(20,"tinh33 45;Vô Tận di sản • Luyện solo|tinh33 20;Xem mốc tháp|tinh33 17;Bỏ phiếu chơi từ đầu|tinh33 18;Bật/tắt thử thách luyện boss|tinh33 19;Kỷ lục tuần");
-  add(1,"nova 1;Lướt • 35 thể lực|nova 2;Đỡ • 25 thể lực|nova 3;Bùng nộ • 100|nova 4;Cứu trợ • 20 MP");
+  add(1,"nova 1;Lướt • 35 thể lực|nova 2;Đỡ • 25 thể lực|nova 3;Bùng nộ • 100|nova 4;Cứu trợ • 20 Mana");
   add(21,"@7;Thư vật phẩm • gửi và rút|@13;Giao dịch|vi;Ví tiền");
   add(1,"nghe #;Chọn nghề 1–6|chuyen #;Chuyên môn 1–3|bo #;Bộ kỹ năng 1–3|tay;Tẩy điểm • thạch anh tím|dung #;Dùng chiêu 1–5|phim #;Ô nhanh 1–5|ngat;Ngắt tụ lực");
   add(2,"doi tao;Lập đội|doi moi ?;Mời vào đội|doi nhan;Nhận lời|doi huy;Từ chối|doi trao ?;Trao đội trưởng|doi roi;Rời đội|chat ~;Nhắn cho đội|ping;Đánh dấu|tp ?;Xin dịch chuyển|dongy;Đồng ý dịch chuyển|cuuban;Cứu bạn|roll;Xúc xắc|chia xacnhan;Tặng đồ ngẫu nhiên");

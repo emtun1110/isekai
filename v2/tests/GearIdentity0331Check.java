@@ -7,6 +7,7 @@ public final class GearIdentity0331Check{
  public static void main(String[]args){
   Mob center=new Mob(0,0),near=new Mob(2,0),far=new Mob(5,0),side=new Mob(0,3);var all=List.of(center,near,far,side);
   ck(PactGearGTargets.secondary(34,center,all,3,3.5,GearIdentity0331Check::d,(a,b)->true).equals(List.of(center,near,far)),"actual chakram nearest hop reaches from second target");
+  ck(PactGearGTargets.secondary(41,center,all,3,3.1,GearIdentity0331Check::d,(a,b)->true).equals(List.of(center,near,far)),"staff lightning follows successive real targets");
   ck(PactGearGTargets.secondary(36,center,all,3,4,GearIdentity0331Check::d,(a,b)->true).equals(List.of(center,side,near)),"actual wide fork chooses remote then nearby");
   ck(PactGearGTargets.secondary(40,center,all,3,2.5,GearIdentity0331Check::d,(a,b)->true).equals(List.of(center,near)),"actual flame confined cluster");
   ck(PactGearGTargets.secondary(34,center,all,3,3.5,GearIdentity0331Check::d,(a,b)->!b.equals(far)).equals(List.of(center,near)),"hop respects visibility");

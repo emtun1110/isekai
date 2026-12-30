@@ -161,10 +161,10 @@ public final class PactGearAffixes{
   if(x.m_41783_()==null||!x.m_41783_().m_128441_(SEED))out.add("Chỉ số: chờ giám định khi nhận");
   for(var l:lines(x))out.add((f==34&&l.stat()==Stat.ATTACK?Stat.RANGED:l.stat()).describe(PactGearCatalog.enhanced(l.value(),u))+(f==34&&l.stat()==Stat.ATTACK?" (dòng cũ quy đổi)":""));
   var identity=PactGearCatalog.weaponSignature(f,g);if(identity!=null)out.add("Bản sắc vũ khí • "+identity.stat().describe(identity.value())+" (không đổi dòng giám định).");
-  var launch=PactGearCatalog.normalLaunch(f);if(PactStaffSpell.available(f,g))out.add("Chuột trái • Linh Quang • 10 mana • tầm "+PactGearCatalog.normalRange(f,g)+" ô • nhịp "+PactStaffSpell.PRIMARY_TICKS/20f+" giây • Công phép.");
+  var launch=PactGearCatalog.normalLaunch(f);var primary=PactStaffSpell.primary(f);if(PactStaffSpell.available(f,g))out.add("Chuột trái • "+primary.name()+" • "+primary.mana()+" Mana nhân vật • tầm "+PactGearCatalog.normalRange(f,g)+" ô • nhịp "+primary.ticks()/20f+" giây • Công phép.");
   else if(launch!=null)out.add("Chuột trái • "+launch.name()+" • tầm "+PactGearCatalog.normalRange(f,g)+" ô • nhịp "+launch.ticks()/20f+" giây • "+(launch.magic()?"Công phép":"Công tầm xa")+" (không cần G).");
   else if(PactGearVisualProfile.bow(f))out.add("Chuột phải • sử dụng cung/nỏ gốc; đạn và cơ chế nạp giữ nguyên.");
-  var secondary=PactStaffSpell.profile(f);if(secondary!=null)out.add("Chuột phải • Ma Pháp Bạo Tinh: "+secondary.effect()+" • 25 mana • tụ lực 3s • hồi 10s.");
+  var secondary=PactStaffSpell.profile(f);if(secondary!=null)out.add("Chuột phải • "+secondary.name()+": "+secondary.effect()+" • "+secondary.mana()+" Mana nhân vật • tụ "+PactStaffSpell.secondaryCast(f)/20f+"s • hồi "+secondary.ticks()/20f+"s.");
   int bonus=PactGearCatalog.normalBonus(f,g);
   int resonance=PactGearCatalog.resonance(f,g,lines(x));
   if(resonance>0)out.add("Cộng minh • +"+resonance+"% sát thương đòn đúng loại (riêng món này).");
@@ -193,7 +193,7 @@ public final class PactGearAffixes{
    else out.add("Nội tại: "+v.passive()+" • Chỉ số nền và dòng phụ khi trang bị.");
   }
   var active=PactGearCatalog.active(f,g);
-  if(active!=null&&secondary!=null){out.add("G • Thiên Tinh Giáng Thế • giữ để chọn vùng tròn; thả để vận phép 2s • 100 mana • hồi 50s riêng món này");}
+  if(active!=null&&secondary!=null){var ult=PactStaffSpell.ultimate(f);out.add("G • "+ult.name()+" • tụ "+ult.cast()/20f+"s • hồi "+ult.cooldown()+"s riêng món • không tốn Mana/MP");out.add(ult.effect()+" • bán kính "+ult.radius()+" ô • tối đa "+ult.targets()+" địch.");}
   else if(active!=null){out.add("G • "+active.name()+" • "+PactGearCatalog.cd(f,g)+" giây • hồi riêng món này, không reset khi đổi đồ, không dùng mana");
    out.add(active.desc()+" • Sát thương cơ bản: "+PactGearCatalog.power(f,g,u)+" (chỉ tay chính).");}
   return out;

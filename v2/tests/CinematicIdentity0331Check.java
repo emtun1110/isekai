@@ -1,7 +1,7 @@
 package vn.isekai;
 import java.util.*;
 public final class CinematicIdentity0331Check {
- static final int[] F={1,2,5,7,8,9,19,26,29,32,33,34,36,38,40,41,42};
+ static final int[] F={1,2,3,4,5,6,7,8,9,10,11,18,19,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42};
  static void check(boolean ok,String msg){if(!ok)throw new AssertionError(msg);}
  static PactGearFxPlan.Cast cast(int family,int grade,double yaw,boolean charged) {
   double r=PactGearCatalog.range(family,grade);
@@ -33,7 +33,7 @@ public final class CinematicIdentity0331Check {
     if(g==12&&yaw==0&&motion==2)check(identities.add(silhouette(PactCinematicGearFx.frame(s,5.5,0,288))),"duplicate visual identity "+f);
    }
   }
-  check(identities.size()==17,"17 different G silhouettes");
+  check(identities.size()==30,"30 different G silhouettes");
   System.out.println("CINEMATIC IDENTITY 0331 PASS "+samples+" bounded frames; "+identities.size()+" distinctive G silhouettes");
  }
 }

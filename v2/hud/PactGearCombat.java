@@ -112,7 +112,7 @@ final class PactGearCombat{
   effect(p,f,g,targets.get(0).m_20182_(),charged);
   if(PactGearCatalog.hits(f,g)>1){
    int hits=PactGearCatalog.hits(f,g);var m=targets.get(0);
-   deal(p,m,power*PactGearCatalog.chainWeight(f,hits,0));var room=PactEncounter.room(p);
+   chainHit(p,m,f,g,power*PactGearCatalog.chainWeight(f,hits,0));var room=PactEncounter.room(p);
    CHAINS.put(p,new Chain(m,item,f,g,hits-1,hits,power,PactGearAffixes.ticks(p)+PactGearCatalog.chainTicks(f),p.m_284548_(),room,room==null?0:room.phase));
   }else for(int i=0;i<targets.size();i++){
    var m=targets.get(i);float weight=PactGearCatalog.castWeight(f,targets.size(),i);
@@ -175,9 +175,9 @@ final class PactGearCombat{
   var profile=PactGearCatalog.normalLaunch(f);
   long now=System.nanoTime();Long ready=NORMAL_READY.get(p);if(ready!=null&&now<ready)return false;
   boolean staff=PactStaffSpell.available(f,g);
-  if(staff&&Pact.n(p,"mana")<PactStaffSpell.PRIMARY_MANA)return fail(p,"Thiếu mana cho Linh Quang.");
-  NORMAL_READY.put(p,now+(staff?PactStaffSpell.PRIMARY_TICKS:profile.ticks())*50_000_000L);
-  if(staff){Pact.inc(p,"mana",-PactStaffSpell.PRIMARY_MANA);Pact.combat(p);p.m_6674_(InteractionHand.MAIN_HAND);PactStaffMagic.pose(p,1,8);return PactStaffMagic.launchPrimary(p,item,f,g);}
+  if(staff&&!PactCharacterMana.spend(p,PactStaffSpell.primary(f).mana()))return fail(p,"Thiếu mana nhân vật cho "+PactStaffSpell.primary(f).name()+".");
+  NORMAL_READY.put(p,now+(staff?PactStaffSpell.primary(f).ticks():profile.ticks())*50_000_000L);
+  if(staff){Pact.combat(p);p.m_6674_(InteractionHand.MAIN_HAND);PactStaffMagic.pose(p,1,8);return PactStaffMagic.launchPrimary(p,item,f,g);}
   var aim=normalAim(p,f,g);PactGearVisualFx.normalSwing(p,f,g,aim.end(),true);
   normalHit(p,item,f,g,aim.targets());
   item.m_41622_(1,p,player->{});return true;
@@ -222,8 +222,11 @@ final class PactGearCombat{
   if(!PactJobCombat.canCast(p)||PactShadowVeil.active(p)||selected(p)!=c.item||p.m_284548_()!=c.level||PactEncounter.room(p)!=c.room||c.room!=null&&c.room.phase!=c.phase||
     !PactGearAffixes.hostile(p,c.target)||!p.m_142582_(c.target)||p.m_20280_(c.target)>64){CHAINS.remove(p);return;}
   if(PactGearAffixes.ticks(p)<c.next)return;
-  deal(p,c.target,c.power*PactGearCatalog.chainWeight(c.family,c.hits,c.hits-c.remaining));effect(p,c.family,c.grade,c.target.m_20182_());
+  chainHit(p,c.target,c.family,c.grade,c.power*PactGearCatalog.chainWeight(c.family,c.hits,c.hits-c.remaining));effect(p,c.family,c.grade,c.target.m_20182_());
   if(c.remaining<=1)CHAINS.remove(p);else CHAINS.put(p,new Chain(c.target,c.item,c.family,c.grade,c.remaining-1,c.hits,c.power,c.next+PactGearCatalog.chainTicks(c.family),c.level,c.room,c.phase));
+ }
+ static void chainHit(ServerPlayer p,Mob mob,int f,int g,float hit){
+  if(deal(p,mob,hit)&&f==30)p.m_5634_(Math.min(p.m_21233_()*.012f,hit*PactGearCatalog.castLeech(f,g)));
  }
  static void effect(ServerPlayer p,int family,int grade,Vec3 at){effect(p,family,grade,at,false);}
  static void effect(ServerPlayer p,int family,int grade,Vec3 at,boolean charged){

@@ -153,7 +153,7 @@ public final class GearAffixForgeCheck{
      @Override public void m_129512_(net.minecraft.network.protocol.Packet<?> packet){}
     },actor);
     actor.m_7678_(x,309,z,0,0);var weapon=TowerKit.make(stage,f,rarity);
-    PactGearAffixes.ensure(weapon);actor.m_8061_(EquipmentSlot.MAINHAND,weapon);Pact.set(actor,"mana",0);actor.m_8061_(EquipmentSlot.OFFHAND,shield.m_41777_());
+    PactGearAffixes.ensure(weapon);actor.m_8061_(EquipmentSlot.MAINHAND,weapon);Pact.set(actor,"mana",0);StaffMagicForgeCheck.mana(actor,0);actor.m_8061_(EquipmentSlot.OFFHAND,shield.m_41777_());
     var mob=new net.minecraft.world.entity.monster.Zombie(w);mob.m_7678_(x,309,z+2.5,180,0);
     var ally=new net.minecraft.world.entity.monster.Zombie(w);ally.m_7678_(x,309,z+1.2,180,0);ally.m_19880_().add("ally6");
     var other=new net.minecraft.world.entity.monster.Zombie(w);other.m_7678_(x+.5,309,z+1.2,180,0);other.m_19880_().add("ik_room_999");
@@ -168,12 +168,12 @@ public final class GearAffixForgeCheck{
      int family=PactGearAffixes.family(weapon);
      boolean active=PactGearCatalog.hasG(family,rarity);
      boolean tooltip=PactGearAffixes.details(weapon).stream().anyMatch(s->s.startsWith("G •"));
-     check(tooltip==active,"tooltip matches active profile");check(PactGearAffixes.details(weapon).stream().noneMatch(s->s.startsWith("G •")&&s.contains("MP")),"no G MP tooltip");
+     check(tooltip==active,"tooltip matches active profile");check(PactGearCatalog.mana(family,rarity)==0&&(!active||PactGearAffixes.details(weapon).stream().anyMatch(s->s.startsWith("G •")&&(s.contains("không dùng mana")||s.contains("không tốn Mana/MP")))),"active G tooltip explicitly displays zero energy");
      if(!active){
       check(!PactGearCombat.cast(actor)&&Pact.n(actor,"mana")==0&&PactGearCombat.ready(actor)==0&&mob.m_21223_()==before,"passive/low-tier stays passive "+f+"/"+rarity);
       rejected++;continue;
      }
-     if(PactStaffSpell.available(family,rarity)){check(!PactStaffMagic.ultimate(actor,family,rarity)&&!PactGearCombat.cast(actor)&&mob.m_21223_()==before,"staff G legacy blocked and requires mana");staff++;continue;}
+     if(PactStaffSpell.available(family,rarity)){check(!PactStaffMagic.ultimate(actor,family,rarity)&&!PactGearCombat.cast(actor)&&mob.m_21223_()==before,"staff G legacy direct input blocked without valid ground selection");staff++;continue;}
      float secondaryBefore=secondary.m_21223_();
      if(chargedFixture){
       PactAwake.put(weapon,"L",10);
@@ -196,11 +196,11 @@ public final class GearAffixForgeCheck{
       reloaded.m_8061_(EquipmentSlot.MAINHAND,weapon.m_41777_());
       check(PactGearCombat.ready(reloaded)>0&&!PactGearCombat.cast(reloaded),"persistent cooldown after player data reconstruction");
      }
-     check(Pact.n(actor,"mana")==0,"G zero mana no debit");
+     check(Pact.n(actor,"mana")==0&&PactCharacterMana.current(actor)==0,"G zero Mana and MP, no debit");
      check(PactGearCombat.ready(actor)>0,"cooldown set");
      check(mob.m_21223_()<before,"active hit "+f);
      check(ally.m_21223_()==a&&other.m_21223_()==b,"no friendly/other-room hits");
-     if((f==2||f==22)&&rarity==7&&mob.m_6084_()){
+     if((f==2||f==20||f==22)&&rarity==7&&mob.m_6084_()){
       var chain=PactGearCombat.CHAINS.get(actor);check(chain!=null,"sequence queued");float after=mob.m_21223_();
       PactGearCombat.CHAINS.put(actor,new PactGearCombat.Chain(chain.target(),chain.item(),chain.family(),chain.grade(),chain.remaining(),chain.hits(),chain.power(),0L,chain.level(),chain.room(),chain.phase()));
       mob.f_19802_=0;PactGearCombat.tick(actor);
@@ -211,7 +211,7 @@ public final class GearAffixForgeCheck{
      casts++;
     }finally{mob.m_146870_();ally.m_146870_();other.m_146870_();if(chargedFixture)secondary.m_146870_();}
    }
-   check(casts+staff==32&&staff>0&&rejected==49,"coverage "+casts+"/"+rejected);
+   check(casts==44&&staff==8&&rejected==29,"coverage "+casts+"/"+rejected);
    GearPreservationForgeCheck.run(e.getServer());
    GearStationsForgeCheck.run(e.getServer());
    GearCraftingForgeCheck.run(e.getServer());

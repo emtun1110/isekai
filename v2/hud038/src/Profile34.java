@@ -10,21 +10,21 @@ class Profile34{
  var me=mc().f_91074_;var f=HudLink.current;if(f==null)return;
  var panel=new SmartPanel(new ClientHud.Surface(u.g,u.font),u.font,0,0);
  boolean voyage=!f.voyage().level().isBlank();int percent=Plan.clamp((int)(voyage?f.voyage().percent():xpNeeded>0?xp*100/xpNeeded:0),0,100);
- String[] mana=mp().split("/");
- int cap=num(at(mana,1)),current=num(at(mana,0));
- if(cap==0){cap=(int)me.m_21133_(io.redspace.ironsspellbooks.api.registry.AttributeRegistry.MAX_MANA.get());current=(int)io.redspace.ironsspellbooks.api.magic.MagicData.getPlayerMagicData(me).getMana();}
- PactAurora.card(panel,0,voyage?f.voyage().level():""+level,Rules.RANK[SmartPanel.bound(f.rank(),Rules.RANK.length)],percent,(int)Math.ceil(me.m_21223_()),(int)me.m_21233_(),(int)me.m_6103_(),current,cap,me.m_36324_().m_38702_(),me.m_21230_(),false,false);
+ var mana=characterEnergy();var profession=mpEnergy();
+ PactAurora.card(panel,0,voyage?f.voyage().level():""+level,Rules.RANK[SmartPanel.bound(f.rank(),Rules.RANK.length)],percent,
+   (int)Math.ceil(me.m_21223_()),(int)me.m_21233_(),(int)me.m_6103_(),mana.current(),mana.cap(),profession.current(),profession.cap(),
+   me.m_36324_().m_38702_(),me.m_21230_(),false,false);
  long now=System.nanoTime();float hp=me.m_21223_();
  if(!me.m_20148_().equals(owner)){prior=hp;owner=me.m_20148_();changed=0;}
  if(hp!=prior){delta=hp-prior;changed=now;prior=hp;}
  if(val("still",0)==0&&now-changed<1100000000L){
- int a=Math.max(0,Math.min(53,Math.round(53*hp/Math.max(1,me.m_21233_()))));
- int b=Math.max(0,Math.min(53,Math.round(53*(hp-delta)/Math.max(1,me.m_21233_()))));
+ int a=Math.max(0,Math.min(PactAurora.ENERGY_CELL,Math.round(PactAurora.ENERGY_CELL*hp/Math.max(1,me.m_21233_()))));
+ int b=Math.max(0,Math.min(PactAurora.ENERGY_CELL,Math.round(PactAurora.ENERGY_CELL*(hp-delta)/Math.max(1,me.m_21233_()))));
  int shade=(int)(225*(1-(now-changed)/1100000000.0));
- u.box(6+Math.min(a,b),33,Math.abs(a-b),4,shade<<24|(delta<0?0xffdaad:0xb6ffca));
+ u.box(6+Math.min(a,b),PactAurora.ENERGY_BAR_Y,Math.abs(a-b),2,shade<<24|(delta<0?0xffdaad:0xb6ffca));
  }
- if(val("still",0)!=0){PactAurora.hpBar=hp/Math.max(1,me.m_21233_());PactAurora.mpBar=(double)current/Math.max(1,cap);}
- if(me.m_6103_()>0)u.box(6,32,Math.min(53,(int)Math.ceil(53*me.m_6103_()/Math.max(1,me.m_21233_()))),1,0xffffd68c);
+ if(val("still",0)!=0){PactAurora.hpBar=hp/Math.max(1,me.m_21233_());PactAurora.manaBar=PactAurora.fraction(mana.current(),mana.cap());PactAurora.mpBar=PactAurora.fraction(profession.current(),profession.cap());}
+ if(me.m_6103_()>0)u.box(6,PactAurora.ENERGY_BAR_Y-1,Math.min(PactAurora.ENERGY_CELL,(int)Math.ceil(PactAurora.ENERGY_CELL*me.m_6103_()/Math.max(1,me.m_21233_()))),1,0xffffd68c);
  
  }
  static EquipmentSlot[] slots={EquipmentSlot.MAINHAND,EquipmentSlot.OFFHAND,EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};

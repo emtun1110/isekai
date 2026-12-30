@@ -44,14 +44,18 @@ class Desk extends Royal{
  for(int i=0;i<6;i++){int sx=i<3?126:274,sy=101+30*(i%3);if(x>=sx&&x<sx+20&&y>=sy&&y<sy+22){
  var it=p.m_6844_(Profile34.slots[i]);hoverGear=Rows35.names[i]+(it.m_41763_()?"  "+(it.m_41776_()-it.m_41773_())+"/"+it.m_41776_():"");}}
  if(!hoverGear.isBlank()){box(127,77,166,13,0xf809162b);t(hoverGear,130,80,W,158);}
- else if(x>121&&x<299&&y>80&&y<204)t("Kéo xoay",130,78,D,64);t("XP   "+(int)xp+" / "+(int)xpNeeded,131,215,D,155);bar(131,228,157,3,xp,xpNeeded,M);
- t("HP "+(int)p.m_21223_()+"/"+(int)p.m_21233_(),131,237,W,74);t("MP "+mp(),213,237,W,77);
- bar(131,247,74,2,p.m_21223_(),p.m_21233_(),R);String[] mana=mp().split("/");bar(213,247,75,2,num(at(mana,0)),num(at(mana,1)),0xff65bcff);
+ else if(x>121&&x<299&&y>80&&y<204)t("Kéo xoay",130,78,D,64);t("XP   "+(int)xp+" / "+(int)xpNeeded,131,209,D,155);bar(131,220,157,3,xp,xpNeeded,M);
+ var mana=characterEnergy();var profession=mpEnergy();
+ t("HP",131,227,R,50);t("Mana",184,227,PactAurora.BLUE,50);t("MP nghề",237,227,PactAurora.PURPLE,50);
+ t((int)p.m_21223_()+"/"+(int)p.m_21233_(),131,237,W,49);
+ t(mana.display(),184,237,W,49);t(profession.display(),237,237,W,49);
+ bar(131,247,49,2,p.m_21223_(),p.m_21233_(),R);bar(184,247,49,2,mana.current(),mana.cap(),PactAurora.BLUE);
+ bar(237,247,49,2,profession.current(),profession.cap(),PactAurora.PURPLE);
  if(a.tab==8){
  card(306,39,225,171,0xff132840);t("NHÂN VẬT • CHỈ SỐ",316,48,A,207);
  int yy=63;
  for(int j:new int[]{0,1,7,3,2})for(String value:PactAtlas.profileField(PactWire.profile,j).split(" • ")){
-  if(!value.isBlank()&&yy<199){t(value,316,yy,j==0?W:j==1?A:M,205);yy+=11;}
+  if(!value.isBlank()&&!value.startsWith("Mana ")&&yy<199){t(value,316,yy,j==0?W:j==1?A:M,205);yy+=11;}
  }
  if(Royal.profileStale())t("Đang đồng bộ dữ liệu",316,199,D,206);
  }else{

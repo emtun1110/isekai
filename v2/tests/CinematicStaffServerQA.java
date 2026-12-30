@@ -30,23 +30,23 @@ public final class CinematicStaffServerQA {
    stage=line;charged=done=false;
    if(PactGearCombat.ready(player)!=0||PactStaffMagic.pending(player)||PactStaffMagic.flying(player))
     throw new AssertionError("staff fixture must begin on fresh weapon without pending cast");
-   Pact.set(player,"mana",Math.max(100,PactJobCombat.manaCap(player)));
+   Pact.set(player,"mana",0);io.redspace.ironsspellbooks.api.magic.MagicData.getPlayerMagicData(player).setMana(0);
    player.m_21153_(player.m_21233_());
-   previousMana=Pact.n(player,"mana");previousG=PactGearCombat.ready(player);
+   previousMana=PactCharacterMana.current(player);previousG=PactGearCombat.ready(player);
    System.out.println("CINEMATIC STAFF READY "+part[0]+" mana="+previousMana);
    return;
   }
   if(done)return;
-  int mana=Pact.n(player,"mana");long g=PactGearCombat.ready(player);
+  int mana=PactCharacterMana.current(player);long g=PactGearCombat.ready(player);
   var pending=PactStaffMagic.PENDING.get(player);
   if(!charged&&pending!=null&&pending.ultimate()&&pending.f()==family&&pending.g()==grade){
    charged=true;
    System.out.println("CINEMATIC STAFF CHARGING "+part[0]+" mana="+mana);
   }
-  // The core fixture already asserts exact debit. Account for at most one
-  // ordinary mana regeneration tick here, without accepting regen alone.
+  // G must start after an observed native charge and cannot debit character Mana.
+  // Natural regeneration during the animation is allowed.
   int debit=previousMana-mana;
-  if(charged&&pending==null&&previousG==0&&g>0&&g<=50_000&&debit>=90){
+  if(charged&&pending==null&&previousG==0&&g>0&&g<=PactStaffSpell.ultimate(family).cooldown()*1000L&&debit<=0&&Pact.n(player,"mana")>=0){
    done=true;
    System.out.println("CINEMATIC STAFF CAST "+part[0]+" debit="+debit+" cooldown="+g);
   }

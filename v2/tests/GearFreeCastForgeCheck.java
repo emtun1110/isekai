@@ -59,13 +59,13 @@ public final class GearFreeCastForgeCheck {
  }
  static void ready(ServerPlayer p,Wire wire,ItemStack item){
   PactGearCombat.CHAINS.remove(p);Pact.d(p).m_128473_(PactGearCombat.READY);Pact.d(p).m_128473_(PactGearCooldown.LEDGER);item.m_41784_().m_128473_(PactGearCooldown.ITEM_READY);
-  p.m_8061_(EquipmentSlot.MAINHAND,item);PactGearCombat.tick(p);Pact.set(p,"mana",0);wire.particles.clear();wire.casts.clear();
+  p.m_8061_(EquipmentSlot.MAINHAND,item);PactGearCombat.tick(p);Pact.set(p,"mana",0);io.redspace.ironsspellbooks.api.magic.MagicData.getPlayerMagicData(p).setMana(0);wire.particles.clear();wire.casts.clear();
  }
  static Zombie target(ServerLevel w,double x,double y,double z){
   var m=new Zombie(w);m.m_7678_(x,y,z,180,0);check(w.m_7967_(m),"spawn fixture hostile");
   m.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22276_).m_22100_(5000);m.m_21153_(5000);return m;
  }
- static boolean lockOn(int f){return f==2||f==32;}
+ static boolean lockOn(int f){return f==2||f==30||f==32;}
  static int projectedEntities(ServerPlayer p){return p.m_284548_().m_6443_(Projectile.class,p.m_20191_().m_82400_(30),x->true).size();}
  static void bounds(Wire wire,ServerPlayer p,int range){
   check(wire.casts.size()==1,"one compact actual G FX payload per recipient "+wire.casts.size());
@@ -86,8 +86,8 @@ public final class GearFreeCastForgeCheck {
    int misses=0,locks=0,hits=0,profiles=0;
    for(int f=1;f<=PactGearCatalog.FAMILIES;f++)for(int g=1;g<=12;g++){
     if(!PactGearCatalog.hasG(f,g))continue;profiles++;check(PactGearCombat.requiresTarget(f,g)==lockOn(f),"catalog target rule "+f+"/"+g);
-    if(f==19)continue; // no valid actual tier-V+ generic staff exists
-    if(PactStaffSpell.available(f,g)){ready(p,wire,weapon(f,g));check(!PactGearCombat.cast(p)&&!PactStaffMagic.ultimate(p,f,g),"staff G requires mana and area selection");continue;}
+    if(f==10||f==11||f==18||f==19)continue; // ordinary generic families have no native tier V+ item
+    if(PactStaffSpell.available(f,g)){ready(p,wire,weapon(f,g));check(!PactGearCombat.cast(p)&&!PactStaffMagic.ultimate(p,f,g),"staff G requires valid ground selection, tested separately");continue;}
     var item=weapon(f,g);int range=PactGearCatalog.range(f,g);
     p.m_7678_(x,y,z,0,0);ready(p,wire,item);farWire.particles.clear();farWire.casts.clear();
     check(PactGearCombat.targets(p,f,g).isEmpty(),"empty target fixture "+f+"/"+g);
@@ -96,7 +96,7 @@ public final class GearFreeCastForgeCheck {
      check(!cast&&PactGearCombat.ready(p)==0&&wire.particles.isEmpty()&&wire.casts.isEmpty(),"true multi-hit lock-on rejects empty aim "+f+"/"+g);locks++;
     }else{
      check(cast,"directional/area G should cast without target "+f+"/"+g);
-     check(PactGearCombat.ready(p)>0&&Pact.n(p,"mana")==0,"miss starts actual G cooldown and spends no mana");
+     check(PactGearCombat.ready(p)>0&&Pact.n(p,"mana")==0&&PactCharacterMana.current(p)==0,"miss starts actual G cooldown and spends no mana");
      bounds(wire,p,range);check(!PactGearCombat.CHAINS.containsKey(p),"miss creates no fake chain");
      check(projectedEntities(p)==priorProjectiles,"miss creates no fake projectile");
      check(farWire.particles.isEmpty()&&farWire.casts.isEmpty(),"FX remains within existing nearby player filter");
@@ -104,13 +104,13 @@ public final class GearFreeCastForgeCheck {
     }
     ready(p,wire,item);var mob=target(w,x,y,z+2.5);try{
      check(PactGearCombat.targets(p,f,g).contains(mob),"real target in valid shape "+f+"/"+g);
-     float hp=mob.m_21223_();check(PactGearCombat.cast(p)&&PactGearCombat.ready(p)>0&&Pact.n(p,"mana")==0,"valid hit G remains mana free");
+     float hp=mob.m_21223_();check(PactGearCombat.cast(p)&&PactGearCombat.ready(p)>0&&Pact.n(p,"mana")==0&&PactCharacterMana.current(p)==0,"valid hit G remains mana free");
      check(mob.m_21223_()<hp,"valid G still deals actual target damage "+f+"/"+g);
      bounds(wire,p,range);if(lockOn(f))check(PactGearCombat.CHAINS.containsKey(p),"true multi-hit chain retained");
      hits++;
     }finally{PactGearCombat.CHAINS.remove(p);mob.m_146870_();}
    }
-   check(profiles==136&&misses==80&&locks==16&&hits==96,"all reachable profiles and theoretical generic staff catalog "+profiles+"/"+misses+"/"+locks+"/"+hits);
+   check(profiles==240&&misses==152&&locks==24&&hits==176,"all reachable profiles and theoretical generic staff catalog "+profiles+"/"+misses+"/"+locks+"/"+hits);
    // Charges require an actual matching target. Missing it must not consume the charge or create burst damage.
    for(int f:new int[]{7,26}){
     var item=weapon(f,5);var m=target(w,x,y,z+2.5);try{
@@ -173,7 +173,7 @@ public final class GearFreeCastForgeCheck {
 
    }finally{for(var q:nearby)w.m_6907_().remove(q);}
    var shield=TowerKit.make(new Stage(BigInteger.ONE,false,false),14,12);ready(p,wire,shield);check(!PactGearCombat.cast(p)&&wire.particles.isEmpty()&&wire.casts.isEmpty(),"shield retains no G");
-   System.out.println("GEAR FREE CAST FORGE PASS 136 CATALOG 96 NONSTAFF ACTUAL HIT 80 FREE MISS 32 STAFF REJECT 16 LOCK REJECT CHARGE WALL NO MANA NO PROJECTILE NO SPAM 5 VIEWERS FPS CONCEAL REAL SHIELD GUARD THROTTLE 12 REGISTERED AUDIO");
+   System.out.println("GEAR FREE CAST FORGE PASS "+profiles+" CATALOG "+hits+" NONSTAFF ACTUAL HIT "+misses+" FREE MISS "+locks+" LOCK REJECT CHARGE WALL ZERO MANA/MP NO PROJECTILE NO SPAM 5 VIEWERS FPS CONCEAL REAL SHIELD GUARD THROTTLE 12 REGISTERED AUDIO");
   }catch(Throwable t){System.out.println("GEAR FREE CAST FORGE FAIL");t.printStackTrace();}
   finally{w.m_6907_().remove(p);w.m_6907_().remove(far);PactGearCombat.CHAINS.remove(p);PactGearAffixes.COMBOS.remove(p);Star.srv=old;}
  }
