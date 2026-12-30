@@ -63,6 +63,22 @@ jobs:
           python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
           python v2/gear0328/fetch_deps.py work/deps
           sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          if [[ "${{ matrix.mode }}" == five ]]; then
+            # Five full client JVMs actually joined, but exhausted the 16GB
+            # runner and the host shut down. Reserve swap for this functional
+            # sync workload; do not interpret software-render frame rate as FPS.
+            df -h / /mnt
+            free -m
+            SWAP=/mnt/isekai-gallery-qa.swap
+            if [[ "$(df -B1 --output=avail /mnt | tail -1)" -lt 8589934592 ]]; then SWAP=/tmp/isekai-gallery-qa.swap; fi
+            test "$(df -B1 --output=avail "$(dirname "$SWAP")" | tail -1)" -ge 8589934592
+            sudo fallocate -l 6G "$SWAP"
+            sudo chmod 600 "$SWAP"
+            sudo mkswap "$SWAP"
+            sudo swapon "$SWAP"
+            swapon --show
+            free -m
+          fi
           python -u qaGallery044/test.py "${{ matrix.mode }}"
       - uses: actions/upload-artifact@v4
         if: always()
