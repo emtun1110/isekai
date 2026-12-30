@@ -5,7 +5,7 @@ import hashlib,os,subprocess,sys
 base,libs,ecj,external,out=map(lambda p:Path(p).resolve(),sys.argv[1:6])
 root=Path(__file__).resolve().parents[2];v=root/'v2'
 assert hashlib.sha256(ecj.read_bytes()).hexdigest()=="97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e"
-groups={v/'hud':"PactCharacterMana PactEnergyWire PactStatus PactWire Pact PactJobCombat PactAurora",
+groups={v/'hud':"PactCharacterMana PactEnergyWire PactStatus PactWire Pact PactJobCombat PactAurora PactNova PactIndex PactTreeBalance PactTreeScreen",
         v/'hud038/src':"Royal Profile34 Desk PactOverlay Strip33"}
 sources=[p/(n+'.java') for p,names in groups.items() for n in names.split()]
 allowed=tuple(p.stem for p in sources)

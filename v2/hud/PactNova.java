@@ -40,14 +40,15 @@ public final class PactNova {
   if(!fighting(p)){say(p,"Dùng trong Hầm Sao hoặc tổ tháp.");return 0;}
   State s=state(p);long t=time(p);
   if(key==4){
-   if(t<s.aid||n(p,"mana")<20)return 0;
+   if(t<s.aid||!PactCharacterMana.canSpend(p,20))return 0;
    ServerPlayer ally=null;
    for(var q:all())if(q!=p&&p.m_284548_()==q.m_284548_()&&q.m_6084_()&&fighting(q)&&p.m_20280_(q)<=64&&q.m_21223_()<q.m_21233_()&&
     (ally==null||q.m_21223_()/q.m_21233_()<ally.m_21223_()/ally.m_21233_()))ally=q;
    if(ally==null){say(p,"Cần đồng đội bị thương trong 8 ô.");return 0;}
    float before=ally.m_21223_();ally.m_5634_(6);
    if(ally.m_21223_()<=before)return 0;
-   inc(p,"mana",-20);s.aid=t+120;
+   if(!PactCharacterMana.spend(p,20)){ally.m_21153_(before);return 0;}
+   s.aid=t+120;
    boolean maze=p.m_19880_().contains("i2den");
    if(personal(ally,maze?"hit":"strike")==score(p,maze?"#den":"#world",maze?"room":"fight"))credit(p);
    say(p,"Đã hồi máu cho "+name(ally));return 1;

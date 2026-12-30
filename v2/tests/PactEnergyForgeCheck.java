@@ -49,6 +49,22 @@ public final class PactEnergyForgeCheck {
   Pact.set(p,"hud",1);
   return p;
  }
+ static void genericHeal(MinecraftServer s,ServerPlayer p){
+  var ally=player(s,new Wire());var players=s.m_6846_().m_11314_();
+  p.m_19880_().add("i2den");ally.m_19880_().add("i2den");
+  players.add(p);players.add(ally);
+  try{
+   var data=MagicData.getPlayerMagicData(p);int cap=PactCharacterMana.cap(p);ally.m_21153_(5);
+   Pact.set(p,"mana",100);data.setMana(0);
+   need(PactNova.act(p,4)==0&&ally.m_21223_()==5&&Pact.n(p,"mana")==100,"legacy generic heal cannot use profession MP");
+   Pact.set(p,"mana",0);data.setMana(cap);
+   need(PactNova.act(p,4)==1&&ally.m_21223_()==11&&PactCharacterMana.current(p)==cap-20&&Pact.n(p,"mana")==0,"generic heal retains 6 HP and charges only Mana");
+   ally.m_21153_(5);
+   need(PactNova.act(p,4)==0&&ally.m_21223_()==5&&PactCharacterMana.current(p)==cap-20,"generic heal cooldown unchanged");
+  }finally{
+   players.remove(p);players.remove(ally);p.m_19880_().remove("i2den");ally.m_19880_().remove("i2den");PactNova.states.remove(Star.id(p));
+  }
+ }
  @SubscribeEvent public static void verify(ServerStartedEvent event){
   var server=event.getServer();var old=Star.srv;Star.srv=server;
   var wire=new Wire();var p=player(server,wire);
@@ -70,6 +86,7 @@ public final class PactEnergyForgeCheck {
    need(PactShadowVeil.active(p)&&Pact.n(p,"mana")==mpCap-cost&&data.getMana()==0,"actual profession cast debits only MP");
    PactCharacterMana.pulse(p);need(data.getMana()==0,"no duplicate native regeneration");
    PactShadowVeil.cancel(p);
+   genericHeal(server,p);
    data.setMana(17);Pact.set(p,"mana",31);
    String[] profile=PactStatus.summary(p).substring(1).split("\n",-1);
    String[] fields=profile[0].split(" • ",-1);
