@@ -108,7 +108,13 @@ public final class Tower0330MenuClientQA {
     }
     else if(stage==21&&rendered){need(HudLink.current.group().waiting()==0,"server cancelled queue");atlas.navigate(0);stage=10;rendered=false;}
     else if(stage==10&&rendered){sameFrame(atlas);railClick(atlas,1);need(atlas.tab==8&&mc.f_91080_==atlas,"character opens same atlas");stage=11;rendered=false;}
-    else if(stage==11&&rendered){sameFrame(atlas);atlas.back();need(atlas.tab==0,"character back returns home");
+    else if(stage==11&&rendered){sameFrame(atlas);
+     var mp=Royal.mpEnergy();var mana=Royal.characterEnergy();
+     var font=mc.f_91062_;
+     need(mp.known()&&mana.known()&&PactEnergyWire.named(PactWire.profile,"Mana").known(),"native client received two explicit resources");
+     need(font.m_92895_("Mana")<=PactAurora.ENERGY_CELL&&font.m_92895_("MP nghề")<=PactAurora.ENERGY_CELL&&135+PactAurora.ENERGY_CELL<=182,"two distinct compact HUD labels fit");
+     System.out.println("ENERGY HUD CLIENT PASS MP="+mp.display()+" Mana="+mana.display());
+     atlas.back();need(atlas.tab==0,"character back returns home");
      auditStart=ticks;auditIndex=0;auditRefresh=0;chatSpam=0;railClick(atlas,0);stage=40;rendered=false;
     }else if(stage==40&&rendered&&ticks-auditStart>=12){
      sameFrame(atlas);need(chatSpam==0,"menu view must not emit command/help chat");

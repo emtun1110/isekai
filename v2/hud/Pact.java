@@ -1013,7 +1013,7 @@ public class Pact extends SavedData {
   PactTreeTechnique.pulse(p,n(p,"mana")-oldMana,n(p,"mana")==cap);
  }
  static void pulse(ServerPlayer p){
-  if(p.m_6084_())PactOrbit.tick(p,Star.now());
+  if(p.m_6084_()){PactOrbit.tick(p,Star.now());PactCharacterMana.pulse(p);}
   cleanup(p);
   var u=id(p);
   // Tower combat uses ADVENTURE, so Star.free (SURVIVAL only) would skip mana.

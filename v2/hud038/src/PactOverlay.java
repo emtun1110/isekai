@@ -93,7 +93,7 @@ public final class PactOverlay {
 
  int compactBar(String[] frame,int x,int y,int limit,int screenW){
   String[] labels=new String[6];
-  labels[0]="✦ "+frame[1];
+  labels[0]="MP "+PactEnergyWire.parse(frame[1]).display();
   int[] widths=new int[6],colors=new int[6],slots=new int[6];
   colors[0]=ice;
   int count=1;
@@ -112,21 +112,21 @@ public final class PactOverlay {
    colors[count++]=active>0?PactSkillActiveHud.COLOR:t==0?ice:gold;
   }
   // Use the actual rendered font widths, not a fixed nominal HUD width.
-  // Prefer the familiar cell spacing, then trim padding (not the Mana text).
+  // Prefer the familiar cell spacing, then trim padding (not the MP text).
   int width=1,padding=6+size*2,maxWidth=screenW-12;
   for(int i=0;i<count;i++){widths[i]=font.m_92895_(labels[i])+padding+(i==0?0:10);width+=widths[i];}
   while(width>maxWidth&&padding>3){
    padding--;for(int i=0;i<count;i++)widths[i]--;width-=count;
   }
   // At very high Mana or unusually long cooldowns remove optional key/state
-  // spaces before truncating anything; the full numeric Mana remains reserved.
+  // spaces before truncating anything; the full numeric MP remains reserved.
   if(width>maxWidth)for(int i=1;i<count&&width>maxWidth;i++){
    int sep=labels[i].lastIndexOf(' ');if(sep<0)continue;
    labels[i]=labels[i].substring(0,sep)+labels[i].substring(sep+1);
    int next=font.m_92895_(labels[i])+padding+10;width+=next-widths[i];widths[i]=next;
   }
   // Pathological custom font/binding values may exceed even the screen.
-  // Keep Mana whole where physically possible; shrink skill cells first.
+  // Keep MP whole where physically possible; shrink skill cells first.
   for(int i=count-1;i>0&&width>maxWidth;i--){
    int floor=Math.min(widths[i],Math.max(12,font.m_92895_("…")+3));
    int reduce=Math.min(width-maxWidth,widths[i]-floor);widths[i]-=reduce;width-=reduce;
