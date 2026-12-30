@@ -162,14 +162,14 @@ def run(candidate,server,root,ecj,out,deps):
    waitfor(lambda:'Done (' in log(out/'server.log'),420,'server ready',(sv,))
    stage_write(server_step,'seed');stage_write(step,'wait')
    cl=subprocess.Popen(launcher(root,game),cwd=game,env=env,stdout=clog,stderr=subprocess.STDOUT)
-   for stage in ('seed','update','classic','clear'):
-    if stage!='classic':
+   for stage in ('seed','update','classic','classic-compact','clear'):
+    if not stage.startswith('classic'):
      stage_write(server_step,stage)
      waitfor(lambda:'BOSS HUD SERVER '+stage in log(out/'server.log'),240,'authoritative server '+stage,(sv,cl,xvfb))
     if stage in ('seed','update'):shutil.copy2(server/('bosshud-'+stage+'.txt'),game/('bosshud-'+stage+'.txt'))
     stage_write(step,stage)
     waitfor(lambda:checked(stage),180,'native client '+stage,(sv,cl,xvfb))
-   for stage in ('seed','update','classic'):assert (folder/(stage+'.png')).stat().st_size>1024
+   for stage in ('seed','update','classic','classic-compact'):assert (folder/(stage+'.png')).stat().st_size>1024
    print('BOSS HUD ACTUAL CLIENT/SERVER PASS',flush=True)
  finally:
   if folder.exists():
