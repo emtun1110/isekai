@@ -62,9 +62,11 @@ elif sys.argv[1:]==['--prepare-forge']:
  s=s.replace(anchor,'  if(n>=25&&qaRound<3)qaMeasure(s,Integer.getInteger("check.players",2));\n'+anchor)
  s=s.rstrip().removesuffix('}')+measure+'}\n'
  t=t.replace(verify,verify+'''\n  assert log('server').count('OBS SAVE_BASELINE round=')==3''')
- # Memory-limited *connection* exercise only. Never apply these options to an FPS run.
+ # Connection exercise only. 1728 MiB fails resource loading even for one client.
+ # Keep the previously working 2304 MiB heap for the owner-approved four clients;
+ # never apply these options to an FPS run.
  assert t.count("-Xmx2304M")==1 and t.count("  print('GROUP memory before'")==1
- t=t.replace("-Xmx2304M","-Xmx1728M").replace("  print('GROUP memory before'", """  env["MALLOC_ARENA_MAX"]="2"
+ t=t.replace("  print('GROUP memory before'", """  env["MALLOC_ARENA_MAX"]="2"
   args[1:1]=["-XX:ReservedCodeCacheSize=128m","-XX:G1PeriodicGCSystemLoadThreshold=0"]
   print('GROUP memory before'""")
  t=t.replace("  print('LIVE GROUP PASS',count)", """  assert all(p.poll() is None for p in players) and sv.poll() is None

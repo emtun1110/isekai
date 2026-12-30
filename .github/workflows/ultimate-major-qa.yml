@@ -2,7 +2,7 @@ name: Ultimate QA (no release)
 on:
   push:
     branches: [qa/ultimate-major-0.3.49]
-    paths: ['v2/Update.java','v2/Pair.java','qa/ultimate/*.java','qa/ultimate/*.sh','v2/hud/Gallery*.java','v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud/PactBossFocus.java','qa/ultimate/*.py','qa/ultimate/Probe.java','.github/workflows/ultimate-major-qa.yml']
+    paths: ['v2/Update.java','v2/Pair.java','qa/ultimate/*.java','qa/ultimate/*.sh','v2/hud/Gallery*.java','v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud/PactBossFocus.java','qa/ultimate/*.py','qa/ultimate/purchase/**','qa/ultimate/Probe.java','.github/workflows/ultimate-major-qa.yml']
 permissions:
   contents: read
 concurrency:
