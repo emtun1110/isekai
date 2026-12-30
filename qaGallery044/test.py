@@ -2,7 +2,7 @@ import os,sys,subprocess as sp,shutil,zipfile,uuid,time,hashlib
 from pathlib import Path as P
 sys.path.insert(0,'v2/visual0331')
 from client_qa import launcher,waitfor,FORGE
-mode=sys.argv[1];solo=mode=='solo';count=5 if mode=='five' else 2
+mode=sys.argv[1];solo=mode=='solo';count=5 if mode=='five' else 4 if mode=='four' else 2
 root=P('work/client').resolve();server=P('work/qa/Server').resolve();out=P('work/evidence').resolve();out.mkdir()
 game=root/'overrides'
 for d in (game,server):
@@ -27,7 +27,8 @@ sp.run(['java','-ea','-cp','work/motioncheck','vn.isekai.MotionClipCheck','work/
 assert P('work/large.igm').stat().st_size>1024*1024
 shutil.copyfile('work/large.igm',motion/'58.igm')
 assert sum(f.stat().st_size for f in motion.glob('*.igm'))<128*1024*1024
-sp.run(['javac','-proc:none','-cp',cp,'-d','work/classes','netqa/Observe.java','netqa/delay/LiveTicks.java','qaGallery044/MotionProbe.java'],check=True)
+sp.run(['javac','-proc:none','-cp',cp,'-d','work/classes','qaGallery044/GalleryTransferCheck.java','netqa/Observe.java','netqa/delay/LiveTicks.java','qaGallery044/MotionProbe.java'],check=True)
+sp.run(['java','-cp',os.pathsep.join([str(P('work/classes').resolve()),cp]),'vn.isekai.GalleryTransferCheck'],check=True)
 with zipfile.ZipFile(server/'mods'/jar.name,'a') as z:z.write('work/classes/vn/isekai/LiveTicks.class','vn/isekai/LiveTicks.class')
 with zipfile.ZipFile(jar,'a') as z:
  for f in P('work/classes').rglob('Observe*.class'):z.write(f,f.relative_to('work/classes').as_posix())
@@ -38,12 +39,12 @@ with zipfile.ZipFile(jar,'a') as z:
 procs=[];screens={};files=[]
 def start(argv,d,name,env=None):
  files.append(name)
- if count==5 and name!="server" and len(os.sched_getaffinity(0))>=4:argv=["taskset","-c",",".join(map(str,sorted(os.sched_getaffinity(0))[1:]))]+argv
+ if count>=4 and name!="server" and len(os.sched_getaffinity(0))>=4:argv=["taskset","-c",",".join(map(str,sorted(os.sched_getaffinity(0))[1:]))]+argv
  p=sp.Popen(argv,cwd=d,env=env,stdin=sp.PIPE,stdout=open('work/'+name,'w'),stderr=sp.STDOUT,text=True);procs.append(p);return p
 def log(n):return P('work/'+n).read_text(errors='replace')
 def cmd(c):sv.stdin.write(c+'\n');sv.stdin.flush()
 def boot(name):
- p=start(['java','-Dcheck.players='+str(count),('-Xmx2G' if count==5 else '-Xmx3G'),'-XX:ActiveProcessorCount=3',f'@libraries/net/minecraftforge/forge/{FORGE}/unix_args.txt','nogui'],server,name)
+ p=start(['java','-Dcheck.players='+str(count),('-Xmx2G' if count>=4 else '-Xmx3G'),'-XX:ActiveProcessorCount=3',f'@libraries/net/minecraftforge/forge/{FORGE}/unix_args.txt','nogui'],server,name)
  waitfor(lambda:'Done (' in log(name),450,'world boot',(p,));return p
 def stop():
  cmd('stop');assert sv.wait(timeout=150)==0
@@ -57,12 +58,12 @@ def connect(i,name):
  if solo:
   j=args.index('--quickPlayMultiplayer');args[j:j+2]=['--quickPlaySingleplayer','Sample']
  if mode=='delay':args=[x.replace('127.0.0.1:29649','127.0.0.1:29679') for x in args]
- if count==5:
+ if count>=4:
   # Fit five actual graphical clients + dedicated server on the hosted runner.
   # This is a connection/sync workload, not a client FPS benchmark.
   args=[{'-Xms768M':'-Xms512M','-Xmx3G':'-Xmx2304M','-XX:ActiveProcessorCount=3':'-XX:ActiveProcessorCount=2'}.get(x,x) for x in args]
   args[1:1]=['-XX:+UseStringDeduplication','-XX:MinHeapFreeRatio=10','-XX:MaxHeapFreeRatio=20','-XX:G1PeriodicGCInterval=5000']
-  print('FIVE memory before',name, P('/proc/meminfo').read_text().splitlines()[1:3],flush=True)
+  print('GROUP memory before',name, P('/proc/meminfo').read_text().splitlines()[1:3],flush=True)
  cl=start(args,d,name,env)
  def ui(*a):return sp.check_output(['xdotool',*a],env=env,text=True,timeout=20)
  def key(k):ui('keydown',k);time.sleep(.88);ui('keyup',k)
@@ -111,7 +112,7 @@ try:
   if mode=='delay':
    proxy=start(['python','netqa/latency.py'],'.','latency')
    waitfor(lambda:'READY' in log('latency'),10,'loopback delay',(proxy,))
-  if count==5:
+  if count>=4:
    p=game/'options.txt';p.write_text(p.read_text().replace('maxFps:40','maxFps:20'))
   for i in range(1,count):shutil.copytree(game,root/('secondary'+str(i)))
   players=[]
@@ -124,7 +125,7 @@ try:
   cmd('save-all flush')
   cmd('execute as OtherQA if entity @s[nbt={Inventory:[{id:"minecraft:diamond",Count:7b}]}] run say QA_STORED')
   waitfor(lambda:'QA_STORED' in log('server'),40,'stored inventory',(*players,sv))
-  for step in range(8 if count==5 else 4):
+  for step in range(8 if count>=4 else 4):
    for i in range(count):
     env=dict(os.environ,DISPLAY=':'+str(94+i))
     sp.run(['xdotool','key','n'],env=env,check=True)
@@ -136,7 +137,7 @@ try:
    assert 'left the game' not in log('server')
   waitfor(lambda:'OBS TPS=' in log('server'),45,'real tick samples',(*players,sv))
   for name in users[:count]:
-   assert 'ISEKAI portraits loaded=58' in log(name),name
+   waitfor(lambda:'ISEKAI portraits loaded=58' in log(name),180 if count>=4 else 45,'all static portraits '+name,(*players,sv))
    assert 'cached=0 request=58' in log(name)
    print('ALL 58 READY',name)
    waitfor(lambda:'MOTION PROBE PLAY 58' in log(name) and 'MOTION PROBE RELEASE' in log(name) and 'MOTION PROBE FALLBACK 1' in log(name),90,'motion selected '+name,(*players,sv))

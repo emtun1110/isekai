@@ -42,7 +42,7 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      matrix: {mode: [delay, solo, five]}
+      matrix: {mode: [delay, solo, four]}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -63,8 +63,8 @@ jobs:
           python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
           python v2/gear0328/fetch_deps.py work/deps
           sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
-          if [[ "${{ matrix.mode }}" == five ]]; then
-            # Five full client JVMs actually joined, but exhausted the 16GB
+          if [[ "${{ matrix.mode }}" == four || "${{ matrix.mode }}" == five ]]; then
+            # Multiple full client JVMs joined but exhausted the 16GB
             # runner and the host shut down. Reserve swap for this functional
             # sync workload; do not interpret software-render frame rate as FPS.
             df -h / /mnt

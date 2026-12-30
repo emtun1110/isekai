@@ -22,7 +22,14 @@ public final class GallerySync {
  record Offer(byte[] hashes){}
  record Want(long mask){}
  record Photo(int slot,byte[] rgb){}
- static class Transfer{long mask;boolean asked;int age;}
+ static class Transfer{
+  long mask,age;
+  boolean asked;
+  // One request per connected player. No wall-clock/login TTL: a slow
+  // client can take much longer than 60 seconds to finish its cache lookup.
+  boolean request(long wanted){if(asked||age<60)return false;asked=true;mask=wanted&((1L<<COUNT)-1);return true;}
+  boolean done(){return asked&&mask==0;}
+ }
  static byte[] digest(byte[] data){
   try{return MessageDigest.getInstance("SHA-256").digest(data);}catch(Exception e){throw new IllegalStateException(e);}
  }
@@ -42,7 +49,7 @@ public final class GallerySync {
    channel.registerMessage(1,Want.class,(m,b)->b.writeLong(m.mask),b->new Want(b.readLong()),(m,c)->{
     var ctx=c.get();var p=ctx.getSender();
     ctx.enqueueWork(()->{if(p!=null&&ctx.getNetworkManager().m_129536_()){
-     var t=active.get(Isekai.id(p));if(t!=null&&!t.asked){t.asked=true;t.mask=m.mask&((1L<<COUNT)-1);}
+     var t=active.get(Isekai.id(p));if(t!=null&&t.request(m.mask))System.out.println("ISEKAI portrait request slots="+Long.bitCount(t.mask)+" waitTicks="+t.age);
     }});ctx.setPacketHandled(true);
    },Optional.of(NetworkDirection.PLAY_TO_SERVER));
    channel.registerMessage(2,Photo.class,(m,b)->{b.writeByte(m.slot);b.writeBytes(m.rgb);},b->new Photo(b.readUnsignedByte(),read(b,SIZE)),(m,c)->{
@@ -87,7 +94,7 @@ public final class GallerySync {
   if(e.phase!=TickEvent.Phase.END||!(e.player instanceof ServerPlayer p)||active.isEmpty())return;
   var t=active.get(Isekai.id(p));if(t==null)return;
   if(++t.age==60)channel.send(PacketDistributor.PLAYER.with(()->p),new Offer(manifest));
-  if(t.age>1200||t.asked&&t.mask==0){active.remove(Isekai.id(p));return;}
+  if(t.done()){active.remove(Isekai.id(p));System.out.println("ISEKAI portrait transfer complete");return;}
   if(t.mask!=0&&t.age%4==0){
    int slot=Long.numberOfTrailingZeros(t.mask);t.mask&=t.mask-1;
    if(rows[slot]!=null)channel.send(PacketDistributor.PLAYER.with(()->p),new Photo(slot,rows[slot]));
