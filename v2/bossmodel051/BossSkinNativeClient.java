@@ -8,9 +8,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid="isekai",value=Dist.CLIENT)
 public final class BossSkinNativeClient{
- static int frames;
+ static int frames,debug;
  @SubscribeEvent public static void frame(RenderGuiEvent.Post e)throws Exception{
-  if(!Boolean.getBoolean("isekai.bossmodel051.client")||PactBossSkinClient.lastFaces<500||PactBossSkinClient.lastFloor!=125)return;
+  if(!Boolean.getBoolean("isekai.bossmodel051.client"))return;
+  if(debug++%150==0)System.out.println("BOSS SKIN 051 CLIENT CHECK tracks="+PactBossSkinClient.active.size()+" floor="+PactBossSkinClient.lastFloor+" faces="+PactBossSkinClient.lastFaces+" tower="+PactBossSkinClient.tower());
+  if(PactBossSkinClient.lastFaces<500||PactBossSkinClient.lastFloor!=125)return;
   if(++frames!=5)return;
   var mc=Minecraft.m_91087_();try(var im=Screenshot.m_92279_(mc.m_91385_())){im.m_85066_(Path.of("boss-skin-real-native.png"));}
   if(Files.size(Path.of("boss-skin-real-native.png"))<1024)throw new AssertionError("screenshot");

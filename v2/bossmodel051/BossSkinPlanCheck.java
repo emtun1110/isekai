@@ -10,6 +10,13 @@ class BossSkinPlanCheck{
    System.out.println(m.name()+"  "+m.faces().size()+" faces / "+m.pivots().size()+" joints");
   }
   if(signatures.size()<7)throw new AssertionError("too few profiles");
-  for(int f=5;f<=10000;f+=5)if(BossSkinPlan.skin(f)<0||BossSkinPlan.skin(f)>29)throw new AssertionError("skin");
+  var variants=new java.util.HashSet<Integer>();
+  for(int f=5;f<=2500;f+=5){
+   var m=BossSkinPlan.get(f);if(m.faces().size()<500||m.pivots().size()<65||m.pivots().size()>150)throw new AssertionError("variant "+f);
+   if(!variants.add(m.faces().hashCode()))throw new AssertionError("duplicate variant "+f);
+   if(BossSkinPlan.get(f)!=m)throw new AssertionError("cache");
+  }
+  System.out.println("Distinct parameterized geometry variants "+variants.size());
+  for(int f=5;f<=10000;f+=5)if(BossSkinPlan.skin(f)<0||BossSkinPlan.skin(f)>499)throw new AssertionError("skin");
  }
 }

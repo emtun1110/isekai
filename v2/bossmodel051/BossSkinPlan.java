@@ -10,10 +10,16 @@ final class BossSkinPlan {
  record Model(String name,List<Pivot> pivots,List<Quad> faces,List<List<Quad>> parts,List<List<Integer>> children){}
  static final String[] NAMES={"Mossbound Sentinel","Dune Reaper","Frost Oracle","Infernal Archivist","Tide Sovereign","Ember Herald","Coral Huntress","Lunar Knight","Void Seraph","Astral Emperor"};
  static int family(int floor){return Math.floorMod((Math.max(5,floor)-5)/10,10);}
- static int skin(int floor){return family(floor)*3+Math.floorMod(floor/100,3);}
+ static int skin(int floor){return Math.floorMod((Math.max(5,floor)-5)/5,500);}
  static final Model[] MODELS=new Model[10];
- static {for(int i=0;i<10;i++)MODELS[i]=make(i);}
- static Model get(int floor){return MODELS[family(floor)];}
+ static {for(int i=0;i<10;i++)MODELS[i]=make(i,i*2);}
+ // Keep only current room families in memory. All 500 milestone skins have
+ // independent geometry/texture seed; beyond floor 2500 the catalogue cycles.
+ private static final LinkedHashMap<Integer,Model> VARIANTS=new LinkedHashMap<>(8,.75f,true);
+ static synchronized Model get(int floor){int skin=skin(floor);var m=VARIANTS.get(skin);if(m!=null)return m;
+  if(VARIANTS.size()>=8)VARIANTS.remove(VARIANTS.keySet().iterator().next());
+  m=make(family(5+skin*5),skin);VARIANTS.put(skin,m);return m;
+ }
  static class B {
   final int f; final List<Quad> faces=new ArrayList<>(); final List<Pivot> p=new ArrayList<>();
   B(int f){this.f=f;}
@@ -51,8 +57,8 @@ final class BossSkinPlan {
   }
   void panel(int part,int mat,double[][] q){quad(part,mat,v(q[0][0],q[0][1],q[0][2],0,0),v(q[1][0],q[1][1],q[1][2],1,0),v(q[2][0],q[2][1],q[2][2],1,1),v(q[3][0],q[3][1],q[3][2],0,1));}
  }
- static Model make(int f){
-  B b=new B(f);float broad=new float[]{1.16f,.89f,.91f,.98f,1.10f,1.08f,.86f,1.02f,.94f,1.22f}[f];
+ static Model make(int f,int design){
+  B b=new B(f);double ornament=.92+.025*(design%7);float broad=new float[]{1.16f,.89f,.91f,.98f,1.10f,1.08f,.86f,1.02f,.94f,1.22f}[f]*(.94f+.012f*(design%11));
   float shoulder=.18f*broad;boolean robe=f==2||f==3||f==8;boolean hunter=f==1||f==6;boolean armor=f==0||f==5||f==7||f==9;
   b.pivot(0,.50f,0); b.pivot(0,.075f,0); b.pivot(0,.30f,0);
   for(int s=-1;s<=1;s+=2){b.pivot(s*shoulder,.24f,0);b.pivot(0,-.16f,0);b.pivot(0,-.145f,0);}
@@ -79,11 +85,11 @@ final class BossSkinPlan {
   // silhouettes for mages/reapers vs plated knights.
   // cap forms the coherent scalp; individually shaped locks drape over it.
   b.rings(HAIR,4,20,0,-.009f,new float[][]{{.102f,.082f,.071f},{.145f,.089f,.072f},{.172f,.070f,.057f},{.185f,.035f,.033f},{.190f,.006f,.008f}});
-  int strands=f==2||f==6||f==8?29:20;
+  int strands=(f==2||f==6||f==8?27:18)+Math.floorMod(design,5);
   for(int j=0;j<strands;j++){
-   double a=j*2*Math.PI/strands, x=.066*Math.sin(a),z=.050*Math.cos(a), front=z>.02?1:0;
+   double a=(j+.11*(design%5))*2*Math.PI/strands, x=.066*Math.sin(a),z=.050*Math.cos(a), front=z>.02?1:0;
    double end=front==1?.12+.019*Math.sin(j*3):f==2||f==6||f==8?-.19:f==3?-.10: -.015;
-   if(front==1&&Math.abs(x)>.045)end-=.035;
+   if(front==1&&Math.abs(x)>.045)end-=.035; if(front==0)end-=.004*(design%13);
    int lock=b.bone(HAIR,1,x,.169,z);
    double dx=x*.19,dy=end-.169,dz=z*.31;
    b.shard(lock,4,0,0,0,dx,dy*.61,dz*.70,.019,.017);
@@ -115,14 +121,14 @@ final class BossSkinPlan {
    if(armor)for(int j=0;j<2;j++)b.shard(CHEST,3,s*(.11+j*.02),.222-j*.038,.11,s*(.021+j*.038),.158-j*.048,.11,.012,.006);
    else if(robe)b.shard(CHEST,5,s*.08,.25,.095,s*.02,.09,.093,.021,.008);
    // Family-specific head ornament: horns vs slender tiara vs feather crests.
-   if(f==0||f==5||f==9)b.shard(HEAD,3,s*.058,.135,-.022,s*.126,.245,-.045,.033,.024);
+   if(f==0||f==5||f==9)b.shard(HEAD,3,s*.058,.135,-.022,s*.126*ornament,.245+design%5*.008,-.045,.033,.024);
    else if(f==2||f==6||f==8){for(int j=0;j<4;j++)b.shard(HEAD,j%2==0?3:5,s*(.025+j*.013),.136,-.01,s*(.04+j*.025),.177+j*.012,.0,.012,.010);}
    else b.shard(HEAD,3,s*.065,.14,-.022,s*.09,.18,-.01,.017,.018);
   }
   // Layered skirt/coat with split panels and cape geometry; cloth can flap independently.
-  int n=robe?12:armor?8:hunter?4:6;
+  int n=(robe?12:armor?8:hunter?4:6)+(design%2)*2;
   for(int i=0;i<n;i++){double a=(i+.25)*2*Math.PI/n, d=robe?.28:armor?.26:.20, w=robe?.24:armor?.18:.165;
-   double length=robe?(f==8?.39:.35):armor?.16:hunter?(i%2==0?.11:.18):.24;
+   double length=(robe?(f==8?.39:.35):armor?.16:hunter?(i%2==0?.11:.18):.24)*ornament;
    double bx=.135*Math.sin(a),by=.03,bz=.093*Math.cos(a);
    int panel=b.bone(SKIRT,5,bx,by,bz);
    b.panel(panel,1,new double[][]{{.135*Math.sin(a-d)-bx,0,.093*Math.cos(a-d)-bz},{.135*Math.sin(a+d)-bx,0,.093*Math.cos(a+d)-bz},{w*Math.sin(a+d)-bx,-length-by,.15*Math.cos(a+d)-bz},{w*Math.sin(a-d)-bx,-length-by,.15*Math.cos(a-d)-bz}});
@@ -145,12 +151,16 @@ final class BossSkinPlan {
    case 5,7,9 -> {b.shard(RH,3,0,-.18,.02,0,.17,.02,.025,.025);b.shard(RH,2,-.045,.08,.02,.045,.08,.02,.026,.020);b.shard(RH,5,0,.1,.02,.025,.53+(f==9?.12:0),.02,.057,.020);}
    case 6 -> {for(int j=-4;j<4;j++){double a=j*.23,aa=(j+1)*.23;b.shard(LH,3,.17*Math.cos(a),.25*Math.sin(a),.05,.17*Math.cos(aa),.25*Math.sin(aa),.05,.014,.014);}b.shard(LH,5,.1,-.20,.05,.1,.20,.05,.004,.004);}
   }
-  if(f==5||f==6||f==8||f==9)for(int s=-1;s<=1;s+=2)for(int j=0;j<8;j++){
+  if(f==5||f==6||f==8||f==9)for(int s=-1;s<=1;s+=2)for(int j=0;j<7+design%3;j++){
    int feather=b.bone(s<0?WINGL:WINGR,8,s*(.025+j*.024),.03-j*.01,-.04);
    double dx=s*(.175+j*.014),dy=.18-j*.048;
    b.shard(feather,j%3==0?3:4,0,0,0,dx,dy,-.05,.044,.017);
    b.shard(feather,5,0,0,-.012,dx*.80,dy*.8,-.052,.013,.006);
   }
+  for(int j=0;j<5;j++)if(((design+1)&(1<<j))!=0){
+   double a=(j-2)*.032;b.shard(CHEST,3,a,.136,.112,a,.101,.106,.013,.006);
+  }
+  if(design%3!=0)for(int side=-1;side<=1;side+=2)b.shard(HEAD,3,side*.081,.074,0,side*.086,.03-(design%4)*.009,.012,.010,.007);
   List<List<Quad>> byPart=new ArrayList<>();List<List<Integer>> children=new ArrayList<>();
   for(int i=0;i<b.p.size();i++){byPart.add(new ArrayList<>());children.add(new ArrayList<>());}
   for(var q:b.faces)byPart.get(q.part()).add(q);

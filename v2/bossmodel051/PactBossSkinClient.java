@@ -20,7 +20,7 @@ public final class PactBossSkinClient {
  record Track(UUID uuid,int floor,long seen){}
  static ClientLevel world;
  static final Map<Integer,Track> active=new LinkedHashMap<>();
- static final ResourceLocation[] TEXTURES=new ResourceLocation[30];
+ static final ResourceLocation[] TEXTURES=new ResourceLocation[500];
  static{for(int i=0;i<TEXTURES.length;i++)TEXTURES[i]=new ResourceLocation("isekai","textures/entity/boss/skin_"+i+".png");}
  static void sync(ClientLevel level){if(level!=world){world=level;active.clear();}}
  static long tick(){return ((net.minecraft.world.level.Level)(Object)world).m_46467_();}
@@ -29,6 +29,7 @@ public final class PactBossSkinClient {
   var scene=PactBossFxPlan.decode(raw);if(scene==null)return false;
   boolean marker=scene.stage()==6&&scene.type()==3&&scene.move()==11&&scene.color()==0x1b051a&&scene.span()==1;
   if(!marker)return false;
+  if(Boolean.getBoolean("isekai.bossmodel051.client")&&active.isEmpty())System.out.println("BOSS SKIN 051 AUTHENTIC CUE "+scene.boss()+" floor="+scene.floor());
   var mc=Minecraft.m_91087_();sync(mc.f_91073_);
   if(!tower()||mc.f_91074_==null)return true;
   var actor=world.m_6815_(scene.boss());

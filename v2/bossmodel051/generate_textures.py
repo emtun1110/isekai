@@ -17,9 +17,10 @@ palettes=[
 ((190,176,206),(32,20,59),(67,35,101),(176,117,222),(38,21,61),(117,68,186),(225,125,255)),
 ((223,188,145),(50,38,57),(112,84,73),(236,199,135),(65,40,46),(191,137,105),(253,224,138))]
 def blend(a,b,t):return tuple(int(x*(1-t)+y*t) for x,y in zip(a,b))
-for f,p in enumerate(palettes):
- for variation in range(3):
-  rng=random.Random(f*727+variation*17);im=Image.new('RGB',(32,256));pix=im.load()
+for index in range(500):
+ f=(index//2)%10;p=palettes[f]
+ for variation in [index//20%3]:
+  rng=random.Random(index*727+variation*17);im=Image.new('RGB',(32,256));pix=im.load()
   skin,cloth,armor,metal,hair,shine,eye=p
   if variation==1: cloth=blend(cloth,(20,18,33),.23);armor=blend(armor,(94,87,132),.19)
   if variation==2: cloth=blend(cloth,(103,44,33),.22);armor=blend(armor,(163,103,56),.18)
@@ -40,6 +41,9 @@ for f,p in enumerate(palettes):
    if row==2:
     d.polygon([(16,y+6),(22,y+16),(16,y+26),(10,y+16)],outline=detail)
     d.polygon([(16,y+10),(19,y+16),(16,y+22),(13,y+16)],fill=blend(armor,eye,.5))
+    for bit in range(9):
+     if (index+1)>>bit&1:
+      xx=4+bit%3*3;yy=y+9+bit//3*5;d.rectangle((xx,yy,xx+1,yy+2),fill=detail)
    if row==1:
     for x in [7,25]:d.line([(x,y+7),(x,y+25)],fill=blend(cloth,metal,.4),width=1)
   # Eye atlas has dark upper lash, ivory sclera, shaded iris, black pupil,
@@ -51,5 +55,5 @@ for f,p in enumerate(palettes):
   d.ellipse((13,y+8,20,y+22),fill=(26,21,35))
   d.ellipse((13,y+9,16,y+12),fill=(255,255,255));d.point((20,y+20),fill=(222,233,249))
   d.line([(2,y+9),(28,y+5)],fill=(30,20,28),width=3)
-  im.save(out/f'skin_{f*3+variation}.png')
-print('30 original texture atlases')
+  im.save(out/f'skin_{index}.png')
+print('500 original parameterized texture atlases; ten authored archetypes')
