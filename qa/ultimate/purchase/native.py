@@ -63,6 +63,9 @@ def boot(phase,marker):
     assert p.wait(timeout=150)==0
     s=log.read_text(errors='replace')
     assert 'All dimensions are saved' in s and not any(x in s for x in fail)
+    assert ('NATIVE STORE WRITE PASS' if phase=='write' else 'NATIVE STORE RESTART PASS') in s
+    if phase=='write':assert 'NATIVE COMPARE PASS' in s
+    assert ('NATIVE APPRAISAL ORBIT WRITE PASS' if phase=='write' else 'NATIVE APPRAISAL ORBIT RESTART PASS') in s
     result=marker+' (synthetic users, no visual/human gameplay claim)'
     print(result,flush=True)
     (evidence/f'purchase-{phase}.txt').write_text(result+'\n')
@@ -75,6 +78,6 @@ def boot(phase,marker):
    try:p.wait(timeout=15)
    except sp.TimeoutExpired:p.kill();p.wait()
   s=log.read_text(errors='replace')
-  print('\n'.join(x[-200:] for x in s.splitlines() if any(y in x for y in (*fail,marker,"NATIVE PURCHASE DEBUG","Wallet save not verified")))[-2000:],flush=True)
+  print('\n'.join(x[-200:] for x in s.splitlines() if any(y in x for y in (*fail,marker,"NATIVE PURCHASE DEBUG","NATIVE STORE","NATIVE COMPARE","NATIVE APPRAISAL ORBIT","Player action receipt not verified","Store order requires reconciliation","Wallet save not verified")))[-2000:],flush=True)
 boot('write','NATIVE PURCHASE QUEUE PASS')
 boot('read','NATIVE PURCHASE RESTART PASS')

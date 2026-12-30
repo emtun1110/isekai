@@ -14,7 +14,7 @@ final class PactMenuFlow {
  private boolean done;
  private static final java.util.Set<String> TRACKED=java.util.Set.of(
   "tp","dongy","doi","bang","luu","mac","gui","ruong","tui","kho","thu","rut",
-  "huy","roi","loc","khoa","ren","tay","ngat","xem","so","ngu","mua","nv","cuuban");
+  "huy","roi","loc","khoa","ren","tay","ngat","xem","so","ngu","mua","nv","cuuban","donhang");
  record Request(int id,String command){}
  static boolean tracked(String full){
   if(full==null||!full.startsWith("khue "))return false;
@@ -66,7 +66,7 @@ final class PactMenuFlow {
  }
  static boolean readOnly(String cmd){
   return switch(cmd){
-   case "khue tinh33 0","khue tinh33 12","khue tinh33 13","khue tinh33 41","khue so","khue bang tuan","hoi scmap","hoi vongthuong","hoi trangbi"->true;
+   case "khue donhang","khue tinh33 0","khue tinh33 12","khue tinh33 13","khue tinh33 41","khue so","khue bang tuan","hoi scmap","hoi vongthuong","hoi trangbi"->true;
    default->false;
   };
  }

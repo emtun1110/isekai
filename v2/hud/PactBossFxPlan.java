@@ -39,6 +39,15 @@ final class PactBossFxPlan {
  }
  static boolean inside(Scene s,double x,double z){return x>=s.lo-.5&&x<=s.hi+.5&&z>=s.lo-.5&&z<=s.hi+.5;}
  static boolean warningStage(Scene s){return s.stage<=1;}
+ // Non-colour cue: dangerous boundary points have a raised alternating
+ // ridge, safe points remain flat. Same exact X/Z predicate and budget.
+ static double warningLift(double x,double z,boolean danger){
+  if(!danger)return 0;
+  int stripe=Math.floorMod((int)Math.round(x)+(int)Math.round(z),2);
+  return stripe==0?.34:.10;
+ }
+ static float warningSize(boolean danger){return danger?1.45f:1.05f;}
+
  private static Point marker(Scene s,double x,double z,double y){
   boolean bad=danger(s,x,z);
   return new Point(x,y,z,bad?DANGER:SAFE,bad);

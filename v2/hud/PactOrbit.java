@@ -41,11 +41,29 @@ final class PactOrbit {
  static int floor(int t){return t==9?6:t>=6?t-4:1;}
  static int[] odds(int t){return t<2?Luck.weights[t]:t==9?sky:t>=6?festival:gear;}
  static String percent(int value){if(captions[value]!=null)return captions[value];return captions[value]=java.math.BigDecimal.valueOf(value,2).stripTrailingZeros().toPlainString()+"%";}
- static int start(ServerPlayer p,int mode,int count,int quoted,int now){
-  if(mode<0||mode>19||mode>=10&&mode<=13||count!=1&&count!=5&&count!=10)return 0;
+ static boolean valid(int mode,int count){return mode>=0&&mode<=19&&(mode<10||mode>13)&&(count==1||count==5||count==10);}
+ static boolean cash(int mode){return mode==2||mode==3||mode>=14;}
+ static int payment(int mode,int count){return !valid(mode,count)?-1:cash(mode)?price(type(mode),count):count*tickets(type(mode));}
+ static String charge(int mode,int count){return payment(mode,count)+(cash(mode)?" xu":" vé");}
+ static int quoted(ServerPlayer p,int mode,int count,int event,int now,String token,int cost){
+  if(!valid(mode,count)||payment(mode,count)!=cost||!token.matches("[0-9a-f]{32}"))return 0;
+  try{
+   var last=PactActionReceipt.get(p,PactActionReceipt.ORBIT);
+   if(last!=null&&last.token().equals(token)){
+    if(last.kind()!=mode||last.amount()!=count||last.cost()!=cost)return 0;
+    Isekai.say(p,PactActionReceipt.label(last));PactStatus.send(p,true);return 1;
+   }
+  }catch(RuntimeException bad){Isekai.say(p,PactActionReceipt.WAIT);return 0;}
+  if(!PactStore.consumeOffer(p,token)){Isekai.say(p,"§eBáo giá vòng quay đã đổi; chưa trừ xu/vé.");PactStatus.send(p,true);return 0;}
+  return start(p,mode,count,event,now,token);
+ }
+ static int start(ServerPlayer p,int mode,int count,int quoted,int now){return start(p,mode,count,quoted,now,PactStoreReceipt.token());}
+ static int start(ServerPlayer p,int mode,int count,int quoted,int now,String token){
+  if(!valid(mode,count))return 0;
   int t=type(mode);
   var b=bag(p);
   if(get(b,"orbitN")!=0){Isekai.say(p,"§eĐang quay • vui lòng đợi kết quả.");return 0;}
+  if(!PactActionReceipt.available(p,PactActionReceipt.ORBIT)){Isekai.say(p,PactActionReceipt.WAIT);return 0;}
   if(t>=6&&t<=8&&(quoted!=slot(now)||event(now)!=t)){Isekai.say(p,"§eSự kiện đã đổi • mở lại VQMM.");return 0;}
   if(t>=4&&get(b,"stash")+count>200){Isekai.say(p,"§eHãy nhận trang bị trong VQMM trước.");return 0;}
   String key=Luck.key[Math.min(t,1)];
@@ -57,6 +75,9 @@ final class PactOrbit {
   }
   for(int i=0;i<count;i++)put(b,"orbitR"+i,Luck.rng.nextInt(t<2?100:10000));
   put(b,"orbitVersion",372);put(b,"orbitBase",floor(t));put(b,"orbitT",t);put(b,"orbitN",count);put(b,"orbitEnd",now+5);put(b,"orbitShow",0);
+  var receipt=new PactActionReceipt.Entry(token,mode,count,payment(mode,count),System.currentTimeMillis(),PactActionReceipt.Stage.PAID,
+   names[t]+" ×"+count+" • −"+charge(mode,count));
+  if(!PactActionReceipt.persist(p,PactActionReceipt.ORBIT,receipt)){Isekai.say(p,PactActionReceipt.WAIT);PactStatus.send(p,true);return 0;}
   PactStatus.send(p,true);
   Isekai.say(p,"§b✦ "+names[t]+" ×"+count+" • Đang quay…");
   return 1;
@@ -75,18 +96,49 @@ final class PactOrbit {
    if(item==null||item.m_41619_())break;
    Realm.deliver(p,pos,item);put(b,"stash",--n);
   }
+  if(m>n){
+   try{PactCosmeticReceiptStore.flush(p);PactActionReceipt.verifyInventory(p);}
+   catch(java.io.IOException|RuntimeException bad){Isekai.say(p,PactActionReceipt.WAIT);PactStatus.send(p,true);return 0;}
+  }
   if(m>n||n>0)Isekai.say(p,"§bĐã nhận "+(m-n)+" món • còn "+n+" trong VQMM.");
   PactStatus.send(p,true);return m-n;
  }
  static int draw(int t,int roll){return Luck.pick(odds(t),roll);}
+ static final Map<ServerPlayer,Long> lastVerify=new WeakHashMap<>();
+ static boolean verifyGate(ServerPlayer p){
+  long now=System.nanoTime();Long previous=lastVerify.get(p);
+  if(previous!=null&&now-previous<5_000_000_000L)return false;
+  lastVerify.put(p,now);return true;
+ }
  static void tick(ServerPlayer p,int now){
   var b=bag(p);int q=get(b,"orbitN");
-  if(q==0)return;
+  if(q==0){
+   if(p.f_19797_%100!=0)return;
+   try{var pending=PactActionReceipt.get(p,PactActionReceipt.ORBIT);
+    if(pending!=null&&pending.stage()==PactActionReceipt.Stage.COMMITTED&&verifyGate(p))
+     {if(PactActionReceipt.settle(p,PactActionReceipt.ORBIT,pending))lastVerify.remove(p);}
+   }catch(RuntimeException ignored){/* corrupted state: no new payment */}
+   return;
+  }
   int left=get(b,"orbitEnd")-now;
   if(left>0){
    if(p.f_8906_!=null)Isekai.cmd(p,"playsound minecraft:block.note_block.chime player @s ~ ~ ~ 0.4 "+(1.8-left*.2));
    return;
   }
+  if(!verifyGate(p))return;
+  PactActionReceipt.Entry receipt;
+  try{
+   receipt=PactActionReceipt.get(p,PactActionReceipt.ORBIT);
+   if(receipt==null){
+    int oldType=get(b,"orbitT");
+    if(!valid(oldType,q))return;
+    receipt=new PactActionReceipt.Entry(PactStoreReceipt.token(),oldType,q,0,System.currentTimeMillis(),PactActionReceipt.Stage.PAID,
+      names[oldType]+" ×"+q+" • lượt cũ, chưa có dữ liệu chi phí");
+   }
+   if(receipt.stage()!=PactActionReceipt.Stage.PAID||receipt.amount()!=q||type(receipt.kind())!=get(b,"orbitT")||
+       !PactActionReceipt.persist(p,PactActionReceipt.ORBIT,receipt))return;
+  }catch(RuntimeException broken){return;}
+  lastVerify.remove(p);
   int t=get(b,"orbitT"),best=-1;String highlight="";
   var summary=new StringJoiner(" • ");
   for(int i=0;i<q;i++){
@@ -118,6 +170,9 @@ final class PactOrbit {
   }
   int g=rarity(t,best);
   put(b,"orbitN",0);put(b,"orbitGrade",g);put(b,"orbitBest",highlight);put(b,"orbitShow",now+4);
+  var result=receipt.result(PactActionReceipt.Stage.COMMITTED,receipt.detail()+" • "+summary);
+  PactActionReceipt.put(p,PactActionReceipt.ORBIT,result);
+  if(!PactActionReceipt.settle(p,PactActionReceipt.ORBIT,result)){Isekai.say(p,PactActionReceipt.WAIT);PactStatus.send(p,true);return;}
   Isekai.say(p,"§6"+grade[g]+" §f• "+summary);
   if(p.f_8906_!=null){
    String fx=new String[]{"happy_villager","wax_on","enchant","end_rod","firework","totem_of_undying"}[g];

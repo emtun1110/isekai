@@ -65,11 +65,17 @@ final class PactAppraisalScreen extends Screen {
    if(assembling.size()<f.total())return;
    f=new PactAppraisalShop.Frame(f.client(),f.session(),f.revision(),f.quote(),f.confirm(),f.coins(),f.message(),f.selected(),List.copyOf(assembling));
   }
+  boolean compareChanged=detailOpen&&frame!=null&&focusSlot>=0&&
+   !PactGearCompare.sameSnapshot(frame.views(),f.views(),focusSlot);
   partial=null;assembling.clear();partialDeadline=partialLimit=0;frame=f;awaiting=0;hits.clear();slotHits.clear();reviewHits.clear();nextRefresh=System.nanoTime()+10_000_000_000L;local=f.message();
   boolean quoteChanged=confirmToken!=f.quote();
   if(!f.confirm()||quoteChanged){confirmToken=f.quote();confirmPage=0;reviewed.clear();}
   if(f.confirm()&&(!detailFromConfirm||quoteChanged)||!f.confirm()&&detailFromConfirm){detailOpen=detailFromConfirm=false;}
   if(view(focusSlot)==null||view(focusSlot).item().m_41619_()){focusSlot=f.selected().isEmpty()?-1:f.selected().get(0);detailScroll=0;}
+  if(compareChanged){
+   detailOpen=detailFromConfirm=false;focusSlot=-1;detailScroll=0;
+   local="Trang bị hoặc món đã chọn đổi; mở chi tiết lại để so sánh.";
+  }
   if(focusSlot<0)detailOpen=false;
   detailCache=null;page=Math.min(page,Math.max(0,f.selected().size()-1));
  }
@@ -275,6 +281,7 @@ final class PactAppraisalScreen extends Screen {
   var raw=new ArrayList<String>();raw.add("Đã chọn "+frame.selected().size()+" ô • Tổng "+money(frame.coins()));
   raw.add("Thông tin món đang xem");raw.add(name(v));raw.add(rarity(v)+" • ×"+v.item().m_41613_()+" • "+slotName(v.slot()));raw.add(PactGearDurability.line(v.item()));raw.add(v.sale()?"Giá món: "+money(v.price()):"Không bán: "+v.reason());
   if(!v.detail().isBlank())raw.add(v.detail());
+  raw.addAll(PactGearCompare.compare(frame.views(),v));
   // Use Minecraft's real tooltip path, including Forge ItemTooltipEvent/affixes.
   for(var line:Screen.m_280152_(Minecraft.m_91087_(),v.item()))raw.add(line.getString());
   if(!frame.selected().isEmpty()){raw.add("Danh sách món đã chọn");for(int slot:frame.selected()){var row=view(slot);if(row!=null)raw.add((paid(row)?"Mua Sao • ":row.rank()>0?PactGearDetail.roman(row.rank())+" • ":"")+name(row)+" ×"+row.item().m_41613_()+" • "+money(row.price()));}}

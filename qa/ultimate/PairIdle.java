@@ -35,6 +35,10 @@ public class PairIdle {
     catch(IOException expected){}
    }
    var before=PlannerTest.snapshot(home);
+   // Controlled capacity input: same production comparison, no full disk created.
+   try{Update.requireSpace(536870911L,536870912L,"fixture");throw new AssertionError("short disk accepted");}
+   catch(IOException expected){if(!before.equals(PlannerTest.snapshot(home)))throw new AssertionError("disk preflight mutated files");}
+   Update.requireSpace(536870912L,536870912L,"fixture");
    try{
     Pair.install(roots,"v0.3.49",digest+"  MODS.txt\n",home);
     if(busy)throw new AssertionError("BOTH accepted a running "+args[0]);

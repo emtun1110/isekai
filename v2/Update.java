@@ -567,13 +567,16 @@ public final class Update {
   }
   return true;
  }
+ static void requireSpace(long usable,long required,String label)throws IOException{
+  require(usable>=0&&required>=0&&usable>=required,"Thieu dung luong "+label+" (can "+required/1048576+" MiB)");
+ }
  static void space(Path tmp,Path... roots)throws IOException{
   var bytes=new HashMap<FileStore,Long>();
   for(Path root:roots)if(root!=null){
    bytes.merge(Files.getFileStore(root),1073741824L,Long::sum);
    bytes.merge(Files.getFileStore(tmp),536870912L,Long::sum);
   }
-  for(var e:bytes.entrySet())require(e.getKey().getUsableSpace()>=e.getValue(),"Thieu dung luong "+e.getKey()+" (can "+e.getValue()/1048576+" MiB)");
+  for(var e:bytes.entrySet())requireSpace(e.getKey().getUsableSpace(),e.getValue(),e.getKey().toString());
  }
  static Path receipt(String side){return state.resolve(side+".restart");}
  static void checkRestart(String side)throws Exception{

@@ -715,6 +715,10 @@ public class Pact extends SavedData {
     out.append("\n").append(v.action).append("\t").append(v.text.replace('\n',' ').replace('\t',' '));
     if(v.action.startsWith("nv "))out.append(" • ").append(PactField.desc(num(v.action.substring(3))-1));
    }
+   if(page==2){
+    int row=0;
+    for(String line:partyReadiness(p))out.append("\npartyinfo ").append(row++).append("\t").append(line);
+   }
    if(page==4){
     out.append("\nguildinfo\t").append(team(p,true).isEmpty()?"Chưa tham gia bang • Tạo bang hoặc nhận lời mời":title.replace('\n',' ').replace('\t',' '));
    }
@@ -738,6 +742,40 @@ public class Pact extends SavedData {
    return;
   }
   if(p.f_36096_==p.f_36095_)p.m_5893_(new SimpleMenuProvider((i,inv,u)->new Panel(i,inv,l),Component.m_237113_(title)));
+ }
+ // Display-only roster. Never load an offline player's data or treat a hint as
+ // an admission check; actual enter/depart paths still enforce their own gates.
+ static List<String> partyReadiness(ServerPlayer p){
+  var room=PactEncounter.room(p);
+  var ids=new LinkedHashSet<UUID>();
+  if(room!=null)ids.addAll(room.party);
+  else if(!team(p,false).isEmpty()){
+   var roster=PactPartyJobs.socialRoster(group(p,false));if(roster!=null)ids.addAll(roster);
+  }
+  ids.add(id(p));
+  var rows=new ArrayList<String>();
+  int online=0;
+  for(UUID uuid:ids){
+   if(rows.size()>=6)break;
+   var q=p.m_20194_().m_6846_().m_11259_(uuid);
+   if(q==null||q.f_8906_==null){
+    String stored=db(p).root.m_128461_("user"+uuid);
+    var seat=PactReturn.away.get(uuid);
+    String grace=room!=null&&seat!=null&&seat.room()==room&&PactReturn.eligible(room,uuid)?" • Ghế còn "+seat.seconds()+"s":"";
+    rows.add((stored.isBlank()?"Thành viên":PactTowerView.bounded(stored))+" • Ngoại tuyến"+grace);
+    continue;
+   }
+   online++;
+   String state;
+   if(room!=null)state=PactEncounter.room(q)!=room||q.m_284548_()!=Isekai.tower(p.m_20194_())?"Ngoài phòng":PactRescue.fallen(q)?"Đang chờ cứu":!q.m_6084_()?"Chưa hồi sinh":room.phase==0?"Chuẩn bị":"Trong trận";
+   else if(PactTowerView.reserveBlocked(q))state="Còn biên nhận thắng tầng";
+   else if(PactJobCombat.kit(q)==null)state="Chưa chọn nghề";
+   else if(q.m_284548_()!=p.m_284548_()||!near(p,q,32))state="Chưa tập hợp";
+   else state=PactTowerView.eligible(q)?"Đủ điều kiện vào tháp":"Kiểm tra vị trí / trạng thái";
+   rows.add(PactTowerView.bounded(name(q))+" • "+PactTowerView.bounded(PactJobCombat.skillRole(q))+" • "+state);
+  }
+  rows.add(0,"Tổ đội: "+online+"/"+rows.size()+" online"+(room!=null?" • Phòng T"+Journey.fmt(room.plan.depth):" • Kiểm tra trước khi vào"));
+  return rows;
  }
  static String skillInfo(ServerPlayer p,int i){return PactJobCombat.detail(p,i);}
  static int num(String s){try{return Integer.parseInt(s);}catch(Exception e){return -1;}}
@@ -806,9 +844,19 @@ public class Pact extends SavedData {
    return ok;
   }
   if(op.equals("vuondao"))return PactBloom.open(p,i,j);
-  if(op.equals("mua"))return PactStore.buy(p,i,j);
+  if(raw.equals("donhang"))return PactStore.checkReceipt(p);
+  if(op.equals("mua")){
+   if(raw.matches("mua [0-9]{1,3} [0-9]{1,2} [0-9a-f]{32} [0-9]{1,8}"))return PactStore.quoted(p,i,j,a[3],num(a[4]));
+   // Legacy command remains an explicitly requested new order; the modern
+   // menu always requires a server-issued, one-use quote and exact total.
+   return raw.matches("mua [0-9]{1,3} [0-9]{1,2}")?PactStore.buy(p,i,j):0;
+  }
   if(op.equals("appraisal"))return PactAppraisal.action(p,raw);
-  if(op.equals("quay"))return PactOrbit.start(p,i,j,num(a[3]),Star.now());
+  if(op.equals("quay")){
+   if(raw.matches("quay [0-9]{1,2} [0-9]{1,2} (?:-1|[0-9]{1,10}) [0-9a-f]{32} [0-9]{1,8}"))
+    return PactOrbit.quoted(p,i,j,num(a[3]),Star.now(),a[4],num(a[5]));
+   return raw.matches("quay [0-9]{1,2} [0-9]{1,2}(?: [0-9]{1,10})?")?PactOrbit.start(p,i,j,num(a[3]),Star.now()):0;
+  }
   if(op.equals("nhando36"))return PactOrbit.collect(p);
   if(op.equals("album372")){PactAlbum.menu(p,i==1?"zalbumadd":"zalbum");return 1;}
   if(op.equals("tinh33"))return PactAwake.act(p,i,j);

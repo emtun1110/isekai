@@ -7,7 +7,9 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid="isekai")
 public final class BossGroupTicks{
  static Isekai.Room r;
- static int age,casts;
+ static int age,casts,prep;
+ static long prepStart;
+ static final long[] entryWall=new long[600];
  static final Map<UUID,Integer> paid=new HashMap<>();
  static final Set<UUID> originalTeam=new HashSet<>();
  static int playerDamageHits,phaseNudges;
@@ -51,7 +53,8 @@ public final class BossGroupTicks{
   if(r==null){
    n=0;originalTeam.addAll(team.stream().map(Isekai::id).toList());
    if(originalTeam.size()!=4)throw new AssertionError("require four actual clients");
-   System.out.println("OBS BOSS START: controlled arena placement, synthetic health/mana/phase workload, actual live clients");
+   prepStart=System.nanoTime();
+   System.out.println("OBS ARENA ENTRY: controlled arena placement, actual live clients; 30 seconds preparation as in production");
    var game=(Isekai)net.minecraftforge.fml.ModList.get().getModContainerById("isekai").orElseThrow().getMod();
    r=new Isekai.Room(7,new Stage(java.math.BigInteger.valueOf(125),false,false),false);
    game.rooms.put(r.id,r);PactAscent.runs.put(r,new PactAscent.Run());
@@ -72,11 +75,35 @@ public final class BossGroupTicks{
     p.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22276_).m_22100_(1024);
     p.m_21153_(p.m_21233_());
    }
-   PactAscent.runs.get(r).count=team.size();r.seconds=30;
-   PactTerrain.start(l,r,team);r.phase=r.plan.waves-1;
-   if(!Isekai.wave(l,r))throw new AssertionError("wave");
+   // Offset the fixture clock by two seconds so the normal room tick
+   // cannot auto-spawn wave one before our controlled boss start.
+   PactAscent.runs.get(r).count=team.size();r.seconds=-2;
   }
   if(finished)return;
+  if(prep<600){
+   // The regular room has a preparation period. Keep transition evidence
+   // separate from the active boss windows; never erase a cold-entry spike.
+   entryWall[prep++]=System.nanoTime()-wallStart;
+   return;
+  }
+  if(prep==600){
+   if(r.phase!=0||r.chief!=null)throw new AssertionError("unexpected automatic wave during prep");
+   long[] entry=entryWall.clone();Arrays.sort(entry);
+   System.out.println("OBS ENTRY TPS="+600e9/(System.nanoTime()-prepStart)+" p95="+entry[569]/1e6+" p99="+entry[593]/1e6+" max="+entry[599]/1e6);
+   prep++;n=0;r.seconds=30;
+   System.out.println("OBS BOSS START: synthetic health/mana/phase workload, actual live clients");
+   PactTerrain.start(l,r,team);r.phase=r.plan.waves-1;
+   if(!Isekai.wave(l,r))throw new AssertionError("wave");
+   for(var p:team){
+    var rows=Pact.partyReadiness(p);
+    if(rows.size()!=5||!rows.get(0).startsWith("Tổ đội: 4/4 online")||rows.stream().skip(1).anyMatch(row->!row.endsWith("Trong trận")))
+     throw new AssertionError("actual party roster "+rows);
+    var summary=PactTowerView.checkpointSummary(p,r.plan,r);
+    if(!summary.contains("Tổ đội")||!summary.contains("5 phút"))throw new AssertionError("current room resume rule "+summary);
+    System.out.println("OBS PARTY NATIVE PASS "+rows.get(0));
+   }
+
+  }
   if(r.party.size()!=4||!r.party.equals(originalTeam)||!new HashSet<>(team.stream().map(Isekai::id).toList()).equals(originalTeam))
    throw new AssertionError("party membership changed");
   for(var p:team)if(p.m_284548_()!=l||!p.m_6084_()||PactRescue.fallen(p))throw new AssertionError("member lost "+Isekai.id(p));
@@ -125,6 +152,7 @@ public final class BossGroupTicks{
    if(r!=null&&!finished)throw new AssertionError("lost four-client group");n=0;return;
   }
   if(r!=null||java.nio.file.Files.exists(java.nio.file.Path.of("start-qa")))encounter(s,new ArrayList<>((List<net.minecraft.server.level.ServerPlayer>)players.get(s.m_6846_())));
+  if(r!=null&&prep<=600)return;
   if(n>=100){cpu[n-100]=bean.getCurrentThreadCpuTime()-cpuStart;elapsed[n-100]=System.nanoTime()-wallStart;}
   if(rolling==null)for(var f:MinecraftServer.class.getDeclaredFields()){
    if(f.getType()!=long[].class)continue;f.setAccessible(true);long[] v=(long[])f.get(s);

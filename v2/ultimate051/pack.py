@@ -34,7 +34,7 @@ with ZipFile(jar) as a,ZipFile(newjar,'w',ZIP_DEFLATED,compresslevel=3) as b:
 with ZipFile(jar) as a,ZipFile(newjar) as b:
  assert b.testzip() is None and set(a.namelist())==set(b.namelist())
  assert [n for n in a.namelist() if a.getinfo(n).CRC!=b.getinfo(n).CRC]==['META-INF/mods.toml']
- assert not any('/gui/cosmetics/' in n or n.endswith(('.ysm','.igm')) or any(t in n for t in ('NativeQA','MotionProbe','MotionStudio','PrivateYsmForgeCheck','BossGroupTicks','MayaNativeProbe','SideNativeProbe','SkillQuoteProbe','SidePlanProbe','MayaPermissionProbe','CollectionPageProbe','GuiScaleProbe','MayaWorkProbe','MenuNativeProbe','AtlasMemoryProbe')) for n in b.namelist())
+ assert not any('/gui/cosmetics/' in n or n.endswith(('.ysm','.igm')) or any(t in n for t in ('NativeQA','MotionProbe','MotionStudio','PrivateYsmForgeCheck','BossGroupTicks','MayaNativeProbe','SideNativeProbe','SkillQuoteProbe','SidePlanProbe','MayaPermissionProbe','CollectionPageProbe','GuiScaleProbe','MayaWalkServer','MayaWalkClient','MatchedPerfServer','MatchedPerfClient','MayaWorkProbe','MenuNativeProbe','AtlasMemoryProbe')) for n in b.namelist())
 binary=newjar.read_bytes()
 for n in BATS:
  assert (bats/n).read_bytes().splitlines()[1]==('::ISEKAI '+n[9:-4].lower()+' 8.4').encode(),n

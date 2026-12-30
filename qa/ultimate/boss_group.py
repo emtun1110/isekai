@@ -58,7 +58,7 @@ def connect(i,name):
  waitfor(lambda: P('/tmp/.X11-unix/X'+env['DISPLAY'][1:]).exists(),15,'xvfb socket',(xvfb,))
  args=[x for x in launcher(root,d) if not x.startswith('-Disekai.')]
  args=[{'-Xms768M':'-Xms512M','-Xmx3G':'-Xmx2304M','-XX:ActiveProcessorCount=3':'-XX:ActiveProcessorCount=2'}.get(x,x) for x in args]
- args[1:1]=['-XX:+UseStringDeduplication','-XX:MinHeapFreeRatio=10','-XX:MaxHeapFreeRatio=20','-XX:G1PeriodicGCInterval=5000','-XX:ReservedCodeCacheSize=128m','-XX:G1PeriodicGCSystemLoadThreshold=0']
+ args[1:1]=['-Disekai.bossEvidence=true','-XX:+UseStringDeduplication','-XX:MinHeapFreeRatio=10','-XX:MaxHeapFreeRatio=20','-XX:G1PeriodicGCInterval=5000','-XX:ReservedCodeCacheSize=128m','-XX:G1PeriodicGCSystemLoadThreshold=0']
  args[args.index('--username')+1]=name
  args[args.index('--uuid')+1]=uuid.uuid3(uuid.NAMESPACE_DNS,name).hex
  print('GROUP memory before',name,P('/proc/meminfo').read_text().splitlines()[1:3],flush=True)
@@ -96,19 +96,29 @@ try:
  def combat_done():
   healthy()
   return 'OBS COMBAT PASS' in log('server')
- waitfor(combat_done,650,'eight arena windows',tuple(procs))
+ waitfor(combat_done,720,'entry and eight arena windows',tuple(procs))
  assert time.monotonic()-started>=470,'too short for a real boss session'
  # Verify each observer saw its loaded tower world and continued to tick.
  for name in users:
   tower=[x for x in log(name).splitlines() if 'OBS SAMPLE ' in x and 'level=' in x and x.split('level=',1)[1].split(' ',1)[0]=='isekai:tower']
   assert len(tower)>=30,'insufficient tower client samples '+name
   print('LIVE TOWER CLIENT',name,len(tower),tower[-1],flush=True)
+  d=game if name==users[0] else root/('secondary'+str(users.index(name)))
+  shots=list((d/'samples').glob('boss-warning-*.png'))
+  assert shots,'missing actual server-driven warning screenshot '+name
+  for shot in shots:shutil.copy2(shot,out/(name+'-'+shot.name))
+
  healthy()
  cmd('stop');assert sv.wait(timeout=150)==0
  s=log('server')
  assert 'All dimensions are saved' in s and 'AssertionError' not in s
- menu,arena=s.split('OBS BOSS START',1)
- assert arena.count('OBS SP NATIVE PASS')==4
+ menu,entry=s.split('OBS ARENA ENTRY',1)
+ entry,arena=entry.split('OBS BOSS START',1)
+ assert entry.count('OBS SP NATIVE PASS')==4
+ assert arena.count('OBS PARTY NATIVE PASS')==4
+ transition=re.search(r'OBS ENTRY TPS=([0-9.]+) p95=([0-9.]+) p99=([0-9.]+) max=([0-9.]+)',entry)
+ assert transition is not None,'entry measurement missing'
+ print('ENTRY PERFORMANCE (separate cold transfer, not active boss)',transition.groups(),flush=True)
  for label,part,minimum in [('menu',menu,2),('boss',arena,8)]:
   rows=[tuple(map(float,m)) for m in re.findall(r'OBS TPS=([0-9.]+) p95=([0-9.]+) p99=([0-9.]+)',part)]
   print('PERFORMANCE',label,rows,flush=True)

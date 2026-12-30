@@ -143,7 +143,7 @@ final class PactAtlas extends Screen {
  }
  long refreshAt;
  String[] profileSeen;
- String quote="";
+ String quote="",selectedShopToken="";
  record Location(int tab,int page,String query,boolean directory,int featureGroup,int gearGroup,int towerGroup,int sort,boolean reverse,int railOffset,Entry focus,boolean invalid){}
  record SavedView(Location location,List<Location> trail){}
  static final AtlasSessionMemory<SavedView> sessionView=new AtlasSessionMemory<>();
@@ -294,6 +294,9 @@ final class PactAtlas extends Screen {
     var info=PactSkillInfo.decode(a[1]);
     if(id>=1&&id<=15&&info!=null)skillInfo.put(id,info);
     continue;
+   }
+   if(tab==2&&a.length==2&&a[0].matches("partyinfo [0-6]")){
+    live.add(Math.min(Pact.num(a[0].substring(10)),live.size()),entry(tab,"@infoParty"+a[0].substring(10),a[1]));continue;
    }
    if(tab==4&&a.length==2&&a[0].equals("guildinfo")){live.add(0,entry(tab,"@infoGuild",a[1]));continue;}
    if(tab==11&&a[0].equals("menu 11")&&a.length==2){live.add(entry(tab,"@infopet",a[1]));continue;}
@@ -597,6 +600,10 @@ final class PactAtlas extends Screen {
    }
    return;
 
+  }
+  if(tab==30||tab==21||tab==29){
+   var order=entry(tab,"khue donhang","Biên nhận đơn hàng • kiểm tra hoặc đối soát");
+   if(k.isEmpty()||order.key().contains(k))shownRows.add(order);
   }
   var seen=new HashSet<String>();
   var info=PactWire.profile;
@@ -1371,6 +1378,7 @@ final class PactAtlas extends Screen {
   int tower=PactTowerMenu.request(cmd);
   if(tower!=0&&!PactTowerMenu.confirm(tower)){openTowerResult(e.label(),tower);return;}
   choice=e;skillScroll=skillScrollMax=0;
+  selectedShopToken=(cmd.startsWith("khue mua ")||cmd.startsWith("khue quay "))?PactStore.quoteToken(PactWire.profile):"";
   if(secrets()){secretOffset=0;secretSelected=-1;value="";pending="";error="";return;}
   if(cmd.startsWith("khue quay "))choice=entry(29,cmd,PactOrbit.names[PactOrbit.type(Pact.num(cmd.split(" ")[2]))]+" "+e.label());
   value="";error="";pending=Objects.toString(resolve(cmd,""),"");
@@ -1458,6 +1466,22 @@ final class PactAtlas extends Screen {
      error="Nhập số từ "+(valid(op,0)?0:1)+" đến "+limit(op);
     }return;}
    pending=cmd;error="";return;
+  }
+  if(pending.matches("khue mua [0-9]{1,3} [0-9]{1,2}")){
+   var parts=pending.split(" ");int item=Pact.num(parts[2]),qty=Pact.num(parts[3]),cost=PactStore.total(item,qty);
+   String live=PactStore.quoteToken(PactWire.profile);
+   if(cost<=0||selectedShopToken.isEmpty()||!selectedShopToken.equals(live)){
+    error="Báo giá đã đổi • chọn lại món";refresh();return;
+   }
+   pending+=" "+selectedShopToken+" "+cost;
+  }
+  if(pending.matches("khue quay [0-9]{1,2} [0-9]{1,2}(?: [0-9]{1,10})?")){
+   var parts=pending.split(" ");int mode=Pact.num(parts[2]),count=Pact.num(parts[3]),cost=PactOrbit.payment(mode,count);
+   if(cost<=0||selectedShopToken.isEmpty()||!selectedShopToken.equals(PactStore.quoteToken(PactWire.profile))){
+    error="Báo giá vòng quay đã đổi • chọn lại";refresh();return;
+   }
+   if(parts.length==4)pending+=" -1";
+   pending+=" "+selectedShopToken+" "+cost;
   }
   if(pending.matches("khue tinh33 (?:[238]|3[45])")){
    var profile=PactWire.profile;

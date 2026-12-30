@@ -83,6 +83,105 @@ public final class NativeQueueProbe {
   need(debitAfter.putIfAbsent(p.m_20148_(),after)==null,"duplicate execution");
   System.out.println("NATIVE PURCHASE DEBUG synthetic debit="+before.subtract(after)+" durable grant");
  }
+ static void gearCompare(){
+  var iron=new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft","iron_sword")));
+  var diamond=new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft","diamond_sword")));
+  iron.m_41784_().m_128356_(PactGearAffixes.SEED,11);
+  diamond.m_41784_().m_128356_(PactGearAffixes.SEED,22);
+  PactGearAffixes.ensure(iron);PactGearAffixes.ensure(diamond);
+  var old=iron.m_41777_();var next=diamond.m_41777_();
+  var held=new PactAppraisalShop.View(0,iron,0,0,"Đang cầm trên tay","");
+  var selected=new PactAppraisalShop.View(1,diamond,1,0,"","");
+  var rows=List.of(held,selected);var lines=PactGearCompare.compare(rows,selected);
+  need(lines.get(0).contains("Tay chính")&&lines.stream().anyMatch(x->x.contains("Gốc Minecraft")&&x.contains("Sát thương"))&&lines.stream().anyMatch(x->x.startsWith("Rèn / sao"))&&lines.stream().anyMatch(x->x.startsWith("Khảm / phụ tố"))&&lines.stream().anyMatch(x->x.startsWith("Bộ Thánh vật")),"same ordered comparison categories");
+  need(net.minecraft.world.item.ItemStack.m_41728_(iron,old)&&net.minecraft.world.item.ItemStack.m_41728_(diamond,next),"comparison is non-mutating");
+  need(PactGearCompare.sameSnapshot(rows,rows,1),"same snapshot");
+  var changed=diamond.m_41777_();changed.m_41784_().m_128405_("ik33L",3);
+  need(!PactGearCompare.sameSnapshot(rows,List.of(held,new PactAppraisalShop.View(1,changed,1,0,"","")),1),"changed selected gear invalidates");
+  need(!PactGearCompare.sameSnapshot(rows,List.of(new PactAppraisalShop.View(0,changed,0,0,"Đang cầm trên tay",""),selected),1),"changed equipped gear invalidates");
+  System.out.println("NATIVE COMPARE PASS");
+ }
+ static void otherReceipts()throws Exception{
+  var p=actors.get(2);var inv=p.m_150109_();
+  inv.m_6836_(5,new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft","iron_ingot")),12));
+  var before=Isekai.book(p).coin();
+  need(PactAppraisal.action(p,"appraisal open 8101")==1,"appraisal native open");
+  var f=PactAppraisalShop.frame(p);need(PactAppraisal.action(p,"appraisal pick "+f.session()+" "+f.revision()+" 5 0")==1,"appraisal native select");
+  f=PactAppraisalShop.frame(p);int coins=f.coins();String sale="appraisal sell "+f.session()+" "+f.revision()+" "+f.quote();
+  need(coins>0&&PactAppraisal.action(p,sale)==1&&inv.m_8020_(5).m_41619_()&&Isekai.book(p).coin().equals(before.add(BigInteger.valueOf(coins))),"appraisal exact durable credit");
+  var receipt=PactActionReceipt.get(p,PactActionReceipt.APPRAISAL);
+  need(receipt.stage()==PactActionReceipt.Stage.DONE&&receipt.cost()==coins&&receipt.amount()==12,"appraisal exact receipt");
+  need(PactAppraisal.action(p,sale)==0&&Isekai.book(p).coin().equals(before.add(BigInteger.valueOf(coins))),"appraisal replay");
+  PactAppraisalShop.close(p);
+  p=actors.get(3);before=Isekai.book(p).coin();int total=Realm.get(Shop14.bag(p),"total"),now=Star.now(),cost=PactOrbit.payment(2,1);
+  var offer=PactStore.offer(p);
+  need(PactOrbit.quoted(p,2,1,-1,now,offer.token(),cost)==1&&Isekai.book(p).coin().equals(before.subtract(BigInteger.valueOf(cost))),"wheel exact paid");
+  need(PactOrbit.quoted(p,2,1,-1,now,offer.token(),cost)==1&&Isekai.book(p).coin().equals(before.subtract(BigInteger.valueOf(cost))),"wheel pending replay");
+  PactOrbit.tick(p,now+6);
+  receipt=PactActionReceipt.get(p,PactActionReceipt.ORBIT);
+  need(receipt.stage()==PactActionReceipt.Stage.DONE&&Realm.get(Shop14.bag(p),"total")==total+1&&Realm.get(Shop14.bag(p),"orbitN")==0,"wheel result exactly once");
+  var after=Isekai.book(p).coin();PactOrbit.tick(p,now+7);
+  need(PactOrbit.quoted(p,2,1,-1,now+8,offer.token(),cost)==1&&Isekai.book(p).coin().equals(after)&&Realm.get(Shop14.bag(p),"total")==total+1,"complete replay no second spin");
+  p=actors.get(4);Shop14.add(Shop14.bag(p),Luck.key[1],2);
+  need(PactOrbit.start(p,4,1,-1,now)==1&&PactActionReceipt.get(p,PactActionReceipt.ORBIT).stage()==PactActionReceipt.Stage.PAID,"paid gear spin not settled");
+  System.out.println("NATIVE APPRAISAL ORBIT WRITE PASS");
+ }
+ static void otherRead(ServerPlayer p,int index)throws Exception{
+  if(index==2){
+   var r=PactActionReceipt.get(p,PactActionReceipt.APPRAISAL);
+   need(r!=null&&r.stage()==PactActionReceipt.Stage.DONE&&p.m_150109_().m_8020_(5).m_41619_(),"appraisal receipt and inventory restart");
+   need(PactAppraisal.action(p,"appraisal open 8102")==1&&PactAppraisalShop.frame(p).message().contains(r.token().substring(0,12)),"reopen shows exact receipt");
+   PactAppraisalShop.close(p);
+  }
+  if(index==3){
+   var r=PactActionReceipt.get(p,PactActionReceipt.ORBIT);var coin=Isekai.book(p).coin();int total=Realm.get(Shop14.bag(p),"total");
+   need(r!=null&&r.stage()==PactActionReceipt.Stage.DONE&&PactOrbit.quoted(p,r.kind(),r.amount(),-1,Star.now(),r.token(),r.cost())==1&&Isekai.book(p).coin().equals(coin)&&Realm.get(Shop14.bag(p),"total")==total,"wheel completed restart replay");
+  }
+  if(index==4){
+   var r=PactActionReceipt.get(p,PactActionReceipt.ORBIT);var coin=Isekai.book(p).coin();int total=Realm.get(Shop14.bag(p),"total");
+   need(r!=null&&r.stage()==PactActionReceipt.Stage.PAID&&Realm.get(Shop14.bag(p),"orbitN")==1,"wheel pending restart");
+   PactOrbit.tick(p,Star.now()+10);
+   need(PactActionReceipt.get(p,PactActionReceipt.ORBIT).stage()==PactActionReceipt.Stage.DONE&&Realm.get(Shop14.bag(p),"total")==total+1&&Isekai.book(p).coin().equals(coin),"paid gear spin recovered, no second debit");
+   PactOrbit.tick(p,Star.now()+20);need(Realm.get(Shop14.bag(p),"total")==total+1,"restored wheel exactly once");
+  }
+ }
+ static void storeWrite()throws Exception{
+  var p=actors.get(0);var wallet=PactGift3.wallet(p);
+  BigInteger before=new Journey(wallet).coin();
+  int item=PactStatus.personal(p,"qshop0"),pending=PactStatus.personal(p,"pending"),cost=PactStore.total(0,2);
+  var offer=PactStore.offer(p);
+  need(PactStore.quoted(p,0,2,offer.token(),cost+1)==0&&new Journey(wallet).coin().equals(before),"wrong total denied");
+  need(PactStore.quoted(p,0,2,offer.token(),cost)==1,"native mail order");
+  var receipt=PactStoreReceipt.get(p);
+  need(receipt.done()&&PactStoreReceipt.diskMarker(p)==receipt.marker()&&new Journey(wallet).coin().equals(before.subtract(BigInteger.valueOf(cost))),"exact durable mail debit");
+  need(PactStatus.personal(p,"qshop0")==item+2&&PactStatus.personal(p,"pending")==pending+2,"single mail enqueue");
+  need(PactStore.quoted(p,0,2,offer.token(),cost)==1&&PactStatus.personal(p,"qshop0")==item+2&&new Journey(wallet).coin().equals(before.subtract(BigInteger.valueOf(cost))),"mail replay no second change");
+  p=actors.get(1);wallet=PactGift3.wallet(p);before=new Journey(wallet).coin();int tickets=Realm.get(Shop14.bag(p),Luck.key[0]);
+  offer=PactStore.offer(p);cost=PactStore.total(20,1);
+  need(PactStore.quoted(p,20,1,offer.token(),cost)==1&&Realm.get(Shop14.bag(p),Luck.key[0])==tickets+1&&PactStoreReceipt.get(p).done(),"one durable ticket");
+  need(PactStore.quoted(p,20,1,offer.token(),cost)==1&&Realm.get(Shop14.bag(p),Luck.key[0])==tickets+1&&new Journey(wallet).coin().equals(before.subtract(BigInteger.valueOf(cost))),"ticket replay no double debit");
+  var next=PactStore.offer(p);
+  need(!next.token().equals(offer.token()),"fresh quote only after use");
+  // Persist a paid, undelivered mail order; recover in a different JVM.
+  p=actors.get(4);cost=PactStore.total(0,1);
+  var order=new PactStoreReceipt.Order(PactStoreReceipt.token(),PactStoreReceipt.nextMarker(p),0,1,cost,
+   PactStatus.personal(p,"qshop0"),PactStatus.personal(p,"pending"),Pact.name(p),System.currentTimeMillis(),false);
+  need(Shop14.pay(p,cost),"fixture pending debit");PactStoreReceipt.put(p,order);PactCosmeticReceiptStore.flush(p);
+  need(!PactStoreReceipt.get(p).done(),"unfinished paid order");
+  System.out.println("NATIVE STORE WRITE PASS");
+ }
+ static void storeRead(ServerPlayer p,int index)throws Exception{
+  if(index!=0&&index!=1&&index!=4)return;
+  var order=PactStoreReceipt.get(p);need(order!=null,"store receipt loaded");
+  var before=new Journey(PactGift3.wallet(p)).coin();
+  if(index==4)need(!order.done(),"pending mail after restart");
+  else need(order.done(),"completed store receipt after restart");
+  need(PactStore.quoted(p,order.id(),order.qty(),order.token(),order.cost())==1&&new Journey(PactGift3.wallet(p)).coin().equals(before),"durable restored replay");
+  if(index==4){
+   need(PactStoreReceipt.get(p).done()&&PactStoreReceipt.diskMarker(p)==order.marker()&&PactStatus.personal(p,"qshop0")==order.oldItem()+1,"pending order recovered exactly");
+   need(PactStore.quoted(p,order.id(),order.qty(),order.token(),order.cost())==1&&PactStatus.personal(p,"qshop0")==order.oldItem()+1,"recovered order replay");
+  }
+ }
  static void inspect(MinecraftServer s)throws Exception{
   PactCosmeticNet.drain(s);
   int bought=0;boolean gap=false;
@@ -112,6 +211,7 @@ public final class NativeQueueProbe {
   // Vanilla may grant unrelated passive RPG coins between ticks. Snapshot
   // each exact wallet at the final checkpoint, not a hard-coded initial balance.
   // The debit was measured synchronously above, before any other game tick.
+  gearCompare();storeWrite();otherReceipts();
   var checkpoint=new ArrayList<String>();
   for(var p:actors){PactCosmeticReceiptStore.flush(p);checkpoint.add(new Journey(PactGift3.wallet(p)).coin().toString());}
   // Simulate a crash after a verified debit and before issuing any YSM grant.
@@ -135,6 +235,7 @@ public final class NativeQueueProbe {
    var p=actor(s,i);
    need(storage(s).m_78435_(p)!=null,"real saved player loaded");
    var w=PactGift3.wallet(p);
+   storeRead(p,i);otherRead(p,i);
    if(i<4){
     need("PURCHASED".equals(PactCosmeticServer.receiptResult(p,0,1000+i))&&new Journey(w).coin().equals(new BigInteger(expected.get(i))),"durable replay after restart");
     need("EQUIPPED".equals(PactCosmeticServer.equip(p,0)),"owned still wears");
@@ -147,7 +248,7 @@ public final class NativeQueueProbe {
     need(PactCosmeticReceiptStore.get(saved(s,p.m_20148_()),0).stage()==PactCosmeticReceipt.Stage.GRANTED,"reconciled save readback");
    }
   }
-  done=true;cleanup();System.out.println("NATIVE PURCHASE RESTART PASS");
+  done=true;cleanup();System.out.println("NATIVE STORE RESTART PASS");System.out.println("NATIVE APPRAISAL ORBIT RESTART PASS");System.out.println("NATIVE PURCHASE RESTART PASS");
  }
  static void cleanup(){if(players!=null)players.removeAll(actors);if(lookup!=null)for(var p:actors)lookup.remove(p.m_20148_());}
  @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e){

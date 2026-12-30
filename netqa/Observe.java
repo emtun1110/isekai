@@ -23,6 +23,17 @@ public class Observe {
    }
   });
  }
+ static int warningShot,warningAt;
+ static java.lang.reflect.Field warningField;
+ static java.lang.reflect.Method warningGrid;
+ static boolean warningVisible()throws Exception{
+  if(warningField==null){warningField=PactBossFxClient.class.getDeclaredField("active");warningField.setAccessible(true);}
+  for(Object value:((Map<?,?>)warningField.get(null)).values()){
+   if(warningGrid==null){warningGrid=value.getClass().getDeclaredMethod("grid");warningGrid.setAccessible(true);}
+   if(warningGrid.invoke(value)!=null)return true;
+  }
+  return false;
+ }
  static int n,frames,pass;
  static long last;
  static final long[] times=new long[900];
@@ -55,6 +66,13 @@ public class Observe {
   if(pass==2&&mc.f_91080_ instanceof PactAtlas menu&&!menu.query.isEmpty())System.out.println("OBS OPEN ECHO "+menu.query.length());
   if(pass==2&&mc.f_91080_==null){pass=3;System.out.println("OBS CLOSED");}
   if(pass!=3||mc.f_91080_!=null){last=0;return;}
+  if(Boolean.getBoolean("isekai.bossEvidence")&&warningShot<2&&n>=warningAt&&
+     "isekai:tower".equals(mc.f_91073_.m_46472_().m_135782_().toString())&&warningVisible()){
+   Files.createDirectories(out);
+   try(var im=Screenshot.m_92279_(mc.m_91385_())){im.m_85066_(out.resolve("boss-warning-"+(++warningShot)+".png"));}
+   warningAt=n+1200;System.out.println("OBS BOSS WARNING FRAME "+warningShot);
+  }
+
   long now=System.nanoTime();if(last!=0)times[frames++]=now-last;last=now;
   if(frames==times.length){
    long total=0,worst=0;Arrays.sort(times);

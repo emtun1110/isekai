@@ -123,7 +123,13 @@ public final class PactAppraisalShop {
    if(f.length!=3||positive(f[2])<=0)return 0;
    int client=positive(f[2]);
    if(!safe(p)){close(p);terminal(p,client,0,0,deniedReason(p));return 0;}
-   var s=new Session(client,PactAppraisal.nextToken(),now(p)+SESSION_TTL,capture(p),p.m_284548_());sessions.put(p,s);send(p,s);return 1;
+   var s=new Session(client,PactAppraisal.nextToken(),now(p)+SESSION_TTL,capture(p),p.m_284548_());
+   try{
+    var last=PactActionReceipt.get(p,PactActionReceipt.APPRAISAL);
+    if(last!=null){if(last.stage()==PactActionReceipt.Stage.COMMITTED)PactActionReceipt.settle(p,PactActionReceipt.APPRAISAL,last);
+     last=PactActionReceipt.get(p,PactActionReceipt.APPRAISAL);s.message=bounded(PactActionReceipt.label(last),256);}
+   }catch(RuntimeException bad){s.message=PactActionReceipt.WAIT;}
+   sessions.put(p,s);send(p,s);return 1;
   }
   // An open can be abandoned before the client learns the server session ID.
   // Ordered commands on this authenticated player connection correlate using
@@ -169,11 +175,18 @@ public final class PactAppraisalShop {
    if(q.divine()&&!q.warned()){
     s.quote=new PactAppraisal.Quote(PactAppraisal.nextToken(),q.expiry(),q.rows(),q.coins(),0,-1,"-",true,true);s.revision++;s.message="Xem toàn bộ món V+ và trang bị Mua Sao đặc biệt trước khi xác nhận.";send(p,s);return 1;
    }
+   if(!PactActionReceipt.available(p,PactActionReceipt.APPRAISAL))return reject(p,s,PactActionReceipt.WAIT);
+   var receipt=new PactActionReceipt.Entry(PactStoreReceipt.token(),0,q.rows().stream().mapToInt(PactAppraisal.Row::qty).sum(),q.coins(),
+    System.currentTimeMillis(),PactActionReceipt.Stage.COMMITTED,PactActionReceipt.appraisalSummary(q));
    // Consume the quote before any inventory/currency mutation, on the server thread.
    s.quote=null;s.selected.clear();s.revision++;
    var gems=new HashMap<String,Integer>();for(var r:q.rows())if(r.gem()>0)gems.merge(PactAwake.key(r.gem(),r.grade()),1,Integer::sum);
    for(var r:q.rows())r.ref().m_41774_(r.qty());for(var g:gems.entrySet())Pact.inc(p,g.getKey(),g.getValue());
-   Realm.credit(p,q.coins());p.m_150109_().m_6596_();s.inventory=capture(p);s.message="Đã bán • +"+q.coins()+" xu"+(gems.isEmpty()?"":" • Đã hoàn ngọc.");send(p,s);return 1;
+   Realm.credit(p,q.coins());p.m_150109_().m_6596_();
+   PactActionReceipt.put(p,PactActionReceipt.APPRAISAL,receipt);s.inventory=capture(p);
+   boolean saved=PactActionReceipt.settle(p,PactActionReceipt.APPRAISAL,receipt);
+   s.message=saved?"Đã bán • +"+q.coins()+" xu"+(gems.isEmpty()?"":" • Đã hoàn ngọc."):PactActionReceipt.WAIT;
+   send(p,s);return saved?1:0;
   }
   return reject(p,s,"Yêu cầu không hợp lệ.");
  }

@@ -8,7 +8,7 @@ import vn.isekai.Isekai.Room;
 /** Display-only snapshot of the same director, stage and reward plan used by the server. */
 final class PactTowerView {
  private PactTowerView(){}
- static final int FIELD=30,MAX=260,MAX_SCHEDULE=4800,SCHEMA=3;
+ static final int FIELD=30,MAX=512,MAX_SCHEDULE=4800,SCHEMA=3;
  static final BigInteger FIVE=BigInteger.valueOf(5);
  static final String PREVIEW="@towerPreview3",RISK="@towerRisk3";
  record View(String floor,String zone,String objective,String danger,String bossFloor,String boss,
@@ -87,6 +87,49 @@ final class PactTowerView {
  static boolean reserveBlocked(ServerPlayer p){
   return Pact.db(p).root.m_128469_(PactCheckpoint.owner(Isekai.id(p))).m_128441_(PactCheckpoint.RESERVE);
  }
+ static String checkpointKey(Stage stage,boolean solo){
+  return (stage.n>500?"sky2/":"")+stage.depth+"/"+stage.red+"/"+stage.risk+(solo?"/solo":"/team");
+ }
+ static int savedRound(net.minecraft.nbt.CompoundTag owner,Stage stage,boolean solo){
+  var t=owner.m_128469_(checkpointKey(stage,solo));
+  if(stage.n>500&&PactCheckpoint.expired(t.m_128451_("minute"),PactCheckpoint.minute()))return 0;
+  int round=t.m_128451_("round");return round>0&&round<stage.waves?round:0;
+ }
+ static String checkpointSummary(ServerPlayer p,Stage stage,Room room){
+  UUID id=Isekai.id(p);
+  var owner=Pact.db(p).root.m_128469_(PactCheckpoint.owner(id));
+  var rows=new ArrayList<String>();
+  if(room!=null&&!room.training){
+   String mode=room.solo?"Solo":"Tổ đội";
+   rows.add(mode+" • lượt đang chạy, đợt "+Math.max(0,room.phase)+"/"+stage.waves);
+   int round=savedRound(owner,stage,room.solo);
+   if(round>0)rows.add("Mốc đã lưu: vào lại từ đợt "+(round+1)+" theo đúng chế độ");
+   var seat=PactReturn.away.get(id);
+   if(seat!=null&&seat.room()==room&&PactReturn.eligible(room,id)&&PactRoomSession.game().rooms.get(room.id)==room)
+    rows.add("Ghế hiện tại còn "+seat.seconds()+"s; quay lại tự động theo luật cũ");
+   else if(room.phase>0)rows.add("Mất kết nối giữa trận: ghế giữ tối đa 5 phút nếu lượt còn");
+  }else if(room==null){
+   for(boolean solo:new boolean[]{true,false}){
+    for(int variant=0;variant<3;variant++){
+     if(variant==2&&stage.n<=500)continue;
+     var candidate=variant==0?stage:new Stage(stage.depth,true,variant==2);
+     int round=savedRound(owner,candidate,solo);
+     if(round>0)rows.add((solo?"Solo":"Tổ đội")+(variant==2?" Liều lĩnh":variant==1?" Cổng đỏ":" thường")+": từ đợt "+(round+1));
+    }
+   }
+   if(rows.isEmpty()){
+    boolean legacy=Pact.d(p).m_128441_("floor320")||Pact.d(p).m_128441_("boss330");
+    rows.add(legacy?"Có mốc cũ cần máy chủ đối chiếu chế độ":"Chưa có mốc hoàn thành đợt cho tầng kế");
+   }else rows.add("Không dùng mốc Solo cho Tổ đội hoặc ngược lại");
+  }else rows.add("Luyện boss không lưu mốc tiến tầng");
+  var queue=PactCheckpoint.queue(owner);
+  if(queue==null)rows.add("Thư thắng tầng cần đối soát");
+  else{
+   int pending=queue.size()+(owner.m_128441_(PactCheckpoint.RESERVE)?1:0)+(!owner.m_128461_("ticket").isEmpty()?1:0);
+   if(pending>0)rows.add("Thư thắng tầng chờ: "+pending+(owner.m_128441_(PactCheckpoint.RESERVE)?" • nhận thư trước khi vào tầng mới":""));
+  }
+  return String.join(" • ",rows);
+ }
  static View server(ServerPlayer p){
   Room r=PactEncounter.room(p);
   var j=Isekai.book(p);
@@ -127,6 +170,7 @@ final class PactTowerView {
   if(r==null)progress+=" • "+PactSideTrial.personal(p);
   else if(PactFrontier.map(r).side!=null&&PactSideTrial.geometry(p.m_284548_(),r,PactFrontier.map(r)))
    progress+=" • "+PactSideTrial.hint(PactFrontier.map(r).side);
+  progress+=" • "+checkpointSummary(p,stage,r);
   boolean first=j.next().equals(stage.depth);
   boolean earned=r!=null&&PactVictory.treasure(r,Isekai.id(p));
   boolean possible=treasureScheduled(stage,training,phase==0?1:phase);

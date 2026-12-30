@@ -109,10 +109,55 @@ final class PactStore {
  static int remaining(net.minecraft.nbt.CompoundTag bag,int id,int day){
   return remaining(goods[id],day,Realm.get(bag,"atlasDay"+id),Realm.get(bag,"atlasUsed"+id));
  }
+ // Stable for a single current connection and unchanged wallet/day. This
+ // prevents an old confirmation from purchasing again after reconnect.
+ record Offer(String token,long expiry,int day,String balance,int ordinary,int premium){}
+ private static final Map<ServerPlayer,Offer> offers=new WeakHashMap<>();
+ static Offer offer(ServerPlayer p){
+  long now=System.nanoTime();int day=Cycle.day();String balance=Isekai.book(p).coin().toString();
+  var bag=Shop14.bag(p);int ordinary=Realm.get(bag,Luck.key[0]),premium=Realm.get(bag,Luck.key[1]);
+  var old=offers.get(p);
+  if(old!=null&&old.expiry>now&&old.day==day&&old.balance.equals(balance)&&old.ordinary==ordinary&&old.premium==premium)return old;
+  var fresh=new Offer(PactStoreReceipt.token(),now+45_000_000_000L,day,balance,ordinary,premium);
+  offers.put(p,fresh);return fresh;
+ }
+ static String quoteToken(String[] data){
+  for(String row:data)if(row.startsWith("shopq:"))for(String part:row.substring(6).split(","))
+   if(part.matches("token=[0-9a-f]{32}"))return part.substring(6);
+  return "";
+ }
+ static int quoted(ServerPlayer p,int id,int q,String token,int cost){
+  if(total(id,q)!=cost||cost<=0||!token.matches("[0-9a-f]{32}"))return 0;
+  PactStoreReceipt.Order last;
+  try{last=PactStoreReceipt.get(p);}catch(RuntimeException e){menuSay(p,PactStoreReceipt.WAIT);return 0;}
+  if(last!=null&&last.token().equals(token))return buy(p,id,q,token);
+  if(!consumeOffer(p,token)){menuSay(p,"Báo giá đã đổi. Chưa trừ xu; mở lại cửa hàng.");send(p,true);return 0;}
+  return buy(p,id,q,token);
+ }
+ static boolean consumeOffer(ServerPlayer p,String token){
+  var v=offers.get(p);var bag=Shop14.bag(p);
+  if(v==null||!v.token.equals(token)||v.expiry<=System.nanoTime()||v.day!=Cycle.day()||
+      !v.balance.equals(Isekai.book(p).coin().toString())||v.ordinary!=Realm.get(bag,Luck.key[0])||v.premium!=Realm.get(bag,Luck.key[1]))return false;
+  offers.remove(p);return true;
+ }
+ static int checkReceipt(ServerPlayer p){
+  boolean ok=true,any=false;
+  try{
+   var last=PactStoreReceipt.get(p);
+   if(last!=null){any=true;boolean done=PactStoreReceipt.settle(p,last);menuSay(p,done?last.result():PactStoreReceipt.WAIT);ok&=done;}
+  }catch(RuntimeException e){menuSay(p,PactStoreReceipt.WAIT);ok=false;any=true;}
+  for(String type:List.of(PactActionReceipt.APPRAISAL,PactActionReceipt.ORBIT))try{
+   var last=PactActionReceipt.get(p,type);if(last==null)continue;any=true;
+   if(last.stage()==PactActionReceipt.Stage.COMMITTED)PactActionReceipt.settle(p,type,last);
+   last=PactActionReceipt.get(p,type);menuSay(p,PactActionReceipt.label(last));ok&=last.stage()==PactActionReceipt.Stage.DONE;
+  }catch(RuntimeException e){menuSay(p,PactActionReceipt.WAIT);ok=false;any=true;}
+  if(!any)menuSay(p,"Chưa có giao dịch mới.");
+  send(p,true);return ok?1:0;
+ }
  static String limitWire(ServerPlayer p){
   var bag=Shop14.bag(p);int day=Cycle.day();var out=new StringJoiner(",","shopq:","");
   for(int id=0;id<goods.length;id++)if(goods[id].cap()>0)out.add(id+"="+remaining(bag,id,day));
-  return out.toString();
+  out.add("token="+offer(p).token);return out.toString();
  }
  static String quotaText(String[] info,int id){
   int cap=goods[id].cap();if(cap==0)return "";
@@ -138,28 +183,43 @@ final class PactStore {
   int max=new net.minecraft.world.item.ItemStack(item).m_41741_();
   return max<1?-1:(q*g.qty()+max-1)/max;
  }
- static int buy(ServerPlayer p,int id,int q){
+ static int buy(ServerPlayer p,int id,int q){return buy(p,id,q,PactStoreReceipt.token());}
+ static int buy(ServerPlayer p,int id,int q,String token){
   int cost=total(id,q);
-  if(cost<0)return 0;
+  if(cost<0||token==null||!token.matches("[0-9a-f]{32}"))return 0;
+  PactStoreReceipt.Order previous;
+  try{previous=PactStoreReceipt.get(p);}catch(RuntimeException e){menuSay(p,PactStoreReceipt.WAIT);return 0;}
+  if(previous!=null){
+   if(previous.token().equals(token)){
+    if(previous.id()!=id||previous.qty()!=q){menuSay(p,"Mã đơn không khớp.");return 0;}
+    boolean settled=PactStoreReceipt.settle(p,previous);
+    menuSay(p,settled?previous.result():PactStoreReceipt.WAIT);send(p,true);return settled?1:0;
+   }
+   if(!previous.done()){
+    boolean settled=PactStoreReceipt.settle(p,previous);
+    menuSay(p,settled?"Đơn trước: "+previous.result()+" • Mở lại cửa hàng trước khi mua tiếp.":PactStoreReceipt.WAIT);
+    send(p,true);return 0;
+   }
+  }
   var g=goods[id];boolean ticket=g.ticket();
   var bag=Shop14.bag(p);int day=Cycle.day(),left=remaining(bag,id,day);
-  if(left>=0&&q>left){
-   menuSay(p,"Chỉ còn "+left+"/"+g.cap()+" gói hôm nay. Đặt lại lúc 0h Việt Nam.");
-   send(p,true);return 0;
-  }
+  if(left>=0&&q>left){menuSay(p,"Chỉ còn "+left+"/"+g.cap()+" gói hôm nay. Đặt lại lúc 0h Việt Nam.");send(p,true);return 0;}
   var b=p.m_20194_().m_129896_();
   String name=Pact.name(p);
   String[] keys=!ticket?new String[]{"qshop"+id,"pending"}:new String[0];
-  for(String k:keys)if(b.m_83477_("i2"+k)==null||personal(p,k)>10000-q){menuSay(p,"Thư chưa sẵn sàng hoặc đã đầy.");return 0;}
+  for(String k:keys)if(b.m_83477_("i2"+k)==null||personal(p,k)>10000-q||personal(p,k)<0){menuSay(p,"Thư chưa sẵn sàng hoặc đã đầy.");return 0;}
+  if(!ticket&&b.m_83477_("i2dirty")==null){menuSay(p,"Thư chưa sẵn sàng.");return 0;}
   if(ticket&&Realm.get(bag,Luck.key[id-20])>1000000-q){menuSay(p,"Kho vé đã đầy.");return 0;}
+  PactStoreReceipt.Order order;
+  try{order=new PactStoreReceipt.Order(token,PactStoreReceipt.nextMarker(p),id,q,cost,ticket?0:personal(p,"qshop"+id),ticket?0:personal(p,"pending"),name,System.currentTimeMillis(),false);}
+  catch(RuntimeException invalid){menuSay(p,"Chưa thể tạo biên nhận. Chưa trừ xu.");return 0;}
   if(!Shop14.pay(p,cost)){Pact.menuCapture(p,"Chưa trừ xu. Kiểm tra số dư ví.");return 0;}
   if(ticket)Shop14.add(bag,Luck.key[id-20],q);
-  for(String k:keys)b.m_83471_(name,b.m_83477_("i2"+k)).m_83393_(q);
-  b.m_83471_("#world",b.m_83477_("i2dirty")).m_83402_(1);
   if(left>=0){Realm.put(bag,"atlasDay"+id,day);Realm.put(bag,"atlasUsed"+id,g.cap()-left+q);}
-  try{PactCollection.shopReceipt(p,id,q,cost);}catch(RuntimeException ex){com.mojang.logging.LogUtils.getLogger().warn("Unable to record optional shop history",ex);}
-  menuSay(p,g.label()+" • "+q+" gói • −"+cost+" xu • "+(!ticket?"Nhận qua thư":"Đã cộng vé"));
-  send(p,true);return 1;
+  PactStoreReceipt.put(p,order);
+  boolean done=PactStoreReceipt.settle(p,order);
+  menuSay(p,done?order.result():PactStoreReceipt.WAIT);
+  send(p,true);return done?1:0;
  }
  static int spin(ServerPlayer p,int mode,int q){return PactOrbit.start(p,mode,q,-1,Star.now());}
 }

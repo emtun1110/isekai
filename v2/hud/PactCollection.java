@@ -104,10 +104,11 @@ public final class PactCollection {
    rows.add(new PactCollectionPage.Row(learned==0?0:master==5?2:1,k.name(),"Đã học "+learned+"/5 • Tối đa "+master+"/5 • Bậc cao nhất "+max));
   }return rows;
  }
- static void shopReceipt(ServerPlayer p,int id,int q,int cost){
+ static void shopReceipt(ServerPlayer p,int id,int q,int cost,String token,long time){
   if(id<0||id>=PactStore.goods.length||q<1||q>64||PactStore.total(id,q)!=cost)return;
   var root=own(p);var list=root.m_128437_("shopHistory",10);
-  var row=new CompoundTag();row.m_128405_("id",id);row.m_128405_("q",q);row.m_128405_("cost",cost);row.m_128356_("at",System.currentTimeMillis());
+  for(var existing:list)if(((CompoundTag)existing).m_128461_("token").equals(token))return;
+  var row=new CompoundTag();row.m_128359_("token",token);row.m_128405_("id",id);row.m_128405_("q",q);row.m_128405_("cost",cost);row.m_128356_("at",time);
   list.add(0,row);while(list.size()>10)list.remove(list.size()-1);
   root.m_128365_("shopHistory",list);Pact.d(p).m_128365_(KEY,root);
  }
@@ -139,10 +140,20 @@ public final class PactCollection {
     rows.add(new PactCollectionPage.Row(last.stage()==PactCosmeticReceipt.Stage.PENDING?1:2,"Ngoại trang • "+PactCosmeticCatalog.models().get(last.index()).name(),PactCosmeticCatalog.money(last.price())+" • "+outcome));
    }
   }catch(RuntimeException bad){rows.add(new PactCollectionPage.Row(1,"Ngoại trang • biên nhận","Cần kiểm tra; không tự mua lại"));}
+  try{
+   var order=PactStoreReceipt.get(p);
+   if(order!=null&&!order.done())rows.add(new PactCollectionPage.Row(1,"Đơn hàng • "+PactStore.goods[order.id()].label(),
+    "Mã "+order.token().substring(0,12)+" • "+shopTime(order.time())+" • đang đối soát • "+order.qty()+" gói • −"+order.cost()+" xu; mở Cửa hàng → Biên nhận"));
+  }catch(RuntimeException bad){rows.add(new PactCollectionPage.Row(1,"Đơn hàng • biên nhận","Cần đối soát; không mua lại"));}
+  for(String key:List.of(PactActionReceipt.APPRAISAL,PactActionReceipt.ORBIT))try{
+   var receipt=PactActionReceipt.get(p,key);
+   if(receipt!=null)rows.add(new PactCollectionPage.Row(receipt.stage()==PactActionReceipt.Stage.DONE?2:1,
+    key.equals(PactActionReceipt.APPRAISAL)?"Thu mua • biên nhận":"Vòng quay • biên nhận",PactActionReceipt.label(receipt)));
+  }catch(RuntimeException bad){rows.add(new PactCollectionPage.Row(1,"Biên nhận giao dịch","Cần đối soát; không xác nhận lại"));}
   for(var raw:own(p).m_128437_("shopHistory",10)){
    if(!(raw instanceof CompoundTag t))continue;int id=t.m_128451_("id"),q=t.m_128451_("q"),cost=t.m_128451_("cost");
    if(id<0||id>=PactStore.goods.length||PactStore.total(id,q)!=cost)continue;
-   rows.add(new PactCollectionPage.Row(2,"Mua "+PactStore.goods[id].label(),shopTime(t.m_128454_("at"))+" • "+q+" gói • −"+cost+" xu • "+(PactStore.goods[id].ticket()?"Đã cộng vé":"Đã gửi thư")));
+   rows.add(new PactCollectionPage.Row(2,"Mua "+PactStore.goods[id].label(),(t.m_128461_("token").matches("[0-9a-f]{32}")?"Mã "+t.m_128461_("token").substring(0,12)+" • ":"")+shopTime(t.m_128454_("at"))+" • "+q+" gói • −"+cost+" xu • "+(PactStore.goods[id].ticket()?"Đã cộng vé":"Đã gửi thư")));
   }
   String floor=Journey.fmt(Isekai.book(p).best());
   rows.add(new PactCollectionPage.Row(Isekai.book(p).best().signum()>0?1:0,"Tiến độ Tháp","Mốc đã lưu: "+floor+" • không suy đoán boss đã hạ"));

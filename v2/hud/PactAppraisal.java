@@ -164,13 +164,21 @@ final class PactAppraisal {
     quotes.put(p,new Quote(nextToken(),q.expiry,q.rows,q.coins,q.resource,q.resourceSlot,q.resourceKey,true,true));
     send(p,"Có Thần khí V+ hoặc trang bị Mua Sao đặc biệt. Bấm xác nhận lần nữa nếu thật sự muốn bán.");return 1;
    }
+   if(!PactActionReceipt.available(p,PactActionReceipt.APPRAISAL)){send(p,PactActionReceipt.WAIT);return 0;}
+   int credited=q.coins-(exchange?q.resource*20:0);
+   var names=new StringJoiner(" • ","Đã bán "+q.rows.stream().mapToInt(Row::qty).sum()+" món • +"+Math.max(0,credited)+" xu • ","");
+   for(var r:q.rows)names.add(PactGearDetail.clean(r.saved.m_41786_().getString(),64)+" ×"+r.qty);
+   if(exchange)names.add("đổi "+q.resource+" vật liệu "+q.resourceKey);
+   var receipt=new PactActionReceipt.Entry(PactStoreReceipt.token(),0,q.rows.stream().mapToInt(Row::qty).sum(),Math.max(0,credited),
+    System.currentTimeMillis(),PactActionReceipt.Stage.COMMITTED,PactGearDetail.clean(names.toString(),1800));
    for(var r:q.rows)r.ref.m_41774_(r.qty);
    if(exchange)inv.m_6836_(q.resourceSlot,new ItemStack(Economy.item(q.resourceKey),q.resource));
    for(var g:gems.entrySet())Pact.inc(p,g.getKey(),g.getValue());
-   int credited=q.coins-(exchange?q.resource*20:0);
    if(credited>0)Realm.credit(p,credited);
    inv.m_6596_();
-   send(p,"Đã bán. Xu và ngọc đã trả; không thể xác nhận lại.");return 1;
+   PactActionReceipt.put(p,PactActionReceipt.APPRAISAL,receipt);
+   boolean saved=PactActionReceipt.settle(p,PactActionReceipt.APPRAISAL,receipt);
+   send(p,saved?"Đã bán. Xu và ngọc đã trả; không thể xác nhận lại.":PactActionReceipt.WAIT);return saved?1:0;
   }
   return reject(p);
  }

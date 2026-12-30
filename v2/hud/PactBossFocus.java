@@ -202,7 +202,7 @@ final class PactBossFocus {
    tracked=true;lastX=boss.m_20185_();lastZ=boss.m_20189_();
   }
   mode=mode(profile,false,true,distance,visible,stalled,clock);
-  nextPath=now+profile.refresh();lastPath=now;lastMode=mode;
+  nextPath=now+roomRefresh(profile,r.id);lastPath=now;lastMode=mode;
   if(mode==Mode.STRAFE||mode==Mode.RETREAT||mode==Mode.RECOVER){
    int direction=(Math.floorDiv(clock,profile.cycle())+life.signature)%2==0?1:-1;
    // Two path attempts at most: try a safe lateral route, otherwise native pursuit. No teleport fallback.

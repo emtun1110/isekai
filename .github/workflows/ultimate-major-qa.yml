@@ -2,7 +2,7 @@ name: Ultimate QA (no release)
 on:
   push:
     branches: [qa/ultimate-major-0.3.49]
-    paths: ['v2/Update.java','v2/Pair.java','v2/Launcher.java','v2/build5.py','v2/release_assets.py','v2/ultimate051/**','qa/ultimate/*.java','qa/ultimate/*.sh','v2/hud/Gallery*.java','v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud038/src/AtlasSessionMemory.java','v2/hud/PactKeys.java','v2/hud/PactWire.java','v2/hud/PactJobCombat.java','v2/hud/PactSkillInfo.java','v2/hud/PactSkillQuote.java','v2/hud/PactSide*.java','v2/hud/PactFrontier.java','v2/hud/PactMayaAccess.java','v2/hud/PactMayaStyle.java','v2/hud/PactMayaPermissions.java','v2/hud/Pact.java','v2/hud/PactIsles.java','v2/hud/PactTowerView.java','v2/hud/PactCollection*.java','v2/hud/PactEncounter.java','v2/hud/PactStore.java','v2/hud/PactBossFocus.java','v2/hud/PactCosmetic*.java','v2/hud/PactMayaWork*.java','v2/hud/PactBloom.java','v2/hud/PactHarbor*.java','qa/ultimate/*.py','qa/ultimate/purchase/**','netqa/latency.py','qa/ultimate/Probe.java','.github/workflows/ultimate-major-qa.yml']
+    paths: ['v2/Update.java','v2/Pair.java','v2/Launcher.java','v2/build5.py','v2/release_assets.py','v2/ultimate051/**','qa/ultimate/*.java','qa/ultimate/*.sh','v2/hud/Gallery*.java','v2/astral14/src/SigilDraw.java','v2/hud038/src/PactAtlas.java','v2/hud038/src/AtlasSessionMemory.java','v2/hud/PactKeys.java','v2/hud/PactWire.java','v2/hud/PactJobCombat.java','v2/hud/PactSkillInfo.java','v2/hud/PactSkillQuote.java','v2/hud/PactSide*.java','v2/hud/PactFrontier.java','v2/hud/PactMayaAccess.java','v2/hud/PactMayaStyle.java','v2/hud/PactMayaPermissions.java','v2/hud/Pact.java','v2/hud/PactIsles.java','v2/hud/PactTowerView.java','v2/hud/PactCollection*.java','v2/hud/PactEncounter.java','v2/hud/PactStore*.java','v2/hud/PactMenuFlow.java','v2/hud/PactAppraisal*.java','v2/hud/PactGearCompare.java','v2/hud/PactActionReceipt.java','v2/hud/PactOrbit.java','v2/hud/PactBossFocus.java','v2/hud/PactBossMotionPlan.java','v2/hud/PactBossFx*.java','v2/tests/BossFxPlanCheck.java','v2/hud/PactCosmetic*.java','v2/hud/PactMayaWork*.java','v2/hud/PactBloom.java','v2/hud/PactHarbor*.java','qa/ultimate/*.py','qa/ultimate/purchase/**','netqa/latency.py','netqa/Observe.java','qa/ultimate/Probe.java','.github/workflows/ultimate-major-qa.yml']
 permissions:
   contents: read
 concurrency:
@@ -46,6 +46,8 @@ jobs:
           mkdir -p work/logic
           javac --release 17 -encoding UTF-8 -d work/logic v2/hud/Pact{CareerCatalog,ShadowCatalog,JobSkills,UiInput,MenuFlow,SkillPulse,TreeBalance,TreeTxn,Travel,TreeReset,CareerCooldown,CareerLedger}.java v2/tests/{transport/UiInputCheck,menuflow/MenuFlowCheck,hotbar/SkillPulseCheck,tree/SkillTreeServerTxnCheck,JobSkillsRankCheck,JobSkillsCooldownCheck,PactJobSkillsCheck,CareerCatalogTenCheck,CareerLedgerTenCheck,CareerCooldownTenCheck,ShadowCatalogCheck}.java
           for t in UiInputCheck MenuFlowCheck SkillPulseCheck JobSkillsRankCheck JobSkillsCooldownCheck PactJobSkillsCheck SkillTreeServerTxnCheck CareerCatalogTenCheck CareerLedgerTenCheck CareerCooldownTenCheck ShadowCatalogCheck; do java -ea -cp work/logic vn.isekai.$t; done
+          javac --release 17 -encoding UTF-8 -d work/logic v2/hud/{TowerProfiles,PactBossFxPlan,PactClientFxBudget}.java v2/tests/BossFxPlanCheck.java
+          java -ea -cp work/logic vn.isekai.BossFxPlanCheck
           python qa/ultimate/overlay.py energy-client
           sha="$(sha256sum work/exact.jar | cut -d' ' -f1)"
           python v2/build5.py
@@ -63,7 +65,7 @@ jobs:
     needs: package
     strategy:
       fail-fast: false
-      matrix: {mode: [solo, gallery, gallery50, gallery300, energy-client, four, boss, boss-group, purchase, maya, side, gui1, gui2, gui3, gui4, gui0, regression, tower-director, tower-reward, tower-durable, career, duo-short]}
+      matrix: {mode: [solo, gallery, gallery50, gallery300, energy-client, four, boss, boss-group, purchase, maya, maya-walk, side, gui1, gui2, gui3, gui4, gui0, regression, tower-director, tower-reward, tower-durable, career, duo-short, perf-island-1, perf-island-2, perf-island-3, perf-menu-1, perf-menu-2, perf-menu-3, perf-tower-1, perf-tower-2, perf-tower-3, perf-boss-1, perf-boss-2, perf-boss-3]}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -111,6 +113,7 @@ jobs:
             boss-group) python -u qa/ultimate/boss_group.py;;
             purchase) python -u qa/ultimate/purchase/native.py;;
             maya) python -u qa/ultimate/maya_native.py;;
+            maya-walk) xvfb-run -a -s "-screen 0 1280x720x24" python -u qa/ultimate/maya_walk.py;;
             side) python -u qa/ultimate/side_native.py;;
             duo-short) sed -i 's/0.3.41/0.3.51/g;s/range(90)/range(3)/' checks/live.py; python -u checks/live.py duo;;
             career) export ISEKAI_SKILL_MENU_WORLD_QA=1; python v2/visual0331/career_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
@@ -125,6 +128,30 @@ jobs:
               if [[ "$mode" == regression ]]; then python v2/visual0331/forge_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
               else python v2/visual0331/tower_native_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps "${mode#tower-}"; fi;;
 
+            perf-*)
+              mode="${{ matrix.mode }}"; trial="${mode##*-}"; scene="${mode#perf-}"; scene="${scene%-*}"
+              lscpu | grep -E 'Model name|CPU.s.:'; free -m; java -version
+              gh release download v0.3.50 -p Isekai-0.3.50-Server.zip -p ISEKAI-0.3.50-Client.mrpack -p SHA256.txt -D matched-baseline
+              echo "$MANIFEST  matched-baseline/SHA256.txt" | sha256sum -c -
+              (cd matched-baseline; grep -E ' (Isekai-0.3.50-Server.zip|ISEKAI-0.3.50-Client.mrpack)$' SHA256.txt | sha256sum -c -)
+              unzip -p matched-baseline/Isekai-0.3.50-Server.zip Server/mods/Isekai-0.3.50.jar >matched-baseline/base.jar
+              unzip -p matched-baseline/ISEKAI-0.3.50-Client.mrpack overrides/mods/Isekai-0.3.50.jar >matched-baseline/base-client.jar
+              cmp matched-baseline/base.jar matched-baseline/base-client.jar; sha256sum matched-baseline/base.jar
+              mv work matched-pristine; mkdir matched-evidence
+              if [[ "$trial" == 2 ]]; then order="B A"; else order="A B"; fi
+              for which in $order; do
+                cp -a matched-pristine work
+                if [[ "$which" == A ]]; then
+                  for d in work/qa/Server/mods work/client/overrides/mods; do
+                    rm "$d/Isekai-0.3.51.jar"; cp matched-baseline/base.jar "$d/Isekai-0.3.50.jar"
+                  done
+                  cp matched-baseline/base.jar work/exact.jar
+                fi
+                xvfb-run -a -s "-screen 0 1280x720x24" python -u qa/ultimate/matched_perf.py "$scene" "$which"
+                cp work/evidence/*.txt matched-evidence/
+                rm -rf work
+              done
+              mkdir -p work/evidence; cp matched-evidence/*.txt work/evidence/;;
             gui*) mode="${{ matrix.mode }}"; xvfb-run -a -s "-screen 0 1920x1080x24" python qa/ultimate/gui_native.py work/exact.jar work/client work/ecj.jar work/gui work/deps "${mode#gui}"; mkdir -p work/evidence; cp work/gui/client/skill-native-evidence/* work/evidence/;;
           esac
       - name: Retain isolated synthetic screenshots and filtered observations
@@ -140,7 +167,7 @@ jobs:
   updater:
     needs: package
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
@@ -155,6 +182,9 @@ jobs:
           export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
           gh release download v0.3.50 -D old
           echo "$MANIFEST  old/SHA256.txt" | sha256sum -c -
+          gh release download v0.3.47 -D legacy81
+          echo "0ebc26e1ccef9fdb44bdcb331820d625b266db20c3b6b5945e9c33fa4736b9d0  legacy81/SHA256.txt" | sha256sum -c -
+          (cd legacy81; sha256sum -c SHA256.txt)
           gh release download v0.3.49 -D legacy
           echo "8c92fe9a16402026299b011be96c0a9787092a48ac02e1acf160bdd56e698a2f  legacy/SHA256.txt" | sha256sum -c -
           (cd legacy; sha256sum -c SHA256.txt)
@@ -175,6 +205,7 @@ jobs:
           for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/upgrade "$t" work/deps; done
           java -Djava.awt.headless=true -cp work/upgrade UpgradeUltimate051Check old staging work/deps 0.3.50
           java -Djava.awt.headless=true -cp work/upgrade UpgradeUltimate051Check legacy staging work/deps 0.3.49
+          java -Djava.awt.headless=true -cp work/upgrade UpgradeUltimate051Check legacy81 staging work/deps 0.3.47
           java -Djava.awt.headless=true -cp work/upgrade PhotonPinCheck
           java -Djava.awt.headless=true -cp work/upgrade PhotonFreshCheck work/deps staging/Smart-Server.zip
           python v2/tests/offline-rpg.py staging 0.3.51
@@ -183,11 +214,13 @@ jobs:
         shell: pwsh
         run: |
           $env:JAVA_HOME=$env:JAVA_HOME_17_X64
-          foreach ($side in @("CLIENT", "SERVER", "BOTH")) {
-            $bat="./staging/CAP-NHAT-$side.bat"
-            & $bat /preview
-            if ($LASTEXITCODE -ne 0) {exit 1}
-            & $bat /check
-            if ($LASTEXITCODE -ne 0) {exit 1}
+          foreach ($directory in @("legacy81", "legacy", "old", "staging")) {
+            foreach ($side in @("CLIENT", "SERVER", "BOTH")) {
+              $bat="./$directory/CAP-NHAT-$side.bat"
+              & $bat /preview
+              if ($LASTEXITCODE -ne 0) {exit 1}
+              & $bat /check
+              if ($LASTEXITCODE -ne 0) {exit 1}
+            }
           }
 

@@ -5,15 +5,15 @@ import java.io.IOException;
 class UpgradeUltimate051Check {
  static void check(boolean ok,String label){if(!ok)throw new AssertionError(label);}
  public static void main(String[] args)throws Exception{
-  if((args.length!=4&&args.length!=5)||!java.util.Set.of("0.3.49","0.3.50").contains(args[3]))throw new IllegalArgumentException("old version");
+  if((args.length!=4&&args.length!=5)||!java.util.Set.of("0.3.47","0.3.49","0.3.50").contains(args[3]))throw new IllegalArgumentException("old version");
   String oldVersion=args[3];
   Path home=Files.createTempDirectory("isekai020").toRealPath();
   System.setProperty("user.home",home.toString());
   try{
    for(boolean server:new boolean[]{true,false}){
-    Path root=Files.createDirectory(home.resolve(server?"host":"client"));
+    Path root=Files.createDirectories(home.resolve("OneDrive").resolve(server?"Máy chủ thử nghiệm":"Máy khách thử nghiệm"));
     Path mods=Files.createDirectories(root.resolve(server?"Server/mods":"mods"));
-    for(String dep:Update.EXTERNAL_MODS.keySet())Files.copy(Path.of(args[2],dep),mods.resolve(dep));
+    for(String dep:Update.EXTERNAL_MODS.keySet())if(!oldVersion.equals("0.3.47")||!dep.equals(Update.PHOTON_MOD))Files.copy(Path.of(args[2],dep),mods.resolve(dep));
     Path profile=root.resolve(server?"Server/world/playerdata/sample.dat":"saves/Test/playerdata/sample.dat");
     Files.createDirectories(profile.getParent());
     Files.writeString(profile,"profile");
@@ -40,7 +40,7 @@ class UpgradeUltimate051Check {
     Path index=next.resolveSibling("MODS.txt");
     Update.apply(root,server,old,Update.hash(old));
     check(Update.healthy(root,server,old.resolveSibling("MODS.txt")),"old");
-    check(Files.exists(mods.resolve(Update.PHOTON_MOD)),"baseline Photon");
+    check(Files.exists(mods.resolve(Update.PHOTON_MOD))!=oldVersion.equals("0.3.47"),"baseline Photon availability");
     // The pinned dependency's network path is verified by the manifest; seed
     // its exact bytes to exercise offline full and Smart update deterministically.
     check(Files.mismatch(Path.of(args[2],Update.YSM_MOD),mods.resolve(Update.YSM_MOD))==-1,"baseline YSM exact");
@@ -67,6 +67,25 @@ class UpgradeUltimate051Check {
      }
     }
     String sum=Update.hash(next);
+    // The older 8.1 baseline does not ship Photon. Reuse the verified file
+    // after proving the old package is healthy; actual fresh download is a
+    // separate PhotonFreshCheck against the official pinned provider.
+    if(oldVersion.equals("0.3.47"))Files.copy(Path.of(args[2],Update.PHOTON_MOD),mods.resolve(Update.PHOTON_MOD));
+    // Real Windows delete-sharing denial on an existing metadata file:
+    // apply may have swapped mods already and must roll back the entire set.
+    if(System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).contains("win")){
+     Path lockFile=root.resolve(server?"CAP-NHAT-SERVER.bat":"CAP-NHAT-CLIENT.bat");
+     String originalBat=Update.hash(lockFile);
+     @SuppressWarnings({"rawtypes","unchecked"}) OpenOption noDelete=(OpenOption)Enum.valueOf((Class)Class.forName("com.sun.nio.file.ExtendedOpenOption"),"NOSHARE_DELETE");
+     try(var held=java.nio.channels.FileChannel.open(lockFile,StandardOpenOption.READ,noDelete)){
+      try{Update.apply(root,server,next,sum);throw new AssertionError("Windows locked file accepted");}
+      catch(IOException expected){}
+      check(oldVersion.equals(Update.version(root,server))&&Update.hash(lockFile).equals(originalBat)&&Files.readString(profile).equals("profile"),"locked file restored old mods/metadata/data");
+     }
+     if(Files.exists(Update.journal(server)))Update.recover(server);
+     check(oldVersion.equals(Update.version(root,server)),"locked recovery");
+     System.out.println("WINDOWS FILE LOCK PASS "+oldVersion+" "+root.getFileName());
+    }
     Path partial=root.resolve("partial");
     try(var in=Files.newInputStream(next)){Files.write(partial,in.readNBytes(4096));}
     try{Update.apply(root,server,partial,sum);throw new AssertionError("partial");}catch(IOException expected){}

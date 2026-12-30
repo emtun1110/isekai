@@ -32,6 +32,8 @@ final class BossFxPlanCheck {
   ok(!PactBossFxPlan.frame(scene(0,2,0,500),12).equals(PactBossFxPlan.frame(scene(0,2,2,500),12)),"stages differ");
   ok(!PactBossFxPlan.frame(scene(0,2,2,500),12).equals(PactBossFxPlan.frame(scene(0,2,2,2500),12)),"chapter boss flair");
   ok(PactBossFxPlan.decode("NaN|bogus")==null&&PactBossFxPlan.decode(PactBossFxPlan.encode(scene(0,2,0,500)).replace("|2.7|","|NaN|"))==null,"malformed packets");
+  ok(PactBossFxPlan.warningLift(0,0,false)==0&&PactBossFxPlan.warningLift(1,0,false)==0,"safe flat noncolor cue");
+  ok(PactBossFxPlan.warningLift(0,0,true)>PactBossFxPlan.warningLift(1,0,true)&&PactBossFxPlan.warningLift(1,0,true)>0&&PactBossFxPlan.warningSize(true)>PactBossFxPlan.warningSize(false),"danger alternating raised cue");
   Object w=new Object();
   int n=0;for(int i=0;i<300;i++)if(PactClientFxBudget.claim(w,1,true))n++;
   int b=0;for(int i=0;i<80;i++)if(PactClientFxBudget.claimBoss(w,1))b++;

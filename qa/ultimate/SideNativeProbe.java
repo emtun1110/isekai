@@ -66,6 +66,11 @@ public final class SideNativeProbe {
   Isekai.set(a,"inside",1);Isekai.set(b,"inside",1);Isekai.set(guest,"inside",1);
   r.spire.enter(r,a);if(!r.solo)r.spire.enter(r,b);
   need(PactSideTrial.geometry(l,r,m)&&PactSideTrial.install(l,r,m),"real chamber geometry and controls "+kind);
+  var ownerTag=new net.minecraft.nbt.CompoundTag();
+  var stageCheck=new Stage(java.math.BigInteger.valueOf(125),false,false);
+  var soloTag=new net.minecraft.nbt.CompoundTag();soloTag.m_128405_("round",1);
+  ownerTag.m_128365_(PactTowerView.checkpointKey(stageCheck,true),soloTag);
+  need(PactTowerView.savedRound(ownerTag,stageCheck,true)==1&&PactTowerView.savedRound(ownerTag,stageCheck,false)==0,"solo/team checkpoint preview separation");
   var coins=Isekai.book(a).read("coin");var depth=Isekai.book(a).depth();
   need(!PactSideTrial.click(guest,r,m,PactSideTrial.center(r,m)),"outsider cannot use chamber");
   if(kind==PactSidePlan.Kind.BELLS){

@@ -79,9 +79,13 @@ public final class PactBossFxClient {
   if(!Double.isFinite(y))return true;
   y+=p.y();
   if(!level.m_8055_(BlockPos.m_274561_(x,y,z)).m_60795_())return true;
+  if(warning){
+   double raised=y+PactBossFxPlan.warningLift(p.x(),p.z(),danger);
+   if(level.m_8055_(BlockPos.m_274561_(x,raised,z)).m_60795_())y=raised;
+  }
   if(!PactClientFxBudget.claimBoss(world,tick))return false;
   int rgb=warning?(danger?PactBossFxPlan.DANGER:PactBossFxPlan.SAFE):p.color();
-  float size=warning?(danger?1.35f:1.05f):s.stage()==2?1.7f:1.25f;
+  float size=warning?PactBossFxPlan.warningSize(danger):s.stage()==2?1.7f:1.25f;
   level.m_7106_(color(rgb,size),x,y,z,0,warning?0:.015,0);
   return true;
  }

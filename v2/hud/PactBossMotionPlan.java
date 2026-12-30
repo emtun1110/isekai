@@ -24,6 +24,10 @@ final class PactBossMotionPlan {
   new Profile(1.04,.98,2.1,10,10,90,6,0,110,1.15,1.00)
  };
  static Profile profile(int signature){return PROFILES[Math.floorMod(signature,PROFILES.length)];}
+ // Stagger routine path refresh between rooms without delaying an initial
+ // target change or changing cast/hit/cooldown scheduling.
+ static int roomRefresh(Profile p,int room){return p.refresh()+Math.floorMod(room,3);}
+
  static Mode mode(Profile p,boolean holding,boolean target,double distance,boolean sight,int stalled,long clock){
   if(holding)return Mode.HOLD;
   if(!target)return Mode.SEARCH;
