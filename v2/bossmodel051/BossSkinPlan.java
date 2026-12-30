@@ -1,0 +1,116 @@
+package vn.isekai;
+import java.util.*;
+/** Original articulated fantasy humanoid meshes, no server or rendering dependency. */
+final class BossSkinPlan {
+ static final int PELVIS=0,CHEST=1,HEAD=2,LU=3,LF=4,LH=5,RU=6,RF=7,RH=8,LT=9,LS=10,LB=11,RT=12,RS=13,RB=14,HAIR=15,CAPE=16,SKIRT=17,WINGL=18,WINGR=19;
+ static final int[][] PARENTS={{-1},{0},{1},{1},{3},{4},{1},{6},{7},{0},{9},{10},{0},{12},{13},{2},{1},{0},{1},{1}};
+ record V(float x,float y,float z,float u,float v){}
+ record Quad(int part,int mat,V a,V b,V c,V d,float nx,float ny,float nz){}
+ record Pivot(float x,float y,float z){}
+ record Model(String name,List<Pivot> pivots,List<Quad> faces){}
+ static final String[] NAMES={"Mossbound Sentinel","Dune Reaper","Frost Oracle","Infernal Archivist","Tide Sovereign","Ember Herald","Coral Huntress","Lunar Knight","Void Seraph","Astral Emperor"};
+ static int family(int floor){return Math.floorMod((Math.max(5,floor)-5)/10,10);}
+ static int skin(int floor){return family(floor)*3+Math.floorMod(floor/100,3);}
+ static final Model[] MODELS=new Model[10];
+ static {for(int i=0;i<10;i++)MODELS[i]=make(i);}
+ static Model get(int floor){return MODELS[family(floor)];}
+ static class B {
+  final int f; final List<Quad> faces=new ArrayList<>(); final List<Pivot> p=new ArrayList<>();
+  B(int f){this.f=f;}
+  void pivot(float x,float y,float z){p.add(new Pivot(x,y,z));}
+  static V v(double x,double y,double z,float u,float v){return new V((float)x,(float)y,(float)z,u,v);}
+  void quad(int part,int mat,V a,V b,V c,V d){float x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,X=c.x-a.x,Y=c.y-a.y,Z=c.z-a.z;float nx=y*Z-z*Y,ny=z*X-x*Z,nz=x*Y-y*X;float ln=(float)Math.sqrt(nx*nx+ny*ny+nz*nz);if(ln<1e-7)return;faces.add(new Quad(part,mat,a,b,c,d,nx/ln,ny/ln,nz/ln));}
+  // Upright tapered elliptical section along Y. Chamfered, not cube chains.
+  void rings(int part,int mat,int sides,float ox,float oz,float[][] r) {
+   for(int row=0;row<r.length-1;row++)for(int j=0;j<sides;j++){
+    float[] lo=r[row],hi=r[row+1];double a=2*Math.PI*j/sides,b=2*Math.PI*(j+1)/sides;
+    float u=j/(float)sides,U=(j+1)/(float)sides,v=(float)row/(r.length-1),V=(float)(row+1)/(r.length-1);
+    quad(part,mat,v(ox+lo[1]*Math.sin(a),lo[0],oz+lo[2]*Math.cos(a),u,v),v(ox+lo[1]*Math.sin(b),lo[0],oz+lo[2]*Math.cos(b),U,v),v(ox+hi[1]*Math.sin(b),hi[0],oz+hi[2]*Math.cos(b),U,V),v(ox+hi[1]*Math.sin(a),hi[0],oz+hi[2]*Math.cos(a),u,V));
+   }
+  }
+  // Tapered plate/strand along any vector; hair, blades and layered jewelry.
+  void shard(int part,int mat,double x,double y,double z,double tx,double ty,double tz,double width,double depth){
+   double dx=tx-x,dy=ty-y,dz=tz-z,l=Math.sqrt(dx*dx+dy*dy+dz*dz);if(l<1e-6)return;dx/=l;dy/=l;dz/=l;
+   double ux=-dy,uy=dx,uz=0,ul=Math.hypot(ux,uy);if(ul<.001){ux=1;uy=0;ul=1;}ux/=ul;uy/=ul;
+   double vx=dy*uz-dz*uy,vy=dz*ux-dx*uz,vz=dx*uy-dy*ux;
+   final int n=6;for(int j=0;j<n;j++){double a=2*Math.PI*j/n,b=2*Math.PI*(j+1)/n;
+    V[] q=new V[4];double[] angles={a,b,b,a};for(int k=0;k<4;k++){boolean tip=k>=2;double t=tip?.06:1,co=Math.cos(angles[k])*width*t,si=Math.sin(angles[k])*depth*t;
+     q[k]=v((tip?tx:x)+ux*co+vx*si,(tip?ty:y)+uy*co+vy*si,(tip?tz:z)+uz*co+vz*si,k==0||k==3?0:1,tip?1:0);}
+    quad(part,mat,q[0],q[1],q[2],q[3]);
+   }
+  }
+  void panel(int part,int mat,double[][] q){quad(part,mat,v(q[0][0],q[0][1],q[0][2],0,0),v(q[1][0],q[1][1],q[1][2],1,0),v(q[2][0],q[2][1],q[2][2],1,1),v(q[3][0],q[3][1],q[3][2],0,1));}
+ }
+ static Model make(int f){
+  B b=new B(f);float broad=new float[]{1.16f,.89f,.91f,.98f,1.10f,1.08f,.86f,1.02f,.94f,1.22f}[f];
+  float shoulder=.19f*broad;
+  b.pivot(0,.50f,0); b.pivot(0,.075f,0); b.pivot(0,.30f,0);
+  for(int s=-1;s<=1;s+=2){b.pivot(s*shoulder,.24f,0);b.pivot(0,-.16f,0);b.pivot(0,-.145f,0);}
+  for(int s=-1;s<=1;s+=2){b.pivot(s*.084f,0,0);b.pivot(0,-.24f,0);b.pivot(0,-.21f,0);}
+  b.pivot(0,0,0);b.pivot(0,.25f,-.085f);b.pivot(0,0,0);b.pivot(-.14f,.20f,-.07f);b.pivot(.14f,.20f,-.07f);
+  b.rings(PELVIS,1,10,0,0,new float[][]{{-.06f,.08f,.06f},{0,.15f,.085f},{.09f,.13f,.081f}});
+  b.rings(CHEST,1,12,0,0,new float[][]{{0,.11f*broad,.072f},{.08f,.13f*broad,.084f},{.19f,.19f*broad,.103f},{.26f,.16f*broad,.083f},{.30f,.073f,.056f}});
+  b.rings(CHEST,0,10,0,0,new float[][]{{.29f,.042f,.044f},{.34f,.041f,.045f}});
+  b.rings(HEAD,0,16,0,0,new float[][]{{0,.040f,.039f},{.026f,.068f,.057f},{.073f,.084f,.068f},{.122f,.081f,.064f},{.158f,.066f,.047f},{.174f,.025f,.023f}});
+  // Anime-inspired angular eyes, eyebrows and facial contour in separate textured planes.
+  for(int s=-1;s<=1;s+=2){double x=s*.035;
+   b.panel(HEAD,6,new double[][]{{x-.028,.087,.065},{x+.028,.085,.065},{x+.023,.105,.067},{x-.023,.107,.067}});
+   b.shard(HEAD,7,x-.025,.111,.066,x+.026,.112,.066,.005,.004);
+   b.shard(HEAD,0,s*.075,.085,0,s*.097,.106,-.002,.016,.012);
+  }
+  b.panel(HEAD,7,new double[][]{{-.017,.037,.052},{.017,.037,.052},{.014,.041,.054},{-.014,.041,.054}});
+  // Crown of separate organic hair strands. Different fringe and long back
+  // silhouettes for mages/reapers vs plated knights.
+  int strands=f==2||f==6||f==8?21:14;
+  for(int j=0;j<strands;j++){
+   double a=j*2*Math.PI/strands, x=.066*Math.sin(a),z=.050*Math.cos(a), front=z>.02?1:0;
+   double end=front==1?.071+.025*Math.sin(j*3):f==2||f==6||f==8?-.19: -.018;
+   b.shard(HAIR,4,x,.158,z,x*1.17,end,z*1.26, .024,.019);
+   if(j%2==0)b.shard(HAIR,5,x*.72,.166,z*.8,x*1.09,end+.025,z*1.25,.012,.010);
+  }
+  for(int s=-1;s<=1;s+=2){
+   int u=s<0?LU:RU,v=u+1,h=u+2,t=s<0?LT:RT,k=t+1,g=t+2;
+   b.rings(u,1,10,0,0,new float[][]{{-.16f,.045f,.049f},{-.075f,.058f,.061f},{.0f,.078f,.074f},{.037f,.047f,.050f}});
+   b.rings(v,2,10,0,0,new float[][]{{-.145f,.038f,.042f},{-.10f,.052f,.050f},{-.018f,.053f,.059f},{.015f,.037f,.040f}});
+   b.rings(h,0,10,0,.008f,new float[][]{{-.073f,.024f,.022f},{-.036f,.036f,.034f},{.0f,.029f,.028f}});
+   for(int j=0;j<4;j++)b.shard(h,0,-.023+j*.016,-.038,.009,-.025+j*.016,-.093,.026,.008,.009);
+   b.rings(t,1,10,0,0,new float[][]{{-.24f,.046f,.053f},{-.12f,.072f,.075f},{-.02f,.081f,.080f}});
+   b.rings(k,2,10,0,0,new float[][]{{-.21f,.040f,.048f},{-.14f,.054f,.059f},{-.04f,.064f,.065f},{0,.046f,.05f}});
+   b.rings(g,2,10,0,.03f,new float[][]{{-.05f,.055f,.093f},{-.025f,.061f,.10f},{.03f,.044f,.065f}});
+   // Individual nested pauldrons and shin leaves, stronger silhouette on guard/dragon.
+   for(int j=0;j<3;j++){
+    b.shard(u,2,s*.018,.025-j*.022,-.045,s*(.10+.016*j)*broad,-.03-j*.02,.028,.045,.038);
+    b.shard(u,3,s*.01,.031-j*.022,.047,s*(.11+.014*j)*broad,-.03-j*.02,.046,.012,.012);
+   }
+   b.shard(v,3,0,-.01,.052,s*.026,-.12,.053,.019,.008);
+   b.shard(k,3,0,-.013,.065,0,-.185,.043,.02,.009);
+   for(int j=0;j<3;j++)b.shard(CHEST,j==1?3:2,s*(.09+j*.018),.21-j*.044,.094,s*(.022+j*.013),.13-j*.05,.095,.025,.011);
+   // Family-specific head ornament: horns vs slender tiara vs feather crests.
+   if(f==0||f==5||f==9)b.shard(HEAD,3,s*.058,.135,-.022,s*.126,.245,-.045,.033,.024);
+   else if(f==2||f==6||f==8){for(int j=0;j<4;j++)b.shard(HEAD,j%2==0?3:5,s*(.025+j*.013),.136,-.01,s*(.04+j*.025),.177+j*.012,.0,.012,.010);}
+   else b.shard(HEAD,3,s*.065,.14,-.022,s*.09,.18,-.01,.017,.018);
+  }
+  // Layered skirt/coat with split panels and cape geometry; cloth can flap independently.
+  int n=f==2||f==3||f==6||f==8?12:8;
+  for(int i=0;i<n;i++){double a=(i+.25)*2*Math.PI/n, d=.25, w=.29;
+   b.panel(SKIRT,1,new double[][]{{.135*Math.sin(a-d),.03,.093*Math.cos(a-d)},{.135*Math.sin(a+d),.03,.093*Math.cos(a+d)},{w*Math.sin(a+d),-.24,.15*Math.cos(a+d)},{w*Math.sin(a-d),-.24,.15*Math.cos(a-d)}});
+   b.shard(SKIRT,3,.139*Math.sin(a),.025,.10*Math.cos(a),w*.95*Math.sin(a),-.22,.16*Math.cos(a),.011,.010);
+  }
+  if(f!=1&&f!=4){for(int j=0;j<7;j++){double x=(j-3)*.045; double length=f==3||f==8?.54:.36;
+   b.panel(CAPE,1,new double[][]{{x-.025,0,-.01},{x+.025,0,-.01},{x*1.6+.045,-length,-.13},{x*1.6-.045,-length,-.13}});
+   b.shard(CAPE,3,x,-.01,-.012,x*1.6,-length+.03,-.132,.008,.005);
+  }}
+  // Distinct silhouette families: guardian shield, scythe, spell rod,
+  // grimoire, trident, glaive, bow, saber, feather wings, imperial lance.
+  switch(f){
+   case 0 -> {b.shard(RH,2,0,-.045,.03,0,.33,.03,.046,.022);for(int i=0;i<8;i++){double a=i*Math.PI/4;b.shard(LH,2,.06*Math.sin(a),-.025+.06*Math.cos(a),.055,.15*Math.sin(a),-.035+.17*Math.cos(a),.06,.05,.018);}b.shard(LH,3,0,.10,.09,0,-.19,.09,.02,.011);}
+   case 1 -> {b.shard(RH,2,0,-.35,.035,0,.34,.035,.022,.022);for(int j=0;j<5;j++)b.shard(RH,5,j*.04,.30-j*.008,.035,(j+1)*.05,.24-j*.037,.035,.025,.012);}
+   case 2,3,8 -> {b.shard(RH,3,0,-.29,.025,0,.39,.025,.018,.019);for(int j=0;j<8;j++){double a=j*Math.PI/4;b.shard(RH,5,.055*Math.sin(a),.36,.055*Math.cos(a),.010*Math.sin(a),.49,.010*Math.cos(a),.016,.013);}if(f==3)b.rings(LH,2,6,0,.09f,new float[][]{{-.11f,.086f,.024f},{.064f,.086f,.024f}});}
+   case 4 -> {b.shard(RH,3,0,-.31,.03,0,.35,.03,.022,.02);for(int j=-1;j<=1;j++)b.shard(RH,5,j*.052,.30,.03,j*.086,.48,.03,.021,.011);}
+   case 5,7,9 -> {b.shard(RH,3,0,-.18,.02,0,.17,.02,.025,.025);b.shard(RH,2,-.045,.08,.02,.045,.08,.02,.026,.020);b.shard(RH,5,0,.1,.02,.025,.53+(f==9?.12:0),.02,.057,.020);}
+   case 6 -> {for(int j=-4;j<4;j++){double a=j*.23,aa=(j+1)*.23;b.shard(LH,3,.17*Math.cos(a),.25*Math.sin(a),.05,.17*Math.cos(aa),.25*Math.sin(aa),.05,.014,.014);}b.shard(LH,5,.1,-.20,.05,.1,.20,.05,.004,.004);}
+  }
+  if(f==5||f==6||f==8||f==9)for(int s=-1;s<=1;s+=2)for(int j=0;j<8;j++)b.shard(s<0?WINGL:WINGR,j%3==0?3:4,s*(.025+j*.024),.03-j*.01,-.04,s*(.20+j*.038),.21-j*.058,-.09,.044,.017);
+  return new Model(NAMES[f],List.copyOf(b.p),List.copyOf(b.faces));
+ }
+}

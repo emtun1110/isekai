@@ -1,0 +1,46 @@
+name: Boss model 051 native QA (no release)
+on:
+  push:
+    branches: ['qa/boss-model-051']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exact .50 native Forge build and rendering
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p baseline work/qa work/client
+          gh release download v0.3.50 -p Isekai-0.3.50-Server.zip -p ISEKAI-0.3.50-Client.mrpack -p SHA256.txt -D baseline
+          (cd baseline; grep -E ' (ISEKAI-0.3.50-Client.mrpack|Isekai-0.3.50-Server.zip)$' SHA256.txt | sha256sum -c -)
+          unzip -q baseline/Isekai-0.3.50-Server.zip 'Server/*' -d work/qa
+          unzip -q baseline/ISEKAI-0.3.50-Client.mrpack 'overrides/mods/*' -d work/client
+          cp work/qa/Server/mods/Isekai-0.3.50.jar work/base.jar
+          echo 'f912629872fecc45670e5a74219903230a0f80076aed341d03ad16ffc3d6c4af  work/base.jar' | sha256sum -c -
+          (cd work/qa/Server; for attempt in 1 2 3; do if java -jar forge-1.20.1-47.4.28-installer.jar --installServer; then exit 0; fi; sleep "$((attempt*5))"; done; exit 1)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python -m pip install pillow
+          python v2/bossmodel051/generate_textures.py
+          python v2/bossmodel051/overlay.py work/base.jar work/client/libraries work/ecj.jar work/deps work/candidate.jar
+          sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          python v2/bossmodel051/native.py work/candidate.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bossmodel051-native
+          path: |
+            work/evidence/*.log
+            work/evidence/*.png
+            work/evidence/client/logs/*.log
+            work/evidence/client/crash-reports/*.txt
