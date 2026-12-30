@@ -16,7 +16,7 @@ public final class Tower0330MenuClientQA {
  static String step="";
  static PactAtlas atlas;
  static int stage,ticks,auditStart,auditIndex,auditRefresh,chatSpam;
- static boolean rendered,ready;static int fx,fy,fw,fh;
+ static boolean rendered,ready;static int fx,fy,fw,fh,initialWidth,initialHeight;
  static void need(boolean b,String s){if(!b)throw new AssertionError(s);}
  static void fail(Throwable ex){ex.printStackTrace();try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("FAILED.txt"),ex.toString());}catch(Exception ignored){}stage=99;}
  static void picture(String name)throws Exception{
@@ -93,7 +93,7 @@ public final class Tower0330MenuClientQA {
    if(++ticks>1500)throw new AssertionError("timeout "+step+" "+stage);
    if(step.equals("wide")){
     if(stage==0&&rendered){
-     fx=atlas.left-atlas.rail;fy=atlas.top;fw=atlas.width+atlas.rail+atlas.detail;fh=atlas.height;railLayoutCheck(atlas);
+     initialWidth=atlas.screenW;initialHeight=atlas.screenH;fx=atlas.left-atlas.rail;fy=atlas.top;fw=atlas.width+atlas.rail+atlas.detail;fh=atlas.height;railLayoutCheck(atlas);
      need(atlas.shownRows.stream().noneMatch(v->v.cmd().equals(PactMenuHub.ENTRY)),"no old Alt+V route");
      for(String action:new String[]{"nhanh","hai","ba","bon","nam","vao"})need(atlas.shownRows.stream().anyMatch(v->v.cmd().equals("@tower: "+action)),"dedicated tower action "+action);
      clickRow(atlas,"@tower: nhanh");need(atlas.choice!=null&&atlas.pending.equals("hoi nhanh"),"real solo command");clickFooter(atlas,false);
@@ -264,7 +264,7 @@ public final class Tower0330MenuClientQA {
     int max=step.equals("small")?500:340;if(w>max||h>max)return;
     System.out.println("TOWER0330 VIEWPORT "+step+" "+w+"x"+h);picture(step+(stage==0?"-preview":"-schedule"));rendered=true;
    }else if(step.equals("cancel")&&stage<=2){
-    if(a!=atlas||a.screenW<480)return;
+    if(a!=atlas||a.screenW!=initialWidth||a.screenH!=initialHeight)return;
     if(stage==1)picture("risk-confirmation");else if(stage==2)picture("risk-cancelled");
     rendered=true;
    }else if(step.equals("enter")&&stage<=1){rendered=true;}
