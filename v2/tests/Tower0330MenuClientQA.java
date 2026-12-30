@@ -159,6 +159,7 @@ public final class Tower0330MenuClientQA {
      stage=42;rendered=false;
     }else if(stage==42&&rendered&&mc.f_91080_ instanceof Studio32 editor){
      var before=Studio32.copy();
+     float beforeZ=new Desk(atlas,null,0,0).z;
      var rect=editor.ui().bounds(0);
      int x=rect[0]+rect[2]/2,y=rect[1]+rect[3]/2;
      editor.m_6050_(x,y,1);
@@ -166,7 +167,9 @@ public final class Tower0330MenuClientQA {
      float z=new Desk(atlas,null,0,0).z;
      System.out.println("STUDIO REVIEW scrollSafe="+safe+" zoom="+z);
      System.out.println("STUDIO REVIEW viewport "+atlas.screenW+" x "+atlas.screenH);
-     need(safe && z<=1.5f && (atlas.screenW<640||atlas.screenH<360||z>=1.12f),"Unexpected resize from plain wheel or shrunken home");
+     sameFrame(atlas);
+     need(safe&&Math.abs(z-beforeZ)<.0001f&&z<=2f&&(atlas.screenW<640||atlas.screenH<360||z>=1.12f),"Unexpected resize from plain wheel or shrunken home");
+     if(atlas.screenW>=1104&&atlas.screenH>=618)need(Math.abs(z-2f)<.0001f,"large Scale 1 dashboard occupies intended footprint");
      if(MenuFrame.compact(editor.ui().w,editor.ui().h)){
       var ui=editor.ui();
       for(int i=0;i<9;i++){
