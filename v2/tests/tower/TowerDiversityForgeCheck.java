@@ -193,16 +193,16 @@ public final class TowerDiversityForgeCheck {
      check(Isekai.at(level,ordinary,"execute if entity @e[tag=ik_mask_7,type=minecraft:item_display,limit=1]")>0,"common mask mounted");
      pos(solo,ordinary,0,0);pos(other,ordinary,0,0);solo.bar="";other.bar="";
      int soloEffects=solo.effects,outsideEffects=other.effects;
-     boolean commonCue=false,placed=false;
+     boolean commonCue=false,commonPlaced=false;
      for(int i=0;i<=7;i++){
        ordinary.seconds=30+i;PactTowerVariety.tick(level,ordinary,List.of(solo,other));
        if(solo.bar.contains(common.name())){
          commonCue=true;
-         for(int x=-10;x<=10&&!placed;x++)for(int z=-10;z<=10&&!placed;z++)
-           if(TowerProfiles.danger(common,x,z,0,0,1,1)){pos(solo,ordinary,x,z);pos(other,ordinary,x,z);placed=true;}
+         for(int x=-10;x<=10&&!commonPlaced;x++)for(int z=-10;z<=10&&!commonPlaced;z++)
+           if(TowerProfiles.danger(common,x,z,0,0,1,1)){pos(solo,ordinary,x,z);pos(other,ordinary,x,z);commonPlaced=true;}
        }
      }
-     check(commonCue&&placed&&solo.effects>soloEffects&&other.effects==outsideEffects&&other.bar.isEmpty(),"ordinary warning and scoped fallback-safe hit");
+     check(commonCue&&commonPlaced&&solo.effects>soloEffects&&other.effects==outsideEffects&&other.bar.isEmpty(),"ordinary warning and scoped fallback-safe hit");
      pos(solo,ordinary,14.3,0);
      check(PactTowerVariety.participant(level,ordinary,solo),"edge floor is in arena");
      pos(solo,ordinary,15.3,0);
