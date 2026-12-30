@@ -17,6 +17,13 @@ public final class BossSkinNativeServer {
    if(room!=null&&room.chief!=null&&debug++%100==0){
     System.out.println("BOSS SKIN 051 ROOM CHECK inRoom="+PactAscent.inRoom(p,room)+" dim="+Isekai.dim(p.m_284548_())+" phase="+room.phase+" hp="+Titan.hp(room.chief)+" alive="+room.chief.m_6084_()+" x="+p.m_20185_()+" z="+p.m_20189_()+" actor="+room.chief.m_20185_()+","+room.chief.m_20189_());
    }
+   if(room!=null&&room.chief!=null&&debug%20==0){
+    // Camera proof only: orient the genuine stationary boss toward the viewer.
+    // Its actual room identity, render hooks, texture and cast state stay live.
+    room.chief.m_7678_(room.x+.5,80,4.5,180f,0f);
+    room.chief.f_20884_=room.chief.f_20883_=180f;
+    room.chief.f_20886_=room.chief.f_20885_=180f;
+   }
    return;
   }
   spawned=true;
@@ -30,7 +37,7 @@ public final class BossSkinNativeServer {
   if(!Isekai.wave(level,r)||r.chief==null||Titan.alive.get(r.chief)==null)throw new AssertionError("boss");
   Isekai.at(level,r,"fill "+(r.x-11)+" 80 -11 "+(r.x+11)+" 87 11 air");
   Isekai.at(level,r,"fill "+(r.x-11)+" 79 -11 "+(r.x+11)+" 79 11 stone");
-  r.chief.m_6021_(r.x+.5,80,4.5); if(r.chief instanceof net.minecraft.world.entity.Mob m)m.m_21557_(true);
+  r.chief.m_7678_(r.x+.5,80,4.5,180f,0f);r.chief.f_20884_=r.chief.f_20883_=180f;r.chief.f_20886_=r.chief.f_20885_=180f; if(r.chief instanceof net.minecraft.world.entity.Mob m)m.m_21557_(true);
   var life=Titan.alive.get(r.chief);life.cast=-1;life.lock=0;life.stun=0;
   System.out.println("BOSS SKIN 051 NATIVE SPAWN "+r.chief.m_19879_());
  }
