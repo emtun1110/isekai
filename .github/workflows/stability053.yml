@@ -1,6 +1,7 @@
 name: Stability 053 isolated Forge
 on:
   push:
+    paths: ['v2/hud/**', 'v2/hud038/src/**', 'qa/stability/regress.py', 'qa/stability/overlay.py']
     branches: [qa/ultimate-stability-053-f621e36c]
 permissions:
   contents: read
