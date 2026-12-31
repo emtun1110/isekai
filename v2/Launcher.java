@@ -9,7 +9,7 @@ import java.util.*;
 import javax.swing.*;
 public class Launcher extends JPanel {
  private static final long serialVersionUID=1L;
- static final String DISPLAY_VERSION="1.0.0";
+ static final String DISPLAY_VERSION="1.0.1";
  final boolean preview="1".equals(System.getenv("ISEKAI_PREVIEW"));
  static final int W=1120,H=714,BG=0x0b1023,P=0x181d35,B=0x4b466b,T=0xf6f2ff,M=0xb8b4d1,A=0x67d9ff,G=0xfad69d;
  JFrame win;Graphics2D g;BufferedImage sky=landscape();
@@ -25,7 +25,7 @@ public class Launcher extends JPanel {
  void rect(int x,int y,int w,int h,int r,int n){g.setColor(col(n));g.fillRoundRect(x,y,w,h,r,r);}
  void line(int x,int y,int u,int v,int n){g.setColor(col(n));g.drawLine(x,y,u,v);}
  void text(String s,int x,int y,int sz,int n,boolean bold){
- g.setFont(new Font("Dialog",bold?1:0,sz));g.setColor(col(n));g.drawString(s,x,y);}
+ g.setFont(new Font("Dialog",bold?1:0,scale<.86&&sz<13?13:sz));g.setColor(col(n));g.drawString(s,x,y);}
  void label(String s,int x,int y){text(s,x,y,13,M,false);}
  void title(String s,int x,int y){text(s,x,y,18,T,true);}
  void center(String s,int x,int y,int sz,int c){
@@ -84,7 +84,16 @@ public class Launcher extends JPanel {
   line(22,611,204,611,B);label("F5   Kiểm tra phiên bản",24,637);label("Esc   Về tổng quan",24,660);
   text("Chỉ cập nhật khi bạn chọn",24,687,11,G,false);
  }
- boolean checked(){return !planBusy&&plans.size()==(mode==2?2:1)&&planRoots.length==plans.size()&&plans.stream().noneMatch(p->p.status().equals("Không hạ phiên bản"));}
+ void guard(Path[] selected,String tag)throws Exception{
+  if(!usePlan){Update.require(preview||restartPath!=null||System.getenv("ISEKAI_RESTART")!=null,"Vui lòng kiểm tra lại thư mục");return;}
+  Update.require(sameRoots()&&Arrays.equals(planRoots,selected)&&plans.size()==selected.length,"Thư mục đã đổi, kiểm tra lại.");
+  for(int i=0;i<selected.length;i++){
+   Care.plain(selected[i]);boolean server=mode==1||mode==2&&i==1;
+   var p=plans.get(i);
+   Update.require(p.side().equals(server?"Server":"Client")&&tag.equals("v"+p.target())&&p.local().equals(Update.version(selected[i],server)),"Phiên bản đã đổi, hãy quét lại.");
+  }
+ }
+ boolean checked(){return sameRoots()&&!planBusy&&plans.size()==(mode==2?2:1)&&planRoots.length==plans.size()&&plans.stream().noneMatch(p->p.status().equals("Không hạ phiên bản"));}
  void manualUpdate(){if(busy){go(1);return;}if(checked())start(true,false,true);else {go(5);if(!planBusy)compare(false);}}
  void hero(){
   Shape clip=g.getClip();rect(252,87,840,120,14,G);g.clip(new RoundRectangle2D.Double(253,88,838,118,13,13));
@@ -143,7 +152,20 @@ public class Launcher extends JPanel {
  }
  boolean confirm(String path)throws Exception{return ask(()->JOptionPane.showConfirmDialog(win,path+"\nGhi nhớ và tự cập nhật thư mục này?\nMod riêng có thể được chuyển vào bản sao lưu.","Xác nhận cài đặt",0,3)==0);}
  boolean allow(String from,String to)throws Exception{
- return opts[1]||force||ask(()->JOptionPane.showConfirmDialog(win,from+"   →   "+to+"\nTải và đồng bộ mod ngay? Mod riêng có thể được sao lưu.","Cập nhật hoặc sửa chữa",0,3)==0);
+ StringBuilder paths=new StringBuilder();
+ for(Path r:roots)paths.append(r).append("\n");
+ boolean extras=plans.stream().anyMatch(p->p.extra()>0);
+ if(opts[1]&&usePlan&&sameRoots()&&!extras)return true;
+ if(extras){
+  paths.append("\nMod ngoài danh sách có thể được chuyển sang bản sao lưu.\n");
+  for(var plan:plans)for(String line:plan.details())if(line.startsWith("NGOÀI"))paths.append(plan.side()).append("   ").append(line).append("\n");
+ }
+ return ask(()->{
+  JTextArea lines=new JTextArea(paths.toString(),extras?9:3,48);lines.setEditable(false);
+  lines.setLineWrap(true);lines.setCaretPosition(0);
+  Object[] msg={new JScrollPane(lines),from+"   →   "+to,"Tải và đồng bộ mod ngay?"};
+  return JOptionPane.showConfirmDialog(win,msg,"Cập nhật hoặc sửa chữa",0,3)==0;
+ });
  }
  void restarting(){SwingUtilities.invokeLater(()->win.setVisible(false));}
  void open(Path p){if(preview)return;try{if(!Files.exists(p))throw new IOException("Chưa có nhật ký lỗi.");Desktop.getDesktop().open(p.toFile());}catch(Exception e){JOptionPane.showMessageDialog(win,e.getMessage());}}
@@ -151,7 +173,7 @@ public class Launcher extends JPanel {
  void log(String s){logs.add(0,java.time.LocalTime.now().withNano(0)+"   •   "+s);if(logs.size()>6)logs.remove(6);}
  void start(boolean reset,boolean repair){start(reset,repair,false);}
  void start(boolean reset,boolean repair,boolean selectedPlan){
- if(busy||planBusy)return;rates.clear();usePlan=selectedPlan;busy=true;resetPath=reset;force=repair;success=cancel=paused=fail=done=false;metric=why="";stage="Đang kết nối";detail="GitHub   /   Kiểm tra bản phát hành";step=0;pc=-1;
+ if(busy||planBusy)return;rates.clear();usePlan=selectedPlan;busy=true;resetPath=reset||opts[2]||selectedPlan;force=false;success=cancel=paused=fail=done=false;metric=why="";stage="Đang kết nối";detail="GitHub   /   Kiểm tra bản phát hành";step=0;pc=-1;
  log(reset?"Chọn lại thư mục":repair?"Kiểm tra và sửa chữa":"Kiểm tra cập nhật");go(0);
  new Thread(()->{
  String error=null,v="—",num="—";Update.uiTag="--";
@@ -165,14 +187,15 @@ public class Launcher extends JPanel {
  try(var f=Files.list(p.resolve(server?"Server/mods":"mods"))){total+=f.filter(a->a.toString().endsWith(".jar")).count();}}
  if(!vs.isEmpty()){v=String.join(" / ",new LinkedHashSet<>(vs));num=total+" JAR";}
  }catch(Exception ignored){}
+ if(!preview)remember(modeName()+"  "+Update.uiTag+"  "+(error!=null?"Lỗi":success&&!cancel?"Đạt":"Dừng"));
  String err=error,ver=v,n=num;
  SwingUtilities.invokeLater(()->{
- if(preview){stage="Xem trước 1.0.0";detail="Ngoại tuyến • Không thay đổi game";}if(!win.isVisible())win.setVisible(true);
- busy=paused=false;usePlan=false;if(!preview){refreshLocal();planRoots=new Path[0];plans=java.util.List.of();planNote="Quét lại để xem trạng thái mới nhất.";}version=ver;count=n;last=Update.uiTag;done=success&&!cancel&&err==null;fail=err!=null&&!cancel;
+ if(preview){stage="Xem trước 1.0.1";detail="Ngoại tuyến • Không thay đổi game";}if(!win.isVisible())win.setVisible(true);
+ busy=paused=false;usePlan=false;if(!preview){healthRows=java.util.List.of();refreshLocal();planRoots=new Path[0];plans=java.util.List.of();planNote="Quét lại để xem trạng thái mới nhất.";}version=ver;count=n;last=Update.uiTag;done=success&&!cancel&&err==null;fail=err!=null&&!cancel;
  if(!done){stage=fail?"Không thể hoàn tất":"Đã dừng";why=fail?err:"Đã hủy thao tác";
  detail=fail?"Xem chi tiết trong mục Lịch sử":"Có thể kiểm tra lại khi sẵn sàng";}
  else if(mode==2)stage="Đã đồng bộ";
- log(stage+"   /   "+modeName());win.setTitle("ISEKAI Launcher 1.0.0 | "+side+" | "+(done?"OK":fail?"ERROR":"STOP"));go(0);
+ log(stage+"   /   "+modeName());win.setTitle("ISEKAI Launcher 1.0.1 | "+side+" | "+(done?"OK":fail?"ERROR":"STOP"));go(0);
  if(closeAfterCancel){closeAfterCancel=false;close();return;}
  if(done&&opts[4]){int id=++serial;javax.swing.Timer t=new javax.swing.Timer(5000,e->{if(id==serial&&!busy&&page==0)close();});t.setRepeats(false);t.start();}
  });
@@ -197,7 +220,7 @@ public class Launcher extends JPanel {
    if(p!=null)all.add(p);list.add(new LocalCard(server?"Server":"Client",p,v==null?"—":v,n));
   }
   cards=java.util.List.copyOf(list);
-  if(all.size()==list.size())roots=all.toArray(Path[]::new);
+  roots=all.size()==list.size()?all.toArray(Path[]::new):new Path[0];
  }
  int matched(){return plans.stream().mapToInt(Plan::ok).sum();}
  int changes(){return (int)plans.stream().filter(p->!p.status().equals("Đã mới nhất")).count();}
@@ -311,22 +334,22 @@ public class Launcher extends JPanel {
  LauncherHealth.Report health(String side){return healthRows.stream().filter(r->r.side().equalsIgnoreCase(side)).findFirst().orElse(null);}
  void runHealth(){
   if(busy||planBusy)return;
-  if(preview){healthRows=cards.stream().map(c->new LauncherHealth.Report(c.name(),"0.3.50",30L*1073741824,1,80,55,116,2,"MẪU",true,"Dữ liệu mô phỏng","Bản xem trước")).toList();healthNote="Dữ liệu minh họa, không phải máy thật.";repaint();return;}
+  if(preview){healthRows=cards.stream().map(c->new LauncherHealth.Report(c.name(),"0.3.50",30L*1073741824,1,80,55,116,2,"MẪU",true,"Dữ liệu mô phỏng","Bản xem trước","58/58","Dữ liệu mẫu",1610612736L)).toList();healthNote="Dữ liệu minh họa, không phải máy thật.";repaint();return;}
   planBusy=true;healthNote="Đang quét dung lượng, dữ liệu và tiến trình cục bộ…";
   final int scope=mode;
   new Thread(()->{
    ArrayList<LauncherHealth.Report> result=new ArrayList<>();ArrayList<LocalCard> local=new ArrayList<>();ArrayList<Path> paths=new ArrayList<>();String error=null;
    try{
     for(boolean server:scope==2?new boolean[]{false,true}:new boolean[]{scope==1}){
-     Path root=savedRoot(server);if(root==null){LocalCard card=cards.stream().filter(c->c.name().equals(server?"Server":"Client")).findFirst().orElse(null);root=card==null?null:card.root();}
+     Path root=roots.length==(scope==2?2:1)?roots[server&&scope==2?1:0]:savedRoot(server);if(root==null){LocalCard card=cards.stream().filter(c->c.name().equals(server?"Server":"Client")).findFirst().orElse(null);root=card==null?null:card.root();}
      if(root==null)root=Update.choose(server,new BufferedReader(new StringReader("")));
      if(root==null)throw new IOException("Đã hủy chọn thư mục.");
      LauncherHealth.Report r=LauncherHealth.scan(root,server);result.add(r);paths.add(root);
      int mods=0;try(var ls=Files.list(root.resolve(server?"Server/mods":"mods"))){mods=(int)ls.filter(f->f.toString().endsWith(".jar")).count();}catch(IOException ignored){}
      local.add(new LocalCard(r.side(),root,r.version(),mods));
     }
-   }catch(Exception ex){error=ex.getMessage();}
-   String err=error;SwingUtilities.invokeLater(()->{planBusy=false;healthRows=java.util.List.copyOf(result);if(err==null){cards=java.util.List.copyOf(local);roots=paths.toArray(Path[]::new);healthNote="Đã quét cục bộ; số lượng tệp không phải xác nhận 58 model mặc được.";}else healthNote="Chưa hoàn tất: "+err;log("Chẩn đoán: "+(err==null?"xong":err));repaint();});
+   }catch(Exception ex){error=reason(ex);}
+   String err=error;SwingUtilities.invokeLater(()->{planBusy=false;healthRows=java.util.List.copyOf(result);if(err!=null||!Arrays.equals(planRoots,paths.toArray(Path[]::new)))clearPlan();if(err==null){cards=java.util.List.copyOf(local);roots=paths.toArray(Path[]::new);healthNote="Đã quét cục bộ; số lượng tệp không phải xác nhận 58 model mặc được.";}else healthNote="Chưa hoàn tất: "+err;log("Chẩn đoán: "+(err==null?"xong":err));repaint();});
   },"ISEKAI-Health").start();
  }
  void healthPage(){
@@ -337,24 +360,28 @@ public class Launcher extends JPanel {
    LauncherHealth.Report r=health(c.name());panel(273,y,797,156);
    text(c.name()+" • "+(r==null?c.version():r.version()),290,y+24,17,T,true);
    text(r==null?"Chưa quét":fitted(r.warning(),370,12),650,y+24,12,r==null?M:r.warning().startsWith("Chưa")?A:G,true);
-   String[] titles={"Ổ đĩa trống","World có sẵn","Tệp setting","Tệp model YSM","Tệp xem trước"};
-   String[] values=r==null?new String[]{"—","—","—","—","—"}:new String[]{disk(r.free()),num(r.worlds()),num(r.configFiles()),num(r.ysmFiles()),num(r.previewFiles())};
+   String[] titles={"Ổ đĩa trống","World có sẵn","Tệp setting","Model / ID","Tệp xem trước"};
+   String[] values=r==null?new String[]{"—","—","—","—","—"}:new String[]{disk(r.free()),num(r.worlds()),num(r.configFiles()),r.models(),num(r.previewFiles())};
    for(int i=0;i<5;i++){int xx=290+i*153;rect(xx,y+39,144,60,10,BG);text(titles[i],xx+9,y+58,11,M,false);text(fitted(values[i],128,15),xx+9,y+83,16,i==0?A:T,true);}
-   label(r==null?"Kiểm tra tiến trình và quyền ghi sau khi quét.":fitted(r.idle()+"   •   "+(r.writable()?"Có quyền ghi":"Thiếu quyền ghi")+"   •   "+r.snapshots()+" bản sao",750,13),290,y+128);
+   label(r==null?"Kiểm tra tiến trình và quyền ghi sau khi quét.":fitted(r.idle()+"   •   "+(r.writable()?"Có quyền ghi":"Thiếu quyền ghi")+"   •   "+r.snapshots()+" bản hợp lệ",750,13),290,y+128);
    y+=165;
   }
   if(cards.isEmpty())label("Chọn bản cài để kiểm tra.",281,211);
-  label("Quét cục bộ không thay thế đối chiếu SHA-256 hoặc kiểm thử trong game.",280,520);
+  label("Ước tính dự phòng gồm gói tải, cấu hình và world của host.",280,520);
+  outline("Chi tiết",903,493,165,38,!healthRows.isEmpty(),()->{
+   StringBuilder list=new StringBuilder();for(var v:healthRows)list.append(v.side()+" • "+v.models()+" • "+v.ysmFiles()+" tệp YSM • cần khoảng "+disk(v.needed())+"\n"+v.detail()+"\n");
+   showText("Kiểm tra dữ liệu",list.toString());
+  });
   outline("Quét sức khỏe",273,544,245,48,!planBusy&&!busy,this::runHealth);
   outline("Đối chiếu SHA-256",529,544,245,48,!planBusy&&!busy,()->compare(false));
-  if(!planBusy&&!busy)btn("Sửa / cập nhật",785,544,285,48,G,()->start(false,true));else outline("Đang xử lý…",785,544,285,48,false,()->{});
+  if(!planBusy&&!busy)btn("Sửa / cập nhật",785,544,285,48,G,this::manualUpdate);else outline("Đang xử lý…",785,544,285,48,false,()->{});
  }
  void refreshDownloads(){
   if(downloadBusy)return;
   if(preview){downloadRows=java.util.List.of(new LauncherHealth.Download("v0.3.50","Client","Smart-Client.zip",18700000,System.currentTimeMillis()));downloadNote="Dữ liệu minh họa • Kho thật chỉ lưu gói tải dở.";return;}
   downloadBusy=true;new Thread(()->{
    java.util.List<LauncherHealth.Download> r;String error=null;
-   try{r=LauncherHealth.downloads();}catch(Exception ex){r=java.util.List.of();error=ex.getMessage();}
+   try{r=LauncherHealth.downloads();}catch(Exception ex){r=java.util.List.of();error=reason(ex);}
    var rows=r;String err=error;SwingUtilities.invokeLater(()->{downloadBusy=false;downloadRows=rows;downloadNote=err==null?"Chỉ dùng lại gói đúng phiên bản, loại tệp và SHA-256.":"Không đọc được kho tải: "+err;repaint();});
   },"ISEKAI-Downloads").start();
  }
@@ -385,20 +412,21 @@ public class Launcher extends JPanel {
   if(busy||planBusy||preview||card.root()==null)return;
   if(JOptionPane.showConfirmDialog(win,"Sao lưu cấu hình và tài nguyên hiện có của "+card.name()+"?\nKhông bao gồm bản sao toàn bộ world.","Tạo bản sao",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return;
   planBusy=true;new Thread(()->{
-   String error=null;try{LauncherHealth.snapshot(card.root(),card.name().equals("Server"),card.version());}catch(Exception ex){error=ex.getMessage();}
+   String error=null;try{LauncherHealth.snapshot(card.root(),card.name().equals("Server"),card.version());}catch(Exception ex){error=reason(ex);}
    String err=error;SwingUtilities.invokeLater(()->{planBusy=false;log(err==null?"Đã tạo bản sao "+card.name():"Sao lưu lỗi: "+err);JOptionPane.showMessageDialog(win,err==null?"Đã tạo bản sao cấu hình có SHA-256.":"Không thể sao lưu: "+err);repaint();});
   },"ISEKAI-Backup").start();
  }
  void backupPage(){
   panel(252,87,840,562);text("SAO LƯU & PHỤC HỒI",278,133,23,G,true);
-  label("Bản sao cài đặt tách khỏi dữ liệu world; không tự ghi đè world.",279,161);
+  label("Tạo bản sao lưu cấu hình và model. Chọn Phục hồi để kiểm tra hoặc sao lưu world.",279,161);
   int y=184;
   for(LocalCard c:cards){
    panel(273,y,797,110);text(c.name(),293,y+29,17,T,true);
-   label(c.root()==null?"Chưa nhận diện bản cài":fitted(c.root().resolve("ISEKAI-backups").toString(),504,12),293,y+59);
-   outline("Tạo bản sao",726,y+26,148,42,c.root()!=null&&!busy&&!planBusy,()->makeSnapshot(c));
-   outline("Mở bản sao",884,y+26,160,42,c.root()!=null,()->open(c.root().resolve("ISEKAI-backups")));
-   LauncherHealth.Report r=health(c.name());label(r==null?"Manifest SHA-256 theo từng lượt cập nhật":r.snapshots()+" bản sao • gần nhất "+r.lastSnapshot(),293,y+86);y+=119;
+   label(c.root()==null?"Chưa nhận diện bản cài":fitted(c.root().resolve("ISEKAI-backups").toString(),385,12),293,y+59);
+   outline("Tạo bản sao",704,y+15,158,36,c.root()!=null&&!busy&&!planBusy&&!preview,()->makeSnapshot(c));
+   outline("Phục hồi / World",704,y+59,340,36,c.root()!=null&&!busy&&!planBusy&&!preview,()->manage(c));
+   outline("Mở bản sao",875,y+15,169,36,c.root()!=null,()->open(c.root().resolve("ISEKAI-backups")));
+   LauncherHealth.Report r=health(c.name());label(r==null?"Manifest SHA-256 theo từng lượt cập nhật":r.snapshots()+" bản hợp lệ • gần nhất "+r.lastSnapshot(),293,y+86);y+=119;
   }
   panel(273,y,797,105);text("Khôi phục giao dịch",293,y+30,17,T,true);
   label("Updater tự phục hồi giao dịch gián đoạn trước khi cài lần sau.",293,y+54);
@@ -407,17 +435,126 @@ public class Launcher extends JPanel {
   text("BAT / Launcher: bản sao trước khi tự cập nhật",278,622,13,M,false);
   btn("Mở thư mục",885,596,183,40,0x544083,()->open(Update.state.resolve("backups").resolve(side)));
  }
+ volatile String history="";
+ boolean sameRoots(){
+  if(planRoots.length!=cards.size()||!Arrays.equals(roots,planRoots))return false;
+  for(int i=0;i<cards.size();i++)if(!Objects.equals(cards.get(i).root(),planRoots[i]))return false;
+  return true;
+ }
+ void clearPlan(){
+  plans=java.util.List.of();planRoots=new Path[0];checkedAt="";usePlan=false;
+  planNote="Chọn thư mục và kiểm tra phiên bản trước khi cập nhật.";
+ }
+ void remember(String event){
+  if(preview)return;
+  try{
+   Update.configDirectory(Update.state);
+   Path f=Update.state.resolve("launcher-history.txt");
+   if(Files.exists(f,LinkOption.NOFOLLOW_LINKS)){Care.file(f);if(Files.size(f)>262144)Files.move(f,f.resolveSibling("launcher-previous.txt"),StandardCopyOption.REPLACE_EXISTING);}
+   Files.writeString(f,java.time.LocalDateTime.now().withNano(0)+"  "+event+"\n",StandardOpenOption.CREATE,StandardOpenOption.APPEND);
+  }catch(Exception ignored){}
+ }
+ void showNotes(){
+  String info="ISEKAI 0.3.55  ·  Launcher "+Care.BUILD+"\n\n"+
+   "• Đồng nhất thư mục kiểm tra và cài đặt. Nút sửa tôn trọng tùy chọn xác nhận.\n"+
+   "• Kiểm tra ID và SHA-256 của 58 model, kiểm tra bản sao và dung lượng.\n"+
+   "• Khôi phục thử, phục hồi riêng setting, model và world.\n"+
+   "• Giữ nguyên nội dung game 0.3.54.\n\nLỊCH SỬ CẬP NHẬT\n";
+  try{var f=Update.state.resolve("launcher-history.txt");if(!preview&&Files.isRegularFile(f,LinkOption.NOFOLLOW_LINKS)&&Files.size(f)<300000)info+=Files.readString(f);}catch(IOException ignored){}
+  showText("Lịch sử và thay đổi",info);
+ }
+ void showText(String title,String content){
+  JTextArea view=new JTextArea(content,18,55);view.setEditable(false);view.setLineWrap(true);view.setWrapStyleWord(true);view.setCaretPosition(0);
+  JOptionPane.showMessageDialog(win,new JScrollPane(view),title,JOptionPane.INFORMATION_MESSAGE);
+ }
+ void exportReport(){
+  if(preview||busy||planBusy)return;
+  JFileChooser fc=new JFileChooser();fc.setSelectedFile(new File("ISEKAI-QA-"+System.currentTimeMillis()+".zip"));
+  if(fc.showSaveDialog(win)!=JFileChooser.APPROVE_OPTION)return;
+  Path f=fc.getSelectedFile().toPath();
+  try(var z=new java.util.zip.ZipOutputStream(Files.newOutputStream(f,StandardOpenOption.CREATE_NEW))){
+   StringBuilder report=new StringBuilder("Launcher "+Care.BUILD+" / Java "+Runtime.version().feature()+" / "+modeName()+"\n");
+   for(var card:cards)report.append(card.name()+" "+card.version()+"  JAR "+card.mods()+"\n");
+   for(var h:healthRows)report.append(h.side()+" worlds="+h.worlds()+" YSM="+h.ysmFiles()+" valid backups="+h.snapshots()+" "+h.warning()+"\n");
+   for(var p:plans)report.append(p.side()+" -> "+p.target()+" "+p.status()+" missing="+p.missing()+" changed="+p.changed()+" extra="+p.extra()+"\n");
+   report.append("Lỗi gần nhất: ").append(why.isEmpty()?"Không":why.split(":",2)[0].replaceAll("[^A-Za-z0-9.$]","")).append("\n");
+   z.putNextEntry(new java.util.zip.ZipEntry("kiem-tra.txt"));z.write(report.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));z.closeEntry();
+   Path hist=Update.state.resolve("launcher-history.txt");
+   if(Files.isRegularFile(hist,LinkOption.NOFOLLOW_LINKS)&&Files.size(hist)<300000){
+    z.putNextEntry(new java.util.zip.ZipEntry("lich-su.txt"));Files.copy(hist,z);z.closeEntry();
+   }
+   log("Đã xuất báo cáo chẩn đoán");repaint();
+  }catch(IOException e){JOptionPane.showMessageDialog(win,e.getMessage());}
+ }
+ void manage(LocalCard c){
+  if(preview||busy||planBusy||c.root()==null)return;
+  boolean server=c.name().equals("Server");
+  Path r=c.root();
+  String[] options={"Kiểm tra bản sao","Sao lưu world","Khôi phục world ra thư mục mới","Khôi phục setting","Khôi phục model","Thử phục hồi setting riêng","Thử phục hồi model riêng"};
+  var chosen=JOptionPane.showInputDialog(win,c.name()+"  •  "+r,"Sao lưu và phục hồi",JOptionPane.PLAIN_MESSAGE,null,options,options[0]);
+  int action=Arrays.asList(options).indexOf(chosen);if(action<0)return;
+  planBusy=true;
+  new Thread(()->{
+   String msg;
+   try{
+    Care.plain(r);Update.require(Update.version(r,server)!=null,"Thư mục đã đổi");
+    Update.idle(r,server);
+    try(var ch=java.nio.channels.FileChannel.open(r.resolve(".isekai-update.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);var lock=ch.tryLock()){
+     Update.require(lock!=null&&Files.notExists(Update.journal(server)),"Hãy hoàn tất giao dịch cập nhật trước.");
+     msg=manageLocked(r,server,action,options[action]);
+    }
+   }catch(Exception ex){msg="Chưa hoàn tất. "+ex.getMessage();}
+   String result=msg;SwingUtilities.invokeLater(()->{planBusy=false;clearPlan();healthRows=java.util.List.of();showText("Kết quả",result);repaint();});
+  },"ISEKAI-Restore").start();
+ }
+ Path selectBackup(java.util.List<Path> a,String title)throws Exception{
+  Update.require(!a.isEmpty(),"Chưa có bản sao phù hợp.");
+  String[] rows=a.stream().map(f->LauncherHealth.time(LauncherHealth.mtime(f))+"  "+f.getFileName()).toArray(String[]::new);
+  Object answer=ask(()->JOptionPane.showInputDialog(win,title,"Chọn bản sao",JOptionPane.PLAIN_MESSAGE,null,rows,rows[0]));
+  if(answer==null)throw new IOException("Đã hủy.");
+  return a.get(Arrays.asList(rows).indexOf(answer));
+ }
+ String manageLocked(Path r,boolean server,int action,String title)throws Exception{
+  Path g=Care.game(r,server),dir=Care.base(r).resolve("worlds");
+  if(action==1){
+   Path world;
+   if(server)world=Care.active(r);
+   else {Path d=g.resolve("saves");Care.plain(d);try(var s=Files.list(d)){world=selectBackup(s.filter(p->Files.isRegularFile(p.resolve("level.dat"),LinkOption.NOFOLLOW_LINKS)).toList(),title);}}
+   Care.file(world.resolve("level.dat"));Update.requireSpace(Files.getFileStore(r).getUsableSpace(),Care.bytes(world)+67108864,r.toString());
+   return "Đã sao lưu world tại "+Update.copyWorld(r,world,server);
+  }
+  var list=LauncherHealth.manifests(r,server);
+  if(action==0){
+   StringBuilder out=new StringBuilder();
+   for(Path f:list)try{int n=Care.inventory(r,server,f).size();out.append(f.getFileName()+"  •  "+n+" tệp  •  "+(Care.verified(f)?"Đã xác minh":"Bản cũ, chỉ kiểm tra nội dung")+"\n");}catch(Exception ex){out.append(f.getFileName()+"  •  Lỗi "+ex.getMessage()+"\n");}
+   if(Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS))try(var ls=Files.list(dir)){
+    for(Path f:ls.filter(p->p.toString().endsWith(".zip")).toList())try{out.append(f.getFileName()+"  •  "+(Care.verified(f)?"Đã xác minh":"ZIP cũ chưa có hash")+"\n");}catch(Exception ex){out.append("Lỗi "+ex.getMessage()+"\n");}
+   }
+   return out.length()==0?"Chưa có bản sao.":out.toString();
+  }
+  if(action==2){
+   Care.plain(dir);Path zip;
+   try(var ls=Files.list(dir)){zip=selectBackup(ls.filter(f->f.toString().endsWith(".zip")&&Files.isRegularFile(Care.seal(f),LinkOption.NOFOLLOW_LINKS)).sorted(Comparator.comparingLong(LauncherHealth::mtime).reversed()).toList(),title);}
+   return "World gốc vẫn được giữ. Đã khôi phục tại "+Care.restoreWorld(r,server,zip)+(server?"\nĐể dùng bản này, đặt level-name trong server.properties theo tên thư mục vừa tạo trước khi mở host.":"");
+  }
+  Path f=selectBackup(list,title);boolean trial=action>=5;
+  if(!trial&&!ask(()->JOptionPane.showConfirmDialog(win,title+"\n"+f+"\nĐích: "+g+"\nSao lưu trước và thay các tệp cùng tên?","Xác nhận",JOptionPane.YES_NO_OPTION)==0))return "Đã hủy.";
+  return "Hoàn tất tại "+Care.restoreFiles(r,server,f,action==4||action==6?1:0,trial);
+ }
+
  void other(){
  panel(252,87,840,585);
  if(page==4){
- title("Tùy chỉnh trình cập nhật",282,131);btn("Đặt lại",942,104,122,40,B,()->{opts=new boolean[]{false,false,false,true,false,true,false};save();});
+ title("Tùy chỉnh trình cập nhật",282,131);btn("Đặt lại",942,104,122,40,B,()->{if(busy||planBusy)return;clearPlan();opts=new boolean[]{false,false,false,true,false,true,false};save();});
  String[] settings={"Chế độ thủ công","Tự đồng bộ sau khi bấm cập nhật","Luôn chọn lại thư mục","Hiệu ứng giao diện","Đóng sau khi hoàn tất","Hiển thị đường dẫn","Máy cấu hình yếu"};
  String[] help={"Không kiểm tra hoặc tải khi mở BAT","Tắt để hỏi trước khi tải gói game hoặc sửa mod","Bỏ qua đường dẫn đã nhớ khi kiểm tra thủ công","Giảm hiệu ứng trang trí nếu muốn","Tự thoát sau 5 giây khi thành công","Tắt để ẩn đường dẫn trên trang Tổng quan","Tắt chuyển động nền để giảm tải"};
  for(int i=0;i<7;i++){int y=162+i*65,j=i;line(282,y,1060,y,B);text(settings[i],283,y+27,15,T,true);label(help[i],283,y+49);
- if(i==0){text("LUÔN BẬT",970,y+36,13,G,true);continue;}boolean hot=hit(283,y+1,780,63,()->{opts[j]=!opts[j];save();});
+ if(i==0){text("LUÔN BẬT",970,y+36,13,G,true);continue;}boolean hot=hit(283,y+1,780,63,()->{if(busy||planBusy)return;opts[j]=!opts[j];if(j==2)clearPlan();save();});
  rect(1005,y+18,52,28,28,opts[i]?A:hot?M:B);rect(1009+(opts[i]?24:0),y+22,20,20,20,opts[i]?BG:T);}
  label("Cài đặt được lưu riêng cho "+modeName()+".",284,649);return;}
  title("Hoạt động trong phiên",282,136);
+ btn("Lịch sử và thay đổi",785,103,272,42,B,this::showNotes);
+ outline("Xuất ZIP chẩn đoán",748,588,310,48,!preview&&!busy&&!planBusy,this::exportReport);
  int y=173;for(String row:logs){line(282,y,1061,y,B);icon(3,302,y+30,A);text(shorten(row,72),333,y+36,15,T,false);y+=60;}
  if(!why.isEmpty())text(shorten(why,89),282,557,14,G,false);
  btn("Mở nhật ký lỗi",282,588,190,48,A,()->open(Update.state.resolve("updater.log")));
@@ -467,7 +604,7 @@ public class Launcher extends JPanel {
  }
  static long remoteSize(String tag,String asset){
   try{
-   var req=java.net.http.HttpRequest.newBuilder(java.net.URI.create(Update.base+"download/"+tag+"/"+asset)).timeout(java.time.Duration.ofSeconds(8)).header("User-Agent","Isekai-Launcher/1.0.0").method("HEAD",java.net.http.HttpRequest.BodyPublishers.noBody()).build();
+   var req=java.net.http.HttpRequest.newBuilder(java.net.URI.create(Update.base+"download/"+tag+"/"+asset)).timeout(java.time.Duration.ofSeconds(8)).header("User-Agent","Isekai-Launcher/1.0.1").method("HEAD",java.net.http.HttpRequest.BodyPublishers.noBody()).build();
    var res=Update.http.send(req,java.net.http.HttpResponse.BodyHandlers.discarding());
    if(res.statusCode()==200)return res.headers().firstValueAsLong("Content-Length").orElse(-1);
   }catch(Exception ignored){}return -1;
@@ -490,12 +627,16 @@ public class Launcher extends JPanel {
   java.util.List<Plan> sample=new ArrayList<>();
   if(mode!=1)sample.add(new Plan("Client","0.3.49","0.3.50","Có bản cập nhật",63,0,1,1,"Smart-Client.zip",36L*1024*1024,"Smart: các mod nền đã khớp.",java.util.List.of("THIẾU  |  Isekai-0.3.50.jar","NGOÀI DANH SÁCH  |  Isekai-0.3.49.jar","KHỚP  |  Mod nền (minh họa)")));
   if(mode!=0)sample.add(new Plan("Server","0.3.49","0.3.50","Có bản cập nhật",51,0,1,1,"Smart-Server.zip",36L*1024*1024,"Smart: các mod nền đã khớp.",java.util.List.of("THIẾU  |  Isekai-0.3.50.jar","NGOÀI DANH SÁCH  |  Isekai-0.3.49.jar","KHỚP  |  Mod nền (minh họa)")));
-  plans=java.util.List.copyOf(sample);remoteBat="1.0.0";planNote="Dữ liệu minh họa • Không phải trạng thái cài đặt thật.";checkedAt="BẢN XEM TRƯỚC";
+  plans=java.util.List.copyOf(sample);remoteBat="1.0.1";planNote="Dữ liệu minh họa • Không phải trạng thái cài đặt thật.";checkedAt="BẢN XEM TRƯỚC";
+ }
+ static String reason(Exception ex){
+  String reason=ex.getMessage();
+  return reason==null||reason.isBlank()?"Không hoàn tất thao tác ("+ex.getClass().getSimpleName()+"). Hãy kiểm tra kết nối và thử lại.":reason;
  }
  void compare(boolean reselect){
   if(busy||planBusy)return;
   if(preview){samplePlan();go(5);return;}
-  planBusy=true;planRoots=new Path[0];planNote="Đang tải manifest và kiểm tra SHA-256. Không cài đặt.";plans=java.util.List.of();go(5);
+  planBusy=true;healthRows=java.util.List.of();planRoots=new Path[0];planNote="Đang tải manifest và kiểm tra SHA-256. Không cài đặt.";plans=java.util.List.of();go(5);
   new Thread(()->{
    Path index=null,batFile=null;String batVersion="—";java.util.List<Plan> result=new ArrayList<>();java.util.List<Path> chosen=new ArrayList<>();String err=null;
    try{
@@ -506,9 +647,9 @@ public class Launcher extends JPanel {
     String batName="CAP-NHAT-"+side.toUpperCase(Locale.ROOT)+".bat";batFile=Files.createTempFile("isekai-compare-",".bat");final Path b=batFile;
     Update.retry(()->{Update.fetchBat(dir+batName,b);return true;});
     Update.require(Update.hash(b).equalsIgnoreCase(Update.expectedBat(sums,batName)),"Sai SHA-256 BAT");
-    var published=Update.launcherVersion(b,side);Update.require(published!=null,"Sai BAT công khai");batVersion=published.equals(Update.number("9.0"))?DISPLAY_VERSION:published.toString()+ (published.toString().contains(".")?"":".0");
+    var published=Update.launcherVersion(b,side);Update.require(published!=null,"Sai BAT công khai");batVersion=published.equals(Update.number("9.1"))?DISPLAY_VERSION:published.equals(Update.number("9.0"))?"1.0.0":"BAT "+published;
     for(boolean server:mode==2?new boolean[]{false,true}:new boolean[]{mode==1}){
-     Path root=reselect||opts[2]?null:savedRoot(server);
+     Path root=reselect||opts[2]?null:roots.length==(mode==2?2:1)?roots[server&&mode==2?1:0]:savedRoot(server);
      if(root==null&&!reselect&&!opts[2]&&roots.length==(mode==2?2:1))root=roots[server&&mode==2?1:0];
      if(root==null)root=Update.choose(server,new BufferedReader(new StringReader("")));
      if(root==null)throw new IOException("Đã hủy chọn thư mục.");
@@ -516,11 +657,13 @@ public class Launcher extends JPanel {
      long bytes=p.bytes()==0?0:remoteSize(tag,p.asset());
      result.add(new Plan(p.side(),p.local(),p.target(),p.status(),p.ok(),p.changed(),p.missing(),p.extra(),p.asset(),bytes,p.note(),p.details()));
     }
-   }catch(Exception ex){err=ex.getMessage();}finally{if(index!=null)try{Files.deleteIfExists(index);}catch(IOException ignored){}if(batFile!=null)try{Files.deleteIfExists(batFile);}catch(IOException ignored){}}
+   }catch(Exception ex){err=reason(ex);}finally{if(index!=null)try{Files.deleteIfExists(index);}catch(IOException ignored){}if(batFile!=null)try{Files.deleteIfExists(batFile);}catch(IOException ignored){}}
+   if(err==null&&(result.size()!=(mode==2?2:1)||result.size()!=chosen.size()))err="Chưa kiểm tra đủ thư mục.";
+   if(err!=null){result.clear();chosen.clear();batVersion="—";}
    String error=err,checkedBat=batVersion;java.util.List<Plan> verified=java.util.List.copyOf(result);Path[] selected=chosen.toArray(Path[]::new);
    SwingUtilities.invokeLater(()->{planBusy=false;plans=verified;remoteBat=checkedBat;checkedAt=java.time.LocalTime.now().withNano(0).toString();
     if(error==null){roots=selected;planRoots=selected;planNote="Đã xác minh manifest. Không thay đổi game; gói được tính lại khi cài.";last="v"+verified.get(0).target();version=verified.stream().map(Plan::local).distinct().reduce((a,b)->a+" / "+b).orElse("—");count=verified.stream().mapToInt(p->p.ok()+p.changed()+p.extra()).sum()+" JAR";ArrayList<LocalCard> local=new ArrayList<>();for(int i=0;i<verified.size();i++){Plan p=verified.get(i);local.add(new LocalCard(p.side(),selected[i],p.local(),p.ok()+p.changed()+p.extra()));}cards=java.util.List.copyOf(local);}
-    else planNote="Chưa hoàn tất: "+error;
+    else {clearPlan();planNote="Chưa hoàn tất: "+error;}
     repaint();});
   },"ISEKAI-Compare").start();
  }
@@ -555,7 +698,7 @@ public class Launcher extends JPanel {
  text("SMART  ·  Nhẹ hơn",274,462,16,A,true);label("Chỉ khi các mod nền đã khớp SHA-256.",274,488);
  line(665,437,665,523,B);text("FULL  ·  Đầy đủ",690,462,16,G,true);label("Dùng khi mod nền thiếu hoặc hỏng.",690,488);}
  int footer=Math.max(560,y+7);label("Đối chiếu chỉ đọc • Tệp ngoài danh sách có thể là mod riêng.",274,footer+18);
-  label("Launcher 1.0.0  •  GitHub "+remoteBat+"  •  "+checkedAt,274,footer+39);
+  label("Launcher 1.0.1 · 055  •  GitHub "+remoteBat+"  •  "+checkedAt,274,footer+39);
   outline("Báo cáo",679,631,119,42,!planBusy&&!plans.isEmpty(),this::report);
   btn("Chọn thư mục",252,631,195,42,B,()->compare(true));
   btn("Trang phát hành",459,631,208,42,B,()->releasePage());
@@ -563,7 +706,7 @@ public class Launcher extends JPanel {
  }
  Path planRoot(boolean server){Path[] p=planRoots;return usePlan&&busy&&p.length==(mode==2?2:1)?p[mode==2&&server?1:0]:null;}
  String summary(){
-  StringBuilder result=new StringBuilder("ISEKAI 1.0.0  |  "+modeName()+"  |  "+checkedAt+"\n"+planNote+"\n");
+  StringBuilder result=new StringBuilder("ISEKAI 1.0.1  |  "+modeName()+"  |  "+checkedAt+"\n"+planNote+"\n");
   for(Plan p:plans){
    result.append("\n").append(p.side()).append("   ").append(p.local()).append(" → ").append(p.target())
     .append("   ").append(p.status()).append("\n").append(p.asset()).append("   ").append(size(p.bytes()))
@@ -637,10 +780,10 @@ public class Launcher extends JPanel {
  if(e.getKeyCode()==10&&focus>=0&&focus<hits.size())hits.get(focus).action.run();repaint();}});
  Path previousPrefs=Files.isRegularFile(prefs())?prefs():Update.state.resolve("desktop5-"+side+".properties");
  if(!preview&&Files.isRegularFile(previousPrefs))try(var in=Files.newInputStream(previousPrefs)){Properties p=new Properties();p.load(in);for(int i=0;i<opts.length;i++)opts[i]=Boolean.parseBoolean(p.getProperty("option"+i,""+opts[i]));}catch(Exception ignored){}
- log("Mở ISEKAI Launcher 1.0.0");
+ log("Mở ISEKAI Launcher 1.0.1");
  opts[0]=false; // never inherit automatic startup
  if(offscreen){setSize(W,H);samplePlan();cards=mode==2?java.util.List.of(new LocalCard("Client",Path.of("D:/ISEKAI/Client"),"0.3.50",64),new LocalCard("Server",Path.of("D:/ISEKAI/Server"),"0.3.50",46)):java.util.List.of(new LocalCard(modeName(),Path.of("D:/ISEKAI/"+modeName()),"0.3.50",mode==1?46:64));stage="Sẵn sàng cập nhật";detail="Chỉ cập nhật khi bạn yêu cầu.";version="0.3.50";count=mode==2?"110 JAR":mode==0?"64 JAR":"46 JAR";last="";return;}
- win=new JFrame("ISEKAI Launcher 1.0.0 | "+side);
+ win=new JFrame("ISEKAI Launcher "+Care.BUILD+(preview?" | XEM TRƯỚC":" | Chính thức")+" | "+side);
  win.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);win.addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){close();}});win.setContentPane(this);
  Rectangle bounds=GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
  double q=Math.min(1,Math.min((bounds.height-52.)/H,(bounds.width-30.)/W));
@@ -648,7 +791,7 @@ public class Launcher extends JPanel {
  new javax.swing.Timer(80,e->{frame++;if(busy&&(!opts[6]||frame%5==0)||page==0&&opts[3]&&!opts[6])repaint();}).start();
  boolean reset=opts[2]||"1".equals(System.getenv("PAIR_RESET"));
  if(preview){samplePlan();cards=mode==2?java.util.List.of(new LocalCard("Client",Path.of("D:/ISEKAI/Client"),"0.3.50",64),new LocalCard("Server",Path.of("D:/ISEKAI/Server"),"0.3.50",46)):java.util.List.of(new LocalCard(modeName(),Path.of("D:/ISEKAI/"+modeName()),"0.3.50",mode==1?46:64));version="0.3.50";count="—";last="";stage="Sẵn sàng cập nhật";detail="Bản mẫu • Không tải, không sửa dữ liệu";}
- else if(restartPath!=null)start(reset,false); // verified continuation of an explicitly initiated transaction
+ else if(restartPath!=null)start(true,false); // verified continuation of an explicitly initiated transaction
  else refreshLocal();
  }
  public static void main(String[] args)throws Exception{
@@ -657,7 +800,7 @@ public class Launcher extends JPanel {
  Path dir=Path.of(ud).toRealPath();
  if(dir.getFileName().toString().matches("isekai-[a-fA-F0-9-]{36}")&&dir.equals(Path.of(Launcher.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toRealPath())){
  dir.toFile().deleteOnExit();
- try(var files=Files.list(dir)){files.filter(f->f.toString().endsWith(".class")||f.getFileName().toString().equals("hub7-banner.jpg")).forEach(f->f.toFile().deleteOnExit());}
+ try(var files=Files.list(dir)){files.filter(f->f.toString().endsWith(".class")||f.getFileName().toString().equals("hub7-banner.jpg")||f.getFileName().toString().matches("isekai-(celestial-fx|hud|hud65|quick13|food|hud-studio)[.]properties")).forEach(f->f.toFile().deleteOnExit());}
  }}
  if("1".equals(System.getenv("ISEKAI_CHECK"))||("1".equals(System.getenv("ISEKAI_PREVIEW"))&&System.getenv("CI")!=null)){
  if(args[0].equals("both"))Pair.main(args);else Update.main(args);return;}

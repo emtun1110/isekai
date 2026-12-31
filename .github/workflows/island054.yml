@@ -1,7 +1,7 @@
-name: Island 054 isolated Forge
+name: Island 055 isolated Forge
 on:
   push:
-    paths: ['v2/hud/**', 'v2/hud038/src/**', 'qa/stability/regress.py', 'qa/stability/island054.py']
+    paths: ['.github/workflows/island054.yml', 'v2/hud/**', 'v2/hud038/src/**', 'qa/stability/regress.py', 'qa/stability/island054.py']
     branches: [qa/ultimate-054-island-review]
 permissions:
   contents: read
@@ -9,9 +9,11 @@ concurrency:
   group: island054-${{ github.sha }}
   cancel-in-progress: false
 env:
-  ISEKAI_QA_BASE: "0.3.54"
-  MANIFEST: 6d2c8cd48bada1e25cea67e5b59829132ccc858c9c40e48a043aff9885da48bd
-  BASE_JAR: 0c1514cad02d8cdb0692ff5c51ff9dc4f4179ac9f526f2f765d325bfad69b64e
+  MANIFEST54: 6d2c8cd48bada1e25cea67e5b59829132ccc858c9c40e48a043aff9885da48bd
+  MANIFEST52: d51eb201c66f8f6e4f87df59c56d8fb8120b17c3dfc89d516fb750546f84d755
+  ISEKAI_QA_BASE: "0.3.55"
+  MANIFEST: 24244703ae792933d30b5b6dd416beeac02f82b194cedbe4923b6a8dec0c2299
+  BASE_JAR: 653a1321b1a8b60f4ced3efe3c6af49fc9b79e293c8880dde8f827ae17f7b8a1
 jobs:
   native:
     runs-on: ubuntu-latest
@@ -41,7 +43,7 @@ jobs:
           sed -i 's@refs/heads/qa/ultimate-major-0.3.49@refs/heads/qa/ultimate-054-island-review@g' qa/ultimate/{boss_group,maya_native,maya_walk}.py qa/ultimate/purchase/native.py
           mode="${{ matrix.mode }}"
           case "$mode" in
-            solo|duo) sed -i 's/0.3.41/0.3.54/g' checks/live.py; python -u checks/live.py "$mode";;
+            solo|duo) sed -i 's/0.3.41/0.3.55/g' checks/live.py; python -u checks/live.py "$mode";;
             maya) python -u qa/ultimate/maya_native.py;;
             maya-walk|maya-duo)
               if [[ "$mode" == maya-duo ]]; then export ISEKAI_WALK_DUO=1; fi
@@ -57,7 +59,7 @@ jobs:
                 grep -hoE 'OutOfMemoryError.{0,60}|Java heap space|GC overhead limit exceeded|[A-Za-z.]+Exception:|[A-Za-z.]+Error:' work/*QA | sort | uniq -c | tail -30 || true
                 exit 1
               fi;;
-            gui*) sed -i 's/0.3.51/0.3.54/g' qa/ultimate/gui_native.py
+            gui*) sed -i 's/0.3.51/0.3.55/g' qa/ultimate/gui_native.py
               xvfb-run -a -s "-screen 0 1920x1080x24" python qa/ultimate/gui_native.py work/exact.jar work/client work/ecj.jar work/gui work/deps "${mode#gui}";;
             purchase) python -u qa/ultimate/purchase/native.py;;
             career) export ISEKAI_SKILL_MENU_WORLD_QA=1; python v2/visual0331/career_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
@@ -69,3 +71,72 @@ jobs:
           path: work/gui/client/skill-native-evidence/*.png
           if-no-files-found: error
           retention-days: 5
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Verify exact payload, startup, cross-process download and .54/.55 preservation
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.55 -D staging
+          echo "$MANIFEST  staging/SHA256.txt" | sha256sum -c -
+          mkdir out
+          cp staging/CAP-NHAT-*.bat out/
+          (cd out; sha256sum CAP-NHAT-*.bat > SHA256.txt)
+          mkdir -p work/home work/preview work/old work/current
+          (cd out; sha256sum -c SHA256.txt)
+          python v2/launcher101/extract_payload.py out work/packed
+          javac --release 17 -encoding UTF-8 -cp work/packed -d work/packed v2/launcher101/{Check101,Launcher100Check,LauncherHealthCheck,LauncherPreserveCheck,GuiLauncher100Check,UpgradeLauncher052Check,SmartMigration052Check}.java qa/ultimate/{PairIdle,PairRecovery,MissingDefaults,WorldCopy}.java v2/astral048/{PhotonFreshCheck,PhotonPinCheck}.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          gh release download v0.3.54 -D work/current
+          gh release download v0.3.52 -D work/old
+          echo "$MANIFEST54  work/current/SHA256.txt" | sha256sum -c -
+          echo "$MANIFEST52  work/old/SHA256.txt" | sha256sum -c -
+          (cd work/current; sha256sum -c SHA256.txt)
+          (cd work/old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          for side in CLIENT SERVER BOTH; do cmp "staging/CAP-NHAT-$side.bat" "out/CAP-NHAT-$side.bat"; done
+          python v2/gear0328/fetch_deps.py work/deps
+          python v2/world0334/fetch_ysm.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          java -ea -Djava.awt.headless=true -cp work/packed Check101
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/packed "$t"; done
+          HOME_ARG="$(cygpath -m "$PWD/work/home")"
+          for m in cache restart-prepare restart-check; do ISEKAI_PREVIEW=1 java -Djava.awt.headless=true "-Duser.home=$HOME_ARG" -cp work/packed Launcher100Check "$m"; done
+          java -Djava.awt.headless=true "-Duser.home=$HOME_ARG" -cp work/packed LauncherHealthCheck
+          for t in WorldCopy MissingDefaults PairRecovery PairIdle; do java -ea -Djava.awt.headless=true -cp work/packed "$t"; done
+          for arg in forgeclient forgeserver; do java -ea -Djava.awt.headless=true -cp work/packed PairIdle "$arg"; java -ea -Djava.awt.headless=true -cp work/packed PairRecovery "$arg"; done
+          java -ea -Djava.awt.headless=true -cp work/packed PairRecovery locked
+          java -Djava.awt.headless=true -cp work/packed UpgradeLauncher052Check work/current staging work/deps 0.3.54
+          java -Djava.awt.headless=true -cp work/packed SmartMigration052Check work/current staging work/deps
+          java -Djava.awt.headless=true -cp work/packed UpgradeLauncher052Check work/old staging work/deps 0.3.52
+          java -Djava.awt.headless=true -cp work/packed PhotonPinCheck
+          java -Djava.awt.headless=true -cp work/packed PhotonFreshCheck work/deps staging/Smart-Server.zip
+          python v2/tests/offline-rpg.py staging 0.3.55
+          python v2/tests/gift-backup.py staging/Isekai-0.3.55-Server.zip
+          java -Djava.awt.headless=true -cp work/packed LauncherPreserveCheck work/current work/deps out
+      - name: Real BAT entrypoints and graphical windows
+        shell: pwsh
+        run: |
+          & .\v2\launcher101\WindowsEntrypoints.ps1
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+      - name: Real graphical click path
+        if: ${{ always() && hashFiles('work/packed/GuiLauncher100Check.class') != '' }}
+        shell: pwsh
+        run: |
+          $env:ISEKAI_PREVIEW='1'
+          $guiHome=Join-Path $PWD "work\gui-only-home"
+          New-Item -ItemType Directory -Force $guiHome | Out-Null
+          & "$env:JAVA_HOME_17_X64\bin\java.exe" "-Duser.home=$guiHome" "-Djava.awt.headless=false" -cp work/packed GuiLauncher100Check work/native
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: launcher101-native-windows-evidence, path: work/native/, retention-days: 7, if-no-files-found: ignore}
+
