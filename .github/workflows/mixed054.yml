@@ -1,42 +1,15 @@
-name: 054 mixed four-hour Forge lifecycle
+name: Stop only the retired mixed QA run
 on:
   push:
-    paths: ['.github/workflows/mixed054.yml']
     branches: [qa/ultimate-054-island-review]
-permissions:
-  contents: read
+    paths: ['.github/workflows/mixed054.yml']
+permissions: {}
 concurrency:
-  group: mixed054-${{ github.sha }}
-  cancel-in-progress: false
-env:
-  ISEKAI_QA_BASE: "0.3.54"
-  MANIFEST: 6d2c8cd48bada1e25cea67e5b59829132ccc858c9c40e48a043aff9885da48bd
-  BASE_JAR: 0c1514cad02d8cdb0692ff5c51ff9dc4f4179ac9f526f2f765d325bfad69b64e
+  group: mixed054-3828fed0e6f04e65808343a9acd639d10f423b2c
+  cancel-in-progress: true
 jobs:
-  native:
+  retire:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [lifecycle]
+    timeout-minutes: 1
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with: {persist-credentials: false}
-      - run: |
-          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
-      - run: python qa/stability/island_logic.py
-      - run: python qa/stability/regress.py
-      - run: python qa/stability/royal.py
-      - run: |
-          set -eo pipefail
-          bash v2/boss051/setup_qa.sh > "$RUNNER_TEMP/forge-setup.log" 2>&1 || { tail -20 "$RUNNER_TEMP/forge-setup.log"; exit 1; }
-        env: {GH_TOKEN: "${{ github.token }}"}
-      - run: python qa/stability/island054.py check
-      - run: |
-          set -euo pipefail
-          export ISEKAI_COSMETIC_QA=1 ISEKAI_QA_WEAPON045=1
-          sudo apt-get update -qq
-          sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
-          python v2/world0334/fetch_ysm.py work/deps
-          python -u qa/island054/mixed.py lifecycle
+      - run: echo "Mixed lifecycle retired at owner request"
