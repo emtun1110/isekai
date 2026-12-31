@@ -12,7 +12,7 @@ libs=[a,*list((client/'libraries/net/minecraftforge/forge').rglob('*-client.jar'
 for d in [server/'libraries',client/'libraries',client/'overrides/mods',P('work/deps')]:
  libs.extend(p for p in sorted(d.rglob('*.jar')) if 'isekai-' not in p.name.lower() and not any(s in p.name for s in ('-slim','-extra','server-','installertools')))
 out=P('work/ultimate');out.mkdir()
-files=['v2/hud/PactHarbor.java', 'v2/hud/PactHarborScreen.java', 'v2/hud/PactIsles.java', 'v2/hud038/src/PactAtlas.java', 'v2/hud038/src/MenuFrame.java', 'v2/hud/PactMayaAccess.java']
+files=['v2/hud/PactHarbor.java', 'v2/hud/PactHarborScreen.java', 'v2/hud/PactIsles.java', 'v2/hud038/src/PactAtlas.java', 'v2/hud038/src/MenuFrame.java', 'v2/hud/PactMayaAccess.java','v2/hud038/src/Royal.java']
 sp.run(['java','-jar','work/ecj.jar','-17','-proc:none','-encoding','UTF-8','-cp',os.pathsep.join(map(str,libs)),'-d',str(out),*files],check=True)
 delta={p.relative_to(out).as_posix():p.read_bytes() for p in out.rglob('*.class')}
 for f in files:assert 'vn/isekai/'+P(f).stem+'.class' in delta

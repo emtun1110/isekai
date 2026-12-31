@@ -26,7 +26,10 @@ jobs:
       - run: |
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
       - run: python qa/stability/regress.py
-      - run: bash v2/boss051/setup_qa.sh
+      - run: python qa/stability/royal.py
+      - run: |
+          set -eo pipefail
+          bash v2/boss051/setup_qa.sh > "$RUNNER_TEMP/forge-setup.log" 2>&1 || { tail -20 "$RUNNER_TEMP/forge-setup.log"; exit 1; }
         env: {GH_TOKEN: "${{ github.token }}"}
       - run: python qa/stability/overlay.py check
       - run: |

@@ -14,7 +14,11 @@ class Royal{
  static Path path=Path.of("config","isekai-hud32.properties");
  static{for(Path input:new Path[]{path,path.resolveSibling("isekai-hud32.properties.bak")}){
  try(var r=Files.newInputStream(input)){var c=new Properties();c.load(r);cfg=c;break;}catch(Exception ignored){}}}
- static int get(String key,int def){try{int n=Integer.parseInt(cfg.getProperty(key));return key.equals("slot")&&(n<0||n>2)?def:n;}catch(Exception x){return def;}}
+ static int get(String key,int def){
+  // Missing optional preferences are the normal case, not an exceptional one.
+  if(key==null)return def;String raw=cfg.getProperty(key);if(raw==null)return def;
+  try{int n=Integer.parseInt(raw);return key.equals("slot")&&(n<0||n>2)?def:n;}catch(NumberFormatException x){return def;}
+ }
  static int val(String k,int d){int n=get(get("slot",0)+"."+k,d);
  if(k.equals("theme")&&(n<0||n>=6))return d;
  if(k.equals("alpha")||k.startsWith("own"))return n==0&&d==0?0:Math.max(20,Math.min(100,n));
@@ -36,8 +40,9 @@ class Royal{
  static final int[] editorIcons={8,3,1,6,2,16,21,5,16};
  static final String[] editorText={"Máu, Mana, MP nghề và XP","Mục tiêu và chỉ đường","Phím tắt và hồi chiêu","Máu, giáp và khoảng cách","Thành viên ở gần","Trạng thái và thời gian","Đồ và phần thưởng","Thanh máu trùm","Vũ khí và giáp"};
  static int W=0xfff4f7ff,D=0xffb0c6df,M=0xff76e0cd,R=0xffff7982;
- int A=new int[]{0xffffd38b,0xffffadd0,0xffc8adff,0xff88e4ff,0xffeeeeee,0xffffd38b}[Math.floorMod(val("theme",0),6)];
- int base=new int[]{0x0a172c,0x301c32,0x17112d,0x0a273c,0x101416,0x101830}[Math.floorMod(val("theme",0),6)];
+ private static final int[] ACCENTS={0xffffd38b,0xffffadd0,0xffc8adff,0xff88e4ff,0xffeeeeee,0xffffd38b},BASES={0x0a172c,0x301c32,0x17112d,0x0a273c,0x101416,0x101830};
+ int A=ACCENTS[Math.floorMod(val("theme",0),6)];
+ int base=BASES[Math.floorMod(val("theme",0),6)];
  GuiGraphics g; Font font=mc().f_91062_;int w,h;
  Royal(GuiGraphics gg){g=gg;if(g!=null){w=g.m_280182_();h=g.m_280206_();}}
  void push(float x,float y,float z){var p=g.m_280168_();p.m_85836_();p.m_252880_(x,y,0);p.m_85841_(z,z,1);}
@@ -77,7 +82,12 @@ class Royal{
   return at(fields,i);
  }
  static String job(){field(1);return profession;}
- static int num(String s){try{return Integer.parseInt(s.replaceAll("[^0-9]",""));}catch(Exception e){return 0;}}
+ static int num(String s){
+  // Preserve the old ASCII-digit-only parse (including ignored signs and overflow -> 0).
+  if(s==null)return 0;int v=0;
+  for(int i=0;i<s.length();i++){int d=s.charAt(i)-'0';if(d<0||d>9)continue;if(v>(Integer.MAX_VALUE-d)/10)return 0;v=v*10+d;}
+  return v;
+ }
  private static final String[] EMPTY=new String[0];
  static boolean profileStale(){return PactWire.profile.length>0&&System.nanoTime()-PactWire.updated>11000000000L;}
  static boolean stale(){return PactWire.lines.length>=16&&System.nanoTime()-PactWire.received>=7000000000L;}
