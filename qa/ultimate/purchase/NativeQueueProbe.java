@@ -34,7 +34,7 @@ public final class NativeQueueProbe {
   players=(List<ServerPlayer>)f.get(s.m_6846_());lookup=(Map<UUID,ServerPlayer>)g.get(s.m_6846_());
  }
  static ServerPlayer actor(MinecraftServer s,int i){
-  var p=new ServerPlayer(s,s.m_129783_(),new GameProfile(new UUID(42,100+i),"QueueQA"+i)){
+  var p=new ServerPlayer(s,s.m_129783_(),new GameProfile(new UUID(42,100+i),i==4&&renamed?"ReturnQA4":"QueueQA"+i)){
    @Override public void m_213846_(Component x){}
    @Override public void m_5661_(Component x,boolean overlay){}
   };
@@ -174,12 +174,21 @@ public final class NativeQueueProbe {
   if(index!=0&&index!=1&&index!=4)return;
   var order=PactStoreReceipt.get(p);need(order!=null,"store receipt loaded");
   var before=new Journey(PactGift3.wallet(p)).coin();
-  if(index==4)need(!order.done(),"pending mail after restart");
+  if(index==4){
+   need(!order.done(),"pending mail after restart");
+   if(renamed){
+   var board=p.m_20194_().m_129896_();
+   var holder=Pact.name(p);
+   need(!holder.equals(order.holder()),"fixture must reopen with a different name");
+   board.m_83471_(holder,board.m_83477_("i2qshop0")).m_83402_(order.oldItem()+2);
+   board.m_83471_(holder,board.m_83477_("i2pending")).m_83402_(order.oldPending()+3);
+   }
+  }
   else need(order.done(),"completed store receipt after restart");
   need(PactStore.quoted(p,order.id(),order.qty(),order.token(),order.cost())==1&&new Journey(PactGift3.wallet(p)).coin().equals(before),"durable restored replay");
   if(index==4){
-   need(PactStoreReceipt.get(p).done()&&PactStoreReceipt.diskMarker(p)==order.marker()&&PactStatus.personal(p,"qshop0")==order.oldItem()+1,"pending order recovered exactly");
-   need(PactStore.quoted(p,order.id(),order.qty(),order.token(),order.cost())==1&&PactStatus.personal(p,"qshop0")==order.oldItem()+1,"recovered order replay");
+   need(PactStoreReceipt.get(p).done()&&PactStoreReceipt.diskMarker(p)==order.marker()&&PactStatus.personal(p,"qshop0")==order.oldItem()+(renamed?3:1)&&PactStatus.personal(p,"pending")==order.oldPending()+(renamed?4:1),"pending order recovered exactly");
+   need(PactStore.quoted(p,order.id(),order.qty(),order.token(),order.cost())==1&&PactStatus.personal(p,"qshop0")==order.oldItem()+(renamed?3:1)&&PactStatus.personal(p,"pending")==order.oldPending()+(renamed?4:1),"recovered order replay");
   }
  }
  static void inspect(MinecraftServer s)throws Exception{
@@ -227,7 +236,9 @@ public final class NativeQueueProbe {
   done=true;System.out.println("NATIVE PURCHASE QUEUE PASS (four synthetic users, real YSM bundled fixture)");
   cleanup();
  }
+ static boolean renamed;
  static void restart(MinecraftServer s)throws Exception{
+  renamed=Boolean.getBoolean("isekai.qa.mailRename");
   bind(s);
   var expected=java.nio.file.Files.readAllLines(java.nio.file.Path.of("purchase-receipt-qa.tsv"));
   need(expected.size()==6,"receipt checkpoint");
