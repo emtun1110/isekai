@@ -15,7 +15,7 @@ import net.minecraftforge.fml.common.Mod;
  * still must pass the real authenticated packet, cast, mana, cooldown and FX flow. */
 @Mod.EventBusSubscriber(modid="isekai")
 public final class Career0329ServerQA {
- static String step="";static int kit,slot,wait;static int before,lowestMana;static boolean reported,veilSeen;
+ static String step="";static int kit,slot,wait;static int before,lowestMana;static boolean reported,veilSeen,markSeen;
  static double x,z;static List<Mob> targets=new ArrayList<>();static float beforeHp;
  static final Path STEP=Path.of("career-qa-step.txt");
  static void need(boolean b,String s){if(!b)throw new AssertionError("CAREER0329 "+s);}
@@ -46,7 +46,7 @@ public final class Career0329ServerQA {
   // actor between casts, invalidating its RPG capability. Keep real survival
   // and real damage, but give this disposable actor a large health reserve.
   p.m_21051_(Attributes.f_22276_).m_22100_(1024);
-  p.m_21153_(p.m_21233_());Pact.set(p,"mana",200);before=Pact.n(p,"mana");lowestMana=before;beforeHp=0;veilSeen=false;
+  p.m_21153_(p.m_21233_());Pact.set(p,"mana",200);before=Pact.n(p,"mana");lowestMana=before;beforeHp=0;veilSeen=false;markSeen=false;
   var shape=kit==26?PactCareerCatalog.Target.DIRECT:PactCareerCatalog.target(kit,slot);
   if(!a[2].startsWith("miss")&&shape!=PactCareerCatalog.Target.SELF&&shape!=PactCareerCatalog.Target.AID){
    for(int i=0;i<3;i++){
@@ -71,6 +71,12 @@ public final class Career0329ServerQA {
    int cooldown=PactJobCombat.cooldown(p,slot),mana=Pact.n(p,"mana");
    if(!reported)lowestMana=Math.min(lowestMana,mana);
    boolean delayedVeil=kit==26&&slot==0;
+   // A single mark expires after 300 ticks, counted from key receipt, not fixture setup.
+   boolean delayedMark=kit==26&&slot==3;
+   if(!reported&&delayedMark&&PactShadowMark.pending(p)){
+    need(cooldown==0&&lowestMana<before,"mark must debit mana before cooldown");
+    markSeen=true;
+   }
    if(!reported&&delayedVeil&&PactShadowVeil.active(p)){
     need(cooldown==0,"veil must not start cooldown before expiry");
     if(!veilSeen){
@@ -81,6 +87,7 @@ public final class Career0329ServerQA {
    if(!reported&&cooldown==0)beforeHp=(float)targets.stream().mapToDouble(Mob::m_21223_).sum();
    if(!reported&&cooldown>0){
     need(lowestMana<before,"actual key must debit mana "+next+" min mana "+lowestMana);
+    if(delayedMark)need(markSeen&&!PactShadowMark.pending(p),"mark must expire before cooldown");
     if(delayedVeil)need(veilSeen&&!PactShadowVeil.active(p),"stealth cooldown must begin after genuine veil expires");
     float hp=(float)targets.stream().mapToDouble(Mob::m_21223_).sum();
     var real= PactJobCombat.kit(p).skills().get(slot);
@@ -88,7 +95,7 @@ public final class Career0329ServerQA {
     reported=true;System.out.println("CAREER0329 SERVER CAST PASS "+step+" cooldown="+cooldown+" mana="+mana+" minimumMana="+lowestMana+" targetHp="+hp);
    }
    // A max-rank stealth lasts 300 ticks and only begins cooldown when it naturally expires.
-   if(++wait>(delayedVeil?500:300)&&!reported){reported=true;throw new AssertionError("physical key not accepted: "+step+" eligible="+PactJobCombat.canCast(p)+" mana="+mana+" minimumMana="+lowestMana+" veilSeen="+veilSeen+" cd="+cooldown+" mode="+p.f_8941_.m_9290_());}
+   if(++wait>(delayedVeil||delayedMark?500:300)&&!reported){reported=true;throw new AssertionError("physical key not accepted: "+step+" eligible="+PactJobCombat.canCast(p)+" mana="+mana+" minimumMana="+lowestMana+" veilSeen="+veilSeen+" cd="+cooldown+" mode="+p.f_8941_.m_9290_());}
   }catch(Throwable error){error.printStackTrace();System.out.println("CAREER0329 SERVER FAILED "+error);}
  }
 }
