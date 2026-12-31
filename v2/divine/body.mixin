@@ -1,0 +1,7 @@
+ @Redirect(method="m_7392_(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",at=@At(value="INVOKE",target="Lnet/minecraft/client/model/EntityModel;m_7695_(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V"),require=1)
+ private void isekai$body(EntityModel<?> original,PoseStack pose,com.mojang.blaze3d.vertex.VertexConsumer vertices,
+   int packed,int overlay,float r,float g,float b,float alpha,LivingEntity actor,float yaw,float partial,
+   PoseStack stack,MultiBufferSource buffers,int light){
+  if(!vn.isekai.DivineBoss.draw(actor,partial,pose,buffers,packed,original,true))
+   original.m_7695_(pose,vertices,packed,overlay,r,g,b,alpha);
+ }

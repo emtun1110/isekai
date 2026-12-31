@@ -4,7 +4,7 @@ Nhánh phát triển trên main a70c9149e403e01ec24d6095cb6c37c70e922881. Không
 
 ## Phạm vi
 
-Lớp trang trí 3D ghép vào model hiện có, dùng hoạt ảnh xương sẵn có và chuyển động tính theo thời gian. Các mốc 5 tầng đến 2500 dùng 500 cấu hình theo tầng. Từ 2505 trở đi dùng quy tắc vô tận với số tầng nguyên dương mà client nhận được. Không tạo thêm boss ở tầng thường. Không thay AI, phần thưởng, hitbox, chỉ số, mạng hoặc tệp thế giới.
+Mỗi mốc 50 tầng có thân mới dùng khung xương riêng, các boss còn lại dùng lớp trang trí trên cơ thể gốc. Các mốc 5 tầng đến 2500 dùng 500 cấu hình theo tầng. Từ 2505 trở đi dùng quy tắc vô tận với số tầng nguyên dương mà client nhận được. Không tạo thêm boss ở tầng thường. Không thay AI, phần thưởng, hitbox, chỉ số, mạng hoặc tệp thế giới.
 
 | Mốc ưu tiên | Số mốc trong 2500 tầng | Hiển thị |
 |---|---:|---|
@@ -16,10 +16,16 @@ Lớp trang trí 3D ghép vào model hiện có, dùng hoạt ảnh xương sẵ
 
 Các mức trên là quy tắc tạo hình. Máy chủ vẫn quyết định boss nào thực sự xuất hiện. T500 có hai hình thái song nguyệt, T1000 bốn hình thái mầm sáng, T1500 năm hình thái đốt sống ma long, T2000 sáu hình thái đồng hồ và T2500 tám hình thái vương miện, tối đa sáu đôi cánh. Không suy diễn thêm phase chiến đấu.
 
-- Model người dùng các khớp đầu, thân, tay và chân. Các model khác giữ khung xương gốc, chỉ thêm vương miện, cánh, vòng và phụ kiện. Các bộ phận được tạo từ lăng trụ vát, dùng chung atlas 256×64 gồm bốn vật liệu. Không thêm shader hay bắt buộc GeckoLib.
-- Chỉ vẽ sau tín hiệu boss hợp lệ trong phòng tháp. Dùng lại kiểm tra UUID, thế giới, vị trí, tuổi tín hiệu tối đa 480 tick và cài đặt CAST. Không đổi bộ đếm. Không có tín hiệu hoặc thực thể tàng hình thì không vẽ. Tầng vượt giới hạn số nguyên phụ thuộc mã tầng hiện có trong gói tin.
+- Boss thường dạng người dùng các khớp đầu, thân, tay và chân. Boss thường dạng khác giữ khung xương gốc, chỉ thêm vương miện, cánh, vòng và phụ kiện. Các bộ phận được tạo từ lăng trụ vát, dùng chung atlas 256×3264 gồm một hàng cơ bản và 50 hàng hoa văn, mỗi hàng bốn vật liệu. Không thêm shader hay bắt buộc GeckoLib.
+- Chỉ kích hoạt sau tín hiệu boss hợp lệ trong phòng tháp. Dùng lại kiểm tra UUID, thế giới, vị trí, tuổi tín hiệu tối đa 480 tick và cài đặt CAST. Không đổi bộ đếm. Không có tín hiệu hoặc thực thể tàng hình thì không vẽ. Tầng vượt giới hạn số nguyên phụ thuộc mã tầng hiện có trong gói tin.
 - Bốn mức chi tiết theo khoảng cách 16/32/48/96 block. Ngoài 96 block hoặc density >= 2 tắt lớp mới. Lite và mật độ giảm giới hạn mức 1. Có 2–3 boss vừa hoạt động cùng phòng thì tối đa mức 2, từ 4 trở lên tối đa mức 1. Chế độ tĩnh giữ nguyên tư thế trang trí.
-- Đây là biến thể tạo từ quy tắc chung. Chưa có 500 model điêu khắc thủ công, bộ hoạt ảnh riêng từng boss, phim giới thiệu hoặc cảnh tử trận. Không làm lại quái thường.
+- Đây là biến thể tạo từ quy tắc chung. Chưa có 500 model điêu khắc thủ công, bộ hoạt ảnh thủ công riêng từng boss hoặc phim giới thiệu. Không làm lại quái thường.
+
+## Thân mới và chuyển động
+
+DivineBody điều khiển đầu, thân, hai tay và chân theo thời gian, vận tốc và tín hiệu chiêu. Năm mốc 500–2500 có động tác riêng cho song nguyệt, mầm sáng, móng vuốt, kim đồng hồ và vương miện. Năm nhóm cử động bổ sung dùng độ lệch góc và nhịp riêng theo mốc. Các tầng trên 2500 dùng lại hoa văn theo chu kỳ. Khi đổi phase, các chi tiết sáng chuyển vị trí trong 12 tick. Nếu nhận được khung tử trận, các mảnh tách ra và thu nhỏ trong tối đa 20 tick. Trạng thái dùng khóa yếu theo thực thể.
+
+Chỉ thay thân ở đường vẽ LivingEntityRenderer đã kiểm tra. Renderer riêng bỏ qua đường này, boss bị gỡ tức thì hoặc không có tín hiệu sẽ không có đủ hiệu ứng. Các layer trang bị gốc vẫn hoạt động và có thể xuyên thân mới. HookTest kiểm tra chữ ký và lệnh trong bytecode Forge, chưa xác nhận xung đột mixin khi chạy đủ modpack.
 
 ## Dựng và thử trên bản sao riêng
 
@@ -30,10 +36,10 @@ python3 v2/divine/build.py Isekai-0.3.54.jar client/libraries ecj.jar asm.jar pr
 python3 v2/divine/verify.py preview.jar client/libraries ecj.jar
 ```
 
-Build lấy điều kiện hợp lệ từ PactBossFxClient.actorPose rồi ghép duy nhất phương thức divine vào class gốc bằng ASM để bảo toàn các hook Astral. Mixin gọi sau các layer gốc, trước khi phục hồi tư thế. Chỉ đưa mã client và texture vào JAR. Tên tài nguyên divine53.png giữ nguyên từ lần dựng thử trên 0.3.53. Kiểm tra CRC và đối chiếu từng mục còn lại. Nếu đổi nền cần rà soát lại chữ ký, lớp mixin và điều kiện nhận tín hiệu trước khi cập nhật hash.
+Build lấy điều kiện hợp lệ từ PactBossFxClient.actorPose rồi ghép duy nhất phương thức divine vào class gốc bằng ASM để bảo toàn các hook Astral. body.mixin chuyển lời gọi vẽ thân gốc sang DivineBody ở mốc lớn. Các tầng khác vẫn gọi thân gốc và vẽ phụ kiện trước khi phục hồi tư thế. Chỉ đưa mã client và texture vào JAR. Tên tài nguyên divine53.png giữ nguyên từ lần dựng thử trên 0.3.53. Kiểm tra CRC và đối chiếu từng mục còn lại. Nếu đổi nền cần rà soát lại chữ ký, lớp mixin và điều kiện nhận tín hiệu trước khi cập nhật hash.
 
 ## Kiểm chứng và bàn giao
 
-Hai lần dựng trên 0.3.54 cho cùng SHA-256 ff8e589f6c2fd4589644ebcac4e001ba3fa84dfb0d5b036809717d0874fe4336. Cả 11 bài trong verify.py đạt. PlanTest kiểm tra 16.261 mẫu gồm 500 mốc, 25 dạng đặc biệt, các mốc 2505–50000 và biên int. RenderTest dùng PoseStack và HumanoidModel thật với VertexConsumer kiểm đếm, 4.447.416 đỉnh. Kiểm thử headless không đo FPS.
+Hai lần dựng trên 0.3.54 cho cùng SHA-256 1854b05f968bebcb1bb69e1b15e98d8e964694560af165bc774590d2adf7b278. Cả 12 bài trong verify.py đạt. PlanTest kiểm tra 16.261 mẫu gồm 500 mốc, 25 dạng đặc biệt, các mốc 2505–50000 và biên int. RenderTest dùng PoseStack và HumanoidModel thật với VertexConsumer kiểm đếm, 9.075.144 đỉnh, gồm 960 mẫu toàn thân và 60 tư thế tay phân biệt tại các mốc 50–3000. Kiểm thử headless không đo FPS.
 
 Trước khi nhập vào quy trình phát hành, thử client Forge trong thế giới thật với đồng đội. Kiểm tra che mặt, cắt xuyên giáp gốc, cánh va tường, góc nhìn gần, đổi phase, vào lại phòng, boss đột biến, báo vùng nguy hiểm, FPS và mức dùng bộ nhớ. Kiểm tra cả lúc chưa nhận gói tin và sau 480 tick im lặng. Chỉ thay bản sao mod trong client thử, không để hai JAR cùng mod ID. Chưa cập nhật workflow phát hành.

@@ -6,7 +6,7 @@ here=Path(__file__).resolve().parent
 root=here.parent
 jar,libs,ecj=map(Path,sys.argv[1:4])
 forge=libs/'net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-client.jar'
-tests=[here/'PlanTest.java',here/'RenderTest.java',root/'astral14/qa/ExtendedVfxTest.java',
+tests=[here/'HookTest.java',here/'PlanTest.java',here/'RenderTest.java',root/'astral14/qa/ExtendedVfxTest.java',
        root/'tower051/TowerProgressionCheck.java',root/'bosshud051/PactBossHudCheck.java',
        root/'tests/tower/Tower3BossCheck.java']
 tests.extend(root/'tests'/(n+'.java') for n in ('BossFxPlanCheck','BossMotionPlanCheck','BossPose0331Check','BossRecovery0331Check','BossTactics051Check'))
@@ -23,4 +23,5 @@ with TemporaryDirectory() as t:
         if code:raise SystemExit(code)
     run('-jar',ecj,'-17','-nowarn','-encoding','UTF-8','-proc:none','-cp',cp,'-d',t,*tests)
     for test in tests:
-        run('-ea','-Xmx512m','-cp',cp,'vn.isekai.'+test.stem)
+        args=[forge,jar] if test.stem=='HookTest' else []
+        run('-ea','-Xmx512m','-cp',cp,'vn.isekai.'+test.stem,*args)

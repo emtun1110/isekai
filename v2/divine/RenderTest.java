@@ -23,6 +23,12 @@ public class RenderTest implements InvocationHandler {
         }
         assert DivineBoss.crowd(3,1)==3&&DivineBoss.crowd(3,2)==2&&DivineBoss.crowd(3,6)==1;
         assert DivineBoss.crowd(-1,3)==-1&&DivineBoss.crowd(0,5)==0;
+        var life=new DivineBoss.Life();
+        for(int i=1;i<=3;i++){
+            var scene=new PactBossFxPlan.Scene(1,500,i==3?2:1,1,0,0,1,0,-12,12,0,0,0,0,16,0xffffff,false);
+            life.update(scene,i*10.);
+            assert life.since==(i==3?30:10);
+        }
         RenderTest test=new RenderTest();
         var sink=(VertexConsumer)Proxy.newProxyInstance(RenderTest.class.getClassLoader(),new Class[]{VertexConsumer.class},test);
         PoseStack stack=new PoseStack();
@@ -47,6 +53,34 @@ public class RenderTest implements InvocationHandler {
             assert bones.get("left_arm").f_104203_==f*.0002f;
             assert stack.m_85850_()==base;
         }
+        var landmarks=new HashSet<DivineBody.Pose>();
+        var royal=new DivineBoss(stack,sink,0,null);
+        int frames=0,peak=0;
+        for(int f=50;f<=3000;f+=50){
+            int forms=f<=2500&&f%500==0?DivinePlan.FORMS[f/500]:1;
+            for(int i=0;i<forms;i++)for(int q=0;q<4;q++)for(int motion=0;motion<=2;motion++){
+                var art=new DivinePlan(royal,f,1+5*i,2,1,7,22,23,motion,q,true,1);
+                var rig=new DivineBody(art,2,1,7,22,23,motion,.14);
+                var later=new DivineBody(art,2,1,19,22,39,motion,.14);
+                var pose=rig.pose(DivinePlan.Bone.RIGHT);
+                if(motion==0)assert pose.equals(later.pose(DivinePlan.Bone.RIGHT));
+                if(motion==2&&q==3&&i==0)assert landmarks.add(pose):f;
+                long before=test.ends;
+                stack.m_85836_();
+                royal.rig=rig;
+                royal.arrive=motion==0?0:motion==1?.2:1;
+                royal.shatter=motion==0?0:q/3.;
+                royal.pattern=1+(f/50-1)%50;
+                rig.draw();
+                stack.m_85849_();
+                assert stack.m_85850_()==base;
+                int pieces=(int)((test.ends-before)/24);
+                assert pieces>=17&&pieces<=720:pieces;
+                peak=Math.max(peak,pieces);
+                frames++;
+            }
+        }
+        System.out.println("Body frames="+frames+" unique arm samples="+landmarks.size()+" peak="+peak);
         System.out.println("vertices="+test.vertices+" ends="+test.ends+" lit="+test.lit);
         assert test.ends>100000&&test.ends%24==0&&test.vertices==test.ends&&test.lit>0;
     }

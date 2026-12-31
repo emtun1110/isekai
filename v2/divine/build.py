@@ -25,7 +25,8 @@ def atlas():
     def chunk(k,b):
         return struct.pack('>I',len(b))+k+b+struct.pack('>I',zlib.crc32(k+b))
     data=bytearray()
-    for y in range(64):
+    for row in range(64*51):
+        pattern,y=divmod(row,64)
         data.append(0)
         for i in range(256):
             tile,x=divmod(i,64)
@@ -35,9 +36,15 @@ def atlas():
             gloss=max(0,32-abs(x+y-42))
             value=[160+(x*5+y*13)%18+gloss,244-u+gloss,172+gloss+(44 if (u+v)%32<5 else 0),
                    255-(u+v)//3+gloss][tile]
+            if pattern and tile==2:
+                # A band of mirrored chevrons engraved with the six landmark bits.
+                band=min(5,u//11)
+                if pattern>>band&1 and abs(v-(u%22)*2-6)<6:value=245
+                if abs(v+u-52)<4:value=112
+            if pattern and tile==0 and (x+pattern*y//9)%29<2:value+=17
             if edge<4:value=248 if edge<2 else 116
             data.append(min(255,value))
-    return (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',256,64,8,0,0,0,0))
+    return (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',256,3264,8,0,0,0,0))
             +chunk(b'IDAT',zlib.compress(data,9))+chunk(b'IEND',b''))
 
 with TemporaryDirectory() as tmp:
@@ -47,26 +54,28 @@ with TemporaryDirectory() as tmp:
     source=(here.parent/'hud'/fx).read_text(encoding='utf8')
     start=source.index('  var mc=',source.index('Pose actorPose('))
     stop=source.index('  var vel=',start)
-    body=source[start:stop].replace('return PactBossPosePlan.REST;', 'return;')
-    require(body.count('return;')==4,'review updated boss guards')
+    body=source[start:stop].replace('return PactBossPosePlan.REST;', 'return false;')
+    require(body.count('return false;')==4,'review updated boss guards')
+    body=body.replace('var s=track.scene();','var s=track.scene();if(body!=(s.floor()%50==0))return false;')
     method="""
- static void divine(net.minecraft.world.entity.LivingEntity actor,float partial,
+ static boolean divine(net.minecraft.world.entity.LivingEntity actor,float partial,
      com.mojang.blaze3d.vertex.PoseStack stack,net.minecraft.client.renderer.MultiBufferSource buffers,
-     int light,net.minecraft.client.model.EntityModel<?> model){
+     int light,net.minecraft.client.model.EntityModel<?> model,boolean body){
 """+body+"""
   double dx=actor.m_20185_()-viewer.m_20185_(),dy=actor.m_20186_()-viewer.m_20186_(),dz=actor.m_20189_()-viewer.m_20189_();
   int recent=1;
   if(actors.size()>1)for(var other:actors.values()){
    if(other!=track && other.scene().roomX()==s.roomX() && t>=other.born() && t-other.born()<=80)recent++;
   }
-  DivineBoss.emit(s,t-track.born()+(double)partial,t+(double)partial,motion,dx*dx+dy*dy+dz*dz,recent,actor,stack,buffers,light,model);
+  return DivineBoss.emit(s,t-track.born()+(double)partial,t+(double)partial,motion,dx*dx+dy*dy+dz*dz,recent,actor,stack,buffers,light,model,body);
  }
 """
     (t/fx).write_text(source[:source.rindex('}')]+method+'}',encoding='utf8')
     src=(here.parent/'hud'/mix).read_text(encoding='utf8')
+    src=src[:src.rindex("}")]+(here/"body.mixin").read_text()+"}"
     pos=src.index('  if(!isekai$poses',src.index('void isekai$restore('))
-    (t/mix).write_text(src[:pos]+'  vn.isekai.DivineBoss.draw(actor,partial,stack,buffers,light,f_115290_);\n'+src[pos:],encoding='utf8')
-    compile_to(t,t/fx,t/mix,here/'DivinePlan.java',here/'DivineBoss.java',here/'Bridge.java',here/'PlanTest.java')
+    (t/mix).write_text(src[:pos]+'  vn.isekai.DivineBoss.draw(actor,partial,stack,buffers,light,f_115290_,false);\n'+src[pos:],encoding='utf8')
+    compile_to(t,t/fx,t/mix,here/'DivinePlan.java',here/'DivineBody.java',here/'DivineBoss.java',here/'Bridge.java',here/'PlanTest.java')
     run('-ea','-cp',t,'vn.isekai.PlanTest')
     key='vn/isekai/PactBossFxClient.class'
     with ZipFile(base) as original:
