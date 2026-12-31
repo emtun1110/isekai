@@ -1,0 +1,183 @@
+name: ISEKAI - Tower 0.3.53 packaged candidate, original boss model QA (NO RELEASE)
+on:
+  push:
+    branches: [qa/tower-053-candidate]
+permissions:
+  contents: read
+concurrency:
+  group: tower-053-candidate
+  cancel-in-progress: true
+env:
+  ISEKAI_QA_BASE: "0.3.52"
+  TARGET_VERSION: "0.3.53"
+  BASE_COMMIT: 8e13e613c39a5a1310d4f40309458188729aa01a
+  BASE_JAR: 629ec47c30c28c637db9fd82982b1d1b07dfa0bed7f325dc4cece3390e6f1f03
+  MANIFEST: d51eb201c66f8f6e4f87df59c56d8fb8120b17c3dfc89d516fb750546f84d755
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Compile combined overlay, verify exact source and pure tests
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$BASE_COMMIT"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$ISEKAI_QA_BASE" --jq .object.sha)" = "$BASE_COMMIT"
+          bash v2/boss051/setup_qa.sh
+          gh release download "v$ISEKAI_QA_BASE" -D baseline --clobber
+          echo "$MANIFEST  baseline/SHA256.txt" | sha256sum -c -
+          (cd baseline; sha256sum -c SHA256.txt)
+          for side in CLIENT SERVER BOTH; do grep -q '::PRODUCT ISEKAI Launcher 1.0.0' "baseline/CAP-NHAT-$side.bat"; done
+          python v2/boss051/build.py work/base.jar work/client/libraries work/ecj.jar work/deps work/integration "$BASE_JAR"
+          python v2/boss051/pack.py baseline work/integration/candidate.jar staging work/ecj.jar "$ISEKAI_QA_BASE" "$TARGET_VERSION"
+          (cd staging; sha256sum -c SHA256.txt)
+          python v2/boss051/exact_package_qa.py work/integration staging "$TARGET_VERSION"
+          python v2/boss051/model_preserve_check.py work/base.jar work/integration/candidate.jar
+          python v2/tests/boss-models.py work/integration/candidate.jar
+          python v2/tests/offline-rpg.py staging "$TARGET_VERSION"
+          python v2/tests/gift-backup.py "staging/Isekai-$TARGET_VERSION-Server.zip"
+      - uses: actions/upload-artifact@v4
+        with: {name: tower-053-candidate, path: "work/integration/*.jar", retention-days: 7, compression-level: 0}
+      - uses: actions/upload-artifact@v4
+        with: {name: tower-053-release-assets-QA, path: staging/, retention-days: 7, compression-level: 0}
+  native:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [server, xp, boss-hud, tower-ui, client, energy-client, target, gallery, solo, duo, delay, ultimate-boss, ultimate-boss-group, ultimate-purchase, ultimate-maya, ultimate-side, ultimate-director, ultimate-reward, ultimate-durable, ultimate-career]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: tower-053-candidate, path: work/integration}
+      - name: Native regression of exact combined JAR
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          export ISEKAI_COSMETIC_QA=1 ISEKAI_QA_WEAPON045=1
+          bash v2/boss051/setup_qa.sh
+          jar=work/integration/candidate.jar
+          if [[ "${{ matrix.mode }}" != xp && "${{ matrix.mode }}" != server && "${{ matrix.mode }}" != target ]]; then
+            sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          fi
+          if [[ "${{ matrix.mode }}" == duo || "${{ matrix.mode }}" == solo || "${{ matrix.mode }}" == delay || "${{ matrix.mode }}" == gallery || "${{ matrix.mode }}" == target ]]; then
+            for side in work/qa/Server/mods work/client/overrides/mods; do cp "$jar" "$side/Isekai-0.3.52.jar"; done
+          fi
+          if [[ "${{ matrix.mode }}" =~ ^ultimate-(boss|boss-group|purchase|maya|side)$ ]]; then
+            cp "$jar" work/exact.jar
+            for side in work/qa/Server/mods work/client/overrides/mods; do cp "$jar" "$side/Isekai-$ISEKAI_QA_BASE.jar"; done
+            # These native-only fixtures retain the GITHUB_ACTIONS guard and exact candidate assertions.
+            sed -i "s@refs/heads/qa/ultimate-major-0.3.49@refs/heads/qa/tower-053-candidate@g" qa/ultimate/{boss_native,boss_group,maya_native,side_native}.py qa/ultimate/purchase/native.py
+          fi
+          case "${{ matrix.mode }}" in
+            ultimate-boss) python qa/ultimate/boss_pause.py; python -u qa/ultimate/boss_native.py;;
+            ultimate-boss-group) python -u qa/ultimate/boss_group.py;;
+            ultimate-purchase) python -u qa/ultimate/purchase/native.py;;
+            ultimate-maya) python -u qa/ultimate/maya_native.py;;
+            ultimate-side) python -u qa/ultimate/side_native.py;;
+            ultimate-director|ultimate-reward|ultimate-durable) mode="${{ matrix.mode }}"; python v2/visual0331/tower_native_qa.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps "${mode#ultimate-}";;
+            ultimate-career) export ISEKAI_SKILL_MENU_WORLD_QA=1; python v2/visual0331/career_qa.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            xp) cp work/deps/*.jar work/qa/Server/mods/; python v2/tower051/run.py work/qa/Server work/integration/qa.jar work/evidence;;
+            server) python v2/visual0331/forge_qa.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            boss-hud) python v2/bosshud051/native.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            tower-ui) python v2/visual0331/tower_ui_qa.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            client) python v2/visual0331/client_qa.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+            energy-client) cp v2/astral048/PactEnergyClientQA.java v2/tests/PactEnergyClientQA.java; sed -i 's/0.3.44/0.3.52/g;s/waitfor(checked,180/waitfor(checked,420/' v2/energy045/client_qa.py; python v2/energy045/client_qa.py "$jar" work/qa/Server work/client work/ecj.jar work/evidence work/deps; grep -q 'ASTRAL REAL RENDER PASS' work/evidence/client.log;;
+            target) cp work/deps/*.jar work/qa/Server/mods/; sed -i 's/Isekai-0.3.45.jar/Isekai-0.3.52.jar/g' v2/target045/native.py; python v2/target045/native.py;;
+            gallery) sed -i 's/Isekai-0.3.45.jar/Isekai-0.3.52.jar/g' qaGallery045/test.py; python -u qaGallery045/test.py delay;;
+            duo) sed -i 's/0.3.41/0.3.52/g' checks/live.py; python -u checks/live.py duo;;
+            solo) sed -i 's/0.3.41/0.3.52/g' checks/live.py; python -u checks/live.py solo;;
+            delay) sed -i 's/0.3.41/0.3.52/g' netqa/delay.py; python -u netqa/delay.py delay;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combined-tower-native-${{ matrix.mode }}
+          path: |
+            work/evidence/**/*.log
+            work/evidence/**/*.png
+            work/evidence/**/*.txt
+            work/evidence/**/*.json
+            work/evidence/**/*.ok
+            work/evidence/**/*.csv
+            work/qa/Server/logs/*.log
+            !work/evidence/client/mods/**
+            !work/evidence/client/resourcepacks/**
+            !work/evidence/client/saves/**
+            !work/evidence/client/config/**
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: tower-053-release-assets-QA, path: staging}
+      - name: Verify exact payload, startup, cross-process download and .51/.52 preservation
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          mkdir -p work/home work/preview work/old work/current out
+          cp staging/CAP-NHAT-*.bat out/
+          (cd out; sha256sum CAP-NHAT-*.bat > SHA256.txt)
+          (cd out; sha256sum -c SHA256.txt)
+          python v2/launcher100/extract_payload.py out work/packed
+          python v2/boss051/windows_fixtures.py
+          javac --release 17 -encoding UTF-8 -cp work/packed -d work/packed v2/launcher100/{Launcher100Check,LauncherHealthCheck,LauncherPreserveCheck,GuiLauncher100Check}.java work/{UpgradeTower053Check,SmartMigration053Check,LauncherTowerPreserveCheck}.java qa/ultimate/{PairIdle,PairRecovery,MissingDefaults,WorldCopy}.java v2/astral048/{PhotonFreshCheck,PhotonPinCheck}.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          gh release download v0.3.52 -D work/current
+          gh release download v0.3.51 -D work/old
+          echo "$MANIFEST  work/current/SHA256.txt" | sha256sum -c -
+          echo "c0640e382512219c350849e90ca0354e6fc08bf352201bb63e4aee31ad264a09  work/old/SHA256.txt" | sha256sum -c -
+          (cd work/current; sha256sum -c SHA256.txt)
+          (cd work/old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          for side in CLIENT SERVER BOTH; do cmp "staging/CAP-NHAT-$side.bat" "work/current/CAP-NHAT-$side.bat"; done
+          python v2/gear0328/fetch_deps.py work/deps
+          python v2/world0334/fetch_ysm.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/packed "$t"; done
+          HOME_ARG="$(cygpath -m "$PWD/work/home")"
+          for m in cache restart-prepare restart-check; do ISEKAI_PREVIEW=1 java -Djava.awt.headless=true "-Duser.home=$HOME_ARG" -cp work/packed Launcher100Check "$m"; done
+          java -Djava.awt.headless=true "-Duser.home=$HOME_ARG" -cp work/packed LauncherHealthCheck
+          for t in WorldCopy MissingDefaults PairRecovery PairIdle; do java -ea -Djava.awt.headless=true -cp work/packed "$t"; done
+          for arg in forgeclient forgeserver; do java -ea -Djava.awt.headless=true -cp work/packed PairIdle "$arg"; java -ea -Djava.awt.headless=true -cp work/packed PairRecovery "$arg"; done
+          java -ea -Djava.awt.headless=true -cp work/packed PairRecovery locked
+          java -Djava.awt.headless=true -cp work/packed UpgradeTower053Check work/current staging work/deps 0.3.52
+          java -Djava.awt.headless=true -cp work/packed SmartMigration053Check work/current staging work/deps
+          java -Djava.awt.headless=true -cp work/packed UpgradeTower053Check work/old staging work/deps 0.3.51
+          java -Djava.awt.headless=true -cp work/packed PhotonPinCheck
+          java -Djava.awt.headless=true -cp work/packed PhotonFreshCheck work/deps staging/Smart-Server.zip
+          python v2/tests/offline-rpg.py staging 0.3.53
+          python v2/tests/gift-backup.py staging/Isekai-0.3.53-Server.zip
+          java -Djava.awt.headless=true -cp work/packed LauncherPreserveCheck work/old work/deps out
+          java -Djava.awt.headless=true -cp work/packed LauncherTowerPreserveCheck staging work/deps out
+      - name: Real BAT entrypoints and graphical windows
+        shell: pwsh
+        run: |
+          & .\v2\launcher100\WindowsEntrypoints.ps1
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+      - name: Real graphical click path
+        if: ${{ always() && hashFiles('work/packed/GuiLauncher100Check.class') != '' }}
+        shell: pwsh
+        run: |
+          $env:ISEKAI_PREVIEW='1'
+          $guiHome=Join-Path $PWD "work\gui-only-home"
+          New-Item -ItemType Directory -Force $guiHome | Out-Null
+          & "$env:JAVA_HOME_17_X64\bin\java.exe" "-Duser.home=$guiHome" "-Djava.awt.headless=false" -cp work/packed GuiLauncher100Check work/native
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: tower-053-windows-evidence, path: work/native/, retention-days: 7, if-no-files-found: ignore}

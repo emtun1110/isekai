@@ -12,8 +12,8 @@ final class TowerDiversityCheck {
      var boss=TowerProfiles.pick(d,2,true,false,0);
      var troop=n%5==0?null:TowerProfiles.pick(d,2,false,false,1);
      var captain=TowerProfiles.pick(d,1,false,true,0);
-     if(n<35)check(troop==null,"early mobs at "+n);
-     if(n<80)check(captain==null,"early elites at "+n);
+     if(n<10)check(troop==null,"early mobs at "+n);
+     if(n<15)check(captain==null,"early elites at "+n);
      if(n<105||n%25==0||n%10==0||n%5!=0)check(boss==null,"protected boss at "+n);
      if(boss!=null)bosses.add(boss);
      if(troop!=null)common.add(troop);
@@ -21,6 +21,8 @@ final class TowerDiversityCheck {
      check(TowerProfiles.pick(d,1,false,false,2)==null,"extra spell source");
      check(TowerProfiles.pick(d,2,false,true,0)==null,"no stacked elite on common wave");
    }
+   check(TowerProfiles.pick(BigInteger.valueOf(15),1,false,true,0)!=null,"early elite now has unique skill");
+   check(TowerProfiles.pick(BigInteger.valueOf(12),2,false,false,1)!=null || TowerProfiles.pick(BigInteger.valueOf(13),2,false,false,1)!=null,"early wave profile");
    check(common.size()==92&&elite.size()==8&&bosses.size()==8,"catalog reachability");
    var pairs=new HashSet<String>();var models=new HashSet<Integer>();
    for(var group:java.util.List.of(common,elite))for(var p:group){

@@ -82,13 +82,13 @@ final class TowerProfiles {
      return !orbit.testBit(0)?null:BOSS[orbit.shiftRight(1).mod(BigInteger.valueOf(BOSS.length)).intValue()];
    }
    if(elite){
-     if(wave!=1||depth.compareTo(BigInteger.valueOf(80))<0)return null;
-     int unlocked=depth.compareTo(BigInteger.valueOf(150))<0?4:8;
+     if(wave!=1||depth.compareTo(BigInteger.valueOf(15))<0)return null;
+     int unlocked=depth.compareTo(BigInteger.valueOf(50))<0?4:8;
      return ELITE[(depth.mod(BigInteger.valueOf(unlocked)).intValue()+wave)%unlocked];
    }
-   if(depth.compareTo(BigInteger.valueOf(35))<0||wave==1&&depth.compareTo(BigInteger.valueOf(80))>=0
+   if(depth.compareTo(BigInteger.valueOf(10))<0||wave==1&&depth.compareTo(BigInteger.valueOf(15))>=0
      ||depth.testBit(0)==(wave%2==0))return null;
-   int unlocked=depth.compareTo(BigInteger.valueOf(70))<0?6:depth.compareTo(BigInteger.valueOf(110))<0?12:depth.compareTo(BigInteger.valueOf(200))<0?18:COMMON.length;
+   int unlocked=depth.compareTo(BigInteger.valueOf(25))<0?6:depth.compareTo(BigInteger.valueOf(50))<0?12:depth.compareTo(BigInteger.valueOf(100))<0?18:COMMON.length;
    return COMMON[(depth.shiftRight(1).mod(BigInteger.valueOf(unlocked)).intValue()+wave)%unlocked];
  }
  static int mobCooldown(boolean elite,int party){return (elite?16:20)-Math.min(4,Math.max(0,party-1));}

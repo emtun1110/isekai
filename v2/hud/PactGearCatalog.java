@@ -6,7 +6,7 @@ final class PactGearCatalog{
  enum Stat{
   ATTACK("Công vật lý",65,1,10),MAGIC("Công phép",65,1,10),RANGED("Công tầm xa",65,1,10),
   CRIT("Chí mạng",35,1,8),CRIT_POWER("Sát thương chí mạng",40,2,12),PIERCE("Xuyên giáp",30,1,8),SPELL_PIERCE("Xuyên kháng phép",25,1,7),
-  LEECH("Hút máu",10,1,3),HASTE("Tốc đánh",25,1,6),HP("HP tối đa",80,2,14),MANA("Mana nghề tối đa",50,2,10),
+  LEECH("Hút máu",8,1,3),HASTE("Tốc đánh",25,1,6),HP("HP tối đa",80,2,14),MANA("Mana nghề tối đa",50,2,10),
   REGEN("Mana nghề hồi thêm/5 giây",10,1,3),ARMOR("Giáp",18,1,5),RESIST("Kháng phép",25,1,7),GUARD("Giảm sát thương",25,1,7),
   MOVE("Tốc chạy",15,1,4),STABILITY("Kháng đẩy lùi",35,1,8),BLOCK("Đỡ đòn",25,1,7),REFLECT("Phản đòn",15,1,4),HEAL("Hồi phục",20,1,6);
   final String vn;final int cap,low,high;
@@ -118,6 +118,7 @@ final class PactGearCatalog{
   for(int i=0;i<Math.min(count(g),pool.size());i++){var s=pool.get(i);int lo=min(s,g),hi=max(s,g);lines.add(new Line(s,lo+rng.nextInt(hi-lo+1)));}
   return List.copyOf(lines);
  }
+ static int leechPercent(int value){return cap(Stat.LEECH,value);}
  static int cap(Stat s,int value){return Math.max(0,Math.min(s.cap,value));}
  static int enhanced(int v,int upgrade){return Math.max(0,(int)Math.round(v*(100+Math.max(0,Math.min(20,upgrade)))/100d));}
  static int base(int f,int g,int u){return family(f)==null||g<1||g>12?0:enhanced(Math.max(1,Math.round(BASE[g-1]*family(f).scale()/100f)),u);}

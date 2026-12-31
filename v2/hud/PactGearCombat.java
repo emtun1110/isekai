@@ -202,7 +202,7 @@ final class PactGearCombat{
      int slow=Math.max(proc.slowTicks(),f==8?16+g:f==41?10+g:0);if(slow>0)target.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_,slow,0));
      if(f==40)target.m_20254_(1);
     }
-    int leech=Math.min(12,PactGearAffixes.val(stats,PactGearCatalog.Stat.LEECH)+proc.leech());
+    int leech=PactGearCatalog.leechPercent(PactGearAffixes.val(stats,PactGearCatalog.Stat.LEECH)+proc.leech());
     if(leech>0&&Pact.n(p,"gearMend37")<=Star.now()){Pact.set(p,"gearMend37",Star.now()+3);p.m_5634_(Math.min(p.m_21233_()*.03f,hit*leech/100f));}
     trace(p,f,g,target.m_20182_(),proc.triggered());
    }

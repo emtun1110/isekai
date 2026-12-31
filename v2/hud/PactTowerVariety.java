@@ -30,7 +30,14 @@ final class PactTowerVariety {
  private static boolean tower(ServerLevel level){return Isekai.dim(level).equals("isekai:tower");}
  static Profile profile(Isekai.Room room, boolean boss, boolean elite, int slot){
    if(boss){String nativeBoss=PactMutants.bossSpecies(room.plan.depth);if(nativeBoss!=null)return TowerProfiles.nativeBoss(nativeBoss);}
-   return TowerProfiles.pick(room.plan.depth,room.phase,boss,elite,slot);
+   // A wave owns exactly one announced ability/mask. A common slot must
+   // never advertise a cast while the real elite has priority.
+   if(!boss&&!elite&&room.spire.elite>0)return null;
+   var chosen=TowerProfiles.pick(room.plan.depth,room.phase,boss,elite,slot);
+   // All real elite slots have a telegraphed ability, even early floors.
+   if(chosen==null&&elite&&!boss&&slot==0)
+     chosen=TowerProfiles.pick(room.plan.depth.max(java.math.BigInteger.valueOf(15)),1,false,true,0);
+   return chosen;
  }
  private static List<LivingEntity> foes(ServerLevel level,Isekai.Room room){
    var box=new AABB(room.x-52,74,-52,room.x+52,92,52);
@@ -39,9 +46,13 @@ final class PactTowerVariety {
  }
  static void labelFoes(ServerLevel level,Isekai.Room room){
    if(!tower(level))return;
-   for(var foe:foes(level,room))PactWild.label(foe,room.plan.depth.toString(),0,net.minecraft.ChatFormatting.AQUA);
+   for(var foe:foes(level,room)){
+     PactTowerStats.reconcile(foe);
+     PactWild.label(foe,room.plan.depth.toString(),0,net.minecraft.ChatFormatting.AQUA);
+   }
  }
  static int summon(ServerLevel level,Isekai.Room room,String command,boolean boss,int slot){
+   if(!PactTowerStats.reach(level,room))return 0;
    int result=summonProfile(level,room,command,boss,slot);
    if(result>0)labelFoes(level,room);
    return result;
@@ -74,8 +85,10 @@ final class PactTowerVariety {
    if(actor==null||!actor.m_6084_()||!actor.m_19880_().contains("ik_foe")
      ||!actor.m_19880_().contains("ik_room_"+room.id)
      ||boss!=actor.m_19880_().contains("ik_chief"))return result;
+   double nativeSpeed=PactTowerStats.nativeSpeed(actor);
    if(tactics&&sky&&slot<=1&&!elite)role=TowerCombatRoles.nativeRole(actor,role);
    if(tactics&&!PactMutants.towerActor(actor))TowerCombatRoles.apply(actor,role);
+   if(!boss&&tower(level))PactTowerStats.apply(level,room,actor,elite,nativeSpeed);
    boolean mutantBoss=boss&&PactMutants.towerActor(actor);
    if(p==null&&!mutantBoss)return result;
    if(p==null)p=TowerProfiles.nativeBoss(PactMutants.id(actor).m_135815_());
@@ -155,7 +168,7 @@ final class PactTowerVariety {
    if(state.wave!=room.phase){
      state.wave=room.phase;state.profile=profile;state.elite=elite;
      state.next=room.seconds+(elite?4:5);state.round=0;state.resolve=0;
-     state.source=foes(level,room).stream().filter(e->marked(room,e)).findFirst().orElse(null);
+     state.source=foes(level,room).stream().filter(e->marked(room,e)&&elite==e.m_19880_().contains("ik_elite")).findFirst().orElse(null);
    }
    if(!marked(room,state.source)||!PactTerrain.inside(room,x(room,state.source),state.source.m_20186_(),z(state.source))){
      state.resolve=0;return;

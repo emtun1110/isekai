@@ -5,7 +5,7 @@ import java.util.List;
 
 // Offline repair for an unpacked server. No release lookup or mod replacement.
 public final class RepairRpg {
- static final String VERSION="0.3.52";
+ static final String VERSION="0.3.53";
  public static void main(String[] args)throws Exception{
   Path root=Path.of(".").toRealPath(),server=root.resolve("Server");
   Update.require(server.toRealPath().equals(server)&&Files.isRegularFile(root.resolve("CHAY-SERVER.bat"))
