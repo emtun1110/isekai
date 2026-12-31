@@ -1,0 +1,136 @@
+name: Resume ISEKAI 0.3.54 sealed publication
+on:
+  push:
+    branches: [release/stability-054]
+    paths: ['.github/workflows/resume054.yml']
+permissions: {contents: read, actions: read}
+concurrency:
+  group: stability054-publication
+  cancel-in-progress: false
+env:
+  QA_SHA: "a70c9149e403e01ec24d6095cb6c37c70e922881"
+  TEST_SHA: "53bc90bd6b48bb0bb1359e0f3c7295c1693c7f1b"
+  BASE_COMMIT: f621e36cf8e36be7ae95710adb7f2a26a9be718c
+  ISEKAI_QA_BASE: "0.3.53"
+  TARGET_VERSION: "0.3.54"
+  MANIFEST: b60845f413282f0c4be42e4f2e9ae03fd2ddd820d9215d345e2c181a27cfe389
+  BASE_JAR: 4278879cd88b8fd3ad2955a834e8bedf12eccc9c7813b13cf5c9d9148b04c006
+  TESTED_JAR: 9dd234cc824767d02e52f6f7dc898ae640877b81d8647a40db31dae4c7fb1e03
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {ref: "${{ env.QA_SHA }}", persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: stability054-assets, path: staging, run-id: 52916651209, github-token: "${{ github.token }}"}
+      - name: Exact Windows full/Smart, lock/rollback, world and model retention
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18308923780" --jq .digest)" = "sha256:97bc0819d5d6c52575cccb1a543e0dda930cdb4eced7343120ead67eaf8a3a9d"
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/current work/home out
+          cp staging/CAP-NHAT-*.bat out/
+          (cd out; sha256sum CAP-NHAT-*.bat > SHA256.txt)
+          python v2/launcher100/extract_payload.py out work/packed
+          python v2/boss051/windows_fixtures054.py
+          javac --release 17 -encoding UTF-8 -cp work/packed -d work/packed work/{UpgradeStability054Check,SmartMigration054Check,LauncherStabilityPreserveCheck}.java qa/ultimate/{PairIdle,PairRecovery,MissingDefaults,WorldCopy}.java qa6/PlannerTest.java
+          gh release download v0.3.53 -D work/current
+          echo "$MANIFEST  work/current/SHA256.txt" | sha256sum -c -
+          (cd work/current; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          for side in CLIENT SERVER BOTH; do cmp "staging/CAP-NHAT-$side.bat" "work/current/CAP-NHAT-$side.bat"; done
+          python v2/gear0328/fetch_deps.py work/deps
+          python v2/world0334/fetch_ysm.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          for t in WorldCopy MissingDefaults PairRecovery PairIdle; do java -ea -Djava.awt.headless=true -cp work/packed "$t"; done
+          java -ea -Djava.awt.headless=true -cp work/packed PairRecovery locked
+          java -ea -Djava.awt.headless=true -cp work/packed UpgradeStability054Check work/current staging work/deps 0.3.53
+          java -Djava.awt.headless=true -cp work/packed SmartMigration054Check work/current staging work/deps
+          java -Djava.awt.headless=true -cp work/packed LauncherStabilityPreserveCheck staging work/deps out
+          python v2/tests/offline-rpg.py staging 0.3.54
+  publish:
+    needs: [windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: {contents: write, actions: read}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {ref: "${{ env.QA_SHA }}", fetch-depth: 0, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: stability054-assets, path: staging, run-id: 52916651209, github-token: "${{ github.token }}"}
+      - name: Verify draft, fast-forward main, publish exact ten assets and checksum
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          main_sha(){ gh api "$api/git/ref/heads/main" --jq .object.sha; }
+          latest(){ gh api "$api/releases/latest" --jq .tag_name; }
+          test "$(git rev-parse HEAD)" = "$QA_SHA"
+          test "$(gh api "$api/actions/runs/52916651209" --jq .head_sha)" = "6d99d0518b47cc73a87deb9f575cd658048eb735"
+          gh api "$api/actions/runs/52916651209/jobs?per_page=100" > prior-jobs.json
+          python - <<'PY'
+          import json
+          j={x['name']:x['conclusion'] for x in json.load(open('prior-jobs.json'))['jobs']}
+          assert j['package']==j['smoke']=='success'
+          PY
+          test "$(gh api "$api/actions/artifacts/18308923780" --jq .digest)" = "sha256:97bc0819d5d6c52575cccb1a543e0dda930cdb4eced7343120ead67eaf8a3a9d"
+          unzip -p staging/Isekai-0.3.54-Server.zip Server/mods/Isekai-0.3.54.jar > shipped.jar
+          echo "0c1514cad02d8cdb0692ff5c51ff9dc4f4179ac9f526f2f765d325bfad69b64e  shipped.jar" | sha256sum -c -
+          unzip -p staging/ISEKAI-0.3.54-Client.mrpack overrides/mods/Isekai-0.3.54.jar > client.jar
+          cmp shipped.jar client.jar
+          git merge-base --is-ancestor "$BASE_COMMIT" "$QA_SHA"
+          test "$(main_sha)" = "$BASE_COMMIT"
+          test "$(latest)" = v0.3.53
+          test "$(gh api "$api/git/ref/tags/v0.3.53" --jq .object.sha)" = "$BASE_COMMIT"
+          test "$(gh api "$api/git/ref/heads/qa/ultimate-stability-053-f621e36c" --jq .object.sha)" = "$QA_SHA"
+          (cd staging; sha256sum -c SHA256.txt)
+          python -c "from pathlib import Path;from v2.release_assets import verify;assert len(verify(Path('staging'),'0.3.54'))==10"
+          test "$(find staging -maxdepth 1 -type f | wc -l)" -eq 10
+          if gh release view v0.3.54 --json tagName >/dev/null 2>&1; then echo 'Existing release: refusing overwrite'; exit 1; fi
+          four=$(gh api "$api/actions/runs/52913944720" --jq .conclusion)
+          if [[ "$four" == failure ]]; then echo 'Four-client test failure needs diagnosis before publish'; exit 1; fi
+          if [[ "$four" == success ]]; then detail="Bài 4 client đúng JAR QA đã đạt: ~20 TPS, p95 MSPT 14,27–20,44 ms trong giao tranh 8 phút; lúc vào boss p95 51,03 ms được đo riêng."; else detail="Bài 4 client ứng viên cuối chưa có kết quả đạt lúc phát hành; chủ dự án đã duyệt phát hành không đợi."; fi
+          cat > release-notes.md <<'NOTES'
+          # ISEKAI 0.3.54 – Ổn định Ultimate
+          - Mây Đào: chặn nâng nhà khi footprint không an toàn; đối chiếu toàn bộ block, hoàn tác khi ghi lỗi, chỉ trừ tài nguyên khi thành công. Bảo vệ block người chơi tự đặt trùng trang trí; từ chối thao tác cũ và giữ quyền khách.
+          - Menu N: vùng bấm khớp nút, khoảng trống / số trang không còn đổi lựa chọn; bỏ bấm nhầm khi dữ liệu cập nhật. Tối ưu cấp phát HUD và xử lý số/cấu hình, không đổi cách hiển thị hay luật.
+          - Kế thừa gameplay Tháp 0.3.53, 32 nghề, 160 chiêu, Launcher 1.0.0 và toàn bộ model boss cũ. Không reset cấp, vật phẩm, world, quyền đã mua, settings/model riêng.
+          
+          ## Bằng chứng QA
+          - 23/24 job ứng viên QA đạt, 160/160 lần bấm phím nghề thật có phản hồi server, MP, cooldown và ảnh; 5 GUI Scale; chơi đơn/đôi, relog và lưu đồ sau restart; 821 chiều rộng và 12.000 trường hợp số/cấu hình tương đương; nhà Mây Đào, chặn footprint, không trừ sai, restart kiểm số dư/block.
+          - Ba cặp như nhau trên đồ họa phần mềm CI: FPS toàn phiên menu/HUD +3,46%, +10,43%, +4,05%; riêng thời gian mở menu +1,99%, +8,32%, +3,12%; cấp phát render thread giảm 24,7–30%. Không phải cam kết FPS trên GPU máy thật.
+          - 5 client bản trước tối ưu HUD: 8 phút chiến đấu ~20 TPS, MSPT p95 14,36–18,65 ms; lúc vào boss p95 53,48 ms. Bài 5 client ứng viên cuối bị hủy do runner/timeout, không có log, không khẳng định đã đạt. __FOUR_STATUS__
+          - Bài tải dài đang/đã chạy riêng, không là điều kiện phát hành theo quyết định chủ dự án. 58 model YSM thật giữa hai máy chưa được kiểm riêng (đã hoãn); không phát tán tài nguyên riêng.
+          
+          ## Cập nhật
+          Tắt game/server bằng lệnh stop, giữ bản sao world và thiết lập, chạy BAT Launcher đã có, chọn cập nhật và đảm bảo hai bên cùng phiên bản 0.3.54. Không tải lại toàn bộ nếu Smart đủ.
+          NOTES
+          python - "$detail" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path('release-notes.md');p.write_text(p.read_text().replace('__FOUR_STATUS__',sys.argv[1])+ '\n- Gói 0.3.54: đúng 10 tệp, JAR giống ứng viên đã kiểm thử ngoại trừ metadata phiên bản; Windows full/Smart/rollback và native singleplayer của gói thực đạt.\n')
+          PY
+          gh release create v0.3.54 staging/* --target "$QA_SHA" --draft --title "ISEKAI 0.3.54 • Ultimate ổn định · Launcher 1.0.0" --notes-file release-notes.md
+          gh release download v0.3.54 -D checked
+          diff -rq staging checked
+          (cd checked; sha256sum -c SHA256.txt)
+          test "$(main_sha)" = "$BASE_COMMIT"
+          test "$(latest)" = v0.3.53
+          test "$(gh api "$api/git/ref/heads/qa/ultimate-stability-053-f621e36c" --jq .object.sha)" = "$QA_SHA"
+          gh api "$api/git/refs/heads/main" -X PATCH -f sha="$QA_SHA" -F force=false --jq .object.sha
+          test "$(main_sha)" = "$QA_SHA"
+          gh release edit v0.3.54 --draft=false --latest
+          test "$(latest)" = v0.3.54
+          test "$(gh api "$api/git/ref/tags/v0.3.54" --jq .object.sha)" = "$QA_SHA"
+          test "$(gh release view v0.3.54 --json isDraft,assets --jq '(.isDraft==false) and ((.assets|length)==10)')" = true
+          gh release download v0.3.54 -D public-check
+          diff -rq staging public-check
+          (cd public-check; sha256sum -c SHA256.txt)
+          echo 'PUBLISH VERIFIED 0.3.54 main/tag, ten public assets SHA256'
