@@ -1,0 +1,49 @@
+name: Five Forge clients 053
+on:
+  push:
+    paths: ['.github/workflows/five053.yml']
+    branches: [qa/ultimate-stability-053-f621e36c]
+permissions:
+  contents: read
+concurrency:
+  group: five053
+  cancel-in-progress: false
+env:
+  ISEKAI_QA_BASE: "0.3.53"
+  MANIFEST: b60845f413282f0c4be42e4f2e9ae03fd2ddd820d9215d345e2c181a27cfe389
+  BASE_JAR: 4278879cd88b8fd3ad2955a834e8bedf12eccc9c7813b13cf5c9d9148b04c006
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [five]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - run: |
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+      - run: python qa/stability/regress.py
+      - run: bash v2/boss051/setup_qa.sh
+        env: {GH_TOKEN: "${{ github.token }}"}
+      - run: python qa/stability/overlay.py check
+      - run: |
+          set -euo pipefail
+          export ISEKAI_COSMETIC_QA=1 ISEKAI_QA_WEAPON045=1
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          sed -i 's@refs/heads/qa/ultimate-major-0.3.49@refs/heads/qa/ultimate-stability-053-f621e36c@g' qa/ultimate/{boss_group,maya_native,maya_walk}.py qa/ultimate/purchase/native.py
+          mode="${{ matrix.mode }}"
+          case "$mode" in
+            five)
+              sed -i "s/'WindQA'\]/'WindQA','StarQA']/;s/range(1,4)/range(1,5)/g;s/range(4)/range(5)/g;s/==4$/==5/;s/FOUR GRAPHICAL/FIVE GRAPHICAL/" qa/ultimate/boss_group.py
+              sed -i 's/size()!=5/size()!=6/g;s/size()!=4/size()!=5/g;s@4/4 online@5/5 online@g;s/four actual/five actual/g' qa/ultimate/BossGroupTicks.java
+              free -m
+              if ! python -u qa/ultimate/boss_group.py; then
+                free -m
+                grep -hoE 'OutOfMemoryError.{0,60}|Java heap space|GC overhead limit exceeded|[A-Za-z.]+Exception:|[A-Za-z.]+Error:' work/*QA | sort | uniq -c | tail -30 || true
+                exit 1
+              fi;;
+          esac
