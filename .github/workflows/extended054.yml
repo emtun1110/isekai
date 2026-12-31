@@ -1,0 +1,120 @@
+name: 054 Windows, gallery, tower and paired scenes
+on:
+  push:
+    paths: ['.github/workflows/extended054.yml']
+    branches: [qa/ultimate-054-island-review]
+permissions:
+  contents: read
+concurrency:
+  group: extra054-${{ github.sha }}
+  cancel-in-progress: false
+env:
+  ISEKAI_QA_BASE: "0.3.54"
+  MANIFEST: 6d2c8cd48bada1e25cea67e5b59829132ccc858c9c40e48a043aff9885da48bd
+  BASE_JAR: 0c1514cad02d8cdb0692ff5c51ff9dc4f4179ac9f526f2f765d325bfad69b64e
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [gallery50, gallery, gallery300, four, side, boss, perf-island-1, perf-island-2, perf-island-3, perf-menu-1, perf-menu-2, perf-menu-3, perf-tower-1, perf-tower-2, perf-tower-3, perf-boss-1, perf-boss-2, perf-boss-3]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - run: |
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+      - run: python qa/stability/island_logic.py
+      - run: python qa/stability/regress.py
+      - run: python qa/stability/royal.py
+      - run: |
+          set -eo pipefail
+          bash v2/boss051/setup_qa.sh > "$RUNNER_TEMP/forge-setup.log" 2>&1 || { tail -20 "$RUNNER_TEMP/forge-setup.log"; exit 1; }
+        env: {GH_TOKEN: "${{ github.token }}"}
+      - run: python qa/stability/island054.py check
+      - run: |
+          set -euo pipefail
+          export ISEKAI_COSMETIC_QA=1 ISEKAI_QA_WEAPON045=1
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          sed -i "s@refs/heads/qa/ultimate-major-0.3.49@$GITHUB_REF@g" qa/ultimate/{side_native,boss_native,purchase/baseline,matched_perf}.py
+          mode="${{ matrix.mode }}"
+          case "$mode" in
+            gallery*|four) sed -i 's/Isekai-0.3.45.jar/Isekai-0.3.54.jar/g' qaGallery045/test.py; python qa/ultimate/purchase/baseline.py --prepare-forge; mode="${{ matrix.mode }}"; if [[ "$mode" == four ]]; then python -u qaGallery045/test.py four; else case "$mode" in gallery50) export ISEKAI_QA_RTT_MS=50;; gallery300) export ISEKAI_QA_RTT_MS=300;; *) export ISEKAI_QA_RTT_MS=150;; esac; echo "Configured loopback RTT $ISEKAI_QA_RTT_MS ms"; python -u qaGallery045/test.py delay; fi;;
+            side|boss) python -u "qa/ultimate/${mode}_native.py";;
+            perf-*)
+              trial="${mode##*-}"
+              scene="${mode#perf-}"
+              scene="${scene%-*}"
+              mv work pristine
+              order="A B"
+              if [[ "$trial" == 2 ]]; then order="B A"; fi
+              mkdir matched
+              for which in $order; do
+                cp -a pristine work
+                if [[ "$which" == A ]]; then
+                  for d in work/qa/Server/mods work/client/overrides/mods; do
+                    cp work/base.jar "$d/Isekai-0.3.54.jar"
+                  done
+                  cp work/base.jar work/exact.jar
+                fi
+                xvfb-run -a -s "-screen 0 1280x720x24" python -u qa/ultimate/matched_perf.py "$scene" "$which"
+                cp "work/evidence/$scene-$which.txt" matched/
+                mv work "finished-$which"
+              done;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: startsWith(matrix.mode, 'perf-')
+        with:
+          name: ultimate-qa-${{ matrix.mode }}
+          path: matched/*.txt
+          if-no-files-found: error
+          retention-days: 5
+  summary:
+    needs: native
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: ultimate-qa-perf-*, path: matched}
+      - run: python qa/ultimate/matched_summary.py matched
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Verify released launcher on disposable Windows installations
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          gh release download v0.3.54 -D staging
+          echo "$MANIFEST  staging/SHA256.txt" | sha256sum -c -
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/current work/home out
+          cp staging/CAP-NHAT-*.bat out/
+          (cd out; sha256sum CAP-NHAT-*.bat > SHA256.txt)
+          python v2/launcher100/extract_payload.py out work/packed
+          python v2/boss051/windows_fixtures054.py
+          javac --release 17 -encoding UTF-8 -cp work/packed -d work/packed work/{UpgradeStability054Check,SmartMigration054Check,LauncherStabilityPreserveCheck}.java qa/ultimate/{PairIdle,PairRecovery,MissingDefaults,WorldCopy}.java qa6/PlannerTest.java
+          gh release download v0.3.53 -D work/current
+          echo "b60845f413282f0c4be42e4f2e9ae03fd2ddd820d9215d345e2c181a27cfe389  work/current/SHA256.txt" | sha256sum -c -
+          (cd work/current; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          for side in CLIENT SERVER BOTH; do cmp "staging/CAP-NHAT-$side.bat" "work/current/CAP-NHAT-$side.bat"; done
+          python v2/gear0328/fetch_deps.py work/deps
+          python v2/world0334/fetch_ysm.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          for t in WorldCopy MissingDefaults PairRecovery PairIdle; do java -ea -Djava.awt.headless=true -cp work/packed "$t"; done
+          java -ea -Djava.awt.headless=true -cp work/packed PairRecovery locked
+          java -ea -Djava.awt.headless=true -cp work/packed UpgradeStability054Check work/current staging work/deps 0.3.53
+          java -Djava.awt.headless=true -cp work/packed SmartMigration054Check work/current staging work/deps
+          java -Djava.awt.headless=true -cp work/packed LauncherStabilityPreserveCheck staging work/deps out
+          python v2/tests/offline-rpg.py staging 0.3.54
