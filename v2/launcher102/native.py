@@ -17,6 +17,8 @@ for name in 'JobSkillsForgeCheck PartyJobForgeCheck ShadowDashForgeCheck ShadowM
  (src/f.name).write_text(s)
 shutil.copy(q/'Full56.java',src)
 cp=os.pathsep.join(str(f) for d in ('libraries','mods') for f in (server/d).rglob('*.jar') if not any(k in f.name for k in ('slim','unpacked','installer','-client.jar')))
+patched=next((server/"libraries/net/minecraftforge/forge").glob("*/forge-*-server.jar"))
+cp=str(patched)+os.pathsep+cp
 out=root/'classes'
 sp.run(['java','-jar','work/ecj.jar','-proc:none','-nowarn','-17','-cp',cp,'-d',str(out),*map(str,src.glob('*.java'))],check=True)
 with ZipFile(jar,'a',ZIP_DEFLATED) as z:
