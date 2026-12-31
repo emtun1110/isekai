@@ -1,0 +1,75 @@
+name: Windows launcher handoff QA
+on:
+  push:
+    branches: [qa/verify-upgrade-83-100]
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 3665dcdfb40be668c95a3068d39dfd18af617552
+          persist-credentials: false
+      - shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -eu
+          export PATH="$(cygpath -u "$JAVA_HOME_17_X64")/bin:$PATH"
+          mkdir -p work
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/build5.py
+          gh release download v0.3.54 -p 'CAP-*.bat' -D old
+          gh release download v0.3.55 -p 'CAP-*.bat' -p SHA256.txt -D expected
+          echo '24244703ae792933d30b5b6dd416beeac02f82b194cedbe4923b6a8dec0c2299  expected/SHA256.txt' | sha256sum -c -
+          (cd expected; grep CAP- SHA256.txt | sha256sum -c -)
+      - shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          $env:Path="$env:JAVA_HOME\bin;"+$env:Path
+          @'
+          import java.nio.file.*;
+          public class Hop{
+           public static void main(String[] args)throws Exception{
+            var side=args[0];
+            var self=Path.of(System.getenv("SELF"));
+            var prev=Update.hash(self);
+            var tag=Update.latestTag();
+            if(!tag.equals("v0.3.55"))throw new Exception(tag);
+            var dir=Update.base+"download/"+tag+"/";
+            if(!Update.updateSelf(side,dir,Update.manifest(dir)))throw new Exception("no handoff");
+            if(Files.mismatch(self,Path.of("expected",self.getFileName().toString()))!=-1)throw new Exception("wrong file");
+            try(var files=Files.list(Path.of(System.getProperty("user.home"),".isekai","backups",side))){
+             if(!Update.hash(files.findFirst().orElseThrow()).equals(prev))throw new Exception("backup");
+            }
+            System.out.println("VERIFIED BAT, backup and restart receipt "+side);
+           }
+          }
+          '@ | Set-Content Hop.java -Encoding utf8NoBOM
+          foreach($src in 'old','out'){
+            foreach($side in 'BOTH','CLIENT','SERVER'){
+              $name="CAP-NHAT-$side.bat"
+              $homeDir=(New-Item -ItemType Directory "QA $src $side").FullName
+              $env:JAVA_TOOL_OPTIONS='-Duser.home="'+$homeDir+'"'
+              $env:SELF=Join-Path $homeDir $name
+              Copy-Item "$src/$name" $env:SELF
+              $env:UD=Join-Path $env:TEMP ("isekai-"+[guid]::NewGuid())
+              $lines=Get-Content -LiteralPath $env:SELF
+              Write-Host $lines[1]
+              $data=($lines | Where-Object {$_.StartsWith('::DATA ')} | ForEach-Object {$_.Substring(7)}) -join ''
+              [IO.File]::WriteAllBytes("$homeDir/p.zip",[Convert]::FromBase64String($data))
+              Expand-Archive "$homeDir/p.zip" $env:UD
+              javac -cp $env:UD -d $env:UD Hop.java
+              if($LASTEXITCODE){throw 'compile'}
+              $prior=@(Get-Process javaw -ErrorAction SilentlyContinue | ForEach-Object Id)
+              java -cp $env:UD Hop $side.ToLower()
+              if($LASTEXITCODE){throw 'handoff'}
+              Start-Sleep 3
+              $p=Get-Process javaw -ErrorAction SilentlyContinue | Where-Object {$_.Id -notin $prior -and $_.MainWindowTitle -like '*ISEKAI Launcher 1.0.1*'}
+              if(!$p){throw 'no visible window'}
+              Write-Host "WINDOW PASS $src $side" $p.MainWindowTitle
+              $p | Stop-Process
+            }
+          }
