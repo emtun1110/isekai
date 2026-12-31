@@ -1,0 +1,153 @@
+name: ISEKAI Launcher 1.0.0 - test only (NO RELEASE)
+on:
+  push:
+    branches: [qa/launcher-100-052]
+permissions:
+  contents: read
+concurrency:
+  group: launcher100-qa-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  BASE: 240ddb34601ecb6476bcafb0af8ac4bb4eca3487
+  MANIFEST51: c0640e382512219c350849e90ca0354e6fc08bf352201bb63e4aee31ad264a09
+  MANIFEST50: cb226d05ad501da7835618b734705860dc1da234dfab37e5224faffc8a89b4db
+  MANIFEST49: 8c92fe9a16402026299b011be96c0a9787092a48ac02e1acf160bdd56e698a2f
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Verify public baseline and compile exact three GUI BAT payloads
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.51 --jq .object.sha)" = "$BASE"
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p work
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$BASE"
+          gh release download v0.3.51 -D old
+          echo "$MANIFEST51  old/SHA256.txt" | sha256sum -c -
+          (cd old; sha256sum -c SHA256.txt)
+          unzip -p old/Isekai-0.3.51-Server.zip Server/mods/Isekai-0.3.51.jar > work/base.jar
+          python v2/build5.py
+          python v2/launcher100/pack052.py old work/base.jar staging work/ecj.jar out "$(sha256sum work/base.jar | cut -d' ' -f1)"
+          (cd staging; sha256sum -c SHA256.txt)
+          python v2/tests/offline-rpg.py staging 0.3.52
+          python v2/tests/gift-backup.py staging/Isekai-0.3.52-Server.zip
+          (cd out; sha256sum -c SHA256.txt)
+          python v2/launcher100/extract_payload.py out work/packed
+          javac --release 17 -encoding UTF-8 -cp work/packed -d work/packed v2/launcher100/{Launcher100Check,LauncherHealthCheck,LauncherPreserveCheck,GuiLauncher100Check,UpgradeLauncher052Check,SmartMigration052Check}.java qa/ultimate/{PairIdle,PairRecovery,MissingDefaults,WorldCopy}.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          mkdir -p work/home work/preview
+          for m in cache restart-prepare restart-check; do ISEKAI_PREVIEW=1 java -Djava.awt.headless=true -Duser.home="$PWD/work/home" -cp work/packed Launcher100Check "$m"; done
+          ISEKAI_PREVIEW=1 java -Djava.awt.headless=true -Duser.home="$PWD/work/home" -cp work/packed Launcher100Check ui work/preview
+          java -Djava.awt.headless=true -Duser.home="$PWD/work/home" -cp work/packed LauncherHealthCheck
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/packed "$t"; done
+          for t in WorldCopy MissingDefaults PairRecovery PairIdle; do java -ea -Djava.awt.headless=true -cp work/packed "$t"; done
+          for arg in forgeclient forgeserver; do java -ea -Djava.awt.headless=true -cp work/packed PairIdle "$arg"; java -ea -Djava.awt.headless=true -cp work/packed PairRecovery "$arg"; done
+          java -ea -Djava.awt.headless=true -cp work/packed PairRecovery locked
+      - uses: actions/upload-artifact@v4
+        with: {name: launcher100-052-candidate, path: staging/, retention-days: 7, compression-level: 0}
+      - uses: actions/upload-artifact@v4
+        with: {name: launcher100-test-only, path: out/, retention-days: 7}
+      - uses: actions/upload-artifact@v4
+        with: {name: launcher100-java-render-preview, path: work/preview/, retention-days: 7}
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: launcher100-test-only, path: out}
+      - uses: actions/download-artifact@v4
+        with: {name: launcher100-052-candidate, path: staging}
+      - name: Verify exact payload, startup, cross-process download and .51/.52 preservation
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          mkdir -p work/home work/preview work/old work/current
+          (cd out; sha256sum -c SHA256.txt)
+          python v2/launcher100/extract_payload.py out work/packed
+          javac --release 17 -encoding UTF-8 -cp work/packed -d work/packed v2/launcher100/{Launcher100Check,LauncherHealthCheck,LauncherPreserveCheck,GuiLauncher100Check,UpgradeLauncher052Check,SmartMigration052Check}.java qa/ultimate/{PairIdle,PairRecovery,MissingDefaults,WorldCopy}.java v2/astral048/{PhotonFreshCheck,PhotonPinCheck}.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          gh release download v0.3.51 -D work/current
+          gh release download v0.3.50 -D work/old
+          echo "$MANIFEST51  work/current/SHA256.txt" | sha256sum -c -
+          echo "$MANIFEST50  work/old/SHA256.txt" | sha256sum -c -
+          (cd work/current; sha256sum -c SHA256.txt)
+          (cd work/old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          for side in CLIENT SERVER BOTH; do cmp "staging/CAP-NHAT-$side.bat" "out/CAP-NHAT-$side.bat"; done
+          python v2/gear0328/fetch_deps.py work/deps
+          python v2/world0334/fetch_ysm.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/packed "$t"; done
+          HOME_ARG="$(cygpath -m "$PWD/work/home")"
+          for m in cache restart-prepare restart-check; do ISEKAI_PREVIEW=1 java -Djava.awt.headless=true "-Duser.home=$HOME_ARG" -cp work/packed Launcher100Check "$m"; done
+          java -Djava.awt.headless=true "-Duser.home=$HOME_ARG" -cp work/packed LauncherHealthCheck
+          for t in WorldCopy MissingDefaults PairRecovery PairIdle; do java -ea -Djava.awt.headless=true -cp work/packed "$t"; done
+          for arg in forgeclient forgeserver; do java -ea -Djava.awt.headless=true -cp work/packed PairIdle "$arg"; java -ea -Djava.awt.headless=true -cp work/packed PairRecovery "$arg"; done
+          java -ea -Djava.awt.headless=true -cp work/packed PairRecovery locked
+          java -Djava.awt.headless=true -cp work/packed UpgradeLauncher052Check work/current staging work/deps 0.3.51
+          java -Djava.awt.headless=true -cp work/packed SmartMigration052Check work/current staging work/deps
+          java -Djava.awt.headless=true -cp work/packed UpgradeLauncher052Check work/old staging work/deps 0.3.50
+          java -Djava.awt.headless=true -cp work/packed PhotonPinCheck
+          java -Djava.awt.headless=true -cp work/packed PhotonFreshCheck work/deps staging/Smart-Server.zip
+          python v2/tests/offline-rpg.py staging 0.3.52
+          python v2/tests/gift-backup.py staging/Isekai-0.3.52-Server.zip
+          java -Djava.awt.headless=true -cp work/packed LauncherPreserveCheck work/current work/deps out
+      - name: Real BAT entrypoints and graphical windows
+        shell: pwsh
+        run: |
+          & .\v2\launcher100\WindowsEntrypoints.ps1
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+      - name: Real graphical click path
+        if: ${{ always() && hashFiles('work/packed/GuiLauncher100Check.class') != '' }}
+        shell: pwsh
+        run: |
+          $env:ISEKAI_PREVIEW='1'
+          $guiHome=Join-Path $PWD "work\gui-only-home"
+          New-Item -ItemType Directory -Force $guiHome | Out-Null
+          & "$env:JAVA_HOME_17_X64\bin\java.exe" "-Duser.home=$guiHome" "-Djava.awt.headless=false" -cp work/packed GuiLauncher100Check work/native
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: launcher100-native-windows-evidence, path: work/native/, retention-days: 7, if-no-files-found: ignore}
+
+  forge-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: launcher100-052-candidate, path: staging}
+      - name: Forge exact packaged payload on isolated fixture
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/qa work/client
+          unzip -q staging/Isekai-0.3.52-Server.zip 'Server/*' -d work/qa
+          unzip -q staging/ISEKAI-0.3.52-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; for attempt in 1 2 3; do if java -jar forge-1.20.1-47.4.28-installer.jar --installServer; then exit 0; fi; sleep 5; done; exit 1)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          python v2/world0334/fetch_ysm.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          sed -i 's/0.3.41/0.3.52/g' checks/live.py
+          python -u checks/live.py solo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: launcher052-forge-evidence, path: work/evidence/, retention-days: 7, if-no-files-found: ignore}
