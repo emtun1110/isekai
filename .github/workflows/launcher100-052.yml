@@ -142,7 +142,6 @@ jobs:
           (cd work/qa/Server; for attempt in 1 2 3; do if java -jar forge-1.20.1-47.4.28-installer.jar --installServer; then exit 0; fi; sleep 5; done; exit 1)
           python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
           python v2/gear0328/fetch_deps.py work/deps
-          python v2/world0334/fetch_ysm.py work/deps
           curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
           echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
           sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
