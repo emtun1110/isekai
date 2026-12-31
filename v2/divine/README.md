@@ -14,7 +14,7 @@ Mỗi mốc 50 tầng có thân mới dùng khung xương riêng, các boss còn
 | 10 còn lại | 200 | Vương miện, giáp, cánh và chi tiết theo tầng |
 | 5 còn lại | 250 | Bộ giáp nhẹ và cánh đơn |
 
-Các mức trên là quy tắc tạo hình. Máy chủ vẫn quyết định boss nào thực sự xuất hiện. T500 có hai hình thái song nguyệt, T1000 bốn hình thái mầm sáng, T1500 năm hình thái đốt sống ma long, T2000 sáu hình thái đồng hồ và T2500 tám hình thái vương miện, tối đa sáu đôi cánh. Không suy diễn thêm phase chiến đấu.
+Các mức trên chỉ điều khiển tạo hình. Máy chủ vẫn quyết định boss nào xuất hiện. Divine MAX II sử dụng DivineSovereign cho năm mốc đặc biệt, thay toàn bộ khuôn thân chung. T500 là linh thú bốn chân mang cung trăng, T1000 là nữ tư tế hoa với quyền trượng, T1500 là rồng thân rắn mang song câu, T2000 là cỗ máy đồng hồ cầm lưỡi hái, T2500 là thần sáu tay cầm sáu kiếm. Các mốc khác giữ DivineBody cũ. 25 hình thái thay đổi chi tiết của năm thiết kế theo phase.
 
 - Boss thường dạng người dùng các khớp đầu, thân, tay và chân. Boss thường dạng khác giữ khung xương gốc, chỉ thêm vương miện, cánh, vòng và phụ kiện. Các bộ phận được tạo từ lăng trụ vát, dùng chung atlas 256×3264 gồm một hàng cơ bản và 50 hàng hoa văn, mỗi hàng bốn vật liệu. Không thêm shader hay bắt buộc GeckoLib.
 - Chỉ kích hoạt sau tín hiệu boss hợp lệ trong phòng tháp. Dùng lại kiểm tra UUID, thế giới, vị trí, tuổi tín hiệu tối đa 480 tick và cài đặt CAST. Không đổi bộ đếm. Không có tín hiệu hoặc thực thể tàng hình thì không vẽ. Tầng vượt giới hạn số nguyên phụ thuộc mã tầng hiện có trong gói tin.
@@ -40,6 +40,6 @@ Build lấy điều kiện hợp lệ từ PactBossFxClient.actorPose rồi ghé
 
 ## Kiểm chứng và bàn giao
 
-Hai lần dựng trên 0.3.54 cho cùng SHA-256 1854b05f968bebcb1bb69e1b15e98d8e964694560af165bc774590d2adf7b278. Cả 12 bài trong verify.py đạt. PlanTest kiểm tra 16.261 mẫu gồm 500 mốc, 25 dạng đặc biệt, các mốc 2505–50000 và biên int. RenderTest dùng PoseStack và HumanoidModel thật với VertexConsumer kiểm đếm, 9.075.144 đỉnh, gồm 960 mẫu toàn thân và 60 tư thế tay phân biệt tại các mốc 50–3000. Kiểm thử headless không đo FPS.
+JAR thử Divine MAX II trên 0.3.54 có SHA-256 98853829f1b40b4d74bdc0fce307f9fad5d0e82e1a1c065d6726f977f6bd5360. Cả 12 bài trong verify.py đạt. PlanTest kiểm tra 16.261 mẫu gồm 500 mốc, 25 dạng đặc biệt, các mốc 2505–50000 và biên int. RenderTest dùng PoseStack và HumanoidModel thật với VertexConsumer kiểm đếm, 8.495.616 đỉnh, gồm 960 mẫu toàn thân và 60 tư thế tay phân biệt tại các mốc 50–3000. PlanTest kiểm tra thêm 25 dạng với 4 mức chi tiết, 3 mức chuyển động và 2 thời điểm, gồm phân biệt hình học và bất biến khi tắt chuyển động. Kiểm thử headless không đo FPS.
 
 Trước khi nhập vào quy trình phát hành, thử client Forge trong thế giới thật với đồng đội. Kiểm tra che mặt, cắt xuyên giáp gốc, cánh va tường, góc nhìn gần, đổi phase, vào lại phòng, boss đột biến, báo vùng nguy hiểm, FPS và mức dùng bộ nhớ. Kiểm tra cả lúc chưa nhận gói tin và sau 480 tick im lặng. Chỉ thay bản sao mod trong client thử, không để hai JAR cùng mod ID. Chưa cập nhật workflow phát hành.

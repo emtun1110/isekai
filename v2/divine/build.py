@@ -75,7 +75,7 @@ with TemporaryDirectory() as tmp:
     src=src[:src.rindex("}")]+(here/"body.mixin").read_text()+"}"
     pos=src.index('  if(!isekai$poses',src.index('void isekai$restore('))
     (t/mix).write_text(src[:pos]+'  vn.isekai.DivineBoss.draw(actor,partial,stack,buffers,light,f_115290_,false);\n'+src[pos:],encoding='utf8')
-    compile_to(t,t/fx,t/mix,here/'DivinePlan.java',here/'DivineBody.java',here/'DivineBoss.java',here/'Bridge.java',here/'PlanTest.java')
+    compile_to(t,t/fx,t/mix,here/'DivinePlan.java',here/'DivineBody.java',here/'DivineSovereign.java',here/'DivineBoss.java',here/'Bridge.java',here/'PlanTest.java')
     run('-ea','-cp',t,'vn.isekai.PlanTest')
     key='vn/isekai/PactBossFxClient.class'
     with ZipFile(base) as original:

@@ -16,7 +16,7 @@ public class PlanTest implements DivinePlan.Sink {
     long frame(int f,int phase,int q,int motion,double tick,boolean human){
         hash=0;n=0;
         new DivinePlan(this,f,phase,f%14,phase%7,tick%28,28,tick,motion,q,human,1+(f%10)*.1).draw();
-        if(n>640||q<0&&n!=0||q>=0&&n==0)throw new AssertionError(f+" "+phase+" "+n);
+        if(n>720||q<0&&n!=0||q>=0&&n==0)throw new AssertionError(f+" "+phase+" "+n);
         frames++;total+=n;max=Math.max(max,n);return hash;
     }
     public static void main(String[] a){
@@ -40,6 +40,23 @@ public class PlanTest implements DivinePlan.Sink {
                 }
             }
         }
+        Set<Long> royal=new HashSet<>();
+        for(int floor=500;floor<=2500;floor+=500)for(int i=0;i<DivinePlan.FORMS[floor/500];i++){
+            for(int q=0;q<=3;q++)for(int motion=0;motion<=2;motion++){
+                long first=0;
+                for(int tick:new int[]{2,11}){
+                    t.n=0;t.hash=0;
+                    var art=new DivinePlan(t,floor,1+i*5,2,1,tick,24,tick,motion,q,true,1);
+                    new DivineBody(art,2,1,tick,24,tick,motion,.15).draw();
+                    assert t.n>=17&&t.n<=720;
+                    if(tick==2)first=t.hash;
+                    else assert (first==t.hash)==(motion==0):floor;
+                }
+                if(q==3&&motion==2)assert royal.add(first):floor;
+            }
+        }
+        assert royal.size()==25;
+        System.out.println("PASS 25 sovereign forms x 4 detail x 3 motion x 2 ticks");
         assert Arrays.equals(ranks,new int[]{250,200,25,20,5});
         for(int f=2505;f<=50000;f+=5)t.frame(f,1+f%1000,3,1,19,true);
         t.frame(Integer.MAX_VALUE,1000,3,2,12,true);

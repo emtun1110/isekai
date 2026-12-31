@@ -53,6 +53,7 @@ final class DivineBody {
         };
     }
     void draw(){
+        if(style<5){new DivineSovereign(this).draw();return;}
         int dark=art.metal,gold=art.gold,core=art.gem;
         var out=art.out;
         out.joint(Bone.HEAD);
