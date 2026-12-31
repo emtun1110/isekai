@@ -191,16 +191,56 @@ final class PactIsles {
   old.house(0,-6,tier);next.house(0,-6,tier+1);
   var diff=new LinkedHashMap<BlockPos,String>();
   next.cells.forEach((q,v)->{if(!v.equals(old.cells.get(q)))diff.put(q,v);});
-  for(var q:diff.keySet())if(!l.m_8055_(q).m_60795_())return false;
-  diff.forEach((q,v)->l.m_7731_(q,Island.block(v),2));
-  return true;
+  if(id<7||id>11||tier<0||tier>1||diff.isEmpty())return false;
+  var original=new LinkedHashMap<BlockPos,BlockState>();
+  var wanted=new LinkedHashMap<BlockPos,BlockState>();
+  for(var e:diff.entrySet()){
+   var q=e.getKey();
+   if(!editable(l,q))return false;
+   var state=l.m_8055_(q);var replacement=Island.block(e.getValue());
+   if(!state.m_60795_()||replacement.m_60795_())return false;
+   original.put(q,state);wanted.put(q,replacement);
+  }
+  return writeChecked(l,original,wanted);
  }
- static boolean decorate(ServerLevel l,int id,int j){
-  var pos=pos(id,new int[]{4,2,-5,-2,2,0,3}[j],1,new int[]{4,-6,4,-6,-8,-8,-6}[j]);
+ private static boolean editable(ServerLevel l,BlockPos q){
+  return l.m_46805_(q)&&l.m_6857_().m_61937_(q)&&l.m_7702_(q)==null;
+ }
+ // No charge until the entire footprint reads back correctly. Never overwrite a concurrent edit.
+ private static boolean writeChecked(ServerLevel l,Map<BlockPos,BlockState> before,Map<BlockPos,BlockState> after){
+  var attempted=new ArrayList<BlockPos>();
+  try{
+   for(var e:after.entrySet()){
+    var q=e.getKey();
+    if(!editable(l,q)||!l.m_8055_(q).equals(before.get(q)))throw new IllegalStateException();
+    attempted.add(q);
+    if(!l.m_7731_(q,e.getValue(),2)||!l.m_8055_(q).equals(e.getValue()))throw new IllegalStateException();
+   }
+   for(var q:attempted)if(!editable(l,q)||!l.m_8055_(q).equals(after.get(q)))throw new IllegalStateException();
+   return true;
+  }catch(RuntimeException failure){
+   Collections.reverse(attempted);
+   boolean restored=true;
+   for(var q:attempted)try{
+    if(!editable(l,q)){restored=false;continue;}
+    var now=l.m_8055_(q);
+    if(now.equals(before.get(q)))continue;
+    if(!now.equals(after.get(q))||!l.m_7731_(q,before.get(q),2)||!l.m_8055_(q).equals(before.get(q)))restored=false;
+   }catch(RuntimeException skipped){restored=false;}
+   if(!restored)System.err.println("[ISEKAI] House edit incomplete; inspect plot before retry. No materials charged.");
+   return false;
+  }
+ }
+ private static final int[] DX={4,2,-5,-2,2,0,3},DZ={4,-6,4,-6,-8,-8,-6};
+ static BlockPos decorPos(int id,int j){return pos(id,DX[j],1,DZ[j]);}
+ static boolean decorate(ServerLevel l,int id,int j,boolean recorded){
+  if(id<7||id>11||j<0||j>=DX.length)return false;
+  var pos=decorPos(id,j);
+  if(!editable(l,pos))return false;
   var kind=Island.block(Pact.list("lantern|smithing_table|flowering_azalea|spruce_stairs|bookshelf|bamboo_mosaic_slab|lantern")[j]);
   var old=l.m_8055_(pos);
-  if(!old.m_60795_()&&old!=kind)return false;
-  return l.m_7731_(pos,old==kind?Island.block("air"):kind,2);
+  if(kind.m_60795_()||(recorded?!old.equals(kind):!old.m_60795_()))return false;
+  return writeChecked(l,Map.of(pos,old),Map.of(pos,recorded?Island.block("air"):kind));
  }
  static void exhibit(ServerPlayer p,PactBloom b,Set<String> keep,int ticks){
   int id=current(p);if(id<0)return;

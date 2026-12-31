@@ -16,6 +16,26 @@ final class MenuFrame {
  record Cell(int x,int y,int w,int h){
   boolean contains(int a,int b){return a>=x&&a<x+w&&b>=y&&b<y+h;}
  }
+ static Cell group(int x,int y,int width,int count,int i){
+  int l=(width-12)*i/count,r=(width-12)*(i+1)/count;
+  return new Cell(x+6+l,y+(count==3?42:57),r-l-2,count==3?17:16);
+ }
+ static int groupAt(int x,int y,int width,int count,int px,int py){
+  for(int i=0;i<count;i++)if(group(x,y,width,count,i).contains(px,py))return i;
+  return -1;
+ }
+ static Cell pager(int x,int b,int width,int i){
+  return switch(i){
+   case 0->new Cell(x+8,b-19,Math.max(0,width-111),15);
+   case 1->new Cell(x+width-102,b-19,24,15);
+   default->new Cell(x+width-30,b-19,24,15);
+  };
+ }
+ static int pageAt(int x,int b,int width,int px,int py){
+  if(py<b-19||py>=b-4)return -1;
+  for(int i=0;i<3;i++)if(pager(x,b,width,i).contains(px,py))return i;
+  return -1;
+ }
  record Toolbar(int x,int y,int w,int h,boolean narrow){
   int titleWidth(){return narrow?w-12:w-324;}
   Cell cell(int k){

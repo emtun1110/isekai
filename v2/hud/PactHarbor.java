@@ -262,16 +262,18 @@ final class PactHarbor {
    return PactIsles.trip(p,b,id);
   });
   row(list("Nhà gỗ|Nhà vườn|Biệt phủ")[tier],tier==2?"Tối đa":(tier+1)*60+" ngọc + 4 đá",()->{
-   if(tier>=2||id==6||PactIsles.current(p)!=id)return "Hãy đứng tại nhà của bạn";
+   if(tier>=2||tier!=g("house8")||id!=6+g("plot8")||!PactMayaStyle.owner(p,id))return "Hãy đứng tại nhà của bạn";
    if(g("m3")<4||g("jade")<(tier+1)*60)return LOW;
    if(!PactIsles.improve(p.m_284548_(),id,tier))return "Vị trí nâng cấp bị chắn";
    add("m3",-4);spend((tier+1)*60);add("house8",1);b.xp(50);return "Đã nâng nhà";
   });
   for(int i=0;i<7;i++){
-   int j=i;
-   row(list("Đèn sân|Bàn làm việc|Vườn hoa|Ghế gỗ|Kệ sách|Bàn trà|Đèn ngủ")[i],"Bật / cất trang trí",()->{
-    if(id==6||PactIsles.current(p)!=id)return "Cần ở nhà riêng";
-    return PactIsles.decorate(p.m_284548_(),id,j)?"Đã đổi trang trí":"Vị trí bị chắn";
+   int j=i;String key="decor53_"+id+"_"+j;boolean placed=g(key)==1;
+   row(list("Đèn sân|Bàn làm việc|Vườn hoa|Ghế gỗ|Kệ sách|Bàn trà|Đèn ngủ")[i],placed?"Cất trang trí":"Đặt vào vị trí trống",()->{
+    if(id!=6+g("plot8")||!PactMayaStyle.owner(p,id))return "Cần ở nhà riêng";
+    if((g(key)==1)!=placed)return "Đã thay đổi • chọn lại";
+    if(!PactIsles.decorate(p.m_284548_(),id,j,placed))return "Giữ nguyên • kiểm tra vị trí";
+    put(key,placed?0:1);return placed?"Đã cất trang trí":"Đã đặt trang trí";
    });
   }
   row("Kho chung • "+w("vault8"),"Gửi 1 tinh thạch",()->stock(1));

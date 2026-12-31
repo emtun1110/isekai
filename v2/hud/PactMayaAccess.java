@@ -23,6 +23,23 @@ public final class PactMayaAccess {
  static final Map<ServerPlayer,Session> sessions=new WeakHashMap<>();
  record Pending(int plot,UUID owner,BlockPos source,int expires){}
  record Session(int plot,UUID owner,BlockPos source,AbstractContainerMenu menu){}
+ // Invalidate ownership even when a replacement has exactly the same block state.
+ static void forgetDecoration(net.minecraftforge.event.level.BlockEvent event){
+  if(!(event.getLevel() instanceof ServerLevel l)||!maya(l))return;
+  var pos=event.getPos();int id=personal(pos);if(id<7)return;
+  for(int i=0;i<7;i++)if(PactIsles.decorPos(id,i).equals(pos)){
+   var db=l.m_7654_().m_129783_().m_8895_().m_164861_(t->new Pact(t.m_128469_("pact")),()->new Pact(new CompoundTag()),"isekai_pact6");
+   var owner=owner(db.root,id);if(owner==null)return;
+   var b=new PactBloom(db.root,owner.toString());
+   String key="decor53_"+id+"_"+i;
+   if(b.g(key)!=0){b.put(key,0);db.m_77762_();}
+   return;
+  }
+ }
+ @SubscribeEvent(priority=EventPriority.LOWEST)
+ public static void decorBroken(net.minecraftforge.event.level.BlockEvent.BreakEvent e){forgetDecoration(e);}
+ @SubscribeEvent(priority=EventPriority.LOWEST)
+ public static void decorPlaced(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent e){forgetDecoration(e);}
  static boolean maya(ServerLevel l){return "isekai:maydao".equals(Isekai.dim(l));}
  static int personal(BlockPos pos){int id=PactIsles.location(pos);return id>=7&&id<12?id:-1;}
  static UUID owner(CompoundTag root,int id){

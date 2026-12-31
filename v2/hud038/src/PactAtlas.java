@@ -62,8 +62,8 @@ final class PactAtlas extends Screen {
  void paintGearGroups(PactOverlay p,int x,int y,int w){
   String[] labels={"Đang trang bị","Quản lý đồ","Thông tin"};
   for(int i=0;i<3;i++){
-   int a=x+6+(w-12)*i/3,b=x+6+(w-12)*(i+1)/3;
-   frame(p,a,y+42,b-a-2,17,gearGroup==i?glow:0xff1b273e);
+   var cell=MenuFrame.group(x,y,w,3,i);int a=cell.x(),b=a+cell.w()+2;
+   frame(p,a,cell.y(),cell.w(),cell.h(),gearGroup==i?glow:0xff1b273e);
    fitted(p,labels[i],a+5,y+47,b-a-12,gearGroup==i?gold:paper);
   }
  }
@@ -78,8 +78,8 @@ final class PactAtlas extends Screen {
   frame(p,x+6,y+40,w-12,14,0xff172d40);
   p.label(room,x+11,y+43,w-22,ice);
   for(int i=0;i<4;i++){
-   int a=x+6+(w-12)*i/4,b=x+6+(w-12)*(i+1)/4;
-   frame(p,a,y+57,b-a-2,16,i==towerGroup?glow:0xff1b273e);
+   var cell=MenuFrame.group(x,y,w,4,i);int a=cell.x(),b=a+cell.w()+2;
+   frame(p,a,cell.y(),cell.w(),cell.h(),i==towerGroup?glow:0xff1b273e);
    p.label(PactTowerMenu.GROUPS[i],a+5,y+61,b-a-10,i==towerGroup?gold:paper);
   }
  }
@@ -1226,10 +1226,9 @@ final class PactAtlas extends Screen {
   }
   p.rect(x+6,b-19,width-12,15,0xff162e47);
   p.rect(x+6,b-19,2,15,ice);
-  if(my>=b-20&&my<b&&mx>=x&&mx<r){
-   if(mx<r-103)p.rect(x+8,b-19,width-111,15,glow);
-   else if(mx<r-55&&page>0)p.rect(r-102,b-19,47,15,glow);
-   else if(mx>=r-55&&page<last())p.rect(r-55,b-19,49,15,glow);
+  int pagerHover=MenuFrame.pageAt(x,b,width,mx,my);
+  if(pagerHover==0||pagerHover==1&&page>0||pagerHover==2&&page<last()){
+   var button=MenuFrame.pager(x,b,width,pagerHover);p.rect(button.x(),button.y(),button.w(),button.h(),glow);
   }
   p.rect(r-103,b-19,1,15,edge);
   p.label("‹ Trang chính",x+10,b-16,width/2-14,paper);
@@ -1577,11 +1576,17 @@ final class PactAtlas extends Screen {
  public boolean m_6375_(double ax,double ay,int button){
   if(screenW!=f_96543_||screenH!=f_96544_)geometry(f_96543_,f_96544_);
   if(button==0&&TradePanel32.buttons(this,null,(int)ax,(int)ay))return true;
-  int x=(int)ax,y=(int)ay;pendingRestore=null;cursor=-1;selectionInvalidated=false;
+  int x=(int)ax,y=(int)ay;
+  if(button==0&&choice==null&&!moving&&!showingResult()&&gearSlot<0&&readingDetail==null&&!Desk.home(this)&&tab!=38&&oddsView<0){
+   if(gearGroups()&&y>=top+42&&y<top+59&&x>=left&&MenuFrame.groupAt(left,top,width,3,x,y)<0)return true;
+   if(towerGroups()&&y>=top+57&&y<top+73&&x>=left&&MenuFrame.groupAt(left,top,width,4,x,y)<0)return true;
+   if(y>=top+height-20&&y<top+height&&x>=left&&MenuFrame.pageAt(left,top+height,width,x,y)<0)return true;
+  }
+  pendingRestore=null;cursor=-1;selectionInvalidated=false;
   if(button==0&&rail>0&&!moving&&x>=left-rail&&x<left&&y>=top&&y<top+height){
    int row=railRowAt(height,y-top);
    if(row>=0&&x>=left-rail+4&&x<left-7)switchTab(shortcuts[railOffset+row]);
-   else if(railCount(height)<shortcuts.length&&y>=top+height-21&&y<top+height-3)scrollRail(x<left-rail/2?-1:1);
+   else if(x>=left-rail+4&&x<left-7&&railCount(height)<shortcuts.length&&y>=top+height-21&&y<top+height-3)scrollRail(x<left-rail/2?-1:1);
    return true;
   }
   if(Desk.home(this)){
@@ -1678,12 +1683,16 @@ final class PactAtlas extends Screen {
    int action=hitFooter(x,y,2);
    if(action==0)back();else if(action==1)submit();
   }else if(gearGroups()&&y>=top+42&&y<top+59&&x>=left+6&&x<left+width-6){
-   gearGroup=Math.min(2,(x-left-6)*3/Math.max(1,width-12));page=0;cursor=-1;filter();
+   int group=MenuFrame.groupAt(left,top,width,3,x,y);
+   if(group>=0&&group!=gearGroup){gearGroup=group;page=0;cursor=-1;filter();}
   }else if(towerGroups()&&y>=top+57&&y<top+73){
-   groupTower(PactTowerMenu.groupHit(x-left-6,width-12));
+   int group=MenuFrame.groupAt(left,top,width,4,x,y);
+   if(group>=0&&group!=towerGroup)groupTower(group);
   }else if(y>=top+height-20){
-   if(x<left+width-103)switchTab(0);
-   else if(x<left+width-55)page=Math.max(0,page-1);else page=Math.min(last(),page+1);
+   int nav=MenuFrame.pageAt(left,top+height,width,x,y);
+   if(nav==0)switchTab(0);
+   else if(nav==1&&page>0){page--;cursor=-1;}
+   else if(nav==2&&page<last()){page++;cursor=-1;}
   }else{
    int id=hit(x,y);if(id>=0){Entry item=shownRows.get(id);pick(item);
    if(button==0&&tab==1&&bindingSkills&&item.cmd().startsWith("@bindSkill")){carry=bindingChoice;downX=x;downY=y;}
@@ -1806,10 +1815,22 @@ final class PactAtlas extends Screen {
   }
   return new RailLabel(shown,size);
  }
+ // Session-local layout cache. Resize, label changes, font replacement or language switch invalidate metrics.
+ private final RailLabel[] measured=new RailLabel[shortcuts.length];
+ private final String[] namesMeasured=new String[shortcuts.length];
+ private int measureWidth=-1;
+ private net.minecraft.client.gui.Font measureFont;
+ private Object measureLanguage;
+ private String versionCaption;
  void shortcutRail(PactOverlay p){
+  if(versionCaption==null)versionCaption=versionTitle();
+  Object language=net.minecraft.locale.Language.m_128107_();
+  if(measureFont!=p.font||measureWidth!=rail||measureLanguage!=language){
+   Arrays.fill(measured,null);measureFont=p.font;measureWidth=rail;measureLanguage=language;
+  }
   int x=left-rail,t=top;
   frame(p,x,t,rail-3,height,ink);
-  p.rect(x+1,t+1,rail-5,18,0xff172f47);p.label(versionTitle(),x+7,t+6,rail-12,gold);
+  p.rect(x+1,t+1,rail-5,18,0xff172f47);p.label(versionCaption,x+7,t+6,rail-12,gold);
   int count=railCount(height);
   if(railTab!=tab||railHeight!=height){
    railTab=tab;railHeight=height;
@@ -1834,7 +1855,11 @@ final class PactAtlas extends Screen {
    p.rect(x+4,y,2,rowH,active?ice:hot?gold:0xff233950);
    PactGlyph.drawThin(p,a,x+10,y+(rowH-9)/2,active?gold:ice);
    String full=tabs[a];
-   var label=railLabel(p.font,full,rail-28);
+   int key=railOffset+i;
+   var label=measured[key];
+   if(label==null||!full.equals(namesMeasured[key])){
+    measured[key]=label=railLabel(p.font,full,rail-28);namesMeasured[key]=full;
+   }
    var pose=p.g.m_280168_();pose.m_85836_();
    try{
     pose.m_85837_(x+20,y+Math.max(0,(rowH-9*label.scale())/2),0);

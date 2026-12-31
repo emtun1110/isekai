@@ -27,7 +27,7 @@ final class PactHarborScreen extends Screen {
   if(mc.f_91080_!=ui)mc.m_91152_(ui);
  }
  void load(String packet){
-  received=System.nanoTime();data=packet.split("\n",-1);id=Integer.parseInt(data[0]);
+  hits.clear();received=System.nanoTime();data=packet.split("\n",-1);id=Integer.parseInt(data[0]);
   int n=Integer.parseInt(data[1]);if(tab!=n)page=0;tab=n;waiting=0;
  }
  public void m_88315_(GuiGraphics g,int mx,int my,float partial){
@@ -79,8 +79,8 @@ final class PactHarborScreen extends Screen {
   if(button!=0)return false;
   for(var a:hits)if(x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h){
    if(a.slot==99)Minecraft.m_91087_().m_91152_(null);
-   else if(a.slot==97)page=Math.max(0,page-1);
-   else if(a.slot==98)page=Math.min(pages-1,page+1);
+   else if(a.slot==97){page=Math.max(0,page-1);hits.clear();}
+   else if(a.slot==98){page=Math.min(pages-1,page+1);hits.clear();}
    else if(waiting==0){waiting=System.nanoTime()+5000000000L;PactWire.channel.sendToServer(new PactWire.Harbor(id,a.slot));}
    return true;
   }
