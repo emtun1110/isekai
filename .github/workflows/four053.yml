@@ -1,0 +1,38 @@
+name: 053 four-client boss exact fallback
+on:
+  push:
+    branches: [qa/ultimate-stability-053-f621e36c]
+    paths: ['.github/workflows/four053.yml']
+permissions: {contents: read}
+concurrency:
+  group: four053-exact
+  cancel-in-progress: false
+env:
+  ISEKAI_QA_BASE: "0.3.53"
+  MANIFEST: b60845f413282f0c4be42e4f2e9ae03fd2ddd820d9215d345e2c181a27cfe389
+  BASE_JAR: 4278879cd88b8fd3ad2955a834e8bedf12eccc9c7813b13cf5c9d9148b04c006
+jobs:
+  four:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - run: echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+      - run: |
+          python qa/stability/regress.py
+          python qa/stability/royal.py
+      - run: |
+          set -eo pipefail
+          bash v2/boss051/setup_qa.sh > "$RUNNER_TEMP/forge-setup.log" 2>&1 || { tail -20 "$RUNNER_TEMP/forge-setup.log"; exit 1; }
+        env: {GH_TOKEN: "${{ github.token }}"}
+      - run: |
+          python qa/stability/overlay.py check
+          echo "9dd234cc824767d02e52f6f7dc898ae640877b81d8647a40db31dae4c7fb1e03  work/exact.jar" | sha256sum -c -
+      - run: |
+          set -euo pipefail
+          export ISEKAI_COSMETIC_QA=1 ISEKAI_QA_WEAPON045=1
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          sed -i 's@refs/heads/qa/ultimate-major-0.3.49@refs/heads/qa/ultimate-stability-053-f621e36c@g' qa/ultimate/boss_group.py
+          python -u qa/ultimate/boss_group.py
