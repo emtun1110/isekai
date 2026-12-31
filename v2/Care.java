@@ -10,7 +10,7 @@ import static java.nio.file.StandardCopyOption.*;
 import static java.nio.file.StandardOpenOption.*;
 
 final class Care {
- static final String BUILD="1.0.1 · 055";
+ static final String BUILD="1.0.2 · 056";
  // Only ID digests and per-model tree digests. No private assets or filenames.
  static final String[] catalog="""
 8d436bd65f9e592e904f7a35dfb42185eec02082e0996ae61c8c374c4658692089b03bd0dd8d2014d56a8d4298c3bc4ea09ed40f48fbb35269b22f76f53641f8
@@ -185,9 +185,16 @@ d5e7726a4c9bceaab4b134dc8e1cbfdd5ba9ef39ef154f078a9e6dd5d26fd7eee63b290b0b8ff409
   }finally{if(Files.exists(temp,NOFOLLOW_LINKS))Update.clean(temp);}
  }
  static Path restoreFiles(Path r,boolean server,Path index,int kind,boolean trial)throws Exception{
+  if(!trial)ok(verified(index),"Bản kê chưa xác minh. Chỉ có thể khôi phục thử.");
   var map=inventory(r,server,index);Path g=game(r,server);
   map.entrySet().removeIf(e->isModel(rel(g.relativize(e.getKey())))!=(kind==1));
   ok(!map.isEmpty(),"Bản sao không có nhóm tệp này");
+  long reserve=67108864L;
+  for(var e:map.entrySet()){
+   reserve=Math.addExact(reserve,Files.size(e.getValue())+4096);
+   if(!trial&&Files.isRegularFile(e.getKey(),NOFOLLOW_LINKS))reserve=Math.addExact(reserve,Math.multiplyExact(2L,Files.size(e.getKey())+4096));
+  }
+  Update.requireSpace(Files.getFileStore(base(r)).getUsableSpace(),reserve,r.toString());
   Path tmp=Files.createTempDirectory(base(r),"restore-");
   var done=new ArrayList<Path>();Path old=tmp.resolve("previous"),stage=tmp.resolve("checked");
   for(var entry:map.entrySet()){
@@ -195,8 +202,9 @@ d5e7726a4c9bceaab4b134dc8e1cbfdd5ba9ef39ef154f078a9e6dd5d26fd7eee63b290b0b8ff409
    Files.copy(entry.getValue(),staged);ok(Update.hash(staged).equals(entry.getValue().getFileName().toString()),"Sai bản sao");
   }
   if(trial)return stage;
-  if(kind==1&&Files.exists(base(r).resolve("verified58")))ok(models(stage,false).good==58,"Bản sao không đủ bộ 58");
-  new Update.Snapshot(r,server,"101");
+  if(kind==1&&(models(r,server).local()||models(stage,false).local()))ok(models(stage,false).good==58,"Bản sao không đủ bộ 58");
+  ok(verified(index),"Bản kê đã thay đổi");
+  new Update.Snapshot(r,server,"102");
   Update.idle(r,server);
   try{
    for(var entry:map.entrySet()){
