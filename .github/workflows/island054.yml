@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: island054
+  group: island054-${{ github.sha }}
   cancel-in-progress: false
 env:
   ISEKAI_QA_BASE: "0.3.54"

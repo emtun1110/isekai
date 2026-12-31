@@ -113,6 +113,13 @@ public final class MayaNativeProbe {
   need(helper.f_36096_==helper.f_36095_&&!PactMayaAccess.sessions.containsKey(helper)&&!PactMayaAccess.mayStore(l,helper,yard,OWNER),"revoke closes exact menu immediately");
   need(ItemStack.m_150942_(container.m_8020_(0),valuable),"actual chest contents preserved");
   need(!PactMayaAccess.update(owner,HELPER,3,PactMayaPermissions.STORE).startsWith("Đã đổi"),"stale permission quote");
+  need(PactMayaAccess.update(owner,VISITOR,0,1).startsWith("Đã đổi"),"grant building");
+  need(PactMayaAccess.update(owner,VISITOR,1,2).startsWith("Đã đổi"),"grant store");
+  need(PactMayaAccess.update(owner,VISITOR,3,4).startsWith("Đã đổi"),"deny visit");
+  need(!PactMayaAccess.visit(visitor,id)&&!PactMayaAccess.mayStore(l,visitor,yard,OWNER),"blocked visit");
+  need(!PactMayaAccess.update(owner,VISITOR,4,2).startsWith("Đã đổi"),"cannot toggle hidden rights");
+  need(PactMayaAccess.update(owner,VISITOR,4,4).startsWith("Đã đổi"),"visit only");
+  need(PactMayaAccess.visit(visitor,id)&&!PactMayaAccess.mayBuild(l,visitor,yard,true)&&!PactMayaAccess.mayStore(l,visitor,yard,OWNER),"no dormant grants");
   // Existing authoritative ledger evidence, not a granted achievement.
   Pact.set(owner,"best34/Đơn/5/false/false",42);b.put("visit0",1);
   need(PactCollection.bosses(owner).get(java.math.BigInteger.valueOf(5))==42&&PactCollection.bosses(visitor).isEmpty(),"exact personal legacy boss evidence");
@@ -126,6 +133,12 @@ public final class MayaNativeProbe {
   need(PactCollectionTrophy.apply(owner,id,0,0,true).startsWith("Đã đặt")&&l.m_8055_(trophy).equals(Island.block("gold_block")),"physical trophy from proven record");
   need(!PactCollectionTrophy.apply(visitor,id,0,1,false).startsWith("Đã cất"),"visitor cannot remove trophy");
   need(PactCollectionTrophy.share(owner,id,0,0).startsWith("Đã đổi")&&PactCollectionTrophy.mask(PactCollectionTrophy.row(Pact.db(owner).root,OWNER),"public")==1,"explicit guest viewing");
+  var table=PactIsles.decorPos(id,5);
+  l.m_6325_(table.m_123341_()>>4,table.m_123343_()>>4);
+  l.m_7731_(table,Island.block("bamboo_mosaic_slab"),2);
+  need(PactCollectionTrophy.apply(owner,id,1,1,true).startsWith("Đã đặt"),"wall map installation");
+  need(l.m_8055_(table).equals(Island.block("bamboo_mosaic_slab")),"tea table preserved");
+  need(PactCollectionTrophy.apply(owner,id,1,3,false).startsWith("Đã cất"),"remove wall map only");
   for(int tier=0;tier<3;tier++){var temple=new PactIsles(id);temple.house(0,-6,tier);
    for(int part=0;part<3;part++)for(var q:PactMayaStyle.cells(id,part))need(!temple.cells.containsKey(q),"style disjoint in every house tier");
   }
@@ -149,10 +162,32 @@ public final class MayaNativeProbe {
   visitor.m_21008_(InteractionHand.MAIN_HAND,new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft","lantern"))));
   need(PactMayaWork.step(visitor,VISITOR,PactMayaWork.get(visitor,VISITOR)).startsWith("Đã góp")&&visitor.m_21205_().m_41613_()==1,"cave cue and lantern preserved");
   at(visitor,8);need(PactMayaWork.step(visitor,VISITOR,PactMayaWork.get(visitor,VISITOR)).startsWith("Hoàn thành"),"wind route complete");
+  for(int task=3;task<8;task++){
+   at(helper,4);at(visitor,4);
+   need(PactMayaWork.start(helper,task,PactMayaWork.get(helper,HELPER)).startsWith("Đã nhận"),"start seasonal route "+task);
+   need(PactMayaWork.permission(helper,VISITOR,true,PactMayaWork.get(helper,HELPER)).startsWith("Đã cấp"),"invite guest "+task);
+   for(int k=0;k<4;k++){
+    var active=PactMayaWork.get(helper,HELPER);
+    var who=k%2==0?helper:visitor;
+    at(who,active.site());
+    var tool=PactMayaWork.requiredTool(active);
+    if(!tool.isEmpty()){
+     who.m_21008_(InteractionHand.MAIN_HAND,ItemStack.f_41583_);
+     PactMayaWork.step(who,HELPER,active);
+     need(PactMayaWork.get(helper,HELPER).equals(active),"no tool no contribution");
+     who.m_21008_(InteractionHand.MAIN_HAND,new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft",tool))));
+    }
+    var routeHeld=who.m_21205_().m_41777_();
+    PactMayaWork.step(who,HELPER,active);
+    PactMayaWork.step(who,HELPER,active);
+    need(PactMayaWork.get(helper,HELPER).progress()==k+1&&ItemStack.m_150942_(routeHeld,who.m_21205_()),"one step, no double charge");
+   }
+  }
   System.out.println("NATIVE MAYA WORK WRITE PASS");
  }
  static void read(MinecraftServer s,ServerLevel l){
   var owner=actor(s,l,OWNER,"MayaOwner");var visitor=actor(s,l,VISITOR,"MayaVisitor");
+  need(PactMayaWork.get(visitor,HELPER).contributors().equals(List.of(HELPER,VISITOR,HELPER,VISITOR)),"festival history after restart");
   need(PactMayaWork.get(visitor,VISITOR)!=null&&PactMayaWork.get(visitor,VISITOR).complete()&&PactMayaWork.get(visitor,VISITOR).task()==2,"wind route persists");
   var plan=PactMayaWork.get(owner,OWNER);
   need(plan!=null&&plan.complete()&&plan.contributors().equals(List.of(OWNER,HELPER,OWNER,OWNER))&&!plan.helpers().contains(HELPER),"real restart progress and revoke");

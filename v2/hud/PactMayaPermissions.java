@@ -16,5 +16,5 @@ final class PactMayaPermissions {
  }
  // Small reserved guest/owner build yard, away from the generated house, farm,
  // fixtures and previous decorations. Ground and existing house cannot be broken.
- static boolean buildYard(int dx,int dy,int dz){return dx>=-5&&dx<=-3&&dy>=1&&dy<=6&&dz>=10&&dz<=12;}
+ static boolean buildYard(int dx,int dy,int dz){return dx>=-5&&dx<=-3&&dy>=1&&dy<=10&&dz>=10&&dz<=12;}
 }

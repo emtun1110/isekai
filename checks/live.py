@@ -105,6 +105,10 @@ finally:
   except sp.TimeoutExpired:p.kill()
  for f in files:
   lines=log(f).splitlines()
+  for index,line in enumerate(lines):
+   if 'Caused by:' in line and 'NullPointerException' in line:
+    print('CLIENT FAULT',f,line[:320],[frame.strip()[:150] for frame in lines[index+1:index+6] if frame.strip().startswith('at ')])
+    break
   data=[s.split('OBS ')[-1] for s in lines if 'OBS ' in s]
   (out/(f+'.txt')).write_text('\n'.join(data))
   print(f,'screens',[s for s in data if s.startswith(('SCREEN ','LABEL ','BUTTON '))][-16:])

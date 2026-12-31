@@ -197,7 +197,7 @@ public final class PactMayaAccess {
   var p=h.p;var root=Pact.db(p).root;UUID me=Isekai.id(p);
   int id=6+h.g("plot8");if(!me.equals(owner(root,id))){h.info("Quyền khách","Cần nhà riêng đã xây");h.row("Quay lại","Nhà vườn",()->{h.tab=4;return "";});return;}
   h.info("Thăm • Xây • Dùng kho","Mặc định chỉ thăm. Giúp việc riêng tại bảng việc.");
-  h.info("Sân xây tự do","X "+(PactIsles.x(id)-5)+".."+(PactIsles.x(id)-3)+" • Z "+(PactIsles.Z+10)+".."+(PactIsles.Z+12)+" • Y 286–291");
+  h.info("Sân xây tự do","X "+(PactIsles.x(id)-5)+".."+(PactIsles.x(id)-3)+" • Z "+(PactIsles.Z+10)+".."+(PactIsles.Z+12)+" • Y 286–295");
   var ids=new LinkedHashSet<UUID>();var row=root.m_128469_(KEY).m_128469_(me.toString());
   for(String k:row.m_128431_())try{ids.add(UUID.fromString(k));}catch(IllegalArgumentException ignored){}
   for(var q:p.m_20194_().m_6846_().m_11314_())if(q!=p&&ids.size()<32)ids.add(Isekai.id(q));
