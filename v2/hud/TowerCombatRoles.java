@@ -16,8 +16,13 @@ final class TowerCombatRoles {
  }
  static Role pick(BigInteger floor,int wave,int slot,boolean elite){
   if(elite)return Role.ELITE;
-  if(floor.compareTo(BigInteger.valueOf(35))<0)return Role.FRONTLINE;
-  return Role.values()[Math.floorMod(floor.mod(BigInteger.valueOf(6)).intValue()+wave+slot,6)];
+  if(!enabled(floor))return Role.FRONTLINE;
+  // The six roles open gradually, so the first region is still approachable.
+  Role[] unlocked=floor.compareTo(BigInteger.valueOf(15))<0?new Role[]{Role.FRONTLINE,Role.PROTECTOR,Role.RANGED}:
+   floor.compareTo(BigInteger.valueOf(25))<0?new Role[]{Role.FRONTLINE,Role.PROTECTOR,Role.RANGED,Role.SCOUT}:
+   floor.compareTo(BigInteger.valueOf(40))<0?new Role[]{Role.FRONTLINE,Role.PROTECTOR,Role.RANGED,Role.CASTER,Role.SCOUT}:
+   new Role[]{Role.FRONTLINE,Role.PROTECTOR,Role.RANGED,Role.CASTER,Role.SUMMONER,Role.SCOUT};
+  return unlocked[Math.floorMod(floor.mod(BigInteger.valueOf(unlocked.length)).intValue()+wave+slot,unlocked.length)];
  }
  static Role of(LivingEntity e){
   for(var r:Role.values())if(e.m_19880_().contains("ik_role_"+r.name()))return r;
@@ -31,7 +36,7 @@ final class TowerCombatRoles {
   if(actor instanceof net.minecraft.world.entity.monster.Evoker)return Role.SUMMONER;
   return switch(intended){case RANGED,CASTER,SUMMONER->Role.FRONTLINE;default->intended;};
  }
- static boolean enabled(BigInteger floor){return floor.compareTo(BigInteger.valueOf(501))>=0;}
+ static boolean enabled(BigInteger floor){return floor.compareTo(BigInteger.valueOf(5))>=0;}
  static String command(String cmd,Role r){
   // Ranged/caster/summoner slots select a species that actually has matching
   // native AI. Keep health/armor/damage and exact original room tags.

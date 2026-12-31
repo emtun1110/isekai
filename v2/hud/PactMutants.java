@@ -4,6 +4,7 @@ import java.util.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -101,7 +102,7 @@ public final class PactMutants {
  // Native attacks execute only against same-room active participants.
  @SubscribeEvent(priority=EventPriority.HIGHEST) public static void towerNativeTarget(net.minecraftforge.event.entity.living.LivingChangeTargetEvent event){
   var source=event.getEntity();
-  if(!towerActor(source)&&!(source.m_19880_().contains("ik_foe")&&source.m_19880_().stream().anyMatch(t->t.startsWith("ik_role_"))))return;
+  if(!towerActor(source)&&!PactTowerStats.managed(source)&&!(source.m_19880_().contains("ik_foe")&&source.m_19880_().stream().anyMatch(t->t.startsWith("ik_role_"))))return;
   if(event.getNewTarget()==null)return;
   if(!(event.getNewTarget() instanceof net.minecraft.server.level.ServerPlayer p)){PactTargetGuard.reject(event);return;}
   var room=PactEncounter.room(p);
@@ -109,13 +110,16 @@ public final class PactMutants {
  }
  @SubscribeEvent(priority=EventPriority.LOWEST) public static void towerNativeHit(net.minecraftforge.event.entity.living.LivingHurtEvent event){
   Entity source=event.getSource().m_7639_();
-  if(source==null||!towerActor(source)&&!(source.m_19880_().contains("ik_foe")&&source.m_19880_().stream().anyMatch(t->t.startsWith("ik_role_")))){
+  if(source==null||!towerActor(source)&&!(source instanceof LivingEntity actor&&PactTowerStats.managed(actor))&&!(source.m_19880_().contains("ik_foe")&&source.m_19880_().stream().anyMatch(t->t.startsWith("ik_role_")))){
     source=event.getSource().m_7640_();
     if(source==null||!(nativeEntity(source)&&source.m_19880_().contains(TOWER)||source.m_19880_().contains("ik_role_fang")))return;
   }
   if(!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)){event.setCanceled(true);return;}
   var room=PactEncounter.room(p);
   if(room==null||!source.m_19880_().contains("ik_room_"+room.id)||!PactTowerVariety.participant(p.m_284548_(),room,p)){event.setCanceled(true);return;}
+  // New tower ordinary/elite actors use floor attack; keep room isolation
+  // above and the original boss/legacy actor caps below.
+  if(source instanceof LivingEntity actor&&PactTowerStats.managed(actor))return;
   float cap=source.m_19880_().contains("ik_chief")?14f:10f;
   event.setAmount(Math.min(cap,Math.max(0,event.getAmount())));
  }

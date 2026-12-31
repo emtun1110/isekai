@@ -67,6 +67,27 @@ public final class BossRecovery0331ForgeCheck{
    bx=boss.m_20185_();bz=boss.m_20189_();
    for(long t=200;t<=330;t+=20)state.pursue(r,boss,life,p,t);
    ck(Math.hypot(boss.m_20185_()-bx,boss.m_20189_()-bz)<.1,"cooldown prevents repeated escape");
+   // Reproduce the visible close-range pin that the old distance-only
+   // predicate excluded. Use an open test patch at the real arena edge.
+   int lo=PactTerrain.lo(r);
+   double halfX=(boss.m_20191_().f_82291_-boss.m_20191_().f_82288_)/2;
+   double halfZ=(boss.m_20191_().f_82293_-boss.m_20191_().f_82290_)/2;
+   double edge=r.x+lo+halfX+1.1, ez=lo+halfZ+1.1;
+   int minX=r.x+lo+1,minZ=lo+1;
+   Isekai.at(level,r,"forceload add "+minX+" "+minZ+" "+(minX+12)+" "+(minZ+12));
+   Isekai.at(level,r,"fill "+minX+" 80 "+minZ+" "+(minX+8)+" 87 "+(minZ+8)+" air");
+   Isekai.at(level,r,"fill "+minX+" 79 "+minZ+" "+(minX+8)+" 79 "+(minZ+8)+" stone");
+   boss.m_6021_(edge,80,ez);p.m_7678_(edge+2,80,ez,0,0);
+   ck(PactBossFocus.wallPressure(r,boss),"actual near-wall pressure");
+   ck(boss.m_142582_(p),"visible close player");
+   var close=new PactBossFocus();
+   var targetSpot=PactBossRecovery.choose(edge,ez,p.m_20185_(),p.m_20189_(),(x,z)->PactBossFocus.landing(r,boss,p,x,z));
+   ck(targetSpot!=null,"close pin safe landing");
+   for(long t=400;t<=480;t+=20){close.pursue(r,boss,life,p,t);ck(Math.hypot(boss.m_20185_()-edge,boss.m_20189_()-ez)<.1,"close pin warning first");}
+   close.pursue(r,boss,life,p,496);
+   ck(Math.hypot(boss.m_20185_()-targetSpot.x(),boss.m_20189_()-targetSpot.z())<.1,"close pin relocated after warning");
+   ck(life.hp==hp&&life.phase==phase&&p.m_21223_()==playerHp,"close pin preserves hp/phase");
+   Isekai.at(level,r,"forceload remove "+minX+" "+minZ+" "+(minX+12)+" "+(minZ+12));
    System.out.println("BOSS RECOVERY 0331 FORGE PASS");
   }catch(Throwable t){System.out.println("BOSS RECOVERY 0331 FORGE FAIL");t.printStackTrace();}
   finally{Isekai.clean(level,r);Isekai.at(level,r,"forceload remove ~-14 ~-14 ~14 ~14");game.rooms.remove(r.id);PactAscent.runs.remove(r);}

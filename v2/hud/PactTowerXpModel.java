@@ -4,18 +4,13 @@ package vn.isekai;
 final class PactTowerXpModel {
  private PactTowerXpModel(){}
  static int pool(double base,double perLevel,int floor,int waves,double species,boolean boss,boolean elite,boolean red,boolean risk){
-  if(!Double.isFinite(base)||!Double.isFinite(perLevel)||base<0||perLevel<0||floor<1)return 0;
-  double threat=Double.isFinite(species)&&species>0?species:1;
-  if(boss)threat=Math.max(8,threat);
-  else if(elite)threat=Math.max(2,threat)*1.35;
-  // Use a smooth floor-level budget instead of stepped wave-count bands.
-  // floor*scale = .35*floor + .65*83.8*floor/(floor+83.8), strictly increasing.
-  // The default floor-100 payout is preserved; extra waves never cut XP per kill.
-  double scale=.35+.65*83.8/(floor+83.8);
-  double danger=risk?1.25:red?1.15:1;
-  double raw=(base+perLevel*floor*scale)*threat*danger;
-  int seed=(int)Math.min(Integer.MAX_VALUE,Math.max(0L,Math.round(raw)));
-  return PactMobXp.boostPool(seed,boss?Math.max(8,species):species,elite&&!boss);
+  return pool(floor,boss,elite);
+ }
+ static int pool(int floor,boolean boss,boolean elite){
+  if(floor<1)return 0;
+  double t=floor;
+  long raw=Math.round(100+10*t+24*t*t/(t+500));
+  return (int)Math.min(Integer.MAX_VALUE,raw*(boss?10:elite?3:1));
  }
  static double rate(int repeat,boolean replay){
   double initial=replay?.25:1,minimum=replay?.025:.05;

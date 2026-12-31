@@ -487,7 +487,8 @@ public final class PactWild {
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void damage(LivingDamageEvent e){
   var m=e.getEntity();
-  if(e.getSource().m_7639_() instanceof ServerPlayer p&&(balancedXp(m)||PactTowerXp.validHit(m,p))&&e.getAmount()>0){
+  double actual=PactTowerStats.damage(e);
+  if(e.getSource().m_7639_() instanceof ServerPlayer p&&(balancedXp(m)||PactTowerXp.validHit(m,p))&&actual>0){
    var weights=hits.computeIfAbsent(m,Contributions::load);
    if((managed(m)||m.getPersistentData().m_128471_(LEVEL_ONLY))&&!weights.containsKey(p.m_20148_())){
     var data=m.getPersistentData();
@@ -496,10 +497,14 @@ public final class PactWild {
     p.m_5661_(Component.m_237113_(name.startsWith("[Lv.")?name:name+" • Cấp "+data.m_128451_("rpgleveling_level")+
        (stars>0?" • "+"★".repeat(stars):"")),true);
    }
-   weights.hit(p.m_20148_(),Math.min(e.getAmount(),m.m_21223_()));
+   weights.hit(p.m_20148_(),actual);
    weights.save(m);
   }
  }
+ @SubscribeEvent(priority=EventPriority.LOWEST)
+ public static void towerHeal(LivingHealEvent e){PactTowerStats.heal(e);}
+ @SubscribeEvent(priority=EventPriority.HIGHEST)
+ public static void towerHurt(LivingHurtEvent e){PactTowerStats.hurt(e);}
  static void support(ServerPlayer healer,ServerPlayer target,float actual){
   if(actual<=0||!Float.isFinite(actual)||healer==target||hits.isEmpty())return;
   for(var m:target.m_284548_().m_6443_(Mob.class,target.m_20191_().m_82400_(32),mob->balancedXp(mob)||PactTowerXp.validSupport(mob,healer,target))){

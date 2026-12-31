@@ -40,6 +40,42 @@ final class PactBossMotionPlan {
   if(distance<5.0&&cadence>=p.retreat()&&cadence<p.retreat()+p.strafe())return Mode.STRAFE;
   return Mode.APPROACH;
  }
+ /** Independent intensity bands; never change HP, checkpoint phase or existing invulnerability. */
+ static int intensity(long hp,long max){
+  if(max<=0)return 0;
+  double fraction=(double)hp/max;
+  return fraction<=.15?3:fraction<=.40?2:fraction<=.70?1:0;
+ }
+ static Mode tactic(int signature,int intensity,boolean held,boolean target,double distance,boolean sight,int stalled,boolean wall,long clock){
+  var p=profile(signature);
+  var ordinary=mode(p,held,target,distance,sight,stalled,clock);
+  if(ordinary==Mode.HOLD||ordinary==Mode.SEARCH)return ordinary;
+  if(wall&&stalled>=2)return Mode.RECOVER;
+  if(ordinary==Mode.RECOVER||ordinary==Mode.CHASE)return ordinary;
+  int kind=Math.floorMod(signature,10),window=Math.floorMod(clock,p.cycle());
+  // Reapers/casters disengage briefly; hunters close; guards circle and counter.
+  // More pressure at low HP without permanently kiting or increasing damage.
+  if((kind==2||kind==3||kind==6||kind==8)&&distance<3.5&&window<14+intensity*2&&!wall)
+   return Mode.RETREAT;
+  if((kind==1||kind==4||kind==7)&&distance<5.5&&window<10+intensity*2)
+   return Mode.STRAFE;
+  if((kind==0||kind==5||kind==9)&&intensity>=2&&distance<5.5)return Mode.APPROACH;
+  return ordinary;
+ }
+ // All indices deliberately address EXISTING Arena.danger + warning text.
+ // Each archetype owns its own sequence; phases rotate the order and expand
+ // the set (no duplicate adjacent geometry even across sequence boundaries).
+ private static final int[][] ARSENALS={
+  {0,2,9,5,8,1,3,7,4,6},{1,6,9,3,2,8,7,4,0,5},{8,2,5,4,9,0,6,1,7,3},
+  {3,4,2,6,7,9,5,8,0,1},{0,1,5,9,2,3,4,6,7,8},{5,7,0,2,6,8,4,1,9,3},
+  {7,8,3,6,4,5,9,2,1,0},{6,1,9,0,8,7,5,3,2,4},{8,4,3,5,9,2,1,7,6,0},
+  {9,0,2,5,8,4,6,7,1,3}
+ };
+ static int skill(int signature,int intensity,int turn){
+  int[] arsenal=ARSENALS[Math.floorMod(signature,ARSENALS.length)];
+  int stage=Math.max(0,Math.min(3,intensity)),length=4+stage*2;
+  return arsenal[(Math.floorMod(turn,length)+stage)%arsenal.length];
+ }
  static double pathSpeed(Profile p,Mode mode){
   return switch(mode){
    case HOLD,SEARCH -> .55;

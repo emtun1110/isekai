@@ -11,6 +11,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class PactOverlay {
  static final int bg=0xe31b1b36,gold=0xffffd387,ice=0xff79e2da,paper=0xfff1f4fa;
  static int lastW,lastH,lastN,lastSize,lastLegacySize;
+ static boolean lastPrecise;
  static final java.util.Map<String,String> clipped=new java.util.HashMap<>();
  static Font previousFont;
  final GuiGraphics g;final Font font;
@@ -153,10 +154,11 @@ public final class PactOverlay {
   int w=g.m_280182_(),h=g.m_280206_();
   if(w<240||h<170)return;
   layoutVisible=true;
+  var precise=PactBossHudClient.current();boolean hasPrecise=precise!=null;
   int members=(f.length-16)/2;
   int legacySize=HudPrefs.size;
-  if(w!=lastW||h!=lastH||members!=lastN||size!=lastSize||legacySize!=lastLegacySize){
-   arrange(w,h,members,legacySize);lastW=w;lastH=h;lastN=members;lastSize=size;lastLegacySize=legacySize;
+  if(w!=lastW||h!=lastH||members!=lastN||size!=lastSize||legacySize!=lastLegacySize||lastPrecise!=hasPrecise||(hasPrecise&&bossDisplayHeight<26)){
+   arrange(w,h,members,legacySize,hasPrecise);lastPrecise=hasPrecise;lastW=w;lastH=h;lastN=members;lastSize=size;lastLegacySize=legacySize;
   }
   int x=safeBounds[0][0],y=safeBounds[0][1];
   String weapon=weaponStatus(f[13]);
@@ -172,16 +174,15 @@ public final class PactOverlay {
   if(PactWire.reveal!=0&&System.nanoTime()-PactWire.reveal<4200000000L&&System.nanoTime()-PactWire.reveal>1500000000L)notice=PactWire.prize;
   if(shown(1)&&!notice.isEmpty()){int width=safeBounds[1][2];rect(x,y-12,width,12,bg);label(notice,x+3,y-10,width-6,gold);}
   int[] boss=safeBounds[2];x=boss[0];y=boss[1];int widthBoss=boss[2],heightBoss=boss[3];
-  String fallback=f[14].isEmpty()?PactAurora.fallback():"";
+  String fallback=!hasPrecise&&f[14].isEmpty()?PactAurora.fallback():"";
   if(shown(2)&&!fallback.isEmpty()){rect(x,y,widthBoss,heightBoss,bg);bossText(fallback,"",x,y,widthBoss,heightBoss,gold);}
-  if(shown(2)&&fallback.isEmpty()&&info.length>5&&!info[4].isEmpty()&&f[14].isEmpty()){
+  if(shown(2)&&!hasPrecise&&fallback.isEmpty()&&info.length>5&&!info[4].isEmpty()&&f[14].isEmpty()){
    rect(x,y,widthBoss,heightBoss,bg);bossText(info[4],"",x,y,widthBoss,heightBoss,gold);
    if(!info[5].equals("-1"))bar(x,y+heightBoss-4,widthBoss,Integer.parseInt(info[5]),0xffda5367);
   }
-  if(shown(2)&&!f[14].isEmpty()){rect(x,y,widthBoss,heightBoss,bg);boolean urgent=f[14].startsWith("⚠");
+  if(shown(2)&&(!f[14].isEmpty()||hasPrecise)){rect(x,y,widthBoss,heightBoss,bg);boolean urgent=f[14].startsWith("⚠");
    int accent=urgent?(System.nanoTime()/250000000L%2==0?0xffff524d:gold):0xffda5367;
-   bossText(f[14],f[15]+"%",x,y,widthBoss,heightBoss,urgent?accent:paper);
-   bar(x,y+heightBoss-4,widthBoss,Integer.parseInt(f[15]),accent);
+   if(hasPrecise){fitBossLabel(precise.title(f[14]),x+4,y+2,widthBoss-8,urgent?accent:paper);PactBossHudClient.stats(g,font,precise,x+4,y+12,widthBoss-8,paper,gold);rect(x,y+heightBoss-4,widthBoss,4,0xff273d56);rect(x,y+heightBoss-4,(int)(widthBoss*precise.ratio()),4,accent);}else{bossText(f[14],f[15]+"%",x,y,widthBoss,heightBoss,urgent?accent:paper);bar(x,y+heightBoss-4,widthBoss,Integer.parseInt(f[15]),accent);}
    if(f[14].startsWith("P")||urgent){
     int start=urgent?3:1,slash=f[14].indexOf('/'),end=f[14].indexOf(' ');
     if(urgent)end=f[14].indexOf(' ',start);

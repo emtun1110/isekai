@@ -40,7 +40,8 @@ final class PactLayout {
   b[1]=clamp(ry<0?get("y"+i,y,sh):Math.round(ry*(sh-h)/10000f),sh-h);
  }
  static void arrange(int w,int h,int members){arrange(w,h,members,1);}
- static void arrange(int w,int h,int members,int legacySize){
+ static void arrange(int w,int h,int members,int legacySize){arrange(w,h,members,legacySize,false);}
+ static void arrange(int w,int h,int members,int legacySize,boolean preciseBoss){
   int width=Math.min(230+size*60,(w-10)/5*5),x=(w-width)/2,y=h-90;
   int compact=Math.min(188+size*20,w-12);
   position(0,(w-compact)/2,h-67,compact,COMPACT_H,w,h);
@@ -53,7 +54,7 @@ final class PactLayout {
   int mapGuard=Math.min(90,70+Math.max(0,w-240)/20);
   bossGuard=Math.min((w-50)/2,Math.max(mapGuard,(int)Math.ceil(190*scale)+4));
   bossDisplayWidth=Math.min(width,(w-2*bossGuard)/5*5);
-  bossDisplayHeight=bossDisplayWidth<200?26:16;
+  bossDisplayHeight=preciseBoss||bossDisplayWidth<200?26:16;
   partyCols=partyColumns(h,members,bossDisplayHeight);
   int rows=(members+partyCols-1)/partyCols,height=rows*(partyCols>1?15:17);
   position(3,3,y-13-height,partyCols>1?w-6:Math.min(152,w/2-6),height,w,h);

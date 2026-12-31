@@ -5,7 +5,11 @@ final class PactBossRecovery {
  record Spot(double x,double z){}
  @FunctionalInterface interface Eligible{boolean test(double x,double z);}
  static boolean blocked(double distance,boolean sight,double movement){
-  return Double.isFinite(distance)&&Double.isFinite(movement)&&(!sight||distance>3.0)&&movement<.30;
+  return blocked(distance,sight,movement,false);
+ }
+ static boolean blocked(double distance,boolean sight,double movement,boolean wallPressure){
+  return Double.isFinite(distance)&&Double.isFinite(movement)&&movement<.30
+    &&(!sight||distance>3.0||wallPressure&&distance<=3.6);
  }
  static boolean due(int stalled,long now,long ready){return stalled>=3&&now>=ready;}
  static Spot choose(double bx,double bz,double tx,double tz,Eligible eligible){
