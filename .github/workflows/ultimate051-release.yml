@@ -1,0 +1,106 @@
+# PREPARED TEMPLATE ONLY — do not put on a branch or trigger until all QA gates,
+# exact candidate, asset privacy and the user's updated release authorization are verified.
+name: Publish ISEKAI 0.3.51 exact verified candidate
+on:
+  push:
+    branches: [release/ultimate-0.3.51]
+    paths: ['.github/workflows/ultimate051-release.yml']
+permissions: {contents: write, actions: read}
+concurrency:
+  group: ultimate051-publication
+  cancel-in-progress: false
+env:
+  QA_SHA: "240ddb34601ecb6476bcafb0af8ac4bb4eca3487"
+  QA_RUN: "52811375252"
+  EXPECTED_MANIFEST: "c0640e382512219c350849e90ca0354e6fc08bf352201bb63e4aee31ad264a09"
+  BASE: ffa9ad6ebbb19568ac0f5258ba35d986a420fdb2
+  BASE_MANIFEST: cb226d05ad501da7835618b734705860dc1da234dfab37e5224faffc8a89b4db
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/release/ultimate-0.3.51'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {ref: "${{ env.QA_SHA }}", fetch-depth: 0, persist-credentials: false}
+      - name: Validate exact QA, draft and verify ten assets
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          main_sha(){ gh api "$api/git/ref/heads/main" --jq .object.sha; }
+          latest(){ gh api "$api/releases/latest" --jq .tag_name; }
+          test "$(git rev-parse HEAD)" = "$QA_SHA"
+          git merge-base --is-ancestor "$BASE" "$QA_SHA"
+          test "$(main_sha)" = "$BASE"
+          test "$(latest)" = v0.3.50
+          test "$(gh api "$api/git/ref/tags/v0.3.50" --jq .object.sha)" = "$BASE"
+          test "$(gh api "$api/git/ref/heads/qa/ultimate-major-0.3.49" --jq .object.sha)" = "$QA_SHA"
+          gh api "$api/actions/runs/$QA_RUN" >verified-run.json
+          gh api "$api/actions/runs/$QA_RUN/jobs?per_page=100" >verified-jobs.json
+          python - <<'PY'
+          import json,os,yaml
+          r=json.load(open('verified-run.json'))
+          assert r['head_sha']==os.environ['QA_SHA'] and r['head_branch']=='qa/ultimate-major-0.3.49' and r['conclusion']=='success' and r['event']=='push'
+          assert r['path'].split('@',1)[0]=='.github/workflows/ultimate-major-qa.yml'
+          matrix=yaml.safe_load(open('.github/workflows/ultimate-major-qa.yml'))['jobs']['native']['strategy']['matrix']['mode']
+          expected={'package','updater','metrics'}|{'native ('+x+')' for x in matrix}
+          jobs=json.load(open('verified-jobs.json'))['jobs']
+          assert {j['name'] for j in jobs}==expected and all(j['conclusion']=='success' for j in jobs)
+          PY
+          gh release download v0.3.50 -p SHA256.txt -D prior
+          echo "$BASE_MANIFEST  prior/SHA256.txt" | sha256sum -c -
+          gh run download "$QA_RUN" --name ultimate051-candidate -D staging
+          echo "$EXPECTED_MANIFEST  staging/SHA256.txt" | sha256sum -c -
+          (cd staging; sha256sum -c SHA256.txt)
+          python -c "from pathlib import Path;from v2.release_assets import verify;assert len(verify(Path('staging'),'0.3.51'))==10"
+          test "$(find staging -maxdepth 1 -type f | wc -l)" -eq 10
+          unzip -p staging/Isekai-0.3.51-Server.zip Server/mods/Isekai-0.3.51.jar >exact-server.jar
+          unzip -p staging/ISEKAI-0.3.51-Client.mrpack overrides/mods/Isekai-0.3.51.jar >exact-client.jar
+          cmp exact-server.jar exact-client.jar
+          echo "51d276d297f239d04c60a807d43da0bbe1811ae36d1cf32b2ad6454561c5236b  exact-server.jar" | sha256sum -c -
+          if gh release view v0.3.51 --json tagName >/dev/null 2>&1; then echo 'Existing release: refusing overwrite'; exit 1; fi
+          cat > release-notes.md <<'NOTES'
+          # ISEKAI Ultimate 0.3.51 • BAT 8.4
+          
+          Bản đại nâng cấp dành cho Forge 47.4.28; cập nhật tại chỗ bằng BAT, không cần tạo lại nhân vật hoặc thế giới.
+          
+          ## Nâng cấp
+          - Sổ Dị Giới: giao diện N thoáng hơn, lưu vị trí đọc trong cùng phiên, nhóm nội dung rõ ràng, trạng thái làm mới và lựa chọn không còn hiệu lực được vô hiệu hóa thay vì xác nhận nhầm.
+          - RPG và trang bị: báo giá SP đúng nghề, bậc, ô và số dư; so sánh chỉ số món đang mặc với món được chọn; biên nhận riêng cho giao dịch, cửa hàng, thu mua, vòng quay, và nâng chiêu.
+          - Ngoại trang: đồng bộ ảnh theo nhu cầu, clip tối đa 512 × 512 và 16 khung hình; tải ảnh động được chọn, tránh tải trước ảnh động khác; hàng đợi mua có giới hạn, kiểm quyền và lần xác nhận.
+          - Mây Đào: công việc hợp tác, lộ trình qua các điểm thật, gợi ý hướng gió, cư dân theo lịch và vị trí hiện tại, quyền khách/tạo dựng/kho riêng biệt, trang trí và tủ trưng bày.
+          - Tháp: ba thử thách phụ riêng, hiển thị mốc đúng chế độ solo/đội, thông tin tổ đội và trạng thái thưởng. Cảnh báo boss phân biệt hình dạng vùng nguy hiểm và vùng an toàn, không đổi luật, giá hoặc sát thương.
+          - Hiệu ứng nghề: chỉ đánh dấu mục tiêu có tiếp xúc thật, giữ nhịp chiến đấu và quyền riêng của người chơi; caster luôn nhận hiệu ứng đã xác nhận trước âm thanh. Hỗ trợ bốn mức hiệu ứng.
+          - BAT 8.4: kiểm tiến trình và khóa tệp, bản cập nhật đầy đủ/Smart, rollback và sửa RPG ngoại tuyến đúng phiên bản. Giữ dữ liệu người chơi, thế giới, tài sản đã mua và thiết lập HUD/FX theo phạm vi sao lưu.
+          
+          ## Kiểm thử ứng viên
+          - Gói phát hành đủ 10 tệp, SHA256 đối chiếu; JAR server và client giống nhau.
+          - Forge thật: solo, nhiều người, GUI Scale 1–4 và Auto; 14 lần bấm phím nghề thật và 13 ảnh, đánh hụt không tạo tiếp xúc giả, bốn mức FX.
+          - Mây Đào: đi bộ sinh tồn tự động trên client đồ họa thật, 46–47 ô qua bốn điểm; bài hai client gồm chủ thoát giữa chừng, khách hoàn thành công việc được cấp quyền.
+          - Windows: cập nhật bản sao 0.3.47, 0.3.49 và 0.3.50 lên 0.3.51, server/client, full/Smart, khóa tệp, rollback và sửa RPG.
+          - 4 client thật đồng bộ thư viện ảnh mẫu; 4 client đánh boss theo tải kiểm soát. Kết quả đo có giới hạn môi trường bên dưới.
+          - 39/39 job CI đạt. Tải boss 4 client: ~20 TPS, p95 MSPT 7,1–12,2 ms trong 8 phút chiến đấu; lúc vào boss p95 45,8 ms (spike riêng). 12 cặp đo FPS A/B trên cùng môi trường đồ họa phần mềm: đảo 23,18→23,15; menu 24,23→23,12; tháp 34,26→36,35; boss 27,68→31,31. Không phải số FPS trên GPU máy người chơi; menu giảm nhẹ, đảo gần như không đổi.
+          - Kiểm thử riêng việc mặc và quan sát đủ 58 model YSM thật giữa hai client được chủ dự án cho phép thực hiện sau phát hành. CI đã kiểm đồng bộ thư viện ảnh mẫu, quyền mua/mặc và lưu quyền với fixture YSM; không đánh đồng với kiểm đủ model riêng. Không đóng gói/phát tán model riêng.
+          
+          ## Cập nhật
+          Tắt Minecraft/Prism đang chơi và server trước khi chạy BAT cập nhật tương ứng. Không xóa thế giới, playerdata, thư mục config riêng cần giữ hoặc tài sản ngoại trang. Bảo lưu bản sao lưu đến khi xác nhận bản mới hoạt động.
+          NOTES
+          gh release create v0.3.51 staging/* --target "$QA_SHA" --draft --title "ISEKAI 0.3.51 • Ultimate · BAT 8.4" --notes-file release-notes.md
+          gh release download v0.3.51 -D checked
+          diff -rq staging checked
+          (cd checked; sha256sum -c SHA256.txt)
+          # Compare-and-check immediately before a NON-FORCE fast-forward.
+          test "$(main_sha)" = "$BASE"
+          test "$(latest)" = v0.3.50
+          test "$(gh api "$api/git/ref/heads/qa/ultimate-major-0.3.49" --jq .object.sha)" = "$QA_SHA"
+          gh api "$api/git/refs/heads/main" -X PATCH -f sha="$QA_SHA" -F force=false --jq .object.sha
+          test "$(main_sha)" = "$QA_SHA"
+          gh release edit v0.3.51 --draft=false --latest
+          test "$(latest)" = v0.3.51
+          test "$(gh api "$api/git/ref/tags/v0.3.51" --jq .object.sha)" = "$QA_SHA"
+          test "$(gh release view v0.3.51 --json isDraft,assets --jq '(.isDraft==false) and ((.assets|length)==10)')" = true
+          gh release download v0.3.51 -D public-check
+          diff -rq staging public-check
+          (cd public-check; sha256sum -c SHA256.txt)
+          echo "PUBLISH VERIFIED: exact candidate main and tag, ten public assets SHA256."
