@@ -47,6 +47,8 @@ class Check101 {
  public static void main(String[] args)throws Exception{
   Path h=Files.createTempDirectory("care101").toRealPath();System.setProperty("user.home",h.toString());
   try{
+   check(!Launcher.reason(new java.net.ConnectException()).isBlank(),"null error");
+   check(!Launcher.reason(new IOException(" ")).isBlank(),"empty error");
    route(h);
    Path r=h.resolve("host"),g=Files.createDirectories(r.resolve("Server")),w=Files.createDirectories(g.resolve("Thế Giới"));
    Files.writeString(g.resolve("server.properties"),"level-name=Thế Giới\n");

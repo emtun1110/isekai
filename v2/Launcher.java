@@ -348,7 +348,7 @@ public class Launcher extends JPanel {
      int mods=0;try(var ls=Files.list(root.resolve(server?"Server/mods":"mods"))){mods=(int)ls.filter(f->f.toString().endsWith(".jar")).count();}catch(IOException ignored){}
      local.add(new LocalCard(r.side(),root,r.version(),mods));
     }
-   }catch(Exception ex){error=ex.getMessage();}
+   }catch(Exception ex){error=reason(ex);}
    String err=error;SwingUtilities.invokeLater(()->{planBusy=false;healthRows=java.util.List.copyOf(result);if(err!=null||!Arrays.equals(planRoots,paths.toArray(Path[]::new)))clearPlan();if(err==null){cards=java.util.List.copyOf(local);roots=paths.toArray(Path[]::new);healthNote="Đã quét cục bộ; số lượng tệp không phải xác nhận 58 model mặc được.";}else healthNote="Chưa hoàn tất: "+err;log("Chẩn đoán: "+(err==null?"xong":err));repaint();});
   },"ISEKAI-Health").start();
  }
@@ -381,7 +381,7 @@ public class Launcher extends JPanel {
   if(preview){downloadRows=java.util.List.of(new LauncherHealth.Download("v0.3.50","Client","Smart-Client.zip",18700000,System.currentTimeMillis()));downloadNote="Dữ liệu minh họa • Kho thật chỉ lưu gói tải dở.";return;}
   downloadBusy=true;new Thread(()->{
    java.util.List<LauncherHealth.Download> r;String error=null;
-   try{r=LauncherHealth.downloads();}catch(Exception ex){r=java.util.List.of();error=ex.getMessage();}
+   try{r=LauncherHealth.downloads();}catch(Exception ex){r=java.util.List.of();error=reason(ex);}
    var rows=r;String err=error;SwingUtilities.invokeLater(()->{downloadBusy=false;downloadRows=rows;downloadNote=err==null?"Chỉ dùng lại gói đúng phiên bản, loại tệp và SHA-256.":"Không đọc được kho tải: "+err;repaint();});
   },"ISEKAI-Downloads").start();
  }
@@ -412,7 +412,7 @@ public class Launcher extends JPanel {
   if(busy||planBusy||preview||card.root()==null)return;
   if(JOptionPane.showConfirmDialog(win,"Sao lưu cấu hình và tài nguyên hiện có của "+card.name()+"?\nKhông bao gồm bản sao toàn bộ world.","Tạo bản sao",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return;
   planBusy=true;new Thread(()->{
-   String error=null;try{LauncherHealth.snapshot(card.root(),card.name().equals("Server"),card.version());}catch(Exception ex){error=ex.getMessage();}
+   String error=null;try{LauncherHealth.snapshot(card.root(),card.name().equals("Server"),card.version());}catch(Exception ex){error=reason(ex);}
    String err=error;SwingUtilities.invokeLater(()->{planBusy=false;log(err==null?"Đã tạo bản sao "+card.name():"Sao lưu lỗi: "+err);JOptionPane.showMessageDialog(win,err==null?"Đã tạo bản sao cấu hình có SHA-256.":"Không thể sao lưu: "+err);repaint();});
   },"ISEKAI-Backup").start();
  }
@@ -629,6 +629,10 @@ public class Launcher extends JPanel {
   if(mode!=0)sample.add(new Plan("Server","0.3.49","0.3.50","Có bản cập nhật",51,0,1,1,"Smart-Server.zip",36L*1024*1024,"Smart: các mod nền đã khớp.",java.util.List.of("THIẾU  |  Isekai-0.3.50.jar","NGOÀI DANH SÁCH  |  Isekai-0.3.49.jar","KHỚP  |  Mod nền (minh họa)")));
   plans=java.util.List.copyOf(sample);remoteBat="1.0.1";planNote="Dữ liệu minh họa • Không phải trạng thái cài đặt thật.";checkedAt="BẢN XEM TRƯỚC";
  }
+ static String reason(Exception ex){
+  String reason=ex.getMessage();
+  return reason==null||reason.isBlank()?"Không hoàn tất thao tác ("+ex.getClass().getSimpleName()+"). Hãy kiểm tra kết nối và thử lại.":reason;
+ }
  void compare(boolean reselect){
   if(busy||planBusy)return;
   if(preview){samplePlan();go(5);return;}
@@ -643,7 +647,7 @@ public class Launcher extends JPanel {
     String batName="CAP-NHAT-"+side.toUpperCase(Locale.ROOT)+".bat";batFile=Files.createTempFile("isekai-compare-",".bat");final Path b=batFile;
     Update.retry(()->{Update.fetchBat(dir+batName,b);return true;});
     Update.require(Update.hash(b).equalsIgnoreCase(Update.expectedBat(sums,batName)),"Sai SHA-256 BAT");
-    var published=Update.launcherVersion(b,side);Update.require(published!=null,"Sai BAT công khai");batVersion=published.equals(Update.number("9.1"))?DISPLAY_VERSION:published.toString()+ (published.toString().contains(".")?"":".0");
+    var published=Update.launcherVersion(b,side);Update.require(published!=null,"Sai BAT công khai");batVersion=published.equals(Update.number("9.1"))?DISPLAY_VERSION:published.equals(Update.number("9.0"))?"1.0.0":"BAT "+published;
     for(boolean server:mode==2?new boolean[]{false,true}:new boolean[]{mode==1}){
      Path root=reselect||opts[2]?null:roots.length==(mode==2?2:1)?roots[server&&mode==2?1:0]:savedRoot(server);
      if(root==null&&!reselect&&!opts[2]&&roots.length==(mode==2?2:1))root=roots[server&&mode==2?1:0];
@@ -653,11 +657,13 @@ public class Launcher extends JPanel {
      long bytes=p.bytes()==0?0:remoteSize(tag,p.asset());
      result.add(new Plan(p.side(),p.local(),p.target(),p.status(),p.ok(),p.changed(),p.missing(),p.extra(),p.asset(),bytes,p.note(),p.details()));
     }
-   }catch(Exception ex){err=ex.getMessage();}finally{if(index!=null)try{Files.deleteIfExists(index);}catch(IOException ignored){}if(batFile!=null)try{Files.deleteIfExists(batFile);}catch(IOException ignored){}}
+   }catch(Exception ex){err=reason(ex);}finally{if(index!=null)try{Files.deleteIfExists(index);}catch(IOException ignored){}if(batFile!=null)try{Files.deleteIfExists(batFile);}catch(IOException ignored){}}
+   if(err==null&&(result.size()!=(mode==2?2:1)||result.size()!=chosen.size()))err="Chưa kiểm tra đủ thư mục.";
+   if(err!=null){result.clear();chosen.clear();batVersion="—";}
    String error=err,checkedBat=batVersion;java.util.List<Plan> verified=java.util.List.copyOf(result);Path[] selected=chosen.toArray(Path[]::new);
    SwingUtilities.invokeLater(()->{planBusy=false;plans=verified;remoteBat=checkedBat;checkedAt=java.time.LocalTime.now().withNano(0).toString();
     if(error==null){roots=selected;planRoots=selected;planNote="Đã xác minh manifest. Không thay đổi game; gói được tính lại khi cài.";last="v"+verified.get(0).target();version=verified.stream().map(Plan::local).distinct().reduce((a,b)->a+" / "+b).orElse("—");count=verified.stream().mapToInt(p->p.ok()+p.changed()+p.extra()).sum()+" JAR";ArrayList<LocalCard> local=new ArrayList<>();for(int i=0;i<verified.size();i++){Plan p=verified.get(i);local.add(new LocalCard(p.side(),selected[i],p.local(),p.ok()+p.changed()+p.extra()));}cards=java.util.List.copyOf(local);}
-    else planNote="Chưa hoàn tất: "+error;
+    else {clearPlan();planNote="Chưa hoàn tất: "+error;}
     repaint();});
   },"ISEKAI-Compare").start();
  }
