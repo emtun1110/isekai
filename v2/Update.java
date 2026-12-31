@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Launcher/1.0.0").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Launcher/1.0.1").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -22,17 +22,11 @@ public final class Update {
  }
  // Offline copy only. Never restore a live or newer world in updater recovery.
  static Path backupWorld(Path root)throws Exception{
-  Path game=root.resolve("Server");
-  require(game.toRealPath().equals(game),"Kiem tra thu muc Server");
-  var props=new Properties();
-  Path file=game.resolve("server.properties");
-  if(!Files.notExists(file,LinkOption.NOFOLLOW_LINKS)){
-   require(Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS),"Kiem tra server.properties");
-   try(var r=Files.newBufferedReader(file)){props.load(r);}
-  }
-  String name=props.getProperty("level-name","world");
-  require(!name.isBlank()&&!name.equals(".")&&!name.equals("..")&&!name.contains("/")&&!name.contains("\\")&&!name.contains(":"),"Ten world khong an toan");
-  Path world=game.resolve(name);
+  return copyWorld(root,Care.active(root),true);
+ }
+ static Path copyWorld(Path root,Path world,boolean server)throws Exception{
+  Care.plain(root);
+  require(world.getParent().equals(server?root.resolve("Server"):root.resolve("saves")),"Sai world");
   if(Files.notExists(world,LinkOption.NOFOLLOW_LINKS))return null;
   require(world.toRealPath().equals(world)&&Files.isDirectory(world,LinkOption.NOFOLLOW_LINKS),"Kiem tra world");
   Path session=world.resolve("session.lock");
@@ -40,7 +34,7 @@ public final class Update {
    try(var ls=Files.list(world)){if(ls.findAny().isEmpty())return null;}
   }
   require(Files.notExists(session,LinkOption.NOFOLLOW_LINKS)||Files.isRegularFile(session,LinkOption.NOFOLLOW_LINKS),"Kiem tra session.lock");
-  idle(root,true);
+  idle(root,server);
   try(var channel=Files.notExists(session,LinkOption.NOFOLLOW_LINKS)?null:
        java.nio.channels.FileChannel.open(session,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);
       var lock=channel==null?null:channel.tryLock()){
@@ -95,7 +89,8 @@ public final class Update {
      require(checked==hashes.size()&&Files.notExists(session,LinkOption.NOFOLLOW_LINKS),"Khoa world vua thay doi");
     }
     try(var out=java.nio.channels.FileChannel.open(temp,StandardOpenOption.WRITE)){out.force(true);}
-    return Files.move(temp,dir.resolve("world-"+System.currentTimeMillis()+"-"+UUID.randomUUID()+".zip"),StandardCopyOption.ATOMIC_MOVE);
+    Path dest=Files.move(temp,dir.resolve("world-"+System.currentTimeMillis()+"-"+UUID.randomUUID()+".zip"),StandardCopyOption.ATOMIC_MOVE);
+    Care.archiveMarker(dest,server,world.getFileName().toString());return dest;
    }finally{Files.deleteIfExists(temp);}
   }catch(java.nio.channels.OverlappingFileLockException busy){throw new IOException("World dang chay",busy);}
  }
@@ -305,6 +300,7 @@ public final class Update {
     }else if(!Files.isRegularFile(before)||Files.mismatch(before,after)!=-1){same=false;break;}
    }
    if(same){System.out.println("Da khop ban phat hanh.");return null;}
+   Care.protect(root,server);
    if(server)backupWorld(root);
    idle(root,server);
    var additions=stageDefaults(root,stage,server);
@@ -333,6 +329,7 @@ public final class Update {
      beforeInstall.accept(dest);swap(stage.resolve(n),dest);installed.add(n);
     }
     snapshot.verify();
+    Care.protect(root,server);
     for(String n:additions)require(unchangedDefault(root.resolve(n),n,server),"Cau hinh vua thay doi");
     if(!defer)Files.delete(journal(server));
     System.out.println("Da dong bo mods. Ban cu: "+backup);return backup;
@@ -573,7 +570,7 @@ public final class Update {
  static void space(Path tmp,Path... roots)throws IOException{
   var bytes=new HashMap<FileStore,Long>();
   for(Path root:roots)if(root!=null){
-   bytes.merge(Files.getFileStore(root),1073741824L,Long::sum);
+   bytes.merge(Files.getFileStore(root),Care.reserve(root,Files.isDirectory(root.resolve("Server/mods"))),Math::addExact);
    bytes.merge(Files.getFileStore(tmp),536870912L,Long::sum);
   }
   for(var e:bytes.entrySet())requireSpace(e.getKey().getUsableSpace(),e.getValue(),e.getKey().toString());
@@ -871,7 +868,8 @@ public final class Update {
    var lines=new ArrayList<String>();
    files.forEach((f,h)->lines.add(h+"  "+game.relativize(f)));
    index=Files.createTempFile(dir,(server?"server-":"client-")+target.replaceAll("[^0-9.]","")+"-",".sha256");
-   Files.write(index,lines,StandardOpenOption.WRITE,StandardOpenOption.SYNC);
+   try{Files.write(index,lines,StandardOpenOption.WRITE,StandardOpenOption.SYNC);Care.sign(index);}
+   catch(Exception e){Files.deleteIfExists(index);throw e;}
    System.out.println("Ban sao ca nhan: "+files.size()+" tep, "+index);
   }
   void verify()throws Exception{
@@ -1021,7 +1019,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="9.0"; // monotonic legacy bootstrap protocol; UI brand is 1.0.0
+ static final String UI_VERSION="9.1"; // monotonic legacy bootstrap protocol; UI brand is 1.0.1
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -1247,7 +1245,7 @@ public final class Update {
  }
  static void download(String url,Path archive)throws Exception{
   long offset=Files.size(archive);
-  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Launcher/1.0.0").header("Accept-Encoding","identity");
+  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Launcher/1.0.1").header("Accept-Encoding","identity");
   if(offset>0)builder.header("Range","bytes="+offset+"-");
   var result=http.send(builder.build(),HttpResponse.BodyHandlers.ofInputStream());
   try(var in=result.body()){
@@ -1506,6 +1504,7 @@ public final class Update {
   if(root==null)return;
   if(Launcher.live!=null)Launcher.live.roots=new Path[]{root};
   String current=version(root,server);
+  if(Launcher.live!=null)Launcher.live.guard(new Path[]{root},tag);
   require(current!=null,"Khong dung ban ISEKAI");
   System.out.println("Da chon "+root+" ("+current+")");
   idle(root,server);
@@ -1528,7 +1527,7 @@ public final class Update {
    if(Launcher.live!=null&&(!same||repair)&&!Launcher.live.allow(current,target))return;
    if(same&&!repair){if(server)giftFile(root);tidy(root,server,checkedIndex,null);uiPhase(5,"DA LA BAN MOI NHAT","Đã là bản mới nhất","Không cần tải lại");System.out.println("Da la ban moi nhat");return;}
 
-   space(state,root);
+   Care.protect(root,server);space(state,root);
    String asset=mini(root,server,checks,checkedIndex,rollback?pack.replace(tag.substring(1),target.substring(1)):pack);
    String expected=expectedBat(checks,asset);
    System.out.println("Dang tai "+asset);uiDownload(asset);
@@ -1540,7 +1539,8 @@ public final class Update {
     idle(root,server);
     require(current.equals(version(root,server)),"Thu muc da thay doi");
     uiPhase(4,"SAO LUU VA DONG BO","Sao lưu và đồng bộ","Giữ dữ liệu người chơi, kiểm tra trước khi thay thế");
-    Path fresh=apply(root,server,archive,expected,p->{},true);
+    if(Launcher.live!=null)Launcher.live.guard(new Path[]{root},target);
+   Path fresh=apply(root,server,archive,expected,p->{},true);
     require(target.equals("v"+version(root,server))&&healthy(root,server,checkedIndex),"Kiem tra lai mod");
     Files.deleteIfExists(journal(server));
     if(server)giftFile(root);

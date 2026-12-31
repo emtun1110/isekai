@@ -7,7 +7,7 @@ import java.nio.channels.FileChannel;
 import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 /** Read-only diagnostics; explicit snapshot uses the existing verified copy format. */
 final class LauncherHealth {
- record Report(String side,String version,long free,long worlds,long configFiles,long ysmFiles,long previewFiles,long snapshots,String lastSnapshot,boolean writable,String idle,String warning){}
+ record Report(String side,String version,long free,long worlds,long configFiles,long ysmFiles,long previewFiles,long snapshots,String lastSnapshot,boolean writable,String idle,String warning,String models,String detail,long needed){}
  record Download(String tag,String side,String name,long bytes,long updated){}
  static long countFiles(Path dir){
   if(Files.notExists(dir,NOFOLLOW_LINKS))return 0;
@@ -20,9 +20,7 @@ final class LauncherHealth {
  static long worlds(Path game,boolean server){
   try{
    if(server){
-    String level="world";Path props=game.resolve("server.properties");
-    if(Files.isRegularFile(props,NOFOLLOW_LINKS)){Properties p=new Properties();try(var in=Files.newInputStream(props)){p.load(in);}level=p.getProperty("level-name","world");}
-    Path world=game.resolve(level).normalize();
+    Path world=Care.active(game.getParent());
     if(!world.startsWith(game)||world.equals(game)||Files.isSymbolicLink(world))return -1;
     return Files.isRegularFile(world.resolve("level.dat"),NOFOLLOW_LINKS)?1:0;
    }
@@ -46,7 +44,18 @@ final class LauncherHealth {
   List<Path> backups=manifests(real,server);String idle;
   try{Update.idle(real,server);idle="Không thấy tiến trình game";}catch(Exception e){idle="Cần đóng game/kiểm tra quyền";}
   boolean write=Files.isWritable(game)&&Files.isWritable(real);String warn=!write?"Không có quyền ghi":space<1073741824L?"Dung lượng thấp":w<0||ysm<0||cfg<0||portraits<0||motion<0?"Có thư mục cần kiểm tra":"Chưa phát hiện cảnh báo cục bộ";
-  return new Report(server?"Server":"Client",version,space,w,cfg,ysm,portraits<0||motion<0?-1:portraits+motion,backups.size(),backups.isEmpty()?"Chưa có":time(mtime(backups.get(0))),write,idle,warn);
+  Care.Models models=Care.models(real,server);
+  long valid=0,legacy=0;StringBuilder errors=new StringBuilder();
+  Set<Path> checkedObjects=new HashSet<>();
+  for(var f:backups)try{
+   Care.inventory(real,server,f,checkedObjects);if(Care.verified(f))valid++;else legacy++;
+  }catch(Exception failure){errors.append(f.getFileName()).append(" • ").append(failure.getMessage()).append("\n");}
+  long need=Care.reserve(real,server)+536870912L;
+  if(space<need)warn="Thiếu dung lượng dự phòng";
+  if(!errors.isEmpty())warn="Bản sao hỏng hoặc thiếu tệp";
+  if(models.local()&&models.good()!=58)warn="YSM thiếu hoặc sai • "+models.label();
+  String info="Bản cũ chưa có hash bản kê: "+legacy+"\n"+errors+(models.local()?models.detail():"Không thấy bộ 58 cài cục bộ.");
+  return new Report(server?"Server":"Client",version,space,w,cfg,ysm,portraits<0||motion<0?-1:portraits+motion,valid,backups.isEmpty()?"Chưa có":time(mtime(backups.get(0))),write,idle,warn,models.label(),info,need);
  }
  static Path snapshot(Path root,boolean server,String version)throws Exception{
   Path real=root.toRealPath();Update.require(Update.version(real,server)!=null,"Không nhận diện bản cài.");

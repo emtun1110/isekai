@@ -50,6 +50,7 @@ public final class Pair {
  static void install(Path[] roots,String tag,String sums,Path tmp)throws Exception{
   String version=tag.substring(1);
   String[] files={"ISEKAI-"+version+"-Client.mrpack","Isekai-"+version+"-Server.zip"};
+  if(Launcher.live!=null)Launcher.live.guard(roots,tag);
   idleBoth(roots);
   Path index=Update.catalog(Update.base+"download/"+tag+"/",sums);
   Path[] fresh=new Path[2],archives=new Path[2];
@@ -68,6 +69,7 @@ public final class Pair {
   }
   if(Launcher.live!=null&&(change[0]||change[1])&&!Launcher.live.allow(old[0]+" / "+old[1],tag))return;
   Update.configDirectory(state);
+  for(int i=0;i<2;i++)Care.protect(roots[i],i==1);
   Update.space(state,change[0]?roots[0]:null,change[1]?roots[1]:null);
   for(int i=0;i<2;i++)if(change[i]){
    String name=files[i];Update.uiDownload(name);
@@ -82,6 +84,7 @@ public final class Pair {
       var s=FileChannel.open(roots[1].resolve(".isekai-update.lock"),CREATE,WRITE);var sl=s.tryLock()){
    Update.require(cl!=null&&sl!=null,"Dang co cap nhat khac");
    idleBoth(roots);
+   if(Launcher.live!=null)Launcher.live.guard(roots,tag);
    for(int i=0;i<2;i++){
     if(!change[i]){
      Update.require(version.equals(Update.version(roots[i],i==1))&&Update.healthy(roots[i],i==1,index),"Thu muc da thay doi");
@@ -93,6 +96,7 @@ public final class Pair {
     Update.require(version.equals(Update.version(roots[i],i==1))&&Update.healthy(roots[i],i==1,index),"Sai ban cai");
    }
    idleBoth(roots);
+   for(int i=0;i<2;i++)Care.protect(roots[i],i==1);
    Update.commitPair();
    finish();
    Update.giftFile(roots[1]);

@@ -1,0 +1,205 @@
+name: ISEKAI Launcher 1.0.1 • 0.3.55
+on:
+  push:
+    branches: [release/launcher-101-055]
+permissions:
+  contents: read
+concurrency:
+  group: launcher101-qa-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  BASE: a70c9149e403e01ec24d6095cb6c37c70e922881
+  MANIFEST54: 6d2c8cd48bada1e25cea67e5b59829132ccc858c9c40e48a043aff9885da48bd
+  MANIFEST50: cb226d05ad501da7835618b734705860dc1da234dfab37e5224faffc8a89b4db
+  MANIFEST49: 8c92fe9a16402026299b011be96c0a9787092a48ac02e1acf160bdd56e698a2f
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Verify public baseline and compile exact three GUI BAT payloads
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/emtun1110/isekai/git/ref/tags/v0.3.54 --jq .object.sha)" = "$BASE"
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          mkdir -p work
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          test "$(gh api repos/emtun1110/isekai/git/ref/heads/main --jq .object.sha)" = "$BASE"
+          gh release download v0.3.54 -D old
+          echo "$MANIFEST54  old/SHA256.txt" | sha256sum -c -
+          (cd old; sha256sum -c SHA256.txt)
+          unzip -p old/Isekai-0.3.54-Server.zip Server/mods/Isekai-0.3.54.jar > work/base.jar
+          python v2/build5.py
+          python v2/launcher101/pack055.py old work/base.jar staging work/ecj.jar out "$(sha256sum work/base.jar | cut -d' ' -f1)"
+          (cd staging; sha256sum -c SHA256.txt)
+          python v2/tests/offline-rpg.py staging 0.3.55
+          python v2/tests/gift-backup.py staging/Isekai-0.3.55-Server.zip
+          (cd out; sha256sum -c SHA256.txt)
+          python v2/launcher101/extract_payload.py out work/packed
+          javac --release 17 -encoding UTF-8 -cp work/packed -d work/packed v2/launcher101/{Check101,Launcher100Check,LauncherHealthCheck,LauncherPreserveCheck,GuiLauncher100Check,UpgradeLauncher052Check,SmartMigration052Check}.java qa/ultimate/{PairIdle,PairRecovery,MissingDefaults,WorldCopy}.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          mkdir -p work/home work/preview
+          for m in cache restart-prepare restart-check; do ISEKAI_PREVIEW=1 java -Djava.awt.headless=true -Duser.home="$PWD/work/home" -cp work/packed Launcher100Check "$m"; done
+          ISEKAI_PREVIEW=1 java -Djava.awt.headless=true -Duser.home="$PWD/work/home" -cp work/packed Launcher100Check ui work/preview
+          java -Djava.awt.headless=true -Duser.home="$PWD/work/home" -cp work/packed LauncherHealthCheck
+          java -ea -Djava.awt.headless=true -cp work/packed Check101
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/packed "$t"; done
+          for t in WorldCopy MissingDefaults PairRecovery PairIdle; do java -ea -Djava.awt.headless=true -cp work/packed "$t"; done
+          for arg in forgeclient forgeserver; do java -ea -Djava.awt.headless=true -cp work/packed PairIdle "$arg"; java -ea -Djava.awt.headless=true -cp work/packed PairRecovery "$arg"; done
+          java -ea -Djava.awt.headless=true -cp work/packed PairRecovery locked
+      - uses: actions/upload-artifact@v4
+        with: {name: launcher101-055-candidate, path: staging/, retention-days: 7, compression-level: 0}
+      - uses: actions/upload-artifact@v4
+        with: {name: launcher101-bats, path: out/, retention-days: 7}
+      - uses: actions/upload-artifact@v4
+        with: {name: launcher101-java-render-preview, path: work/preview/, retention-days: 7}
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: launcher101-bats, path: out}
+      - uses: actions/download-artifact@v4
+        with: {name: launcher101-055-candidate, path: staging}
+      - name: Verify exact payload, startup, cross-process download and .54/.55 preservation
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
+          mkdir -p work/home work/preview work/old work/current
+          (cd out; sha256sum -c SHA256.txt)
+          python v2/launcher101/extract_payload.py out work/packed
+          javac --release 17 -encoding UTF-8 -cp work/packed -d work/packed v2/launcher101/{Check101,Launcher100Check,LauncherHealthCheck,LauncherPreserveCheck,GuiLauncher100Check,UpgradeLauncher052Check,SmartMigration052Check}.java qa/ultimate/{PairIdle,PairRecovery,MissingDefaults,WorldCopy}.java v2/astral048/{PhotonFreshCheck,PhotonPinCheck}.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
+          gh release download v0.3.54 -D work/current
+          gh release download v0.3.50 -D work/old
+          echo "$MANIFEST54  work/current/SHA256.txt" | sha256sum -c -
+          echo "$MANIFEST50  work/old/SHA256.txt" | sha256sum -c -
+          (cd work/current; sha256sum -c SHA256.txt)
+          (cd work/old; sha256sum -c SHA256.txt)
+          (cd staging; sha256sum -c SHA256.txt)
+          for side in CLIENT SERVER BOTH; do cmp "staging/CAP-NHAT-$side.bat" "out/CAP-NHAT-$side.bat"; done
+          python v2/gear0328/fetch_deps.py work/deps
+          python v2/world0334/fetch_ysm.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          java -ea -Djava.awt.headless=true -cp work/packed Check101
+          for t in ManualStartupTest RestartHandoffCheck PlannerTest; do java -Djava.awt.headless=true -cp work/packed "$t"; done
+          HOME_ARG="$(cygpath -m "$PWD/work/home")"
+          for m in cache restart-prepare restart-check; do ISEKAI_PREVIEW=1 java -Djava.awt.headless=true "-Duser.home=$HOME_ARG" -cp work/packed Launcher100Check "$m"; done
+          java -Djava.awt.headless=true "-Duser.home=$HOME_ARG" -cp work/packed LauncherHealthCheck
+          for t in WorldCopy MissingDefaults PairRecovery PairIdle; do java -ea -Djava.awt.headless=true -cp work/packed "$t"; done
+          for arg in forgeclient forgeserver; do java -ea -Djava.awt.headless=true -cp work/packed PairIdle "$arg"; java -ea -Djava.awt.headless=true -cp work/packed PairRecovery "$arg"; done
+          java -ea -Djava.awt.headless=true -cp work/packed PairRecovery locked
+          java -Djava.awt.headless=true -cp work/packed UpgradeLauncher052Check work/current staging work/deps 0.3.54
+          java -Djava.awt.headless=true -cp work/packed SmartMigration052Check work/current staging work/deps
+          java -Djava.awt.headless=true -cp work/packed UpgradeLauncher052Check work/old staging work/deps 0.3.50
+          java -Djava.awt.headless=true -cp work/packed PhotonPinCheck
+          java -Djava.awt.headless=true -cp work/packed PhotonFreshCheck work/deps staging/Smart-Server.zip
+          python v2/tests/offline-rpg.py staging 0.3.55
+          python v2/tests/gift-backup.py staging/Isekai-0.3.55-Server.zip
+          java -Djava.awt.headless=true -cp work/packed LauncherPreserveCheck work/current work/deps out
+      - name: Real BAT entrypoints and graphical windows
+        shell: pwsh
+        run: |
+          & .\v2\launcher101\WindowsEntrypoints.ps1
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+      - name: Real graphical click path
+        if: ${{ always() && hashFiles('work/packed/GuiLauncher100Check.class') != '' }}
+        shell: pwsh
+        run: |
+          $env:ISEKAI_PREVIEW='1'
+          $guiHome=Join-Path $PWD "work\gui-only-home"
+          New-Item -ItemType Directory -Force $guiHome | Out-Null
+          & "$env:JAVA_HOME_17_X64\bin\java.exe" "-Duser.home=$guiHome" "-Djava.awt.headless=false" -cp work/packed GuiLauncher100Check work/native
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: launcher101-native-windows-evidence, path: work/native/, retention-days: 7, if-no-files-found: ignore}
+
+  forge-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: launcher101-055-candidate, path: staging}
+      - name: Forge exact packaged payload on isolated fixture
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          (cd staging; sha256sum -c SHA256.txt)
+          mkdir -p work/qa work/client
+          unzip -q staging/Isekai-0.3.55-Server.zip 'Server/*' -d work/qa
+          unzip -q staging/ISEKAI-0.3.55-Client.mrpack 'overrides/mods/*' -d work/client
+          (cd work/qa/Server; for attempt in 1 2 3; do if java -jar forge-1.20.1-47.4.28-installer.jar --installServer; then exit 0; fi; sleep 5; done; exit 1)
+          python v2/celestial/setup_client.py work/client work/qa/Server/forge-1.20.1-47.4.28-installer.jar
+          python v2/gear0328/fetch_deps.py work/deps
+          curl -fsSL --retry 3 https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/photon-forge-1.20.1-1.1.17.jar -o work/deps/photon-forge-1.20.1-1.1.17.jar
+          echo '3bd09a759744e9e3b3e7315eaafa9dcd27945ef13331148e8b8169950560e5fb  work/deps/photon-forge-1.20.1-1.1.17.jar' | sha256sum -c -
+          sudo apt-get update -qq; sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          sed -i 's/0.3.41/0.3.55/g' checks/live.py
+          python -u checks/live.py solo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: launcher101-forge-evidence, path: work/evidence/, retention-days: 7, if-no-files-found: ignore}
+
+  publish:
+    if: github.ref == 'refs/heads/release/launcher-101-055'
+    needs: [build, windows, forge-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: launcher101-055-candidate, path: staging}
+      - name: Publish verified assets only on exact prior main
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          main_sha(){ gh api "$api/git/ref/heads/main" --jq .object.sha; }
+          latest(){ gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName; }
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(main_sha)" = "$BASE"
+          test "$(latest)" = v0.3.54
+          test "$(gh api "$api/git/ref/tags/v0.3.54" --jq .object.sha)" = "$BASE"
+          test "$(gh api "$api/git/ref/heads/release/launcher-101-055" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release download v0.3.54 -p SHA256.txt -D guard
+          echo "$MANIFEST54  guard/SHA256.txt" | sha256sum -c -
+          python -c "from pathlib import Path;from v2.release_assets import verify;assert len(verify(Path('staging'),'0.3.55'))==10"
+          (cd staging; sha256sum -c SHA256.txt)
+          unzip -p staging/Isekai-0.3.55-Server.zip Server/mods/Isekai-0.3.55.jar > exact-server.jar
+          unzip -p staging/ISEKAI-0.3.55-Client.mrpack overrides/mods/Isekai-0.3.55.jar > exact-client.jar
+          cmp exact-server.jar exact-client.jar
+          test "$(find staging -maxdepth 1 -type f | wc -l)" -eq 10
+          if gh release view v0.3.55 --json tagName >/dev/null 2>&1; then echo 'Release exists; refusing overwrite'; exit 1; fi
+          gh release create v0.3.55 staging/* --target "$GITHUB_SHA" --draft --title "ISEKAI 0.3.55 • Launcher 1.0.1" --notes-file v2/launcher101/RELEASE.md
+          gh release download v0.3.55 -D checked
+          diff -rq staging checked
+          (cd checked; sha256sum -c SHA256.txt)
+          test "$(main_sha)" = "$BASE"
+          test "$(latest)" = v0.3.54
+          test "$(gh api "$api/git/ref/heads/release/launcher-101-055" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "$api/git/refs/heads/main" -X PATCH -f sha="$GITHUB_SHA" -F force=false --jq .object.sha
+          test "$(main_sha)" = "$GITHUB_SHA"
+          gh release edit v0.3.55 --draft=false --latest
+          test "$(latest)" = v0.3.55
+          test "$(gh api "$api/git/ref/tags/v0.3.55" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh release view v0.3.55 --json isDraft,assets --jq '(.isDraft==false) and ((.assets|length)==10)')" = true
+          gh release view v0.3.55 --json url,tagName,assets --jq '{url,tagName,assets:[.assets[].name]}'
+          gh release download v0.3.55 -D public-check
+          diff -rq staging public-check
+          (cd public-check; sha256sum -c SHA256.txt)
+          echo "PUBLISH VERIFIED 0.3.55: main and tag exact, all 10 assets SHA verified."
