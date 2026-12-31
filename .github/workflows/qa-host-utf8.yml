@@ -28,7 +28,7 @@ jobs:
           (cd game; sha256sum -c SHA256.txt)
           java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d host Backup.java
           python hostbat.py
-          unzip -q game/Isekai-0.3.55-Server.zip -d fixture
+          python -m zipfile -e game/Isekai-0.3.55-Server.zip fixture
           cp out/CHAY-HOST-RC1.bat fixture/
           mkdir -p 'fixture/Server/Thế Giới'
           echo sample >'fixture/Server/Thế Giới/level.dat'
@@ -44,3 +44,6 @@ jobs:
           Set-Location fixture\Server
           & "$env:JAVA_HOME_17_X64\bin\java.exe" -cp ..\..\host Backup --rpg
           if ($LASTEXITCODE -ne 0 -or !(Test-Path ..\ISEKAI-backups\world-*.zip)) {exit 1}
+          $b=([IO.File]::ReadAllLines((Resolve-Path ..\CHAY-HOST-RC1.bat).Path) | Where-Object {$_.StartsWith('::RC ')} | ForEach-Object {$_.Substring(5)}) -join ''
+          if ($b -ne [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path ..\..\host\Backup.class).Path))) {throw 'Host payload mismatch'}
+          Write-Host 'HOST PAYLOAD PASS'
