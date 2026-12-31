@@ -10,8 +10,7 @@ concurrency:
 env:
   BASE: a70c9149e403e01ec24d6095cb6c37c70e922881
   MANIFEST54: 6d2c8cd48bada1e25cea67e5b59829132ccc858c9c40e48a043aff9885da48bd
-  MANIFEST50: cb226d05ad501da7835618b734705860dc1da234dfab37e5224faffc8a89b4db
-  MANIFEST49: 8c92fe9a16402026299b011be96c0a9787092a48ac02e1acf160bdd56e698a2f
+  MANIFEST52: d51eb201c66f8f6e4f87df59c56d8fb8120b17c3dfc89d516fb750546f84d755
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -79,9 +78,9 @@ jobs:
           python v2/launcher101/extract_payload.py out work/packed
           javac --release 17 -encoding UTF-8 -cp work/packed -d work/packed v2/launcher101/{Check101,Launcher100Check,LauncherHealthCheck,LauncherPreserveCheck,GuiLauncher100Check,UpgradeLauncher052Check,SmartMigration052Check}.java qa/ultimate/{PairIdle,PairRecovery,MissingDefaults,WorldCopy}.java v2/astral048/{PhotonFreshCheck,PhotonPinCheck}.java qa6/RestartHandoffCheck.java qa6/PlannerTest.java qa7/ManualStartupTest.java
           gh release download v0.3.54 -D work/current
-          gh release download v0.3.50 -D work/old
+          gh release download v0.3.52 -D work/old
           echo "$MANIFEST54  work/current/SHA256.txt" | sha256sum -c -
-          echo "$MANIFEST50  work/old/SHA256.txt" | sha256sum -c -
+          echo "$MANIFEST52  work/old/SHA256.txt" | sha256sum -c -
           (cd work/current; sha256sum -c SHA256.txt)
           (cd work/old; sha256sum -c SHA256.txt)
           (cd staging; sha256sum -c SHA256.txt)
@@ -100,7 +99,7 @@ jobs:
           java -ea -Djava.awt.headless=true -cp work/packed PairRecovery locked
           java -Djava.awt.headless=true -cp work/packed UpgradeLauncher052Check work/current staging work/deps 0.3.54
           java -Djava.awt.headless=true -cp work/packed SmartMigration052Check work/current staging work/deps
-          java -Djava.awt.headless=true -cp work/packed UpgradeLauncher052Check work/old staging work/deps 0.3.50
+          java -Djava.awt.headless=true -cp work/packed UpgradeLauncher052Check work/old staging work/deps 0.3.52
           java -Djava.awt.headless=true -cp work/packed PhotonPinCheck
           java -Djava.awt.headless=true -cp work/packed PhotonFreshCheck work/deps staging/Smart-Server.zip
           python v2/tests/offline-rpg.py staging 0.3.55

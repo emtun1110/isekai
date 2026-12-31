@@ -1,11 +1,11 @@
 import java.nio.file.*;
 import java.io.IOException;
 
-// Offline rehearsal. Pass the verified 0.3.49 and candidate release directories.
+// Offline rehearsal. Pass the verified older release and candidate release directories.
 class UpgradeLauncher052Check {
  static void check(boolean ok,String label){if(!ok)throw new AssertionError(label);}
  public static void main(String[] args)throws Exception{
-  if((args.length!=4&&args.length!=5)||!java.util.Set.of("0.3.47","0.3.49","0.3.50","0.3.54").contains(args[3]))throw new IllegalArgumentException("old version");
+  if((args.length!=4&&args.length!=5)||!java.util.Set.of("0.3.47","0.3.49","0.3.50","0.3.52","0.3.54").contains(args[3]))throw new IllegalArgumentException("old version");
   String oldVersion=args[3];
   Path home=Files.createTempDirectory("isekai020").toRealPath();
   System.setProperty("user.home",home.toString());
