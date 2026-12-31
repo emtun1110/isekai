@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: five053
+  group: five053-bounded
   cancel-in-progress: false
 env:
   ISEKAI_QA_BASE: "0.3.53"
@@ -26,7 +26,9 @@ jobs:
       - run: |
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
       - run: python qa/stability/regress.py
-      - run: bash v2/boss051/setup_qa.sh
+      - run: |
+          set -eo pipefail
+          bash v2/boss051/setup_qa.sh > "$RUNNER_TEMP/forge-setup.log" 2>&1 || { tail -20 "$RUNNER_TEMP/forge-setup.log"; exit 1; }
         env: {GH_TOKEN: "${{ github.token }}"}
       - run: python qa/stability/overlay.py check
       - run: |
@@ -41,7 +43,9 @@ jobs:
               sed -i "s/'WindQA'\]/'WindQA','StarQA']/;s/range(1,4)/range(1,5)/g;s/range(4)/range(5)/g;s/==4$/==5/;s/FOUR GRAPHICAL/FIVE GRAPHICAL/" qa/ultimate/boss_group.py
               sed -i 's/size()!=5/size()!=6/g;s/size()!=4/size()!=5/g;s@4/4 online@5/5 online@g;s/four actual/five actual/g' qa/ultimate/BossGroupTicks.java
               free -m
-              if ! python -u qa/ultimate/boss_group.py; then
+              # Bound the five JVMs on hosted CI. Keep the renderer and tick settings unchanged.
+              sed -i 's/Xmx2304M/Xmx2112M/;s/-XX:MaxHeapFreeRatio=20/-XX:MaxHeapFreeRatio=15/;s/-XX:MinHeapFreeRatio=10/-XX:MinHeapFreeRatio=5/' qa/ultimate/boss_group.py
+              if ! timeout --kill-after=60s 40m python -u qa/ultimate/boss_group.py; then
                 free -m
                 grep -hoE 'OutOfMemoryError.{0,60}|Java heap space|GC overhead limit exceeded|[A-Za-z.]+Exception:|[A-Za-z.]+Error:' work/*QA | sort | uniq -c | tail -30 || true
                 exit 1
