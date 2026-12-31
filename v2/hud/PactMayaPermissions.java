@@ -9,6 +9,9 @@ final class PactMayaPermissions {
  static boolean store(boolean owner,int bits){return owner||visit(false,bits)&&(bits&STORE)!=0;}
  static int toggle(int expected,int current,int permission){
   if(expected!=current||!valid(current)||(permission!=BUILD&&permission!=STORE&&permission!=DENY_VISIT))return -1;
+  // Legacy denied rows may contain dormant grants. Never restore them.
+  if(permission==DENY_VISIT)return (current&DENY_VISIT)==0?DENY_VISIT:0;
+  if((current&DENY_VISIT)!=0)return -1;
   return current^permission;
  }
  // Small reserved guest/owner build yard, away from the generated house, farm,

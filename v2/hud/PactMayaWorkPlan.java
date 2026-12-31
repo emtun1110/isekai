@@ -4,12 +4,17 @@ import java.util.*;
 /** Optional island work order, no currency, items, XP or strength changes.
  * Physical sites use the existing Tân làng landmarks. Server must verify presence. */
 record PactMayaWorkPlan(UUID owner,int task,int progress,List<UUID> helpers,List<UUID> contributors,int decoration){
- static final String[] NAMES={"Chăm vườn sau mưa","Sửa lối xưởng","Dấu đèn bến buồm"};
- private static final int[][] ROUTES={{4,5,8,6},{4,8,5,6},{4,6,2,8}};
+ static final String[] NAMES={"Chăm vườn sau mưa","Sửa lối xưởng","Dấu đèn bến buồm","Chăm đàn vật nuôi","Vụ rau mới","Hạt giống bên thác","Câu cá bến buồm","Hội đèn bên bến"};
+ private static final int[][] ROUTES={{4,5,8,6},{4,8,5,6},{4,6,2,8},{4,5,9,4},{4,5,8,4},{4,2,5,4},{4,6,8,4},{4,8,6,4}};
  private static final String[][] ACTIONS={
   {"Nhận việc ở chợ","Tưới luống vườn","Kiểm tra dụng cụ tại xưởng","Báo hoàn thành ở bến"},
   {"Nhận việc ở chợ","Kiểm tra gỗ ở xưởng","Kiểm tra lối vườn","Báo hoàn thành ở bến"},
-  {"Hỏi thương nhân ở chợ","Đọc dải phao hướng gió ở bến","Soi họa tiết hốc đá ở thác","Mang mẫu về xưởng"}
+  {"Hỏi thương nhân ở chợ","Đọc dải phao hướng gió ở bến","Soi họa tiết hốc đá ở thác","Mang mẫu về xưởng"},
+  {"Nhận việc ở chợ","Chọn lúa mì làm thức ăn","Kiểm tra máng nước","Báo chăm đàn"},
+  {"Nhận việc ở chợ","Chọn hạt gieo","Kiểm tra cà rốt","Giao mẫu rau"},
+  {"Hỏi về giống mới","Tìm hạt bên thác","Kiểm tra luống","Ghi sổ giống"},
+  {"Nhận việc ở chợ","Chuẩn bị cần câu","Trình mẫu cá tuyết","Báo mẻ cá"},
+  {"Nhận việc hội đèn","Chọn đèn ở xưởng","Thắp sáng bến","Khép hội tại chợ"}
  };
  PactMayaWorkPlan{
   if(owner==null||task<0||task>=ROUTES.length||progress<0||progress>4||helpers==null||contributors==null||decoration<-1||decoration>2)throw new IllegalArgumentException("work order");

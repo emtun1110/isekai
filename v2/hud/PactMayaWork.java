@@ -49,10 +49,10 @@ final class PactMayaWork {
   row.m_128359_("current",plan.encode());if(plan.complete())row.m_128359_("last"+plan.task(),plan.encode());
   if(plan.owner().equals(actor.m_20148_()))row.m_128359_("name",safeName(actor.m_36316_().getName()));
   rememberName(row,actor);if(guest!=null)rememberName(row,guest);
-  // Bound name history to the three latest finished tasks and current plan.
+  // Bound name history to the latest result of each task and current plan.
   var keep=new HashSet<UUID>();keep.add(plan.owner());
   keep.addAll(plan.helpers());keep.addAll(plan.contributors());
-  for(int i=0;i<3;i++){var old=read(row,"last"+i,plan.owner());if(old!=null){keep.addAll(old.helpers());keep.addAll(old.contributors());}}
+  for(int i=0;i<PactMayaWorkPlan.NAMES.length;i++){var old=read(row,"last"+i,plan.owner());if(old!=null){keep.addAll(old.helpers());keep.addAll(old.contributors());}}
   var names=compound(row,"names");for(String key:new ArrayList<>(names.m_128431_()))try{if(!keep.contains(UUID.fromString(key)))names.m_128473_(key);}catch(IllegalArgumentException invalid){names.m_128473_(key);}
   root.m_128365_(plan.owner().toString(),row);Pact.world(actor).m_128365_(KEY,root);
  }
@@ -66,12 +66,19 @@ final class PactMayaWork {
   return Math.abs(p.m_20186_()-286)<=3&&Math.hypot(p.m_20185_()-pos[0]-.5,p.m_20189_()-PactVale.Z-pos[1]-.5)<=2;
  }
  static String requiredTool(PactMayaWorkPlan plan){
+  if(plan.progress()==1)switch(plan.task()){
+   case 3:return "wheat";case 4:return "wheat_seeds";case 5:return "pumpkin_seeds";
+   case 6:return "fishing_rod";case 7:return "lantern";
+  }
+  if(plan.progress()==2)switch(plan.task()){
+   case 3:return "water_bucket";case 4:return "carrot";case 6:return "cod";
+  }
   if(plan.task()==0&&plan.progress()==1)return "water_bucket";
   if(plan.task()==1&&plan.progress()==1)return "oak_planks";
   if(plan.task()==2&&plan.progress()==2)return "lantern";
   return "";
  }
- static String toolLabel(String tool){return switch(tool){case "water_bucket"->"xô nước";case "oak_planks"->"ván sồi";case "lantern"->"đèn lồng";default->"";};}
+ static String toolLabel(String tool){return switch(tool){case "wheat"->"lúa mì";case "wheat_seeds"->"hạt lúa mì";case "pumpkin_seeds"->"hạt bí";case "carrot"->"cà rốt";case "cod"->"cá tuyết sống";case "fishing_rod"->"cần câu";case "water_bucket"->"xô nước";case "oak_planks"->"ván sồi";case "lantern"->"đèn lồng";default->"";};}
  static boolean hasTool(ServerPlayer p,String tool){
   var item=net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("minecraft",tool));
   var held=p.m_21205_();return item!=null&&!held.m_41619_()&&held.m_41720_()==item;
@@ -108,6 +115,13 @@ final class PactMayaWork {
   if(!tool.isEmpty()&&!hasTool(p,tool))return "Cầm "+toolLabel(tool)+" trong tay chính";
   var next=current.step(p.m_20148_(),current.site());if(next==current)return "Không thể thực hiện";
   save(p,next,null);
+  if(next.task()==7&&next.progress()==3)try{
+   int[] dock=PactEstate.DEST[6];
+   for(var watcher:p.m_20194_().m_6846_().m_11314_()){
+    if(watcher.m_284548_()!=p.m_284548_()||watcher.m_20275_(dock[0],286,PactVale.Z+dock[1])>256)continue;
+    for(int i=-4;i<=4;i++)PactSignals.particle(watcher,PactSignals.GOLD,dock[0]+.5+i,289-.06*i*i,PactVale.Z+dock[1]+.5,3);
+   }
+  }catch(RuntimeException disconnected){/* Progress is already committed. */}
   // Visible short effect for nearby participants only; never modify crops,
   // inventory, strength, economy or a player's blocks on a work step.
   int[] pos=PactEstate.DEST[current.site()];
@@ -127,7 +141,7 @@ final class PactMayaWork {
   save(p,next,allow?target:null);return allow?"Đã cấp quyền giúp việc • không gồm xây/kho":"Đã thu quyền giúp việc";
  }
  static boolean finished(ServerPlayer p,UUID id){
-  var row=owner(p,id);for(int i=0;i<3;i++){var r=read(row,"last"+i,id);if(r!=null&&r.complete())return true;}return false;
+  var row=owner(p,id);for(int i=0;i<PactMayaWorkPlan.NAMES.length;i++){var r=read(row,"last"+i,id);if(r!=null&&r.complete())return true;}return false;
  }
  static int decor(ServerPlayer p,UUID id){
   var row=owner(p,id);if(!row.m_128441_("decor"))return -1;
@@ -181,9 +195,12 @@ final class PactMayaWork {
     }
     if(plan==null||plan.complete()){
      int period=VillageHours.phase(p.m_284548_().m_46468_()),suggest=PactMayaWorkPlan.suggested(p.m_284548_().m_46471_(),period);
+     int day=(int)Math.floorMod(p.m_284548_().m_46468_()/24000L,4L);
+     int seasonal=p.m_284548_().m_46471_()?new int[]{6,5,4,6}[day]:new int[]{3,4,5,7}[day];
+     h.info("Việc trong ngày",PactMayaWorkPlan.NAMES[seasonal]+" • tự chọn, không mất tiến độ");
      h.info("Gợi ý theo buổi và thời tiết",VillageHours.PERIOD[period]+" • "+PactMayaWorkPlan.NAMES[suggest]+" • mọi việc đều còn mở");
     }
-    if(plan==null||plan.complete())for(int i=0;i<3;i++){
+    if(plan==null||plan.complete())for(int i=0;i<PactMayaWorkPlan.NAMES.length;i++){
      int task=i;action(h,PactMayaWorkPlan.NAMES[i],"Nhận tại chợ • "+coordinates(4),()->start(p,task,plan));
     }
    }
@@ -205,7 +222,7 @@ final class PactMayaWork {
     }
    }
    if(id.equals(me)){
-    for(int i=0;i<3;i++){var last=read(owner(p,me),"last"+i,me);if(last!=null)h.info("Chiến tích "+PactMayaWorkPlan.NAMES[i],"Hoàn thành "+last.contributors().size()+"/4 bước");}
+    for(int i=0;i<PactMayaWorkPlan.NAMES.length;i++){var last=read(owner(p,me),"last"+i,me);if(last!=null)h.info("Chiến tích "+PactMayaWorkPlan.NAMES[i],"Hoàn thành "+last.contributors().size()+"/4 bước");}
     if(finished(p,me)){
      int prior=decor(p,me);
      h.info("Trang trí nhà riêng",prior<0?"Chưa đặt":DECOR[prior]);

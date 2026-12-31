@@ -1,0 +1,71 @@
+name: Island 054 isolated Forge
+on:
+  push:
+    paths: ['v2/hud/**', 'v2/hud038/src/**', 'qa/stability/regress.py', 'qa/stability/island054.py']
+    branches: [qa/ultimate-054-island-review]
+permissions:
+  contents: read
+concurrency:
+  group: island054
+  cancel-in-progress: false
+env:
+  ISEKAI_QA_BASE: "0.3.54"
+  MANIFEST: 6d2c8cd48bada1e25cea67e5b59829132ccc858c9c40e48a043aff9885da48bd
+  BASE_JAR: 0c1514cad02d8cdb0692ff5c51ff9dc4f4179ac9f526f2f765d325bfad69b64e
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [solo, maya, maya-duo, duo, five, maya-walk, gui1, gui2, gui3, gui4, gui0, purchase, career]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - run: |
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+      - run: python qa/stability/island_logic.py
+      - run: python qa/stability/regress.py
+      - run: python qa/stability/royal.py
+      - run: |
+          set -eo pipefail
+          bash v2/boss051/setup_qa.sh > "$RUNNER_TEMP/forge-setup.log" 2>&1 || { tail -20 "$RUNNER_TEMP/forge-setup.log"; exit 1; }
+        env: {GH_TOKEN: "${{ github.token }}"}
+      - run: python qa/stability/island054.py check
+      - run: |
+          set -euo pipefail
+          export ISEKAI_COSMETIC_QA=1 ISEKAI_QA_WEAPON045=1
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri xdotool
+          sed -i 's@refs/heads/qa/ultimate-major-0.3.49@refs/heads/qa/ultimate-054-island-review@g' qa/ultimate/{boss_group,maya_native,maya_walk}.py qa/ultimate/purchase/native.py
+          mode="${{ matrix.mode }}"
+          case "$mode" in
+            solo|duo) sed -i 's/0.3.41/0.3.54/g' checks/live.py; python -u checks/live.py "$mode";;
+            maya) python -u qa/ultimate/maya_native.py;;
+            maya-walk|maya-duo)
+              if [[ "$mode" == maya-duo ]]; then export ISEKAI_WALK_DUO=1; fi
+              xvfb-run -a -s "-screen 0 1280x720x24" python -u qa/ultimate/maya_walk.py;;
+            five)
+              sed -i "s/'WindQA'\]/'WindQA','StarQA']/;s/range(1,4)/range(1,5)/g;s/range(4)/range(5)/g;s/==4$/==5/;s/FOUR GRAPHICAL/FIVE GRAPHICAL/" qa/ultimate/boss_group.py
+              sed -i 's/size()!=5/size()!=6/g;s/size()!=4/size()!=5/g;s@4/4 online@5/5 online@g;s/four actual/five actual/g' qa/ultimate/BossGroupTicks.java
+              free -m
+              # Bound the five JVMs on hosted CI. Keep the renderer and tick settings unchanged.
+              sed -i 's/Xmx2304M/Xmx2112M/;s/-XX:MaxHeapFreeRatio=20/-XX:MaxHeapFreeRatio=15/;s/-XX:MinHeapFreeRatio=10/-XX:MinHeapFreeRatio=5/' qa/ultimate/boss_group.py
+              if ! timeout --kill-after=60s 40m python -u qa/ultimate/boss_group.py; then
+                free -m
+                grep -hoE 'OutOfMemoryError.{0,60}|Java heap space|GC overhead limit exceeded|[A-Za-z.]+Exception:|[A-Za-z.]+Error:' work/*QA | sort | uniq -c | tail -30 || true
+                exit 1
+              fi;;
+            gui*) sed -i 's/0.3.51/0.3.54/g' qa/ultimate/gui_native.py
+              xvfb-run -a -s "-screen 0 1920x1080x24" python qa/ultimate/gui_native.py work/exact.jar work/client work/ecj.jar work/gui work/deps "${mode#gui}";;
+            purchase) python -u qa/ultimate/purchase/native.py;;
+            career) export ISEKAI_SKILL_MENU_WORLD_QA=1; python v2/visual0331/career_qa.py work/exact.jar work/qa/Server work/client work/ecj.jar work/evidence work/deps;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: startsWith(matrix.mode, 'gui')
+        with:
+          name: synthetic-${{ matrix.mode }}
+          path: work/gui/client/skill-native-evidence/*.png
+          if-no-files-found: error
+          retention-days: 5

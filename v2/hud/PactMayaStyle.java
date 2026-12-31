@@ -19,6 +19,17 @@ final class PactMayaStyle {
  static boolean owner(ServerPlayer p,int plot){
   return PactMayaWork.safe(p)&&Isekai.id(p).equals(PactMayaAccess.owner(Pact.db(p).root,plot))&&PactIsles.current(p)==plot;
  }
+ static String alternative(ServerPlayer p,int plot,int part){
+  var l=p.m_284548_();
+  for(int other=0;other<PART.length;other++)if(other!=part){
+   var spots=cells(plot,other);
+   if(spots.stream().allMatch(at->PactCollectionTrophy.safe(l,at)&&l.m_8055_(at).m_60795_())){
+    var a=spots.get(0);
+    return "Giữ nguyên • thử "+PART[other]+" tại "+a.m_123341_()+", "+a.m_123342_()+", "+a.m_123343_();
+   }
+  }
+  return "Giữ nguyên • chưa có vùng trống an toàn";
+ }
  static String preview(ServerPlayer p,int plot,int part){
   if(part<0||part>=3||!owner(p,plot))return "Đứng tại nhà riêng";
   var l=p.m_284548_();for(var at:cells(plot,part)){
@@ -36,9 +47,9 @@ final class PactMayaStyle {
   // protected. Changes happen only to air or exact previously installed style.
   var before=new LinkedHashMap<BlockPos,BlockState>();var after=block(part,style);
   for(var at:cells(plot,part)){
-   if(!PactCollectionTrophy.safe(l,at))return "Vị trí không an toàn";
+   if(!PactCollectionTrophy.safe(l,at))return alternative(p,plot,part);
    var found=l.m_8055_(at);
-   if(!found.m_60795_()&&(previous<0||!found.equals(block(part,previous))))return "Có công trình khác • giữ nguyên và chọn phần khác";
+   if(!found.m_60795_()&&(previous<0||!found.equals(block(part,previous))))return alternative(p,plot,part);
    before.put(at,found);
   }
   var changed=new ArrayList<BlockPos>();

@@ -43,6 +43,16 @@ final class PactStoreReceipt {
   t.m_128359_("token",order.token);t.m_128359_("holder",order.holder);t.m_128356_("time",order.time);
   t.m_128405_("marker",order.marker);t.m_128405_("id",order.id);t.m_128405_("qty",order.qty);t.m_128405_("cost",order.cost);
   t.m_128405_("item",order.oldItem);t.m_128405_("pending",order.oldPending);t.m_128379_("done",order.done);
+  // Pin the previous UUID marker before debiting a new order. Preserve
+  // that evidence across failed final writes, never invent it for old saves.
+  var prev=w.m_128469_(KEY);
+  if(order.token.equals(prev.m_128461_("token"))){
+   if(prev.m_128425_("baseMarker",3)&&markerName(p).equals(prev.m_128461_("buyer"))){
+    t.m_128405_("baseMarker",prev.m_128451_("baseMarker"));t.m_128359_("buyer",markerName(p));
+   }
+  }else if(!order.done){
+   t.m_128405_("baseMarker",marker(p));t.m_128359_("buyer",markerName(p));
+  }
   w.m_128365_(KEY,t);
  }
  static String markerName(ServerPlayer p){return "#shop"+p.m_20148_().toString().replace("-","");}
@@ -59,25 +69,33 @@ final class PactStoreReceipt {
  }
  static int marker(ServerPlayer p){return score(p,markerName(p),"dirty");}
  static int nextMarker(ServerPlayer p){int value;do{value=java.util.concurrent.ThreadLocalRandom.current().nextInt(1,Integer.MAX_VALUE);}while(value==marker(p));return value;}
+ static boolean canDeliver(boolean bound,int current,int base,boolean sameName,int count,int total,int oldCount,int oldTotal,int qty){
+  if(qty<1||qty>10000||count<0||total<0||count>10000-qty||total>10000-qty)return false;
+  return bound?current==base:sameName&&count==oldCount&&total==oldTotal;
+ }
  static boolean finish(ServerPlayer p,Order order)throws IOException{
   if(order.done)return true;
   // Save the paid state before any mail is created.
   PactCosmeticReceiptStore.flush(p);
   if(!PactStore.goods[order.id].ticket()){
-   if(!Pact.name(p).equals(order.holder))throw new IOException("mail owner renamed before settlement");
+   var receipt=PactGift3.wallet(p).m_128469_(KEY);
+   boolean bound=receipt.m_128425_("baseMarker",3)&&markerName(p).equals(receipt.m_128461_("buyer"))&&order.token.equals(receipt.m_128461_("token"));
+   if(receipt.m_128441_("buyer")&&!bound)throw new IOException("buyer identity mismatch");
    String key="qshop"+order.id;
    var b=p.m_20194_().m_129896_();
    var item=b.m_83477_("i2"+key);var pending=b.m_83477_("i2pending");var dirty=b.m_83477_("i2dirty");
    if(item==null||pending==null||dirty==null)throw new IOException("mail scoreboard missing");
    int current=marker(p);
    // Marker is updated atomically with both counters in the scoreboard snapshot.
-   // If the recorded pre-state no longer matches, do not infer a credit or refund.
+   // A changed mailbox can be rebased only while the UUID marker proves no grant.
    if(current!=order.marker){
-    if(personal(p,key)!=order.oldItem||personal(p,"pending")!=order.oldPending||
-        order.oldItem>10000-order.qty||order.oldPending>10000-order.qty)
-     throw new IOException("mail pre-state changed; manual reconciliation required");
-    b.m_83471_(order.holder,item).m_83402_(order.oldItem+order.qty);
-    b.m_83471_(order.holder,pending).m_83402_(order.oldPending+order.qty);
+    String recipient=Pact.name(p);
+    int count=personal(p,key),total=personal(p,"pending");
+    if(!recipient.matches("[A-Za-z0-9_]{1,16}")||!canDeliver(bound,current,receipt.m_128451_("baseMarker"),
+      recipient.equals(order.holder),count,total,order.oldItem,order.oldPending,order.qty))
+     throw new IOException("mail state uncertain or full");
+    b.m_83471_(recipient,item).m_83402_(count+order.qty);
+    b.m_83471_(recipient,pending).m_83402_(total+order.qty);
     b.m_83471_("#world",dirty).m_83402_(1);
     b.m_83471_(markerName(p),dirty).m_83402_(order.marker);
    }

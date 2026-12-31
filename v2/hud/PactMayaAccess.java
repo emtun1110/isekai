@@ -109,9 +109,14 @@ public final class PactMayaAccess {
   var target=p.m_20194_().m_6846_().m_11259_(guest);
   if(target!=null){
    validate(target);
-   if((next&DENY_VISIT)!=0&&PactIsles.current(target)==id)Isekai.say(target,"§eChủ nhà đã thu quyền thăm. Về bến bằng hải đồ.");
+   if((next&DENY_VISIT)!=0&&PactIsles.current(target)==id)returnGuest(target);
   }
   return "Đã đổi quyền khách";
+ }
+ static void returnGuest(ServerPlayer p){
+  var b=new PactBloom(Pact.db(p).root,Isekai.id(p).toString());
+  String result=PactIsles.home(p,b);
+  Isekai.say(p,"§eChủ nhà đã thu quyền thăm • "+result);
  }
  static void validate(ServerPlayer p){
   var session=sessions.get(p);
@@ -169,7 +174,18 @@ public final class PactMayaAccess {
   if(e.getEntity() instanceof ServerPlayer p)sessions.remove(p);
  }
  @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e){
-  if(e.phase!=TickEvent.Phase.START||sessions.isEmpty()&&pending.isEmpty())return;
+  if(e.phase!=TickEvent.Phase.START)return;
+  // Retry after combat, a blocked landing, walking in or reconnecting.
+  if(e.getServer().m_129921_()%100==0)for(var p:e.getServer().m_6846_().m_11314_()){
+   if(!maya(p.m_284548_()))continue;
+   int id=PactIsles.current(p);
+   if(id<7||id>11)continue;
+   var root=Pact.db(p).root;var host=owner(root,id);
+   if(host!=null&&!host.equals(Isekai.id(p))&&(flags(root,host,Isekai.id(p))&DENY_VISIT)!=0){
+    validate(p);PactIsles.home(p,new PactBloom(root,Isekai.id(p).toString()));
+   }
+  }
+  if(sessions.isEmpty()&&pending.isEmpty())return;
   var copy=new HashSet<ServerPlayer>(sessions.keySet());copy.addAll(pending.keySet());
   for(var p:copy)if(p!=null&&p.m_20194_()==e.getServer())validate(p);
  }
@@ -189,6 +205,7 @@ public final class PactMayaAccess {
   for(var guest:ids){int bits=flags(root,me,guest);String who=name(p,guest);
    if(!valid(bits)){h.info(who,"Dữ liệu quyền lỗi • báo quản trị");continue;}
    h.row(who+" • Thăm",PactMayaPermissions.visit(false,bits)?"Cho phép • bấm để thu":"Đã thu • bấm mở",()->update(p,guest,bits,DENY_VISIT));
+   if(!PactMayaPermissions.visit(false,bits))continue;
    h.row(who+" • Xây",PactMayaPermissions.build(false,bits)?"Cho phép • bấm để thu":"Chưa cấp • bấm để mở",()->update(p,guest,bits,BUILD));
    h.row(who+" • Kho",PactMayaPermissions.store(false,bits)?"Cho phép • bấm để thu":"Chưa cấp • bấm để mở",()->update(p,guest,bits,STORE));
   }
