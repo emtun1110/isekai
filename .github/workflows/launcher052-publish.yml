@@ -1,0 +1,114 @@
+name: Publish sealed ISEKAI 0.3.52 Launcher 1.0.0
+on:
+  push:
+    branches: [publish/launcher-100-052]
+    paths: ['.github/workflows/launcher052-publish.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: isekai-official-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: emtun1110/isekai
+      CANDIDATE: 8e13e613c39a5a1310d4f40309458188729aa01a
+      BASE: 240ddb34601ecb6476bcafb0af8ac4bb4eca3487
+      RUN: '52887316234'
+      ARTIFACT: '18297941378'
+      ARTIFACT_SHA: 6f8cf65ee9e8227e99a889b7baaa1e66a500588d60ed7fbb0315c908ee0bf353
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8e13e613c39a5a1310d4f40309458188729aa01a
+          persist-credentials: false
+      - name: Confirm exact sealed successful CI and no competing release
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)" = "$BASE"
+          test "$(gh api "repos/$REPO/git/ref/tags/v0.3.51" --jq .object.sha)" = "$BASE"
+          test "$(gh api "repos/$REPO/git/ref/heads/qa/launcher-100-052" --jq .object.sha)" = "$CANDIDATE"
+          gh api "repos/$REPO/actions/runs/$RUN" | jq -e --arg h "$CANDIDATE" '.head_sha==$h and .head_branch=="qa/launcher-100-052" and .status=="completed" and .conclusion=="success"'
+          gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" | jq -e '.total_count==3 and ([.jobs[].name]|sort)==["build","forge-smoke","windows"] and all(.jobs[];.conclusion=="success")'
+          gh api "repos/$REPO/actions/artifacts/$ARTIFACT" | jq -e --arg h "$CANDIDATE" --arg sha "sha256:$ARTIFACT_SHA" '(.name=="launcher100-052-candidate") and (.expired==false) and (.digest==$sha) and (.workflow_run.head_sha==$h) and (.workflow_run.id==52887316234)'
+          gh api "repos/$REPO/git/matching-refs/tags/v0.3.52" | jq -e 'all(.[];.ref!="refs/tags/v0.3.52")'
+          gh api "repos/$REPO/releases?per_page=100" --paginate --slurp | jq -e 'all(flatten[];.tag_name!="v0.3.52")'
+      - name: Download sealed artifact and verify all ten assets
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/actions/artifacts/$ARTIFACT/zip" > sealed.zip
+          echo "$ARTIFACT_SHA  sealed.zip" | sha256sum -c -
+          mkdir staging
+          python - <<'PY'
+          import zipfile,pathlib
+          from v2.release_assets import assets
+          with zipfile.ZipFile("sealed.zip") as z:
+              names=z.namelist()
+              expected={*assets("0.3.52"),"SHA256.txt","SUA-RPG.zip"}
+              assert len(names)==10 and set(names)==expected and z.testzip() is None
+              for n in names:
+                  assert "/" not in n and "\\" not in n
+                  pathlib.Path("staging",n).write_bytes(z.read(n))
+          PY
+          (cd staging; sha256sum -c SHA256.txt)
+          python -c 'from pathlib import Path;from v2.release_assets import verify;assert len(verify(Path("staging"),"0.3.52"))==10'
+          sha256sum staging/SHA256.txt
+      - name: Publish verified artifact in safe release order
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)" = "$BASE"
+          test "$(gh api "repos/$REPO/git/ref/heads/qa/launcher-100-052" --jq .object.sha)" = "$CANDIDATE"
+          cat > release-notes.md <<'EOF'
+          # ISEKAI 0.3.52 • Launcher 1.0.0
+          Bản cập nhật Launcher riêng trên nền ISEKAI Ultimate 0.3.51; giữ nguyên gameplay, không thay đổi luật chiến đấu, Tháp, Mây Đào, nhiệm vụ hay cửa hàng.
+          
+          - Giao diện đồ họa Launcher 1.0.0, ba BAT tương thích Client / Server / Both, chỉ cập nhật khi người dùng chọn.
+          - Kiểm tra phiên bản, tình trạng cài đặt, tiếp tục tải dở, xác minh SHA-256, chọn Full/Smart, nhật ký, sao lưu cấu hình và tài nguyên, tự phục hồi giao dịch gián đoạn. Giữ cơ chế sao lưu world ngoại tuyến và các bảo vệ từ BAT 8.4.
+          - Không yêu cầu tài khoản, mã mời hoặc thay đổi cách vào server; không đóng gói model riêng.
+          
+          ## Kiểm thử
+          3/3 cổng Launcher: đóng gói, Windows native và Forge smoke; kế thừa 39/39 cổng Ultimate 0.3.51. Gói game của 0.3.52 chỉ thay version metadata; toàn bộ nội dung JAR khác khớp byte với bản chính thức 0.3.51.
+          Full/Smart, rollback, dữ liệu và 58 tệp model giả lập đã được kiểm thử; không khẳng định đủ 58 model thực tế đã hiển thị trên máy chủ riêng.
+          
+          ## Cập nhật
+          Tắt game và server, sao lưu world riêng; mở BAT đang dùng và bấm cập nhật. Nếu cần tải mới, chọn CAP-NHAT-BOTH.bat, CAP-NHAT-CLIENT.bat hoặc CAP-NHAT-SERVER.bat bên dưới. Bản này không reset nhân vật, không xóa settings/model riêng.
+          EOF
+          gh release create v0.3.52 staging/* --repo "$REPO" --draft --target "$CANDIDATE" --title "ISEKAI 0.3.52 • Launcher 1.0.0" --notes-file release-notes.md
+          gh api "repos/$REPO/releases?per_page=100" --paginate --slurp | jq '[flatten[]|select(.tag_name=="v0.3.52")] | if length==1 then .[0] else error("release collision") end' > draft.json
+          jq -e --arg c "$CANDIDATE" '.draft==true and .target_commitish==$c and (.assets|length)==10' draft.json
+          RID=$(jq -r .id draft.json)
+          for attempt in 1 2 3 4 5 6; do
+            gh api "repos/$REPO/releases/$RID" > draft.json
+            if python - <<'PY'
+          import json,pathlib,hashlib
+          r=json.load(open("draft.json"))
+          available={p.name:p for p in pathlib.Path("staging").iterdir()}
+          assert r["draft"] and len(r["assets"])==len(available)==10
+          assert set(a["name"] for a in r["assets"])==set(available)
+          for a in r["assets"]:
+              p=available[a["name"]]
+              assert a["size"]==p.stat().st_size
+              assert a["state"]=="uploaded"
+              assert a.get("digest")=="sha256:"+hashlib.sha256(p.read_bytes()).hexdigest(),a["name"]
+          print("DRAFT ASSET SHA MATCH: 10/10")
+          PY
+            then break; fi
+            test "$attempt" != 6
+            sleep 5
+          done
+          test "$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)" = "$BASE"
+          gh api -X PATCH "repos/$REPO/git/refs/heads/main" -f sha="$CANDIDATE" -F force=false --jq .object.sha | grep -Fx "$CANDIDATE"
+          test "$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)" = "$CANDIDATE"
+          gh release edit v0.3.52 --repo "$REPO" --draft=false --latest
+          gh api "repos/$REPO/releases/tags/v0.3.52" | jq -e '.draft==false and .prerelease==false and (.assets|length)==10'
+          test "$(gh api "repos/$REPO/git/ref/tags/v0.3.52" --jq .object.sha)" = "$CANDIDATE"
+          test "$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)" = "$CANDIDATE"
+          gh release download v0.3.52 --repo "$REPO" --dir public-verify
+          (cd public-verify; sha256sum -c SHA256.txt)
+          cmp staging/SHA256.txt public-verify/SHA256.txt
+          echo "Official release verified, all 10 files."
