@@ -46,7 +46,7 @@ public final class GuiLauncher100Check {
   SwingUtilities.invokeAndWait(()->{app=new Launcher("both");app.win.toFront();app.requestFocusInWindow();});
   try{
    Robot robot=new Robot();robot.setAutoDelay(100);robot.waitForIdle();Thread.sleep(1000);
-   ok(app.win.isShowing()&&app.win.getTitle().contains("1.0.1"),"real window");
+   ok(app.win.isShowing()&&app.win.getTitle().contains("1.0.2"),"real window");
    ok(!app.busy&&!app.planBusy,"manual startup");
    click(robot,27,154+2*44+20);ok(app.page==2,"diagnostic navigation");
    click(robot,400,568);ok(app.healthRows.size()==2,"preview diagnostics rendered");

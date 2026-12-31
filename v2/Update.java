@@ -12,7 +12,7 @@ public final class Update {
  static final String base="https://github.com/emtun1110/isekai/releases/";
  static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(25)).followRedirects(HttpClient.Redirect.NORMAL).build();
  static HttpRequest request(String url){
-  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Launcher/1.0.1").build();
+  return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Launcher/1.0.2").build();
  }
  static void require(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
  static String hash(Path p)throws Exception{
@@ -1019,7 +1019,7 @@ public final class Update {
   for(int i=1;;i++)try{return action.call();}
   catch(IOException e){if(i>=3||Launcher.live!=null&&Launcher.live.cancel)throw e;final int attempt=i+1;System.out.println("Thu lai ket noi "+(i+1)+"/3 ...");ui(()->{if(frame!=null)note.setText("Đang thử kết nối lại, lần "+(attempt)+"/3");});Thread.sleep(1000L*i);}
  }
- static final String UI_VERSION="9.1"; // monotonic legacy bootstrap protocol; UI brand is 1.0.1
+ static final String UI_VERSION="9.2"; // monotonic legacy bootstrap protocol; UI brand is 1.0.2
  static final String[] UI_STEPS={"KẾT NỐI","CHỌN BẢN","TẢI GÓI","XÁC MINH","CẬP NHẬT","HOÀN TẤT"};
  static final String[] PLAIN_STEPS={"KET NOI","CHON BAN","TAI GOI","XAC MINH","CAP NHAT","HOAN TAT"};
  static String uiMode="CLIENT",uiTag="--",uiFile="";static int uiStep=0;
@@ -1245,7 +1245,7 @@ public final class Update {
  }
  static void download(String url,Path archive)throws Exception{
   long offset=Files.size(archive);
-  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Launcher/1.0.1").header("Accept-Encoding","identity");
+  var builder=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).header("User-Agent","Isekai-Launcher/1.0.2").header("Accept-Encoding","identity");
   if(offset>0)builder.header("Range","bytes="+offset+"-");
   var result=http.send(builder.build(),HttpResponse.BodyHandlers.ofInputStream());
   try(var in=result.body()){

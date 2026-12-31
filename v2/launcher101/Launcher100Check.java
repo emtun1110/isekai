@@ -57,7 +57,7 @@ public class Launcher100Check {
    else ok(Files.readString(p).equals("persistent-partial"),"separate JVM uses exact same partial");
    System.out.println(args[0]+" PASS");
   }else{
-   ok(Launcher.class.getDeclaredField("DISPLAY_VERSION").get(null).equals("1.0.1"),"visible version");
+   ok(Launcher.class.getDeclaredField("DISPLAY_VERSION").get(null).equals("1.0.2"),"visible version");
    var ui=new Launcher("both",true);ok(ui.nav.length>=8,"new backup page");
    ok(ui.cards.size()==2,"both local cards");ok(ui.preview,"read-only preview");
    var mode=Launcher.class.getDeclaredMethod("switchMode",int.class);

@@ -24,7 +24,7 @@ function Test-RealWindow($Side, [bool]$Preview) {
   $found=$null; $until=[DateTime]::UtcNow.AddSeconds(60)
   try {
     while ([DateTime]::UtcNow -lt $until) {
-      $found=Get-Process -Name javaw -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $before -and $_.MainWindowTitle -like '*ISEKAI Launcher 1.0.1*' } | Select-Object -First 1
+      $found=Get-Process -Name javaw -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $before -and $_.MainWindowTitle -like '*ISEKAI Launcher 1.0.2*' } | Select-Object -First 1
       if($found) {break}
       Start-Sleep -Milliseconds 300
     }

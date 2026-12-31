@@ -2,8 +2,8 @@ from pathlib import Path
 from zipfile import ZipFile,ZipInfo
 import io,base64,hashlib,subprocess,tempfile
 header=r'''@echo off
-::ISEKAI SIDE 9.1
-::PRODUCT ISEKAI Launcher 1.0.1
+::ISEKAI SIDE 9.2
+::PRODUCT ISEKAI Launcher 1.0.2
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
 set "SELF=%~f0"
@@ -21,7 +21,7 @@ if defined ISEKAI_CHECK goto interactive
 if defined ISEKAI_PREVIEW if defined CI goto interactive
 if defined ISEKAI_RESTART goto interactive
 if not exist "%JW%" goto failed
-start "" /min powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command "$ErrorActionPreference='Stop';try{$env:UD=Join-Path $env:TEMP ('isekai-'+[guid]::NewGuid().ToString());[void][IO.Directory]::CreateDirectory($env:UD);$b=([IO.File]::ReadAllLines($env:SELF) | Where-Object {$_.StartsWith('::DATA ')} | ForEach-Object {$_.Substring(7)}) -join ''; $a=[Convert]::FromBase64String($b); if(([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($a))).Replace('-','') -ne 'DIGEST'){throw 'BAT integrity error'};Add-Type -AssemblyName System.IO.Compression.FileSystem;$z=Join-Path $env:UD 'app.zip';[IO.File]::WriteAllBytes($z,$a);[IO.Compression.ZipFile]::ExtractToDirectory($z,$env:UD);[IO.File]::Delete($z); $proc=Start-Process -FilePath $env:JW -ArgumentList ('-cp '+[char]34+$env:UD+[char]34+' Launcher SIDE') -Wait -PassThru;if($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 42){throw 'Java 17+ required'}}catch{Add-Type -AssemblyName System.Windows.Forms;[void][Windows.Forms.MessageBox]::Show(('ISEKAI Launcher 1.0.1 - '+$_.Exception.Message+''),'ISEKAI')}"
+start "" /min powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command "$ErrorActionPreference='Stop';try{$env:UD=Join-Path $env:TEMP ('isekai-'+[guid]::NewGuid().ToString());[void][IO.Directory]::CreateDirectory($env:UD);$b=([IO.File]::ReadAllLines($env:SELF) | Where-Object {$_.StartsWith('::DATA ')} | ForEach-Object {$_.Substring(7)}) -join ''; $a=[Convert]::FromBase64String($b); if(([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($a))).Replace('-','') -ne 'DIGEST'){throw 'BAT integrity error'};Add-Type -AssemblyName System.IO.Compression.FileSystem;$z=Join-Path $env:UD 'app.zip';[IO.File]::WriteAllBytes($z,$a);[IO.Compression.ZipFile]::ExtractToDirectory($z,$env:UD);[IO.File]::Delete($z); $proc=Start-Process -FilePath $env:JW -ArgumentList ('-cp '+[char]34+$env:UD+[char]34+' Launcher SIDE') -Wait -PassThru;if($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 42){throw 'Java 17+ required'}}catch{Add-Type -AssemblyName System.Windows.Forms;[void][Windows.Forms.MessageBox]::Show(('ISEKAI Launcher 1.0.2 - '+$_.Exception.Message+''),'ISEKAI')}"
 if errorlevel 1 goto failed
 popd
 exit /b 0
@@ -60,7 +60,7 @@ popd
 exit /b 0
 :failed
 if defined CI goto failed_exit
-powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command "Add-Type -AssemblyName System.Windows.Forms;[void][Windows.Forms.MessageBox]::Show('ISEKAI Launcher 1.0.1 - Kiem tra Java 17+ va Windows PowerShell.','ISEKAI Launcher')"
+powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command "Add-Type -AssemblyName System.Windows.Forms;[void][Windows.Forms.MessageBox]::Show('ISEKAI Launcher 1.0.2 - Kiem tra Java 17+ va Windows PowerShell.','ISEKAI Launcher')"
 :failed_exit
 popd
 exit /b 1

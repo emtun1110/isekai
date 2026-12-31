@@ -1,0 +1,46 @@
+name: Launcher RC1 and host regression (no release)
+on:
+  push:
+    branches: [qa/rc1-host-utf8]
+permissions: {contents: read}
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          export PATH="$(cygpath -u "$JAVA_HOME_17_X64")/bin:$PATH"
+          mkdir -p work/native
+          curl -fsSL --retry 3 https://maven-central.storage-download.googleapis.com/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o work/ecj.jar
+          echo '97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  work/ecj.jar' | sha256sum -c -
+          python v2/build5.py
+          (cd out; sha256sum -c SHA256.txt)
+          python v2/launcher101/extract_payload.py out work/packed
+          javac --release 17 -encoding UTF-8 -cp work/packed -d work/packed v2/launcher101/{GuiLauncher100Check,Check101}.java
+          java -ea -Djava.awt.headless=true -cp work/packed Check101
+          gh release download v0.3.55 -D game
+          echo '24244703ae792933d30b5b6dd416beeac02f82b194cedbe4923b6a8dec0c2299  game/SHA256.txt' | sha256sum -c -
+          (cd game; sha256sum -c SHA256.txt)
+          java -jar work/ecj.jar -17 -proc:none -encoding UTF-8 -d host Backup.java
+          python hostbat.py
+          unzip -q game/Isekai-0.3.55-Server.zip -d fixture
+          cp out/CHAY-HOST-RC1.bat fixture/
+          mkdir -p 'fixture/Server/Thế Giới'
+          echo sample >'fixture/Server/Thế Giới/level.dat'
+          printf 'online-mode=true\nlevel-name=Thế Giới\n' >fixture/Server/server.properties
+      - shell: pwsh
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_17_X64
+          & .\v2\launcher101\WindowsEntrypoints.ps1
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+          $env:ISEKAI_PREVIEW='1'
+          & "$env:JAVA_HOME_17_X64\bin\java.exe" "-Duser.home=$PWD\work\gui" "-Djava.awt.headless=false" -cp work/packed GuiLauncher100Check work/native
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+          Set-Location fixture\Server
+          & "$env:JAVA_HOME_17_X64\bin\java.exe" -cp ..\..\host Backup --rpg
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path ..\ISEKAI-backups\world-*.zip)) {exit 1}

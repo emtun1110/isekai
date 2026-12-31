@@ -9,8 +9,8 @@ for side in ['CLIENT','SERVER','BOTH']:
     lines=p.read_bytes().splitlines()
     head=b'\n'.join(l for l in lines if not l.startswith(b'::DATA '))
     payload=base64.b64decode(b''.join(l[7:] for l in lines if l.startswith(b'::DATA ')),validate=True)
-    assert lines[1]==f'::ISEKAI {side.lower()} 9.1'.encode()
-    assert lines[2]==b'::PRODUCT ISEKAI Launcher 1.0.1'
+    assert lines[1]==f'::ISEKAI {side.lower()} 9.2'.encode()
+    assert lines[2]==b'::PRODUCT ISEKAI Launcher 1.0.2'
     assert hashlib.sha256(payload).hexdigest().upper().encode() in head
     assert b'/plain' not in head and b'javaw.exe' in head and len(p.read_bytes())<4194304
     with ZipFile(io.BytesIO(payload)) as z:
