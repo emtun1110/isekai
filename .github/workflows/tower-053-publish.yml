@@ -1,0 +1,93 @@
+name: ISEKAI 0.3.53 verified candidate publication
+on:
+  push:
+    branches: [release/tower-053-verified]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: isekai-official-release
+  cancel-in-progress: false
+env:
+  BASE: 8e13e613c39a5a1310d4f40309458188729aa01a
+  CANDIDATE: f621e36cf8e36be7ae95710adb7f2a26a9be718c
+  QA_RUN: '52891093540'
+  ASSET_ID: '18299079508'
+  ARCHIVE_SHA: 3e1d7b924d6e0f13fd341fa7a48e0beafc64ee38135e4cc794ef6109f2209520
+  JAR_SHA: 4278879cd88b8fd3ad2955a834e8bedf12eccc9c7813b13cf5c9d9148b04c006
+  MANIFEST: d51eb201c66f8f6e4f87df59c56d8fb8120b17c3dfc89d516fb750546f84d755
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/release/tower-053-verified'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {ref: 'f621e36cf8e36be7ae95710adb7f2a26a9be718c', persist-credentials: false, fetch-depth: 0}
+      - name: Verify exact QA and publish tested release bytes
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          main_sha(){ gh api "$api/git/ref/heads/main" --jq .object.sha; }
+          latest(){ gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName; }
+          guard(){
+            test "$(main_sha)" = "$BASE"
+            test "$(latest)" = v0.3.52
+            test "$(gh api "$api/git/ref/tags/v0.3.52" --jq .object.sha)" = "$BASE"
+            test "$(gh api "$api/git/ref/heads/qa/tower-053-candidate" --jq .object.sha)" = "$CANDIDATE"
+            test "$(gh api "$api/git/ref/heads/release/tower-053-verified" --jq .object.sha)" = "$GITHUB_SHA"
+          }
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          git merge-base --is-ancestor "$BASE" "$CANDIDATE"
+          guard
+          gh api "$api/actions/runs/$QA_RUN" > qa-run.json
+          gh api "$api/actions/runs/$QA_RUN/jobs?per_page=100" > qa-jobs.json
+          gh api "$api/actions/artifacts/$ASSET_ID" > qa-artifact.json
+          python - <<'PY'
+          import json,os
+          r=json.load(open('qa-run.json'));j=json.load(open('qa-jobs.json'));a=json.load(open('qa-artifact.json'))
+          modes='server xp boss-hud tower-ui client energy-client target gallery solo duo delay ultimate-boss ultimate-boss-group ultimate-purchase ultimate-maya ultimate-side ultimate-director ultimate-reward ultimate-durable ultimate-career'.split()
+          expected={'build','windows'}|{f'native ({m})' for m in modes}
+          assert r['head_sha']==os.environ['CANDIDATE'] and r['head_branch']=='qa/tower-053-candidate' and r['event']=='push' and r['status']=='completed' and r['conclusion']=='success'
+          assert j['total_count']==len(expected)==22 and {x['name'] for x in j['jobs']}==expected and all(x['conclusion']=='success' and x['status']=='completed' for x in j['jobs'])
+          assert a['name']=='tower-053-release-assets-QA' and not a['expired'] and str(a['workflow_run']['id'])==os.environ['QA_RUN'] and a['workflow_run']['head_sha']==os.environ['CANDIDATE'] and a['digest']=='sha256:'+os.environ['ARCHIVE_SHA']
+          print('EXACT 22/22 QA JOBS AND ARTIFACT ID PASS')
+          PY
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$GITHUB_API_URL/$api/actions/artifacts/$ASSET_ID/zip" -o candidate-artifact.zip
+          echo "$ARCHIVE_SHA  candidate-artifact.zip" | sha256sum -c -
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          expected={'CAP-NHAT-BOTH.bat','CAP-NHAT-CLIENT.bat','CAP-NHAT-SERVER.bat','ISEKAI-0.3.53-Client.mrpack','Isekai-0.3.53-Server.zip','MODS.txt','SHA256.txt','Smart-Client.zip','Smart-Server.zip','SUA-RPG.zip'}
+          with ZipFile('candidate-artifact.zip') as z:
+              assert len(z.namelist())==10 and set(z.namelist())==expected and z.testzip() is None
+              z.extractall('staging')
+          PY
+          gh release download v0.3.52 -p SHA256.txt -p 'CAP-NHAT-*.bat' -D guard-assets
+          echo "$MANIFEST  guard-assets/SHA256.txt" | sha256sum -c -
+          for side in CLIENT SERVER BOTH; do cmp "guard-assets/CAP-NHAT-$side.bat" "staging/CAP-NHAT-$side.bat"; done
+          python -c "from pathlib import Path;from v2.release_assets import verify;assert len(verify(Path('staging'),'0.3.53'))==10"
+          (cd staging; sha256sum -c SHA256.txt)
+          unzip -p staging/Isekai-0.3.53-Server.zip Server/mods/Isekai-0.3.53.jar > exact-server.jar
+          unzip -p staging/ISEKAI-0.3.53-Client.mrpack overrides/mods/Isekai-0.3.53.jar > exact-client.jar
+          cmp exact-server.jar exact-client.jar
+          echo "$JAR_SHA  exact-server.jar" | sha256sum -c -
+          guard
+          if gh release view v0.3.53 --json tagName >/dev/null 2>&1; then echo 'Release exists: refusing overwrite'; exit 1; fi
+          if gh api "$api/git/ref/tags/v0.3.53" >/dev/null 2>&1; then echo 'Tag exists: refusing overwrite'; exit 1; fi
+          gh release create v0.3.53 staging/* --target "$CANDIDATE" --draft --title 'ISEKAI 0.3.53 • Tháp Vọng Tinh' --notes-file v2/boss051/RELEASE.md
+          gh release download v0.3.53 -D checked
+          diff -rq staging checked
+          (cd checked; sha256sum -c SHA256.txt)
+          guard
+          gh api "$api/git/refs/heads/main" -X PATCH -f sha="$CANDIDATE" -F force=false --jq .object.sha
+          test "$(main_sha)" = "$CANDIDATE"
+          gh release edit v0.3.53 --draft=false --latest
+          test "$(latest)" = v0.3.53
+          test "$(gh api "$api/git/ref/tags/v0.3.53" --jq .object.sha)" = "$CANDIDATE"
+          test "$(gh release view v0.3.53 --json isDraft,assets --jq '(.isDraft==false) and ((.assets|length)==10)')" = true
+          gh release download v0.3.53 -D public-check
+          diff -rq staging public-check
+          (cd public-check; sha256sum -c SHA256.txt)
+          echo 'PUBLISH VERIFIED 0.3.53: main and tag exact, 22 QA jobs, all 10 assets SHA verified.'
