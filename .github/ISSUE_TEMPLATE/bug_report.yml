@@ -1,0 +1,68 @@
+name: Báo lỗi ISEKAI
+description: Báo lỗi khi cài đặt, cập nhật, sao lưu hoặc chơi ISEKAI.
+title: "[Lỗi] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Đây là báo cáo công khai. Hãy che thông tin cá nhân, địa chỉ máy chủ và mã mời.
+        Nếu dữ liệu có dấu hiệu bị mất, hãy dừng máy chủ và giữ bản sao trước khi thử lại.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Bạn gặp lỗi ở bước nào?
+      options:
+        - Cài đặt hoặc khởi động
+        - Cập nhật hoặc tải tệp
+        - Sao lưu hoặc phục hồi
+        - Trong game
+        - Khác
+    validations:
+      required: true
+  - type: dropdown
+    id: machine
+    attributes:
+      label: Vai trò của máy
+      options:
+        - Máy chơi
+        - Máy chủ
+        - Vừa chơi vừa chạy máy chủ
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Phiên bản ISEKAI và launcher
+      description: Nếu đang cập nhật, ghi cả phiên bản cũ và mới.
+      placeholder: "0.3.55 → 0.3.56, Launcher 1.0.2"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Hệ điều hành và Java
+      placeholder: "Windows 11, Java 17"
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Các bước tái hiện
+      description: Ghi tên tệp đã chạy, thao tác bạn thực hiện và thời điểm xảy ra lỗi.
+      placeholder: |
+        1. Chạy CAP-NHAT-CLIENT.bat
+        2. Chọn thư mục bản cài
+        3. Nhấn Kiểm tra phiên bản
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Bạn mong đợi điều gì và thực tế đã xảy ra điều gì?
+      description: Nếu có thông báo lỗi, hãy chép nguyên văn sau khi che dữ liệu riêng.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Đoạn nhật ký liên quan (nếu có)
+      description: Không gửi bản sao lưu, thế giới, model cá nhân, đường dẫn riêng hoặc thông tin đăng nhập.
+      render: text
